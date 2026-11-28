@@ -220,7 +220,7 @@ export default function Done() {
                     className="font-display text-xs font-bold uppercase tracking-widest"
                     style={{ color: scene.subInk }}
                   >
-                    {primary.name} · {secondary?.name}
+                    {primary.name} → {secondary?.name}
                   </Text>
                   <Text
                     className="mt-2 font-display text-4xl font-extrabold capitalize"

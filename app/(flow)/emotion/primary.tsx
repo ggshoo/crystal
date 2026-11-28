@@ -52,8 +52,8 @@ export default function PickFeeling() {
     : !S
       ? "Tap the one that fits best."
       : T
-        ? `${P.name} · ${S.name} · ${T.name}`
-        : `${P.name} · ${S.name}`;
+        ? `${P.name} → ${S.name} → ${T.name}`
+        : `${P.name} → ${S.name}`;
 
   const confirm = () => {
     if (!P || !S || !T) return;

@@ -69,7 +69,7 @@ export default function PickIntensity() {
               className="font-display text-xs font-bold uppercase tracking-widest"
               style={{ color: scene.subInk }}
             >
-              {primary.name} · {secondary.name} · {tertiary.name}
+              {primary.name} → {secondary.name} → {tertiary.name}
             </Text>
           </View>
         </FadeIn>
