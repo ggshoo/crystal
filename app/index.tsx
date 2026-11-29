@@ -15,10 +15,7 @@ import {
   HistoryEntry,
 } from "@/lib/history";
 import { GRAPE_UNLOCK_STREAK } from "@/lib/inventory";
-import {
-  useEquippedSlugs,
-  useInventoryStore,
-} from "@/store/useInventoryStore";
+import { useEquippedSlugs, useInventoryStore } from "@/store/useInventoryStore";
 import { supabase } from "@/lib/supabase";
 import { TAGLINE } from "@/lib/copy";
 import { useAuthStore } from "@/store/useAuthStore";
@@ -45,7 +42,7 @@ function specialGrapeMessage(streak: number): string | undefined {
  * Home screen.
  *
  * Grape sits ABOVE the title, centered. First-time users see the crystal
- * wordmark; returning users see their streak, big.
+ * wordmark; returning users see "Hello." with the streak small in the corner.
  *
  * Top corners hold navigation (history left, account right).
  */
@@ -220,24 +217,49 @@ export default function Home() {
         </View>
 
         <FadeIn delay={500} duration={500}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={isAnonymous ? "Sign in" : "Account"}
-            onPress={() => router.push("/sign-in")}
-            className="h-11 w-11 items-center justify-center rounded-full transition-all duration-300 hover:scale-110"
-            style={{
-              backgroundColor: isAnonymous ? "#FFF6E3" : "#E97451",
-              borderWidth: 2,
-              borderColor: isAnonymous ? "#C3C7CB" : "#B9502E",
-            }}
-          >
-            <Text
-              className="font-display text-sm font-semibold"
-              style={{ color: isAnonymous ? "#6B5B44" : "#FFFFFF" }}
+          <View className="flex-row items-center gap-3">
+            {/* Streak: small, off to the side (decided 2026-11-29) */}
+            {isReturning && (
+              <View
+                accessible
+                accessibilityLabel={`${streak} day streak`}
+                className="items-end"
+              >
+                <Text
+                  className="font-display text-xl font-extrabold"
+                  style={{ color: scene.ink, lineHeight: 22 }}
+                >
+                  {streak}
+                </Text>
+                <Text
+                  className="font-body font-semibold uppercase tracking-widest"
+                  style={{ color: scene.subInk, fontSize: 9 }}
+                >
+                  day streak
+                </Text>
+              </View>
+            )}
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={isAnonymous ? "Sign in" : "Account"}
+              onPress={() => router.push("/sign-in")}
+              className={`h-11 items-center justify-center rounded-full transition-all duration-300 hover:scale-105 ${
+                isAnonymous ? "px-4" : "w-11"
+              }`}
+              style={{
+                backgroundColor: isAnonymous ? "#FFF6E3" : "#E97451",
+                borderWidth: 2,
+                borderColor: isAnonymous ? "#C3C7CB" : "#B9502E",
+              }}
             >
-              {isAnonymous ? "?" : avatarLetter}
-            </Text>
-          </Pressable>
+              <Text
+                className="font-display text-sm font-semibold"
+                style={{ color: isAnonymous ? "#6B5B44" : "#FFFFFF" }}
+              >
+                {isAnonymous ? "sign in" : avatarLetter}
+              </Text>
+            </Pressable>
+          </View>
         </FadeIn>
       </View>
 
@@ -265,7 +287,7 @@ export default function Home() {
               </FadeIn>
             )}
 
-            {/* Title: crystal for first-time, the streak for returning */}
+            {/* Title: crystal for first-time, Hello for returning */}
             {!isReturning ? (
               <>
                 <FadeIn delay={350} duration={900}>
@@ -286,28 +308,15 @@ export default function Home() {
                 </FadeIn>
               </>
             ) : (
-              // Returning: bare bones (decided 2026-11-29). Just the streak,
-              // big, then the button.
+              // Returning: bare bones (decided 2026-11-29). Just "Hello." and
+              // the button; the streak sits small in the top corner.
               <FadeIn delay={250} duration={700}>
-                <View className="mb-14 items-center">
-                  <Text
-                    className="font-display font-extrabold"
-                    style={{
-                      color: scene.ink,
-                      fontSize: 112,
-                      lineHeight: 120,
-                      letterSpacing: -4,
-                    }}
-                  >
-                    {streak}
-                  </Text>
-                  <Text
-                    className="font-body text-sm font-semibold uppercase tracking-widest"
-                    style={{ color: scene.subInk }}
-                  >
-                    day streak
-                  </Text>
-                </View>
+                <Text
+                  className="mb-14 text-center font-display text-6xl font-extrabold tracking-tight"
+                  style={{ color: scene.ink }}
+                >
+                  Hello{displayName ? `, ${displayName}` : ""}.
+                </Text>
               </FadeIn>
             )}
 
