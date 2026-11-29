@@ -168,35 +168,33 @@ export default function Home() {
   const todaysMode = todaysEntry?.capture_mode ?? null;
   const isAnonymous = !user?.email;
 
-  // Home CTA state machine (v2.0 — Quick Capture is default; Deep is opt-in).
-  // Ordered by likelihood the user is choosing this action right now.
+  // Home CTA (decided 2026-11-28): one check-in, the full journey with the
+  // feelings wheel. The old one-screen "quick check-in" is gone; a quick
+  // entry already saved today can be finished through the full journey.
   let primaryLabel: string;
   let primaryOnPress: () => void;
   let secondaryLabel: string | null;
   let secondaryOnPress: (() => void) | null;
 
   if (!hasCheckinToday) {
-    // No entry today — offer the fast path first.
-    primaryLabel = "quick check-in";
-    primaryOnPress = () => router.push("/quick-capture");
-    secondaryLabel = "take a deeper reflection";
-    secondaryOnPress = () => router.push("/welcome");
-  } else if (todaysMode === "quick") {
-    // They did the fast path — nudge (softly) toward depth if they want.
-    primaryLabel = "add a deeper reflection";
+    primaryLabel = "check in";
     primaryOnPress = () => router.push("/welcome");
-    secondaryLabel = "edit quick check-in";
-    secondaryOnPress = () => router.push("/quick-capture");
+    secondaryLabel = null;
+    secondaryOnPress = null;
+  } else if (todaysMode === "quick") {
+    primaryLabel = "finish today's check-in";
+    primaryOnPress = () => router.push("/welcome");
+    secondaryLabel = null;
+    secondaryOnPress = null;
   } else if (hasJournaledToday) {
     primaryLabel = "Edit today's journal";
     primaryOnPress = () => router.push("/journal");
-    secondaryLabel = "Change today's emotions";
+    secondaryLabel = "Change today's feelings";
     secondaryOnPress = () => router.push("/welcome");
   } else {
-    // Deep check-in done, journal not written
     primaryLabel = "Continue today's journal";
     primaryOnPress = () => router.push("/journal");
-    secondaryLabel = "Change today's emotions";
+    secondaryLabel = "Change today's feelings";
     secondaryOnPress = () => router.push("/welcome");
   }
 
