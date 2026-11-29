@@ -1,22 +1,20 @@
 import { useRouter } from "expo-router";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, Text, View } from "react-native";
 
 import { ChunkyButton } from "@/components/ChunkyButton";
 import { FadeIn } from "@/components/FadeIn";
 import { GrapeCompanion } from "@/components/GrapeCompanion";
-import { JourneyPill } from "@/components/JourneyPill";
 import { Scene } from "@/components/Scene";
 import { currentScene } from "@/lib/scene";
 import { trackStreakSnapshot } from "@/lib/analytics";
 import {
   computeJournalStreak,
   computeStreak,
-  countJournaledDays,
   fetchAllEntries,
   HistoryEntry,
 } from "@/lib/history";
-import { GRAPE_UNLOCK_STREAK, nextUnlock } from "@/lib/inventory";
+import { GRAPE_UNLOCK_STREAK } from "@/lib/inventory";
 import {
   useEquippedSlugs,
   useInventoryStore,
@@ -24,19 +22,6 @@ import {
 import { supabase } from "@/lib/supabase";
 import { TAGLINE } from "@/lib/copy";
 import { useAuthStore } from "@/store/useAuthStore";
-
-const GREETINGS = [
-  "Hi",
-  "Hello",
-  "Hey there",
-  "Hi again",
-  "Welcome back",
-  "Good to see you",
-];
-
-function pickGreeting(): string {
-  return GREETINGS[Math.floor(Math.random() * GREETINGS.length)];
-}
 
 /**
  * Returns a one-time message bubble for the grape on the home page.
@@ -60,7 +45,7 @@ function specialGrapeMessage(streak: number): string | undefined {
  * Home screen.
  *
  * Grape sits ABOVE the title, centered. First-time users see the crystal
- * wordmark; returning users see the personalized greeting.
+ * wordmark; returning users see their streak, big.
  *
  * Top corners hold navigation (history left, account right).
  */
@@ -73,7 +58,6 @@ export default function Home() {
   const [displayName, setDisplayName] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
-  const greeting = useMemo(() => pickGreeting(), []);
   const scene = currentScene();
 
   // Inventory: hydrate on load, reconcile when streak changes (so a new hat
@@ -120,14 +104,11 @@ export default function Home() {
   const journalStreak = entries ? computeJournalStreak(entries) : 0;
   // All-time progress totals — one daily_checkin per day, so entries.length is
   // the number of days checked in. Journaled days is a subset.
-  const totalCheckins = entries?.length ?? 0;
-  const totalJournaled = entries ? countJournaledDays(entries) : 0;
   const isReturning = (entries?.length ?? 0) > 0;
   // Grape appears only once the user reaches the first streak milestone
   // (day 2). Before that the home is just the title + CTA. If the streak
   // later breaks, the grape disappears — they have to re-earn it.
   const grapeUnlocked = streak >= GRAPE_UNLOCK_STREAK;
-  const upcoming = nextUnlock(streak);
 
   // Hydrate inventory once we know who the user is.
   useEffect(() => {
@@ -284,7 +265,7 @@ export default function Home() {
               </FadeIn>
             )}
 
-            {/* Title: crystal for first-time, greeting for returning */}
+            {/* Title: crystal for first-time, the streak for returning */}
             {!isReturning ? (
               <>
                 <FadeIn delay={350} duration={900}>
@@ -305,74 +286,29 @@ export default function Home() {
                 </FadeIn>
               </>
             ) : (
-              <>
-                <FadeIn delay={200} duration={650}>
-                  <View className="mb-4">
-                    <JourneyPill />
-                  </View>
-                </FadeIn>
-                <FadeIn delay={300} duration={650}>
+              // Returning: bare bones (decided 2026-11-29). Just the streak,
+              // big, then the button.
+              <FadeIn delay={250} duration={700}>
+                <View className="mb-14 items-center">
                   <Text
-                    className="mb-3 text-center font-display text-4xl font-extrabold tracking-tight"
-                    style={{ color: scene.ink }}
+                    className="font-display font-extrabold"
+                    style={{
+                      color: scene.ink,
+                      fontSize: 112,
+                      lineHeight: 120,
+                      letterSpacing: -4,
+                    }}
                   >
-                    {greeting}
-                    {displayName ? `, ${displayName}` : ""}.
+                    {streak}
                   </Text>
-                </FadeIn>
-                {streak > 0 ? (
-                  <>
-                    <FadeIn delay={500} duration={650}>
-                      <Text
-                        className="mb-1 font-body text-sm font-semibold"
-                        style={{ color: scene.subInk }}
-                      >
-                        <Text
-                          className="font-display font-extrabold"
-                          style={{ color: scene.ink }}
-                        >
-                          {streak}
-                        </Text>{" "}
-                        {streak === 1 ? "day" : "days"} in a row
-                        {/* Foreshadow the next unlock when one exists */}
-                        {upcoming && (
-                          <Text style={{ color: scene.subInk }}>
-                            {" · "}
-                            {upcoming.name.toLowerCase()} at day {upcoming.unlockStreak}
-                          </Text>
-                        )}
-                      </Text>
-                    </FadeIn>
-                    <FadeIn delay={620} duration={650}>
-                      <Text
-                        className="mb-12 font-body text-xs font-semibold"
-                        style={{ color: scene.subInk }}
-                      >
-                        {totalCheckins} {totalCheckins === 1 ? "check-in" : "check-ins"} ·{" "}
-                        {totalJournaled} journaled
-                      </Text>
-                    </FadeIn>
-                  </>
-                ) : (
-                  <FadeIn delay={500} duration={650}>
-                    <View className="mb-12 items-center">
-                      <Text
-                        className="font-body text-sm font-semibold"
-                        style={{ color: scene.ink }}
-                      >
-                        welcome back.
-                      </Text>
-                      <Text
-                        className="mt-1 font-body text-xs font-semibold"
-                        style={{ color: scene.subInk }}
-                      >
-                        {totalCheckins} {totalCheckins === 1 ? "check-in" : "check-ins"} ·{" "}
-                        {totalJournaled} journaled · new streak starts today
-                      </Text>
-                    </View>
-                  </FadeIn>
-                )}
-              </>
+                  <Text
+                    className="font-body text-sm font-semibold uppercase tracking-widest"
+                    style={{ color: scene.subInk }}
+                  >
+                    day streak
+                  </Text>
+                </View>
+              </FadeIn>
             )}
 
             {/* Primary CTA */}
