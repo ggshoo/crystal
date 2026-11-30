@@ -14,6 +14,7 @@ import { shadeHex, tintOnWhite } from "@/lib/color";
 import { findPrimary } from "@/lib/emotions";
 import { fetchAllEntries, formatEntryDate, HistoryEntry } from "@/lib/history";
 import { currentScene, Scene as SceneData } from "@/lib/scene";
+import { supabase } from "@/lib/supabase";
 import { useAuthStore } from "@/store/useAuthStore";
 
 /** The mood color for an entry (deep uses its emotion color; quick maps its
@@ -41,6 +42,28 @@ export default function HistoryScreen() {
 
   const [entries, setEntries] = useState<HistoryEntry[] | null>(null);
   const [expanded, setExpanded] = useState<string | null>(null);
+  // Clear history (2026-11-29): a quiet link at the bottom, confirmed inline.
+  const [confirmClear, setConfirmClear] = useState(false);
+  const [clearing, setClearing] = useState(false);
+  const [clearError, setClearError] = useState<string | null>(null);
+
+  const clearHistory = async () => {
+    if (!user || clearing) return;
+    setClearing(true);
+    setClearError(null);
+    // Journal entries are removed with their check-in (on delete cascade).
+    const { error } = await supabase
+      .from("daily_checkins")
+      .delete()
+      .eq("user_id", user.id);
+    setClearing(false);
+    if (error) {
+      setClearError(error.message);
+      return;
+    }
+    setConfirmClear(false);
+    setEntries([]);
+  };
   const scene = currentScene();
 
   useEffect(() => {
@@ -143,6 +166,64 @@ export default function HistoryScreen() {
               />
             </FadeIn>
           ))}
+
+        {entries !== null && entries.length > 0 && (
+          <View className="mt-10 items-center">
+            {!confirmClear ? (
+              <Pressable
+                onPress={() => setConfirmClear(true)}
+                className="px-3 py-2 transition-all duration-300 hover:opacity-70"
+              >
+                <Text
+                  className="font-body text-xs font-semibold underline"
+                  style={{ color: scene.subInk, opacity: 0.8 }}
+                >
+                  Clear history
+                </Text>
+              </Pressable>
+            ) : (
+              <View className="items-center">
+                <Text
+                  className="mb-3 text-center font-body text-sm font-semibold"
+                  style={{ color: scene.ink }}
+                >
+                  Delete all {entries.length}{" "}
+                  {entries.length === 1 ? "reflection" : "reflections"}? This
+                  can't be undone.
+                </Text>
+                <View className="flex-row gap-6">
+                  <Pressable onPress={clearHistory} disabled={clearing}>
+                    <Text
+                      className="font-body text-sm font-bold"
+                      style={{ color: "#D9534F" }}
+                    >
+                      {clearing ? "Deleting…" : "Delete"}
+                    </Text>
+                  </Pressable>
+                  <Pressable
+                    onPress={() => setConfirmClear(false)}
+                    disabled={clearing}
+                  >
+                    <Text
+                      className="font-body text-sm font-bold"
+                      style={{ color: scene.subInk }}
+                    >
+                      Cancel
+                    </Text>
+                  </Pressable>
+                </View>
+                {clearError && (
+                  <Text
+                    className="mt-3 font-body text-xs font-semibold"
+                    style={{ color: scene.subInk }}
+                  >
+                    {clearError}
+                  </Text>
+                )}
+              </View>
+            )}
+          </View>
+        )}
       </ScrollView>
     </Scene>
   );
