@@ -240,8 +240,8 @@ export default function JournalScreen() {
   }
 
   // ── Intro movie (2026-11-29) ─────────────────────────────────────────────
-  // Happy, Content, Free → Joy, then one screen each for similar words,
-  // sensations, what it tells you and how it helps. Then the journal.
+  // The outcome and similar words share the first screen, followed by
+  // sensations, what the emotion tells you and how it helps.
   if (!introDone && primary) {
     const cap = (w: string) => w.charAt(0).toUpperCase() + w.slice(1);
     const bold = (w: string) => (
@@ -273,9 +273,22 @@ export default function JournalScreen() {
     const scenes: IntroScene[] = [
       {
         inline: true,
+        followUp: content && feeling && content.similar_words.length > 0
+          ? line(
+              <>
+                Similar words are{" "}
+                {content.similar_words.map((w, i) => (
+                  <Text key={w}>
+                    {i > 0 ? ", " : ""}
+                    {bold(w)}
+                  </Text>
+                ))}
+              </>
+            )
+          : undefined,
         beats: [
           ...path.map((w, i) => ({
-            node: word(i < path.length - 1 || feeling ? `${w},` : w),
+            node: word(i < path.length - 1 ? `${w},` : w),
           })),
           ...(feeling
             ? [
@@ -294,32 +307,9 @@ export default function JournalScreen() {
         ],
       },
     ];
-    // Drop the comma after the last path word when an arrow follows.
-    if (feeling && scenes[0].beats.length > 1) {
-      const last = path.length - 1;
-      scenes[0].beats[last] = { node: word(path[last]) };
-    }
-
     if (content && feeling) {
       const sens = content.sensations.replace(/&/g, "and").toLowerCase();
       scenes.push(
-        {
-          beats: [
-            {
-              node: line(
-                <>
-                  Similar words are{" "}
-                  {content.similar_words.map((w, i) => (
-                    <Text key={w}>
-                      {i > 0 ? ", " : ""}
-                      {bold(w)}
-                    </Text>
-                  ))}
-                </>
-              ),
-            },
-          ],
-        },
         {
           beats: [
             { node: line(<>Sensations you would feel are {bold(sens)}</>) },

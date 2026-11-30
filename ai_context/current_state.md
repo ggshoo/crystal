@@ -5,7 +5,7 @@
 >
 > Every AI agent must read this file first and update it after meaningful work.
 
-**Last Updated By:** Codex (feelings wheel motion, journal intro, and typography)
+**Last Updated By:** Codex (feelings wheel motion, combined journal intro, and typography)
 **Last Updated Date:** 2026-11-30
 
 ---
@@ -197,6 +197,7 @@ Newest first. See `ai_context/session_log.md` for full history.
 
 | Date | Change | Files |
 |---|---|---|
+| 2026-11-30 | Combined the journal outcome and similar words into one screen with a sequential reveal. | `components/JournalIntro.tsx`, `app/(flow)/journal.tsx` |
 | 2026-11-30 | Standardized text on Roboto and bundled the weighted font files for web. | `app/_layout.tsx`, `tailwind.config.js`, app screens |
 | 2026-11-30 | The journal intro emotion path fades from left to right in under a second. | `components/JournalIntro.tsx`, `app/(flow)/journal.tsx` |
 | 2026-11-30 | Feelings wheel fades in and slices lift slightly on mouse hover. Softer fills and rounded dividers. | `app/(flow)/emotion/primary.tsx`, `components/FeelingsWheel.tsx` |

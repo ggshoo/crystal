@@ -13,7 +13,8 @@ import { currentScene } from "@/lib/scene";
  * tap hands off to the journal.
  *
  * Each scene is a list of beats. A beat fades in `gap` ms after the one
- * before it; `pause` adds extra wait before a beat (for the "→ Joy" reveal).
+ * before it; `pause` adds extra wait before a beat. The opening scene can
+ * reveal a second section after its inline outcome finishes.
  */
 
 export type Beat = {
@@ -26,6 +27,8 @@ export type IntroScene = {
   beats: Beat[];
   /** Lay beats side by side (word after word) instead of stacked. */
   inline?: boolean;
+  /** A centered lower section revealed after the outcome. */
+  followUp?: ReactNode;
 };
 
 type Props = {
@@ -37,11 +40,14 @@ const GAP = 1500; // ms between beats
 const FADE = 1600; // ms each beat takes to fade in
 const INLINE_GAP = 120;
 const INLINE_FADE = 300;
+const FOLLOW_UP_GAP = 160;
+const FOLLOW_UP_FADE = 440;
 
 export function JournalIntro({ scenes, onDone }: Props) {
   const scene = currentScene();
   const [index, setIndex] = useState(0);
-  const [ready, setReady] = useState(false);
+  const [readyIndex, setReadyIndex] = useState<number | null>(null);
+  const ready = readyIndex === index;
   const current = scenes[index];
   const reduceMotion = useReducedMotion();
   const gap = current.inline ? INLINE_GAP : GAP;
@@ -55,11 +61,15 @@ export function JournalIntro({ scenes, onDone }: Props) {
     starts.push(t);
     t += gap;
   }
-  const doneAt = current.inline && reduceMotion ? 0 : t - gap + fade;
+  const outcomeEnd = t - gap + fade;
+  const hasFollowUp = current.followUp != null;
+  const followUpStart = outcomeEnd + FOLLOW_UP_GAP;
+  const doneAt = current.inline && reduceMotion
+    ? 0
+    : hasFollowUp ? followUpStart + FOLLOW_UP_FADE : outcomeEnd;
 
   useEffect(() => {
-    setReady(false);
-    const timer = setTimeout(() => setReady(true), doneAt);
+    const timer = setTimeout(() => setReadyIndex(index), doneAt);
     return () => clearTimeout(timer);
   }, [index, doneAt]);
 
@@ -79,27 +89,41 @@ export function JournalIntro({ scenes, onDone }: Props) {
     >
       <View
         key={index}
-        className={
-          current.inline
-            ? "flex-row flex-wrap items-baseline justify-center gap-x-3 gap-y-2"
-            : "items-center"
-        }
+        className={hasFollowUp ? "w-full flex-1 justify-evenly pb-24 pt-6" : "items-center"}
       >
-        {current.beats.map((beat, i) =>
-          current.inline ? (
-            <Animated.View
-              key={i}
-              entering={FadeInOpacity.duration(fade)
-                .delay(starts[i])
-                .easing(Easing.out(Easing.quad))}
-            >
-              {beat.node}
-            </Animated.View>
-          ) : (
-            <FadeIn key={i} delay={starts[i]} duration={fade}>
-              {beat.node}
-            </FadeIn>
-          )
+        <View
+          className={
+            current.inline
+              ? "flex-row flex-wrap items-baseline justify-center gap-x-3 gap-y-2"
+              : "items-center"
+          }
+        >
+          {current.beats.map((beat, i) =>
+            current.inline ? (
+              <Animated.View
+                key={i}
+                entering={FadeInOpacity.duration(fade)
+                  .delay(starts[i])
+                  .easing(Easing.out(Easing.quad))}
+              >
+                {beat.node}
+              </Animated.View>
+            ) : (
+              <FadeIn key={i} delay={starts[i]} duration={fade}>
+                {beat.node}
+              </FadeIn>
+            )
+          )}
+        </View>
+        {hasFollowUp && (
+          <Animated.View
+            className="items-center"
+            entering={FadeInOpacity.duration(FOLLOW_UP_FADE)
+              .delay(followUpStart)
+              .easing(Easing.out(Easing.quad))}
+          >
+            {current.followUp}
+          </Animated.View>
         )}
       </View>
 

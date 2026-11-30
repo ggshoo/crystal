@@ -10,7 +10,7 @@ Each entry should answer: what changed, what was decided, what's left.
 
 **Agent:** Codex
 
-Added a soft entrance and a small outward hover lift with a stationary hit area for each slice. Softened the slice colors and dividers. The inline journal intro also uses a short, overlapping opacity fade from left to right. App typography now uses Roboto, with bundled web font weights registered in `app/_layout.tsx`. Changes are local.
+Added a soft entrance and a small outward hover lift with a stationary hit area for each slice. Softened the slice colors and dividers. The inline journal intro also uses a short, overlapping opacity fade from left to right. App typography now uses Roboto, with bundled web font weights registered in `app/_layout.tsx`. The opening journal screen now reveals the outcome above the similar words. GitHub `main` triggers Vercel.
 
 ## 2026-07-05 (late-late) · Quick Capture shipped — dual-mode is live in code
 
