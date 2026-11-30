@@ -342,7 +342,17 @@ export default function JournalScreen() {
         },
         {
           beats: [
-            { node: line(<>How does {bold(feeling.toLowerCase())} help you?</>) },
+            {
+              node: line(
+                <>
+                  How does {bold(feeling.toLowerCase())}{" "}
+                  <Text className="font-extrabold" style={{ color: themeColor }}>
+                    help
+                  </Text>{" "}
+                  you?
+                </>
+              ),
+            },
             { pause: 500, node: <View className="mt-6">{line(content.how_it_helps_you, true)}</View> },
           ],
         }
