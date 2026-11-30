@@ -311,7 +311,17 @@ export default function JournalScreen() {
       scenes.push(
         {
           beats: [
-            { node: line(<>Sensations you would feel are {bold(sens)}</>) },
+            {
+              node: line(
+                <>
+                  Sensations you would{" "}
+                  <Text className="font-extrabold" style={{ color: themeColor }}>
+                    feel
+                  </Text>{" "}
+                  are {bold(sens)}
+                </>
+              ),
+            },
           ],
         },
         {
