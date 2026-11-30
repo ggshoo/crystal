@@ -187,13 +187,21 @@ export function FeelingsWheel({
   const P = LAYOUT.find((l) => l.p.slug === primary);
   const S = P?.secondaries.find((l) => l.s.slug === secondary);
 
+  // With a mouse, hovering a slice previews the ring it fans out into, so
+  // leave room for that ring in the view. Touch screens keep the tight view.
+  const canHover =
+    Platform.OS === "web" &&
+    typeof window !== "undefined" &&
+    window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+
   // Where to look: whole inner wheel, then the chosen core slice, then the
   // chosen branch (with a little of its neighbours for context).
+  const top = canHover ? R2 * 1.03 : R1 * 1.04;
   const target: Box = S
     ? frame(R1 - 4, R3, S.a0 - (S.a1 - S.a0) * 0.35, S.a1 + (S.a1 - S.a0) * 0.35, 0.08)
     : P
-      ? frame(0, R2, P.a0, P.a1, 0.08)
-      : { x: -R1 * 1.04, y: -R1 * 1.04, w: R1 * 2.08 };
+      ? frame(0, canHover ? R3 : R2, P.a0, P.a1, 0.08)
+      : { x: -top, y: -top, w: top * 2 };
   const box = useAnimatedBox(target);
 
   // Screen px → world units at the level we're zooming to, so text lands at
@@ -241,6 +249,89 @@ export function FeelingsWheel({
           height={size}
           viewBox={`${box.x} ${box.y} ${box.w} ${box.w}`}
         >
+          {/* Hover preview: a faint peek at the next ring for the hovered slice */}
+          {canHover &&
+            !P &&
+            LAYOUT.map(({ p, secondaries }) => {
+              const font = Math.min(
+                px(14),
+                ...secondaries.map(({ s, a0, a1 }) =>
+                  fit(s.name, (R2 - R1) * 0.86, ((R1 + R2) / 2) * rad(a1 - a0))
+                )
+              );
+              return (
+                <G
+                  key={`peek-${p.slug}`}
+                  pointerEvents="none"
+                  style={{
+                    opacity: hovered === `p:${p.slug}` ? 1 : 0,
+                    transition: "opacity 280ms ease-out",
+                  } as CSSProperties}
+                >
+                  {secondaries.map(({ s, a0, a1 }) => (
+                    <G key={s.slug}>
+                      <Path
+                        d={sector(R1, R2, a0, a1)}
+                        fill={tintOnWhite(p.color, 0.4)}
+                        stroke={EDGE}
+                        {...visualEdges}
+                        strokeWidth={0.3}
+                      />
+                      <RadialLabel
+                        r0={R1}
+                        r1={R2}
+                        angle={(a0 + a1) / 2}
+                        text={s.name}
+                        font={font}
+                        fill={INK}
+                      />
+                    </G>
+                  ))}
+                </G>
+              );
+            })}
+          {canHover &&
+            P &&
+            !S &&
+            P.secondaries.map(({ s, tertiaries }) => {
+              const font = Math.min(
+                px(14),
+                ...tertiaries.map(({ t, a0, a1 }) =>
+                  fit(t.name, (R3 - R2) * 0.86, ((R2 + R3) / 2) * rad(a1 - a0))
+                )
+              );
+              return (
+                <G
+                  key={`peek-${s.slug}`}
+                  pointerEvents="none"
+                  style={{
+                    opacity: hovered === `s:${s.slug}` ? 1 : 0,
+                    transition: "opacity 280ms ease-out",
+                  } as CSSProperties}
+                >
+                  {tertiaries.map(({ t, a0, a1 }) => (
+                    <G key={t.slug}>
+                      <Path
+                        d={sector(R2, R3, a0, a1)}
+                        fill={tintOnWhite(P.p.color, 0.3)}
+                        stroke={EDGE}
+                        {...visualEdges}
+                        strokeWidth={0.3}
+                      />
+                      <RadialLabel
+                        r0={R2}
+                        r1={R3}
+                        angle={(a0 + a1) / 2}
+                        text={t.name}
+                        font={font}
+                        fill={INK}
+                      />
+                    </G>
+                  ))}
+                </G>
+              );
+            })}
+
           {/* Inner wheel: labels run along each slice, one shared size */}
           {(() => {
             const band = R1 * 0.62;
