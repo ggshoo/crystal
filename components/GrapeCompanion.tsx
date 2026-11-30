@@ -187,6 +187,10 @@ export function GrapeCompanion({
       <View className="grape-float">
         <Svg width={size} height={size * 1.3} viewBox="0 0 100 130">
           <Defs>
+            <RadialGradient id={gid("halo")} cx="50%" cy="57%" r="50%">
+              <Stop offset="70%" stopColor="#FFF6E3" stopOpacity="0.55" />
+              <Stop offset="100%" stopColor="#FFF6E3" stopOpacity="0" />
+            </RadialGradient>
             <ClipPath id={gid("bodyclip")}>
               <Path d="M 50 20 C 76 22, 96 46, 96 82 C 96 108, 78 124, 50 124 C 22 124, 4 108, 4 82 C 4 46, 24 22, 50 20 Z" />
             </ClipPath>
@@ -306,10 +310,18 @@ export function GrapeCompanion({
             </>
           )}
 
-          {/* Body with radial gradient — gives that 3D sphere feel */}
+          {/* Soft light halo so the grape stands out on any sky, even a
+              purple one (2026-11-29) */}
+          <Ellipse cx="50" cy="73" rx="49" ry="56" fill={`url(#${gid("halo")})`} />
+
+          {/* Body with radial gradient — gives that 3D sphere feel. A light
+              rim keeps the outline visible against similar colors. */}
           <Path
             d="M 50 20 C 76 22, 96 46, 96 82 C 96 108, 78 124, 50 124 C 22 124, 4 108, 4 82 C 4 46, 24 22, 50 20 Z"
             fill={`url(#${gid("body")})`}
+            stroke="#FFF6E3"
+            strokeOpacity={0.85}
+            strokeWidth={2.2}
           />
 
           {/* Bottom vignette for depth, kept inside the body outline so it
