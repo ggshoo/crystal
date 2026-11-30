@@ -74,20 +74,10 @@ export function CheckInStep({
         {/* HERO label — Mind / Body / Heart */}
         <FadeIn delay={150}>
           <Text
-            className="mb-5 text-center font-display text-6xl font-extrabold tracking-tight"
+            className="mb-16 text-center font-display text-6xl font-extrabold tracking-tight"
             style={{ color: scene.ink }}
           >
             {label}
-          </Text>
-        </FadeIn>
-
-        {/* Sub-question with bolded key word passed as JSX */}
-        <FadeIn delay={350}>
-          <Text
-            className="mb-16 text-center font-body text-xl font-semibold leading-relaxed"
-            style={{ color: scene.subInk }}
-          >
-            {question}
           </Text>
         </FadeIn>
 
@@ -132,38 +122,56 @@ export function CheckInStep({
         </FadeIn>
 
         <FadeIn delay={700}>
-          <View className="mt-4 flex-row justify-between gap-6">
-            <View className="flex-1">
-              <Text
-                className="mb-1 font-display text-[10px] font-bold uppercase tracking-widest"
-                style={{ color: scene.subInk }}
-              >
-                Low
-              </Text>
-              <Text
-                className="font-body text-sm font-semibold leading-relaxed"
-                style={{ color: scene.subInk }}
-              >
-                {low}
-              </Text>
-            </View>
-            <View className="flex-1">
-              <Text
-                className="mb-1 text-right font-display text-[10px] font-bold uppercase tracking-widest"
-                style={{ color: scene.subInk }}
-              >
-                High
-              </Text>
-              <Text
-                className="text-right font-body text-sm font-semibold leading-relaxed"
-                style={{ color: scene.subInk }}
-              >
-                {high}
-              </Text>
-            </View>
+          <View className="mt-4 flex-row justify-between">
+            <ScaleEnd title="Low" hint={low} align="left" color={scene.subInk} />
+            <ScaleEnd title="High" hint={high} align="right" color={scene.subInk} />
           </View>
         </FadeIn>
       </View>
     </Scene>
+  );
+}
+
+/**
+ * "Low" / "High" under the scale. The description (Foggy, Clear, ...) only
+ * shows while hovering on web, or while pressing on a phone (decided
+ * 2026-11-29: fewer words on screen).
+ */
+function ScaleEnd({
+  title,
+  hint,
+  align,
+  color,
+}: {
+  title: string;
+  hint: string;
+  align: "left" | "right";
+  color: string;
+}) {
+  const [show, setShow] = useState(false);
+  const right = align === "right";
+  return (
+    <Pressable
+      onHoverIn={() => setShow(true)}
+      onHoverOut={() => setShow(false)}
+      onPressIn={() => setShow(true)}
+      onPressOut={() => setShow(false)}
+      accessibilityLabel={`${title}: ${hint}`}
+      className={right ? "items-end" : "items-start"}
+      hitSlop={8}
+    >
+      <Text
+        className="font-display text-xl font-extrabold uppercase tracking-widest"
+        style={{ color }}
+      >
+        {title}
+      </Text>
+      <Text
+        className="mt-1 font-body text-sm font-semibold"
+        style={{ color, opacity: show ? 1 : 0 }}
+      >
+        {hint}
+      </Text>
+    </Pressable>
   );
 }

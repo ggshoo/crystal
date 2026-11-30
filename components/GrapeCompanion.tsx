@@ -1,8 +1,10 @@
 import { Text, View } from "react-native";
 import {
   Circle,
+  ClipPath,
   Defs,
   Ellipse,
+  G,
   Path,
   RadialGradient,
   Rect,
@@ -185,6 +187,9 @@ export function GrapeCompanion({
       <View className="grape-float">
         <Svg width={size} height={size * 1.3} viewBox="0 0 100 130">
           <Defs>
+            <ClipPath id={gid("bodyclip")}>
+              <Path d="M 50 20 C 76 22, 96 46, 96 82 C 96 108, 78 124, 50 124 C 22 124, 4 108, 4 82 C 4 46, 24 22, 50 20 Z" />
+            </ClipPath>
             {/* Body — radial gradient from upper-left highlight to bottom-right shadow */}
             <RadialGradient
               id={gid("body")}
@@ -307,14 +312,17 @@ export function GrapeCompanion({
             fill={`url(#${gid("body")})`}
           />
 
-          {/* Bottom vignette for depth */}
-          <Ellipse
-            cx="50"
-            cy="115"
-            rx="46"
-            ry="18"
-            fill={`url(#${gid("vignette")})`}
-          />
+          {/* Bottom vignette for depth, kept inside the body outline so it
+              never shows as a band below the grape */}
+          <G clipPath={`url(#${gid("bodyclip")})`}>
+            <Ellipse
+              cx="50"
+              cy="115"
+              rx="46"
+              ry="18"
+              fill={`url(#${gid("vignette")})`}
+            />
+          </G>
 
           {/* Big soft upper-left highlight — gradient ellipse for smooth falloff */}
           <Ellipse
@@ -338,8 +346,8 @@ export function GrapeCompanion({
           <Ellipse cx="18" cy="80" rx="6" ry="9" fill={`url(#${gid("hl2")})`} opacity={0.4} />
           <Ellipse cx="82" cy="92" rx="9" ry="6" fill={`url(#${gid("hl2")})`} opacity={0.35} />
 
-          {/* Pink rim glow (subsurface scattering effect) */}
-          <Ellipse cx="50" cy="116" rx="42" ry="8" fill="#F5A0A8" opacity={0.15} />
+          {/* (Pink rim glow removed 2026-11-29: it read as a pale band
+              across the bottom of the grape.) */}
 
           {/* Equipped: knit beanie. Sits on top of the body, replacing the
               stem and leaves visually. Warm burgundy color with subtle knit

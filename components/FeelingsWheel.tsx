@@ -3,15 +3,13 @@ import { Pressable, Text, View } from "react-native";
 import { G, Path, Svg, Text as SvgText } from "react-native-svg";
 
 import { tintOnWhite } from "@/lib/color";
-import { EMOTIONS, type EmotionPrimary } from "@/lib/emotions";
+import { EMOTIONS } from "@/lib/emotions";
 
 /**
  * Crystal — the feelings wheel journey (Geoffrey Roberts wheel).
  *
- * One wheel with the reference picture's real proportions (decided
- * 2026-11-28): every outer feeling gets the same slice of the circle, so a
- * core feeling's slice is as wide as the number of outer feelings it holds,
- * Fearful starts at 12 o'clock, and the rings sit at the picture's radii.
+ * One wheel, rings at the reference picture's radii. The 7 core feelings
+ * get equal slices; each ring splits its parent evenly (see LAYOUT).
  *
  *   1. Only the inner wheel shows, filling the view.
  *   2. Tap a core feeling: its middle ring fans out from that slice only, and
@@ -45,31 +43,30 @@ const R3 = 100; // outer edge
 const R2 = 64; // middle ring outer edge
 const R1 = 34; // inner wheel edge
 
-const cellsIn = (p: EmotionPrimary) =>
-  p.secondaries.reduce((n, s) => n + s.tertiaries.length, 0);
-const TOTAL = EMOTIONS.reduce((n, p) => n + cellsIn(p), 0);
-const CELL = 360 / TOTAL;
 const rad = (d: number) => (d * Math.PI) / 180;
 
-/** Angles for every slice of every ring, laid out once like the picture. */
+/**
+ * Angles for every slice of every ring. The 7 core feelings get equal slices
+ * (decided 2026-11-29: sizing by outer-feeling count looked lopsided), and
+ * each ring splits its parent slice evenly. Fearful starts at 12 o'clock.
+ */
+const CORE = 360 / EMOTIONS.length;
 const LAYOUT = (() => {
-  const beforeFearful = EMOTIONS.slice(
-    0,
-    EMOTIONS.findIndex((e) => e.slug === "fearful")
-  ).reduce((n, p) => n + cellsIn(p), 0);
-  let a = -90 - beforeFearful * CELL;
-  return EMOTIONS.map((p) => {
-    const p0 = a;
-    const secondaries = p.secondaries.map((s) => {
-      const s0 = a;
-      const tertiaries = s.tertiaries.map((t) => {
-        const t0 = a;
-        a += CELL;
-        return { t, a0: t0, a1: a };
-      });
-      return { s, a0: s0, a1: a, tertiaries };
+  const start = -90 - EMOTIONS.findIndex((e) => e.slug === "fearful") * CORE;
+  return EMOTIONS.map((p, pi) => {
+    const p0 = start + pi * CORE;
+    const sw = CORE / p.secondaries.length;
+    const secondaries = p.secondaries.map((s, si) => {
+      const s0 = p0 + si * sw;
+      const tw = sw / s.tertiaries.length;
+      const tertiaries = s.tertiaries.map((t, ti) => ({
+        t,
+        a0: s0 + ti * tw,
+        a1: s0 + (ti + 1) * tw,
+      }));
+      return { s, a0: s0, a1: s0 + sw, tertiaries };
     });
-    return { p, a0: p0, a1: a, secondaries };
+    return { p, a0: p0, a1: p0 + CORE, secondaries };
   });
 })();
 
@@ -189,7 +186,7 @@ export function FeelingsWheel({
   // Where to look: whole inner wheel, then the chosen core slice, then the
   // chosen branch (with a little of its neighbours for context).
   const target: Box = S
-    ? frame(R1 - 4, R3, S.a0 - CELL * 1.5, S.a1 + CELL * 1.5, 0.08)
+    ? frame(R1 - 4, R3, S.a0 - (S.a1 - S.a0) * 0.35, S.a1 + (S.a1 - S.a0) * 0.35, 0.08)
     : P
       ? frame(0, R2, P.a0, P.a1, 0.08)
       : { x: -R1 * 1.04, y: -R1 * 1.04, w: R1 * 2.08 };
@@ -262,11 +259,10 @@ export function FeelingsWheel({
           {/* Middle ring: fans out from the chosen core feeling only */}
           {P &&
             (() => {
-              const width = ((R1 + R2) / 2) * rad(CELL * 2);
               const font = Math.min(
                 px(17),
-                ...P.secondaries.map(({ s }) =>
-                  fit(s.name, (R2 - R1) * 0.86, width)
+                ...P.secondaries.map(({ s, a0, a1 }) =>
+                  fit(s.name, (R2 - R1) * 0.86, ((R1 + R2) / 2) * rad(a1 - a0))
                 )
               );
               return P.secondaries.map(({ s, a0, a1 }) => {
@@ -312,13 +308,12 @@ export function FeelingsWheel({
           {P &&
             S &&
             (() => {
-              const width = ((R2 + R3) / 2) * rad(CELL);
+              // Size to the chosen branch; faded neighbours may be smaller.
+              const branch = S.tertiaries;
               const font = Math.min(
                 px(17),
-                ...P.secondaries.flatMap(({ tertiaries }) =>
-                  tertiaries.map(({ t }) =>
-                    fit(t.name, (R3 - R2) * 0.86, width)
-                  )
+                ...branch.map(({ t, a0, a1 }) =>
+                  fit(t.name, (R3 - R2) * 0.86, ((R2 + R3) / 2) * rad(a1 - a0))
                 )
               );
               return P.secondaries.flatMap(({ s, tertiaries }) =>
