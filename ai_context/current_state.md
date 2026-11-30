@@ -197,6 +197,7 @@ Newest first. See `ai_context/session_log.md` for full history.
 
 | Date | Change | Files |
 |---|---|---|
+| 2026-11-30 | Matched the journal saved screen to the opening glass card and button. | `app/(flow)/journal.tsx` |
 | 2026-11-30 | Combined the journal outcome and similar words into one screen with a sequential reveal. | `components/JournalIntro.tsx`, `app/(flow)/journal.tsx` |
 | 2026-11-30 | Standardized text on Roboto and bundled the weighted font files for web. | `app/_layout.tsx`, `tailwind.config.js`, app screens |
 | 2026-11-30 | The journal intro emotion path fades from left to right in under a second. | `components/JournalIntro.tsx`, `app/(flow)/journal.tsx` |

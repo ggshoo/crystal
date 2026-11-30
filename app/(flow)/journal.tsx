@@ -7,11 +7,13 @@ import {
   ScrollView,
   Text,
   TextInput,
+  useWindowDimensions,
   View,
 } from "react-native";
 
 import { ChunkyButton } from "@/components/ChunkyButton";
 import { FadeIn } from "@/components/FadeIn";
+import { GlassButton, GlassCard } from "@/components/Glass";
 import { GrapeCompanion } from "@/components/GrapeCompanion";
 import { JournalIntro, type IntroScene } from "@/components/JournalIntro";
 import { Scene } from "@/components/Scene";
@@ -52,6 +54,7 @@ export default function JournalScreen() {
   const [introDone, setIntroDone] = useState(false);
   const equippedSlugs = useEquippedSlugs();
   const scene = currentScene();
+  const { width } = useWindowDimensions();
 
   // If the user lands here in a fresh session (draft is empty) but has
   // already completed today's check-in, hydrate the draft from Supabase
@@ -210,29 +213,25 @@ export default function JournalScreen() {
   if (state === "saved") {
     return (
       <Scene edges={["top", "bottom"]}>
-        <View className="flex-1 items-center justify-center px-8">
-          <FadeIn delay={0} duration={650}>
-            <Text
-              className="mb-3 text-center font-display text-4xl font-medium tracking-tight"
-              style={{ color: scene.ink }}
-            >
-              Journal saved.
-            </Text>
-          </FadeIn>
-          <FadeIn delay={250} duration={650}>
-            <Text
-              className="mb-16 max-w-sm text-center font-body text-base font-semibold leading-relaxed"
-              style={{ color: scene.subInk }}
-            >
-              See you tomorrow.
-            </Text>
-          </FadeIn>
-          <FadeIn delay={500} duration={500}>
-            <ChunkyButton
-              label="Return home"
-              variant="primary"
-              onPress={handleReturnHome}
-            />
+        <View className="flex-1 items-center justify-center px-6">
+          <FadeIn duration={650} noSpring>
+            <GlassCard style={{ width: Math.min(420, width - 48), alignItems: "center" }}>
+              <Text
+                className="text-center font-display text-4xl font-medium leading-snug"
+                style={{ color: scene.ink }}
+              >
+                Journal saved.
+              </Text>
+              <Text
+                className="mt-3 max-w-xs text-center font-body text-sm font-semibold leading-relaxed"
+                style={{ color: scene.subInk }}
+              >
+                See you tomorrow.
+              </Text>
+              <View className="mt-9">
+                <GlassButton label="Return home" onPress={handleReturnHome} />
+              </View>
+            </GlassCard>
           </FadeIn>
         </View>
       </Scene>

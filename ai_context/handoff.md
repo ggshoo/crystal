@@ -11,7 +11,7 @@
 
 ## Current local work · 2026-11-30
 
-The active feelings wheel has an 850 ms entrance, softened SVG dividers and fills, and a subtle mouse hover lift on all three rings. See `app/(flow)/emotion/primary.tsx` and `components/FeelingsWheel.tsx`. Run `npm run typecheck` from the repo root. The two pre-existing errors in `components/EmotionWheel.tsx` remain. The inline journal intro also uses a short, overlapping opacity fade from left to right. App typography now uses Roboto, with bundled web font weights registered in `app/_layout.tsx`. The opening journal screen now reveals the outcome above the similar words. GitHub `main` triggers Vercel. Earlier handoff follows.
+The active feelings wheel has an 850 ms entrance, softened SVG dividers and fills, and a subtle mouse hover lift on all three rings. See `app/(flow)/emotion/primary.tsx` and `components/FeelingsWheel.tsx`. Run `npm run typecheck` from the repo root. The two pre-existing errors in `components/EmotionWheel.tsx` remain. The inline journal intro also uses a short, overlapping opacity fade from left to right. App typography now uses Roboto, with bundled web font weights registered in `app/_layout.tsx`. The opening journal screen now reveals the outcome above the similar words. The journal saved screen reuses the opening glass card and button. GitHub `main` triggers Vercel. Earlier handoff follows.
 
 ## Current objective
 
