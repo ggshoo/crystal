@@ -4,6 +4,7 @@ import { G, Path, Svg, Text as SvgText } from "react-native-svg";
 
 import { tintOnWhite } from "@/lib/color";
 import { EMOTIONS } from "@/lib/emotions";
+import { currentScene } from "@/lib/scene";
 
 /**
  * Crystal — the feelings wheel journey (Geoffrey Roberts wheel).
@@ -371,7 +372,7 @@ export function FeelingsWheel({
           >
             <Text
               className="font-body text-sm font-bold"
-              style={{ color: INK, opacity: 0.7 }}
+              style={{ color: currentScene().subInk }}
             >
               {S
                 ? `← back to ${P.p.name.toLowerCase()}`
