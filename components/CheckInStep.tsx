@@ -148,21 +148,18 @@ export function CheckInStep({
                         width: wide ? `${(100 - 9 * 1.35) / 10}%` : `${(100 - 4 * 3) / 5}%`,
                         height: 56,
                         borderRadius: wide ? 14 : 16,
-                        backgroundColor: selected ? "#6B4E99" : "#FFFBF2",
-                        borderWidth: selected ? 3 : 2,
-                        borderColor: selected ? "#FFFDF6" : "#E6DAC6",
-                        shadowColor: selected ? "#4E3775" : "#2E2416",
-                        shadowOpacity: selected ? 1 : 0.1,
+                        backgroundColor: selected ? "#EEE7F6" : "#FFFBF2",
+                        borderWidth: 2,
+                        borderColor: selected ? "#8C6FB8" : "#E6DAC6",
+                        shadowColor: "#2E2416",
+                        shadowOpacity: selected ? 0 : 0.08,
                         shadowRadius: 0,
-                        shadowOffset: { width: 0, height: selected ? 4 : 3 },
-                        outlineWidth: selected ? 3 : 0,
-                        outlineColor: "#6B4E99",
-                        outlineStyle: "solid",
+                        shadowOffset: { width: 0, height: 2 },
                       } as object}
                     >
                       <Text
                         className="font-display text-lg font-bold"
-                        style={{ color: selected ? "#FFFFFF" : "#3E3226" }}
+                        style={{ color: selected ? "#5B3F8A" : "#3E3226" }}
                       >
                         {n}
                       </Text>

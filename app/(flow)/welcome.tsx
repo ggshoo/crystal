@@ -184,13 +184,21 @@ export default function Welcome() {
             className="mb-14 text-center font-display text-4xl font-extrabold leading-snug tracking-tight"
             style={{ color: scene.ink }}
           >
-            Hi {displayName},
+            {timeGreeting()}, {displayName}
           </Text>
         </FadeIn>
                 <FadeIn delay={500} duration={500}>
-          <ChunkyButton label="Let's go" onPress={handleReady} variant="primary" />
+          <ChunkyButton label="Tune in" onPress={handleReady} variant="primary" />
         </FadeIn>
       </View>
     </Scene>
   );
+}
+
+/** "Good morning" / "Good afternoon" / "Good evening", from the local hour. */
+function timeGreeting(): string {
+  const h = new Date().getHours();
+  if (h >= 5 && h < 12) return "Good morning";
+  if (h >= 12 && h < 17) return "Good afternoon";
+  return "Good evening";
 }
