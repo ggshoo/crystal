@@ -1,9 +1,9 @@
 import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, Pressable, Text, View } from "react-native";
+import { ActivityIndicator, Pressable, Text, View, Dimensions } from "react-native";
 
-import { ChunkyButton } from "@/components/ChunkyButton";
 import { FadeIn } from "@/components/FadeIn";
+import { GlassButton, GlassCard } from "@/components/Glass";
 import { GrapeCompanion } from "@/components/GrapeCompanion";
 import { Scene } from "@/components/Scene";
 import { currentScene } from "@/lib/scene";
@@ -17,7 +17,7 @@ import {
 import { GRAPE_UNLOCK_STREAK } from "@/lib/inventory";
 import { useEquippedSlugs, useInventoryStore } from "@/store/useInventoryStore";
 import { supabase } from "@/lib/supabase";
-import { TAGLINE } from "@/lib/copy";
+import { dayAndTime, TAGLINE, timeOfDay } from "@/lib/copy";
 import { useAuthStore } from "@/store/useAuthStore";
 
 /**
@@ -149,32 +149,39 @@ export default function Home() {
   // Home CTA (decided 2026-11-28): one check-in, the full journey with the
   // feelings wheel. The old one-screen "quick check-in" is gone; a quick
   // entry already saved today can be finished through the full journey.
+  // Home IS the greeting now (2026-11-30): Begin goes straight to the first
+  // check-in step. /welcome is only for asking a new person's name.
+  const startCheckIn = () =>
+    router.push(displayName ? "/check-in/mind" : "/welcome");
+
   let primaryLabel: string;
   let primaryOnPress: () => void;
   let secondaryLabel: string | null;
   let secondaryOnPress: (() => void) | null;
 
   if (!hasCheckinToday) {
-    primaryLabel = "check in";
-    primaryOnPress = () => router.push("/welcome");
+    primaryLabel = "Begin";
+    primaryOnPress = startCheckIn;
     secondaryLabel = null;
     secondaryOnPress = null;
   } else if (todaysMode === "quick") {
-    primaryLabel = "finish today's check-in";
-    primaryOnPress = () => router.push("/welcome");
+    primaryLabel = "Finish today's check-in";
+    primaryOnPress = startCheckIn;
     secondaryLabel = null;
     secondaryOnPress = null;
   } else if (hasJournaledToday) {
     primaryLabel = "Edit today's journal";
     primaryOnPress = () => router.push("/journal");
     secondaryLabel = "Change today's feelings";
-    secondaryOnPress = () => router.push("/welcome");
+    secondaryOnPress = startCheckIn;
   } else {
     primaryLabel = "Continue today's journal";
     primaryOnPress = () => router.push("/journal");
     secondaryLabel = "Change today's feelings";
-    secondaryOnPress = () => router.push("/welcome");
+    secondaryOnPress = startCheckIn;
   }
+
+  const winWidth = Dimensions.get("window").width;
 
   const avatarLetter =
     displayName?.trim()[0]?.toUpperCase() ??
@@ -282,68 +289,54 @@ export default function Home() {
               </FadeIn>
             )}
 
-            {/* Title: crystal for first-time, Hello for returning */}
-            {!isReturning ? (
-              <>
-                <FadeIn delay={350} duration={900}>
+            {/* Greeting card (look "I"): day + time, greeting, Begin */}
+            <FadeIn delay={250} duration={700}>
+              <GlassCard
+                style={{
+                  width: Math.min(420, winWidth - 48),
+                  alignItems: "center",
+                }}
+              >
+                <Text
+                  className="mb-3 font-body text-xs font-semibold uppercase tracking-widest"
+                  style={{ color: scene.subInk }}
+                >
+                  {dayAndTime()}
+                </Text>
+                <Text
+                  className="text-center font-serif text-4xl font-medium leading-snug"
+                  style={{ color: scene.ink }}
+                >
+                  Good {timeOfDay()}
+                  {displayName ? `,\n${displayName}` : ""}
+                </Text>
+                {!isReturning && (
                   <Text
-                    className="mb-4 font-serif text-6xl font-medium tracking-tight"
-                    style={{ color: scene.ink }}
-                  >
-                    crystal
-                  </Text>
-                </FadeIn>
-                <FadeIn delay={650} duration={900}>
-                  <Text
-                    className="mb-16 max-w-xs text-center font-body text-base font-semibold leading-relaxed"
+                    className="mt-3 max-w-xs text-center font-body text-sm font-semibold leading-relaxed"
                     style={{ color: scene.subInk }}
                   >
                     {TAGLINE}
                   </Text>
-                </FadeIn>
-              </>
-            ) : (
-              // Returning: bare bones (decided 2026-11-29). Just "Hello." and
-              // the button; the streak sits small in the top corner.
-              <FadeIn delay={250} duration={700}>
-                <Text
-                  className="mb-14 text-center font-serif text-6xl font-medium tracking-tight"
-                  style={{ color: scene.ink }}
-                >
-                  Hello{displayName ? `, ${displayName}` : ""}.
-                </Text>
-              </FadeIn>
-            )}
-
-            {/* Primary CTA */}
-            <FadeIn delay={isReturning ? 700 : 1000} duration={500}>
-              <ChunkyButton
-                label={primaryLabel}
-                onPress={primaryOnPress}
-                variant="primary"
-              />
-            </FadeIn>
-
-            {/* Secondary — driven by the CTA state machine above.
-                Always present in v2.0: it either offers depth (from Quick)
-                or offers editing (from Deep) or offers the deeper flow
-                (from a fresh visit). See PRD v2.0 §4 dual-mode. */}
-            {secondaryLabel && secondaryOnPress && (
-              <FadeIn delay={850} duration={500}>
-                <Pressable
-                  accessibilityRole="button"
-                  className="mt-5 px-4 py-2 transition-all duration-300 hover:opacity-70"
-                  onPress={secondaryOnPress}
-                >
-                  <Text
-                    className="font-body text-sm font-bold underline"
-                    style={{ color: scene.subInk }}
+                )}
+                <View className="mt-9">
+                  <GlassButton label={primaryLabel} onPress={primaryOnPress} />
+                </View>
+                {secondaryLabel && secondaryOnPress && (
+                  <Pressable
+                    accessibilityRole="button"
+                    className="mt-4 px-4 py-2 transition-all duration-300 hover:opacity-70"
+                    onPress={secondaryOnPress}
                   >
-                    {secondaryLabel}
-                  </Text>
-                </Pressable>
-              </FadeIn>
-            )}
+                    <Text
+                      className="font-body text-sm font-semibold underline"
+                      style={{ color: scene.subInk }}
+                    >
+                      {secondaryLabel}
+                    </Text>
+                  </Pressable>
+                )}
+              </GlassCard>
+            </FadeIn>
           </>
         )}
       </View>
