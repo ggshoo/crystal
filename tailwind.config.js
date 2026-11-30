@@ -17,7 +17,8 @@ module.exports = {
       // app/_layout.tsx) and on web via app/+html.tsx <link>.
       fontFamily: {
         display: ["Roboto", "system-ui", "sans-serif"],
-        body: ["Roboto", "system-ui", "sans-serif"]
+        body: ["Roboto", "system-ui", "sans-serif"],
+        serif: ["Fraunces", "Georgia", "serif"]
       },
       colors: {
         // crystal palette — cozy storybook "little journey" vibe.

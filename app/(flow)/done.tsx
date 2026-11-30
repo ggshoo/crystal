@@ -236,7 +236,7 @@ export default function Done() {
                     />
                   </View>
                   <Text
-                    className="font-display text-4xl font-extrabold capitalize"
+                    className="font-serif text-4xl font-medium capitalize"
                     style={{ color: scene.ink }}
                   >
                     {tertiary?.name}

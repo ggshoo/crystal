@@ -3,6 +3,7 @@ import { ReactNode, useEffect, useState } from "react";
 import { Pressable, Text, View, useWindowDimensions } from "react-native";
 
 import { FadeIn } from "@/components/FadeIn";
+import { glassSurface } from "@/components/Glass";
 import { Scene } from "@/components/Scene";
 import { currentScene } from "@/lib/scene";
 import { useReflectionStore } from "@/store/useReflectionStore";
@@ -83,29 +84,24 @@ export function CheckInStep({
 
         <View className="flex-1 items-center justify-center pb-24">
           <View
-            style={
-              wide
-                ? {
-                    width: 720,
-                    paddingHorizontal: 56,
-                    paddingTop: 44,
-                    paddingBottom: 52,
-                    borderRadius: 32,
-                    backgroundColor: "rgba(255,251,242,0.94)",
-                    shadowColor: "#5A3C1E",
-                    shadowOpacity: 0.16,
-                    shadowRadius: 30,
-                    shadowOffset: { width: 0, height: 24 },
-                  }
-                : { width: "100%", maxWidth: 380 }
-            }
+            style={[
+              glassSurface,
+              {
+                width: "100%",
+                maxWidth: wide ? 720 : 400,
+                borderRadius: 28,
+                paddingHorizontal: wide ? 56 : 22,
+                paddingTop: wide ? 44 : 32,
+                paddingBottom: wide ? 48 : 28,
+              },
+            ]}
           >
             {/* Title, then the question under it */}
             <FadeIn delay={150}>
               <Text
-                className="text-center font-display font-extrabold"
+                className="text-center font-serif font-medium"
                 style={{
-                  color: wide ? "#2E2416" : scene.ink,
+                  color: scene.ink,
                   fontSize: wide ? 60 : 52,
                   lineHeight: wide ? 64 : 56,
                   letterSpacing: -1.5,
@@ -116,7 +112,7 @@ export function CheckInStep({
               <Text
                 className="mb-8 mt-1 text-center font-body font-semibold"
                 style={{
-                  color: wide ? "#6B5B44" : scene.subInk,
+                  color: scene.subInk,
                   fontSize: wide ? 22 : 20,
                 }}
               >
@@ -148,18 +144,17 @@ export function CheckInStep({
                         width: wide ? `${(100 - 9 * 1.35) / 10}%` : `${(100 - 4 * 3) / 5}%`,
                         height: 56,
                         borderRadius: wide ? 14 : 16,
-                        backgroundColor: selected ? "#EEE7F6" : "#FFFBF2",
-                        borderWidth: 2,
-                        borderColor: selected ? "#8C6FB8" : "#E6DAC6",
-                        shadowColor: "#2E2416",
-                        shadowOpacity: selected ? 0 : 0.08,
-                        shadowRadius: 0,
-                        shadowOffset: { width: 0, height: 2 },
+                        backgroundColor: selected ? "rgba(255,255,255,0.42)" : "rgba(255,255,255,0.14)",
+                        borderWidth: selected ? 1.5 : 1,
+                        borderColor: selected ? "rgba(255,255,255,0.95)" : "rgba(255,255,255,0.4)",
+                        boxShadow: selected
+                          ? "inset 0 1px 0 rgba(255,255,255,0.6), 0 0 18px rgba(255,255,255,0.35)"
+                          : "inset 0 1px 0 rgba(255,255,255,0.35)",
                       } as object}
                     >
                       <Text
                         className="font-display text-lg font-bold"
-                        style={{ color: selected ? "#5B3F8A" : "#3E3226" }}
+                        style={{ color: scene.ink, fontWeight: selected ? "700" : "500" }}
                       >
                         {n}
                       </Text>
@@ -170,8 +165,8 @@ export function CheckInStep({
 
               {wide ? (
                 <View className="mt-3 flex-row justify-between" style={{ zIndex: 10 }}>
-                  <ScaleEnd word={lowWord} hint={low} align="left" color="#6B5B44" />
-                  <ScaleEnd word={highWord} hint={high} align="right" color="#6B5B44" />
+                  <ScaleEnd word={lowWord} hint={low} align="left" color={scene.subInk} />
+                  <ScaleEnd word={highWord} hint={high} align="right" color={scene.subInk} />
                 </View>
               ) : (
                 <View className="mt-2 items-end" style={{ zIndex: 10 }}>

@@ -82,7 +82,7 @@ export default function PickIntensity() {
 
         <FadeIn delay={80}>
           <Text
-            className="mb-2 font-display text-4xl font-extrabold tracking-tight"
+            className="mb-2 font-serif text-4xl font-medium tracking-tight"
             style={{ color: scene.ink }}
           >
             How intense?

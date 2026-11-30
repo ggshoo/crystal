@@ -11,6 +11,7 @@ import {
 
 import { ChunkyButton } from "@/components/ChunkyButton";
 import { FadeIn } from "@/components/FadeIn";
+import { GlassButton, GlassCard } from "@/components/Glass";
 import { Scene } from "@/components/Scene";
 import { fetchTodaysEntry } from "@/lib/history";
 import { currentScene } from "@/lib/scene";
@@ -126,7 +127,7 @@ export default function Welcome() {
           <View className="flex-1 items-center justify-center px-8">
             <FadeIn delay={0} duration={650}>
               <Text
-                className="mb-3 text-center font-display text-4xl font-extrabold tracking-tight"
+                className="mb-3 text-center font-serif text-4xl font-medium tracking-tight"
                 style={{ color: scene.ink }}
               >
                 Hi there.
@@ -175,24 +176,40 @@ export default function Welcome() {
     );
   }
 
-  // ── Returning — personalized greeting ────────────────────────────────────
+  // ── Returning — personalized greeting, in a glass card (look "I") ─────
+  const day = new Date().toLocaleDateString(undefined, { weekday: "long" });
   return (
     <Scene>
-      <View className="flex-1 items-center justify-center px-8">
-                <FadeIn delay={120} duration={650}>
-          <Text
-            className="mb-14 text-center font-display text-4xl font-extrabold leading-snug tracking-tight"
-            style={{ color: scene.ink }}
-          >
-            {timeGreeting()}, {displayName}
-          </Text>
-        </FadeIn>
-                <FadeIn delay={500} duration={500}>
-          <ChunkyButton label="Tune in" onPress={handleReady} variant="primary" />
+      <View className="flex-1 items-center justify-center px-6 pb-24">
+        <FadeIn delay={120} duration={650}>
+          <GlassCard style={{ width: "100%", maxWidth: 420, alignItems: "center" }}>
+            <Text
+              className="mb-3 font-body text-xs font-semibold uppercase tracking-widest"
+              style={{ color: scene.subInk }}
+            >
+              {day} {timeWord()}
+            </Text>
+            <Text
+              className="mb-9 text-center font-serif text-4xl font-medium leading-snug"
+              style={{ color: scene.ink }}
+            >
+              {timeGreeting()},{"\n"}
+              {displayName}
+            </Text>
+            <GlassButton label="Begin" onPress={handleReady} />
+          </GlassCard>
         </FadeIn>
       </View>
     </Scene>
   );
+}
+
+/** "morning" / "afternoon" / "evening" for the small label. */
+function timeWord(): string {
+  const h = new Date().getHours();
+  if (h >= 5 && h < 12) return "morning";
+  if (h >= 12 && h < 17) return "afternoon";
+  return "evening";
 }
 
 /** "Good morning" / "Good afternoon" / "Good evening", from the local hour. */

@@ -6,6 +6,7 @@ import {
   Roboto_500Medium,
   Roboto_700Bold,
 } from "@expo-google-fonts/roboto";
+import { Fraunces_500Medium } from "@expo-google-fonts/fraunces";
 import { useFonts } from "expo-font";
 import {
   Stack,
@@ -33,6 +34,8 @@ export default function RootLayout() {
     Roboto: Roboto_400Regular,
     Roboto_Medium: Roboto_500Medium,
     Roboto_Bold: Roboto_700Bold,
+    // Serif for titles (look "I", 2026-11-30): use the font-serif class.
+    Fraunces: Fraunces_500Medium,
   });
 
   // Kick off anonymous auth on app start. Idempotent — reuses an existing

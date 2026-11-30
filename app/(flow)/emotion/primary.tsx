@@ -68,7 +68,7 @@ export default function PickFeeling() {
       <View className="flex-1 items-center px-3 pt-10">
         <FadeIn delay={0}>
           <Text
-            className="mb-2 text-center font-display text-4xl font-extrabold tracking-tight"
+            className="mb-2 text-center font-serif text-4xl font-medium tracking-tight"
             style={{ color: scene.ink }}
           >
             {title}

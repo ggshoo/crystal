@@ -213,7 +213,7 @@ export default function JournalScreen() {
         <View className="flex-1 items-center justify-center px-8">
           <FadeIn delay={0} duration={650}>
             <Text
-              className="mb-3 text-center font-display text-4xl font-extrabold tracking-tight"
+              className="mb-3 text-center font-serif text-4xl font-medium tracking-tight"
               style={{ color: scene.ink }}
             >
               Journal saved.
@@ -259,7 +259,7 @@ export default function JournalScreen() {
     );
     const word = (w: string) => (
       <Text
-        className="font-display text-4xl font-extrabold"
+        className="font-serif text-4xl font-medium"
         style={{ color: scene.ink }}
       >
         {w}
@@ -283,7 +283,7 @@ export default function JournalScreen() {
                   pause: 400,
                   node: (
                     <Text
-                      className="font-display text-5xl font-extrabold"
+                      className="font-serif text-5xl font-medium"
                       style={{ color: themeColor }}
                     >
                       → {feeling}

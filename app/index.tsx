@@ -287,7 +287,7 @@ export default function Home() {
               <>
                 <FadeIn delay={350} duration={900}>
                   <Text
-                    className="mb-4 font-display text-6xl font-extrabold tracking-tight"
+                    className="mb-4 font-serif text-6xl font-medium tracking-tight"
                     style={{ color: scene.ink }}
                   >
                     crystal
@@ -307,7 +307,7 @@ export default function Home() {
               // the button; the streak sits small in the top corner.
               <FadeIn delay={250} duration={700}>
                 <Text
-                  className="mb-14 text-center font-display text-6xl font-extrabold tracking-tight"
+                  className="mb-14 text-center font-serif text-6xl font-medium tracking-tight"
                   style={{ color: scene.ink }}
                 >
                   Hello{displayName ? `, ${displayName}` : ""}.
