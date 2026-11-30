@@ -13,8 +13,8 @@ export default function BodyStep() {
           How's your <Text className="font-display font-extrabold">body</Text>?
         </>
       }
-      low="Tense"
-      high="Relaxed"
+      low="Fatigued. In pain. Tense. Stiff. Heavy."
+      high="Relaxed. Strong. Alive."
       nextRoute="/check-in/heart"
     />
   );

@@ -133,9 +133,9 @@ export function CheckInStep({
 }
 
 /**
- * "Low" / "High" under the scale. The description (Foggy, Clear, ...) only
- * shows while hovering on web, or while pressing on a phone (decided
- * 2026-11-29: fewer words on screen).
+ * "Low" / "High" under the scale, each with a small (i). The full
+ * description shows in a little card while hovering (web) or pressing
+ * (phone), so the screen stays quiet until someone asks (2026-11-30).
  */
 function ScaleEnd({
   title,
@@ -157,21 +157,54 @@ function ScaleEnd({
       onPressIn={() => setShow(true)}
       onPressOut={() => setShow(false)}
       accessibilityLabel={`${title}: ${hint}`}
+      accessibilityHint="Hover or press and hold to see what this means"
       className={right ? "items-end" : "items-start"}
+      style={{ zIndex: show ? 10 : 0 }}
       hitSlop={8}
     >
-      <Text
-        className="font-display text-xl font-extrabold uppercase tracking-widest"
-        style={{ color }}
-      >
-        {title}
-      </Text>
-      <Text
-        className="mt-1 font-body text-sm font-semibold"
-        style={{ color, opacity: show ? 1 : 0 }}
-      >
-        {hint}
-      </Text>
+      <View className="flex-row items-center gap-2">
+        <Text
+          className="font-display text-xl font-extrabold uppercase tracking-widest"
+          style={{ color }}
+        >
+          {title}
+        </Text>
+        <View
+          className="h-5 w-5 items-center justify-center rounded-full"
+          style={{ borderWidth: 1.5, borderColor: color, opacity: 0.8 }}
+        >
+          <Text
+            className="font-display font-extrabold"
+            style={{ color, fontSize: 11, lineHeight: 13 }}
+          >
+            i
+          </Text>
+        </View>
+      </View>
+      {show && (
+        <View
+          pointerEvents="none"
+          className="absolute rounded-tile px-4 py-3"
+          style={{
+            top: 34,
+            [right ? "right" : "left"]: 0,
+            width: 220,
+            backgroundColor: "#FFFDF6",
+            shadowColor: "#2E2416",
+            shadowOpacity: 0.15,
+            shadowRadius: 12,
+            shadowOffset: { width: 0, height: 4 },
+            elevation: 4,
+          }}
+        >
+          <Text
+            className="font-body text-sm font-semibold leading-relaxed"
+            style={{ color: "#2E2416", textAlign: right ? "right" : "left" }}
+          >
+            {hint}
+          </Text>
+        </View>
+      )}
     </Pressable>
   );
 }

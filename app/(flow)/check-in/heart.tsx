@@ -13,8 +13,8 @@ export default function HeartStep() {
           How's your <Text className="font-display font-extrabold">heart</Text>?
         </>
       }
-      low="Closed"
-      high="Open"
+      low="Numb. Closed off. Disconnected."
+      high="Open. Connected. Warm."
       nextRoute="/emotion/primary"
     />
   );

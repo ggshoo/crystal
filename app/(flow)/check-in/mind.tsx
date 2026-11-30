@@ -13,8 +13,8 @@ export default function MindStep() {
           How's your <Text className="font-display font-extrabold">mind</Text>?
         </>
       }
-      low="Foggy"
-      high="Clear"
+      low="Worried. Racing thoughts. Foggy brain. Cluttered. Distracted."
+      high="Focused. Thinking clearly."
       nextRoute="/check-in/body"
     />
   );
