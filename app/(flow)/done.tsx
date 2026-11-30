@@ -48,6 +48,7 @@ export default function Done() {
   const scene = currentScene();
 
   // Prevent double-submission if the effect re-runs (auth state arrives later)
+  const [leaving, setLeaving] = useState(false);
   const submittedRef = useRef(false);
 
   // Guards — if any required field is missing, route the user back to start.
@@ -183,13 +184,19 @@ export default function Done() {
     }
   }, [incomplete, authInitialized, user, authError, draft]);
 
-  if (missingCheckIn) return <Redirect href="/check-in" />;
-  if (missingEmotionPath) return <Redirect href="/emotion/primary" />;
-  if (missingIntensity) return <Redirect href="/emotion/intensity" />;
+  // While heading home, the draft gets cleared; don't let that bounce us
+  // back into the check-in (that race left a blank screen).
+  if (!leaving) {
+    if (missingCheckIn) return <Redirect href="/check-in" />;
+    if (missingEmotionPath) return <Redirect href="/emotion/primary" />;
+    if (missingIntensity) return <Redirect href="/emotion/intensity" />;
+  }
 
   const handleReturnHome = () => {
-    reset();
+    setLeaving(true);
+    if (router.canDismiss()) router.dismissAll();
     router.replace("/");
+    setTimeout(reset, 400);
   };
 
   const handleRetry = () => {
