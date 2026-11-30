@@ -32,8 +32,8 @@ type Props = {
   onDone: () => void;
 };
 
-const GAP = 900; // ms between beats
-const FADE = 900; // ms each beat takes to fade in
+const GAP = 1500; // ms between beats
+const FADE = 1600; // ms each beat takes to fade in
 
 export function JournalIntro({ scenes, onDone }: Props) {
   const scene = currentScene();

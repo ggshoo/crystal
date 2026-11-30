@@ -364,66 +364,49 @@ export default function JournalScreen() {
           }}
           keyboardShouldPersistTaps="handled"
         >
-          {/* ── Overview card with grape ── */}
+          {/* ── Compact recap of the intro movie (2026-11-29) ── */}
           <FadeIn delay={0}>
-            <View className="mb-5 flex-row items-start">
-              {/* Grape mirrors the chosen emotion. Only renders when the
-                  user has actually picked an emotion (primary exists). */}
+            <View className="mb-6 flex-row items-start">
               {primary && (
-                <View className="mr-4 mt-1">
+                <View className="mr-3 mt-1">
                   <GrapeCompanion
                     emotionPrimary={primary.slug}
                     plutchikEmotion={draft.plutchik_emotion ?? undefined}
-                    size={64}
+                    size={52}
                     equipped={equippedSlugs}
                   />
                 </View>
               )}
               <View
-                className="flex-1 rounded-tile bg-surface dark:bg-surface-dark p-5"
+                className="flex-1 rounded-tile p-4"
                 style={{
-                  shadowColor: "#2D2520",
-                  shadowOpacity: 0.04,
-                  shadowRadius: 16,
-                  shadowOffset: { width: 0, height: 4 },
+                  backgroundColor: "#FFFDF6",
+                  borderLeftWidth: 4,
+                  borderLeftColor: themeColor,
                 }}
               >
-                <Text className="mb-3 text-xs font-semibold uppercase tracking-widest text-muted dark:text-muted-dark">
-                  Today's reflection
+                <Text className="mb-2 font-body text-sm text-ink">
+                  {[primary?.name, secondary?.name, tertiary?.name]
+                    .filter(Boolean)
+                    .join(" → ")}
+                  {aboutLabel ? (
+                    <Text className="font-extrabold capitalize" style={{ color: themeColor }}>
+                      {"  →  "}
+                      {aboutLabel}
+                    </Text>
+                  ) : null}
                 </Text>
-              <View className="mb-3 flex-row gap-5">
-                <Text className="text-sm text-ink dark:text-ink-dark">
-                  <Text className="font-semibold">Mind</Text> {draft.mind_score}
-                </Text>
-                <Text className="text-sm text-ink dark:text-ink-dark">
-                  <Text className="font-semibold">Body</Text> {draft.body_score}
-                </Text>
-                <Text className="text-sm text-ink dark:text-ink-dark">
-                  <Text className="font-semibold">Heart</Text> {draft.heart_score}
-                </Text>
-              </View>
-              <View className="flex-row items-center">
-                <View
-                  className="mr-2 h-2.5 w-2.5 rounded-full"
-                  style={{ backgroundColor: themeColor }}
-                />
-                <Text className="text-sm capitalize text-muted dark:text-muted-dark">
-                  {primary?.name} → {secondary?.name} →{" "}
-                  <Text className="font-bold text-ink dark:text-ink-dark">{tertiary?.name}</Text>
-                  {draft.plutchik_emotion && (
-                    <>
-                      <Text className="text-muted dark:text-muted-dark">; </Text>
-                      <Text className="font-bold text-ink dark:text-ink-dark">
-                        {draft.plutchik_emotion}
-                      </Text>
-                    </>
-                  )}
-                </Text>
+                {content && (
+                  <View className="gap-1">
+                    <RecapLine label="Similar" value={content.similar_words.join(", ")} />
+                    <RecapLine label="Feels" value={content.sensations.toLowerCase()} />
+                    <RecapLine label="Tells you" value={content.what_it_tells_you} />
+                    <RecapLine label="Helps you" value={content.how_it_helps_you} />
+                  </View>
+                )}
               </View>
             </View>
-          </View>
           </FadeIn>
-
 
           {/* ── Header ── */}
           <FadeIn delay={240}>
@@ -569,5 +552,17 @@ function Prompt({
         />
       </View>
     </FadeIn>
+  );
+}
+
+function RecapLine({ label, value }: { label: string; value: string }) {
+  return (
+    <Text className="font-body text-xs leading-relaxed text-muted">
+      <Text className="font-bold uppercase tracking-widest" style={{ fontSize: 10 }}>
+        {label}
+      </Text>
+      {"  "}
+      <Text className="font-semibold text-ink">{value}</Text>
+    </Text>
   );
 }
