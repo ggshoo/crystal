@@ -106,7 +106,7 @@ export default function HistoryScreen() {
 
         <FadeIn delay={80}>
           <Text
-            className="mb-2 font-serif text-4xl font-medium tracking-tight"
+            className="mb-2 font-display text-4xl font-medium tracking-tight"
             style={{ color: scene.ink }}
           >
             Your journey so far
@@ -369,12 +369,12 @@ function EntryCard({
       {/* Date + mode/scores row */}
       <View className="mb-3 flex-row items-center justify-between">
         <View className="flex-row items-center gap-2">
-          <Text className="text-xs font-semibold uppercase tracking-widest text-muted dark:text-muted-dark">
+          <Text className="font-body text-xs font-semibold uppercase tracking-widest text-muted dark:text-muted-dark">
             {dateLabel}
           </Text>
           {isQuick && (
             <View className="rounded-chip bg-accent/15 px-2 py-0.5">
-              <Text className="text-[10px] font-semibold uppercase tracking-widest text-accent dark:text-accent-dark">
+              <Text className="font-body text-[10px] font-semibold uppercase tracking-widest text-accent dark:text-accent-dark">
                 Quick
               </Text>
             </View>
@@ -385,16 +385,16 @@ function EntryCard({
             don't collect these fields (they're null in the row). */}
         {!isQuick && (
           <View className="flex-row gap-4">
-            <Text className="text-xs text-muted dark:text-muted-dark">
-              <Text className="font-semibold text-ink dark:text-ink-dark">Mind</Text>{" "}
+            <Text className="font-body text-xs text-muted dark:text-muted-dark">
+              <Text className="font-body font-semibold text-ink dark:text-ink-dark">Mind</Text>{" "}
               {entry.mind_score ?? "—"}
             </Text>
-            <Text className="text-xs text-muted dark:text-muted-dark">
-              <Text className="font-semibold text-ink dark:text-ink-dark">Body</Text>{" "}
+            <Text className="font-body text-xs text-muted dark:text-muted-dark">
+              <Text className="font-body font-semibold text-ink dark:text-ink-dark">Body</Text>{" "}
               {entry.body_score ?? "—"}
             </Text>
-            <Text className="text-xs text-muted dark:text-muted-dark">
-              <Text className="font-semibold text-ink dark:text-ink-dark">Heart</Text>{" "}
+            <Text className="font-body text-xs text-muted dark:text-muted-dark">
+              <Text className="font-body font-semibold text-ink dark:text-ink-dark">Heart</Text>{" "}
               {entry.heart_score ?? "—"}
             </Text>
           </View>
@@ -408,15 +408,15 @@ function EntryCard({
             className="mr-2 h-2.5 w-2.5 rounded-full"
             style={{ backgroundColor: themeColor }}
           />
-          <Text className="text-sm capitalize text-muted dark:text-muted-dark">
+          <Text className="font-body text-sm capitalize text-muted dark:text-muted-dark">
             {entry.emotion.primary_name} → {entry.emotion.secondary_name} →{" "}
-            <Text className="font-bold text-ink dark:text-ink-dark">
+            <Text className="font-body font-bold text-ink dark:text-ink-dark">
               {entry.emotion.specific_name}
             </Text>
             {entry.plutchik_emotion && (
               <>
-                <Text className="text-muted dark:text-muted-dark">; </Text>
-                <Text className="font-bold text-ink dark:text-ink-dark">
+                <Text className="font-body text-muted dark:text-muted-dark">; </Text>
+                <Text className="font-body font-bold text-ink dark:text-ink-dark">
                   {entry.plutchik_emotion}
                 </Text>
               </>
@@ -431,20 +431,20 @@ function EntryCard({
             className="mr-2 h-2.5 w-2.5 rounded-full"
             style={{ backgroundColor: quickEmotion.color }}
           />
-          <Text className="text-sm capitalize text-ink dark:text-ink-dark font-medium">
+          <Text className="font-body text-sm capitalize text-ink dark:text-ink-dark font-medium">
             {quickEmotion.name}
           </Text>
         </View>
       )}
 
       {isQuick && !quickEmotion && (
-        <Text className="text-sm italic text-muted dark:text-muted-dark">
+        <Text className="font-body text-sm italic text-muted dark:text-muted-dark">
           just checking in
         </Text>
       )}
 
       {isQuick && entry.quick_note && (
-        <Text className="mt-2 text-sm leading-relaxed text-ink dark:text-ink-dark">
+        <Text className="font-body mt-2 text-sm leading-relaxed text-ink dark:text-ink-dark">
           "{entry.quick_note}"
         </Text>
       )}
@@ -478,7 +478,7 @@ function EntryCard({
 
       {expanded && !entry.journal && (
         <View className="mt-5 border-t border-ink/10 dark:border-ink-dark/15 pt-4">
-          <Text className="text-sm italic text-muted dark:text-muted-dark">
+          <Text className="font-body text-sm italic text-muted dark:text-muted-dark">
             No journal entry for this day.
           </Text>
         </View>
@@ -497,10 +497,10 @@ function JournalRow({
   if (!value) return null;
   return (
     <View className="mb-3">
-      <Text className="mb-1 text-[11px] font-semibold uppercase tracking-widest text-muted dark:text-muted-dark">
+      <Text className="font-body mb-1 text-[11px] font-semibold uppercase tracking-widest text-muted dark:text-muted-dark">
         {label}
       </Text>
-      <Text className="text-sm leading-relaxed text-ink dark:text-ink-dark">{value}</Text>
+      <Text className="font-body text-sm leading-relaxed text-ink dark:text-ink-dark">{value}</Text>
     </View>
   );
 }

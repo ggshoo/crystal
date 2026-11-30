@@ -1,6 +1,7 @@
 import { useRouter } from "expo-router";
 import { useState } from "react";
 import { Text, View, useWindowDimensions } from "react-native";
+import Animated, { Easing, FadeIn as FadeInOpacity } from "react-native-reanimated";
 
 import { ChunkyButton } from "@/components/ChunkyButton";
 import { FadeIn } from "@/components/FadeIn";
@@ -9,6 +10,8 @@ import { Scene } from "@/components/Scene";
 import { findPrimary, findSecondary, findTertiary } from "@/lib/emotions";
 import { currentScene } from "@/lib/scene";
 import { useReflectionStore } from "@/store/useReflectionStore";
+
+const wheelEntrance = FadeInOpacity.duration(850).delay(100).easing(Easing.out(Easing.cubic));
 
 /**
  * The feelings wheel journey: inner wheel → middle ring → outer ring, all on
@@ -68,7 +71,7 @@ export default function PickFeeling() {
       <View className="flex-1 items-center px-3 pt-10">
         <FadeIn delay={0}>
           <Text
-            className="mb-2 text-center font-serif text-4xl font-medium tracking-tight"
+            className="mb-2 text-center font-display text-4xl font-medium tracking-tight"
             style={{ color: scene.ink }}
           >
             {title}
@@ -81,13 +84,15 @@ export default function PickFeeling() {
           {subtitle}
         </Text>
 
-        <FeelingsWheel
-          size={size}
-          primary={sel.primary}
-          secondary={sel.secondary}
-          tertiary={sel.tertiary}
-          onChange={setSel}
-        />
+        <Animated.View entering={wheelEntrance}>
+          <FeelingsWheel
+            size={size}
+            primary={sel.primary}
+            secondary={sel.secondary}
+            tertiary={sel.tertiary}
+            onChange={setSel}
+          />
+        </Animated.View>
 
         <View className="mt-6" style={{ minHeight: 64 }}>
           {T && (

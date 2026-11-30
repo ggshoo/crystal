@@ -2,10 +2,7 @@
 @tailwind components;
 @tailwind utilities;
 
-/* ── Web font defaults ────────────────────────────────────────────────────
-   On the exported web build Roboto is loaded in app/+html.tsx. Default the
-   whole document to Roboto so any un-tagged text still reads in it. Harmless
-   on native (this file is web CSS). */
+/* Web default for text outside the app components. */
 html,
 body {
   font-family: "Roboto", system-ui, sans-serif;

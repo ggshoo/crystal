@@ -126,7 +126,7 @@ export default function Welcome() {
           <View className="flex-1 items-center justify-center px-8">
             <FadeIn delay={0} duration={650}>
               <Text
-                className="mb-3 text-center font-serif text-4xl font-medium tracking-tight"
+                className="mb-3 text-center font-display text-4xl font-medium tracking-tight"
                 style={{ color: scene.ink }}
               >
                 Hi there.
@@ -190,7 +190,7 @@ export default function Welcome() {
               {day} {timeWord()}
             </Text>
             <Text
-              className="mb-9 text-center font-serif text-4xl font-medium leading-snug"
+              className="mb-9 text-center font-display text-4xl font-medium leading-snug"
               style={{ color: scene.ink }}
             >
               {timeGreeting()},{"\n"}

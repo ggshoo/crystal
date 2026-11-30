@@ -146,6 +146,7 @@ export function EmotionWheel({ onPick, selected }: Props) {
               x={labelX}
               y={labelY}
               fill="#2E2416"
+              fontFamily="Roboto"
               fontSize={labelSize}
               fontWeight={labelWeight}
               textAnchor="middle"

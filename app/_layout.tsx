@@ -1,12 +1,14 @@
 import "react-native-gesture-handler";
 import "../global.css";
 
-import {
-  Roboto_400Regular,
-  Roboto_500Medium,
-  Roboto_700Bold,
-} from "@expo-google-fonts/roboto";
-import { Fraunces_500Medium } from "@expo-google-fonts/fraunces";
+import { Roboto_400Regular } from "@expo-google-fonts/roboto/400Regular";
+import { Roboto_400Regular_Italic } from "@expo-google-fonts/roboto/400Regular_Italic";
+import { Roboto_500Medium } from "@expo-google-fonts/roboto/500Medium";
+import { Roboto_600SemiBold } from "@expo-google-fonts/roboto/600SemiBold";
+import { Roboto_700Bold } from "@expo-google-fonts/roboto/700Bold";
+import { Roboto_800ExtraBold } from "@expo-google-fonts/roboto/800ExtraBold";
+import { Roboto_900Black } from "@expo-google-fonts/roboto/900Black";
+import { Asset } from "expo-asset";
 import { useFonts } from "expo-font";
 import {
   Stack,
@@ -15,8 +17,8 @@ import {
   useSegments,
 } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { useEffect } from "react";
-import { useColorScheme, View } from "react-native";
+import { useEffect, useState } from "react";
+import { Platform, useColorScheme, View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { identifyUser, initAnalytics } from "@/lib/analytics";
@@ -24,19 +26,51 @@ import { useRefreshPendingEmail } from "@/lib/authLinking";
 import { currentScene } from "@/lib/scene";
 import { useAuthStore } from "@/store/useAuthStore";
 
+const robotoFaces = [
+  [Roboto_400Regular, "400", "normal"],
+  [Roboto_400Regular_Italic, "400", "italic"],
+  [Roboto_500Medium, "500", "normal"],
+  [Roboto_600SemiBold, "600", "normal"],
+  [Roboto_700Bold, "700", "normal"],
+  [Roboto_800ExtraBold, "800", "normal"],
+  [Roboto_900Black, "900", "normal"],
+] as const;
+
+let webFonts: Promise<void> | undefined;
+
+function loadWebFonts() {
+  // Expo's single-page export bypasses +html. Register the bundled assets
+  // with their actual weights so the browser can choose the right face.
+  const fonts = document.fonts as FontFaceSet & { add(face: FontFace): void };
+  return (webFonts ??= Promise.allSettled(
+    robotoFaces.map(async ([asset, weight, style]) => {
+      const uri = Asset.fromModule(asset).uri;
+      const face = new FontFace("Roboto", `url("${uri}")`, { weight, style });
+      fonts.add(await face.load());
+    })
+  ).then(() => undefined));
+}
+
 export default function RootLayout() {
-  // Load Roboto. The registered family name "Roboto" matches the `font-display`
-  // / `font-body` families in tailwind.config.js, so those classes resolve on
-  // native too — not just on the web build (which also pulls Roboto from Google
-  // Fonts via app/+html.tsx). The extra weights are registered so they're
-  // available if referenced directly.
-  const [fontsLoaded] = useFonts({
-    Roboto: Roboto_400Regular,
-    Roboto_Medium: Roboto_500Medium,
-    Roboto_Bold: Roboto_700Bold,
-    // Serif for titles (look "I", 2026-11-30): use the font-serif class.
-    Fraunces: Fraunces_500Medium,
-  });
+  const [nativeFontsLoaded] = useFonts(
+    Platform.OS === "web"
+      ? {}
+      : {
+          Roboto: Roboto_400Regular,
+          Roboto_Italic: Roboto_400Regular_Italic,
+          Roboto_Medium: Roboto_500Medium,
+          Roboto_SemiBold: Roboto_600SemiBold,
+          Roboto_Bold: Roboto_700Bold,
+          Roboto_ExtraBold: Roboto_800ExtraBold,
+          Roboto_Black: Roboto_900Black,
+        }
+  );
+  const [webFontsLoaded, setWebFontsLoaded] = useState(false);
+  useEffect(() => {
+    if (Platform.OS !== "web") return;
+    void loadWebFonts().then(() => setWebFontsLoaded(true));
+  }, []);
+  const fontsLoaded = Platform.OS === "web" ? webFontsLoaded : nativeFontsLoaded;
 
   // Kick off anonymous auth on app start. Idempotent — reuses an existing
   // session if one is already persisted in AsyncStorage.

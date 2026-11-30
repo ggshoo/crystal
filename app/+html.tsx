@@ -1,14 +1,7 @@
 import { ScrollViewStyleReset } from "expo-router/html";
 import { type PropsWithChildren } from "react";
 
-/**
- * Web-only root HTML document (Expo Router).
- *
- * This wraps every web page in the exported app. We use it to load Roboto
- * from Google Fonts so the `font-display` / `font-body` Tailwind families
- * resolve on the deployed web build. Native loads Roboto via
- * @expo-google-fonts/roboto in app/_layout.tsx.
- */
+/** Web-only root HTML document for Expo Router. */
 export default function Root({ children }: PropsWithChildren) {
   return (
     <html lang="en">
@@ -18,18 +11,6 @@ export default function Root({ children }: PropsWithChildren) {
         <meta
           name="viewport"
           content="width=device-width, initial-scale=1, shrink-to-fit=no"
-        />
-
-        {/* App font — Roboto */}
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link
-          rel="preconnect"
-          href="https://fonts.gstatic.com"
-          crossOrigin=""
-        />
-        <link
-          href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700;900&display=swap"
-          rel="stylesheet"
         />
 
         {/* Disable body scrolling on web so the scene stays put; RN ScrollViews

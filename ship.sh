@@ -28,4 +28,4 @@ git push
 echo ""
 echo "✓ Pushed. Vercel is deploying."
 echo "  Watch: https://vercel.com/gigis-projects-65dc14fd/crystal/deployments"
-echo "  Live in ~2 min: https://krystal-one.vercel.app"
+echo "  Live in ~2 min: https://crystal.gigihsu.com"

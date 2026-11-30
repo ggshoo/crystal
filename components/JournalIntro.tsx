@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Pressable, Text, View } from "react-native";
+import Animated, { Easing, FadeIn as FadeInOpacity, useReducedMotion } from "react-native-reanimated";
 
 import { FadeIn } from "@/components/FadeIn";
 import { currentScene } from "@/lib/scene";
@@ -34,22 +35,27 @@ type Props = {
 
 const GAP = 1500; // ms between beats
 const FADE = 1600; // ms each beat takes to fade in
+const INLINE_GAP = 120;
+const INLINE_FADE = 300;
 
 export function JournalIntro({ scenes, onDone }: Props) {
   const scene = currentScene();
   const [index, setIndex] = useState(0);
   const [ready, setReady] = useState(false);
   const current = scenes[index];
+  const reduceMotion = useReducedMotion();
+  const gap = current.inline ? INLINE_GAP : GAP;
+  const fade = current.inline ? INLINE_FADE : FADE;
 
   // Times each beat starts, and when the whole scene has finished.
   const starts: number[] = [];
-  let t = 200;
+  let t = current.inline ? 0 : 200;
   for (const b of current.beats) {
     t += b.pause ?? 0;
     starts.push(t);
-    t += GAP;
+    t += gap;
   }
-  const doneAt = t - GAP + FADE;
+  const doneAt = current.inline && reduceMotion ? 0 : t - gap + fade;
 
   useEffect(() => {
     setReady(false);
@@ -79,11 +85,22 @@ export function JournalIntro({ scenes, onDone }: Props) {
             : "items-center"
         }
       >
-        {current.beats.map((b, i) => (
-          <FadeIn key={i} delay={starts[i]} duration={FADE}>
-            {b.node}
-          </FadeIn>
-        ))}
+        {current.beats.map((beat, i) =>
+          current.inline ? (
+            <Animated.View
+              key={i}
+              entering={FadeInOpacity.duration(fade)
+                .delay(starts[i])
+                .easing(Easing.out(Easing.quad))}
+            >
+              {beat.node}
+            </Animated.View>
+          ) : (
+            <FadeIn key={i} delay={starts[i]} duration={fade}>
+              {beat.node}
+            </FadeIn>
+          )
+        )}
       </View>
 
       <View className="absolute bottom-16 h-12 items-center justify-center">

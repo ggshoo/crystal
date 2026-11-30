@@ -11,14 +11,10 @@ module.exports = {
   theme: {
     extend: {
       // ── Fonts ────────────────────────────────────────────────────────────
-      // Roboto everywhere — clean and neutral. `font-display` and `font-body`
-      // both resolve to Roboto; weight is controlled by the font-weight
-      // utilities. Loaded on native via @expo-google-fonts/roboto (see
-      // app/_layout.tsx) and on web via app/+html.tsx <link>.
+      // Both text roles use the bundled Roboto family loaded in app/_layout.tsx.
       fontFamily: {
         display: ["Roboto", "system-ui", "sans-serif"],
-        body: ["Roboto", "system-ui", "sans-serif"],
-        serif: ["Fraunces", "Georgia", "serif"]
+        body: ["Roboto", "system-ui", "sans-serif"]
       },
       colors: {
         // crystal palette — cozy storybook "little journey" vibe.

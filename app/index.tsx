@@ -304,7 +304,7 @@ export default function Home() {
                   {dayAndTime()}
                 </Text>
                 <Text
-                  className="text-center font-serif text-4xl font-medium leading-snug"
+                  className="text-center font-display text-4xl font-medium leading-snug"
                   style={{ color: scene.ink }}
                 >
                   Good {timeOfDay()}
@@ -366,7 +366,7 @@ function CornerButton({
         borderColor: "#C3C7CB",
       }}
     >
-      <Text className="text-xl">{glyph}</Text>
+      <Text className="font-body text-xl">{glyph}</Text>
     </Pressable>
   );
 }

@@ -9,6 +9,10 @@
 
 ---
 
+## Current local work · 2026-11-30
+
+The active feelings wheel has an 850 ms entrance, softened SVG dividers and fills, and a subtle mouse hover lift on all three rings. See `app/(flow)/emotion/primary.tsx` and `components/FeelingsWheel.tsx`. Run `npm run typecheck` from the repo root. The two pre-existing errors in `components/EmotionWheel.tsx` remain. The inline journal intro also uses a short, overlapping opacity fade from left to right. App typography now uses Roboto, with bundled web font weights registered in `app/_layout.tsx`. No deployment was made. Earlier handoff follows.
+
 ## Current objective
 
 Gigi came back after a break to reboot the project. Four tasks were teed up. Three are code-complete in the folder; one (grape PNG generation) can't be done by AI. Everything's ready for her to run the human steps.

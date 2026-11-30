@@ -180,7 +180,7 @@ export function GrapeCompanion({
             borderColor: bodyColor + "33",
           }}
         >
-          <Text className="text-xs font-medium text-ink">{message}</Text>
+          <Text className="font-body text-xs font-medium text-ink">{message}</Text>
         </View>
       )}
 

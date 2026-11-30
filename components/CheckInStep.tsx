@@ -19,7 +19,7 @@ type Props = {
   label: string;
   /**
    * Sub-question prose. Pass JSX to bold the key emotional word, e.g.
-   * `<>How are your <Text className="font-semibold text-ink">thoughts</Text> today?</>`
+   * `<>How are your <Text className="font-body font-semibold text-ink">thoughts</Text> today?</>`
    */
   question: ReactNode;
   /** Word under each end of the scale, e.g. "Foggy" / "Clear". */
@@ -99,7 +99,7 @@ export function CheckInStep({
             {/* Title, then the question under it */}
             <FadeIn delay={150}>
               <Text
-                className="text-center font-serif font-medium"
+                className="text-center font-display font-medium"
                 style={{
                   color: scene.ink,
                   fontSize: wide ? 60 : 52,

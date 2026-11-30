@@ -5,8 +5,8 @@
 >
 > Every AI agent must read this file first and update it after meaningful work.
 
-**Last Updated By:** Claude (Cowork) · `Sonnet 4.6` (v2.0 positioning shift — ICP locked, dual-mode Quick Capture, multi-surface roadmap, user-facing rename to "crystal")
-**Last Updated Date:** 2026-07-05
+**Last Updated By:** Codex (feelings wheel motion, journal intro, and typography)
+**Last Updated Date:** 2026-11-30
 
 ---
 
@@ -14,7 +14,7 @@
 
 **Krystal** is a daily emotional reflection web/mobile app. It guides users through a quick mind/body/heart check-in, then a Roberts wheel emotion picker, then a Plutchik intensity ladder, then optional journal prompts. Over time, users build a personal history of reflections and a "streak" relationship with a grape companion character.
 
-**Live URL:** https://krystal-one.vercel.app
+**Live URL:** https://crystal.gigihsu.com
 **Owner:** Gigi Hsu (`gigi.hsu@yale.edu`)
 **Purpose:** Portfolio headline piece for job search + a personal reflection practice tool.
 
@@ -99,7 +99,7 @@ Detailed schema and folder map in `docs/ARCHITECTURE.md`.
 | User interview round 1 (5 participants) | not started | Gigi | Playbook in `docs/pm_portfolio/user_interviews.md`. Recruiting first. |
 | Day-2 grape A/B test | designed | Gigi to run | Design in `docs/pm_portfolio/ab_testing.md`. Blocked on PostHog. |
 | First case study (day-2 grape) skeleton | not started | Gigi | Frame the hypothesis + design BEFORE the experiment finishes |
-| Public `/roadmap` page on krystal-one.vercel.app | not started | next AI | Mirror `docs/ROADMAP.md` as a route |
+| Public `/roadmap` page on crystal.gigihsu.com | not started | next AI | Mirror `docs/ROADMAP.md` as a route |
 | Portfolio site `/process` page | not started | Gigi | Document the AI Generalist workflow as her unfair advantage |
 | Skills mapping tracker | ✓ initialized | Gigi maintains | `docs/pm_portfolio/skills.md` — update after each milestone |
 
@@ -197,6 +197,9 @@ Newest first. See `ai_context/session_log.md` for full history.
 
 | Date | Change | Files |
 |---|---|---|
+| 2026-11-30 | Standardized text on Roboto and bundled the weighted font files for web. | `app/_layout.tsx`, `tailwind.config.js`, app screens |
+| 2026-11-30 | The journal intro emotion path fades from left to right in under a second. | `components/JournalIntro.tsx`, `app/(flow)/journal.tsx` |
+| 2026-11-30 | Feelings wheel fades in and slices lift slightly on mouse hover. Softer fills and rounded dividers. | `app/(flow)/emotion/primary.tsx`, `components/FeelingsWheel.tsx` |
 | 2026-07-05 | v2.0 positioning: ICP locked (busy early-career, therapy-adjacent), dual-mode capture (Quick + Deep), multi-surface roadmap (PWA → SMS → iOS → Watch), reminders framework, user-facing rename to "crystal" | `docs/PRD.md`, `app.json`, `app/index.tsx` (wordmark + grape message) |
 | 2026-07-05 | Post-hiatus reboot: PostHog wired end-to-end; interview recruit copy drafted; grape generation checklist drafted; D-001 resolved (lenient) | `lib/analytics.ts`, `app/_layout.tsx`, `app/(flow)/done.tsx`, `app/(flow)/journal.tsx`, `app/index.tsx`, `app/backpack.tsx`, `package.json`, `.env.example`, `docs/pm_portfolio/recruit_copy.md`, `docs/pm_portfolio/grape_generation_checklist.md` |
 | 2026-06-12 | PM portfolio track stood up: north star metric, user interview playbook, A/B testing guide, skills tracker | `docs/pm_portfolio/*` (4 files) |

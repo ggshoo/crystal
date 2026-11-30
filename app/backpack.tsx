@@ -72,7 +72,7 @@ export default function Backpack() {
 
         <FadeIn delay={80}>
           <Text
-            className="mb-2 font-serif text-4xl font-medium tracking-tight"
+            className="mb-2 font-display text-4xl font-medium tracking-tight"
             style={{ color: scene.ink }}
           >
             Backpack
@@ -164,7 +164,7 @@ function ItemCard({
         <View className="flex-1">
           <View className="mb-1 flex-row items-center">
             <Text
-              className={`text-lg font-semibold capitalize ${
+              className={`font-body text-lg font-semibold capitalize ${
                 owned
                   ? "text-ink dark:text-ink-dark"
                   : "text-muted dark:text-muted-dark"
@@ -174,18 +174,18 @@ function ItemCard({
             </Text>
             {equipped && (
               <View className="ml-3 rounded-chip bg-accent/15 px-2 py-0.5">
-                <Text className="text-[10px] font-semibold uppercase tracking-widest text-accent dark:text-accent-dark">
+                <Text className="font-body text-[10px] font-semibold uppercase tracking-widest text-accent dark:text-accent-dark">
                   Equipped
                 </Text>
               </View>
             )}
           </View>
-          <Text className="text-sm leading-relaxed text-muted dark:text-muted-dark">
+          <Text className="font-body text-sm leading-relaxed text-muted dark:text-muted-dark">
             {owned ? item.description : `Unlock at day ${item.unlockStreak}.`}
           </Text>
         </View>
         {owned && (
-          <Text className="ml-4 text-sm text-muted dark:text-muted-dark underline">
+          <Text className="font-body ml-4 text-sm text-muted dark:text-muted-dark underline">
             {equipped ? "Unequip" : "Equip"}
           </Text>
         )}

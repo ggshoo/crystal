@@ -6,6 +6,12 @@ Each entry should answer: what changed, what was decided, what's left.
 
 ---
 
+## 2026-11-30 · Feelings wheel motion
+
+**Agent:** Codex
+
+Added a soft entrance and a small outward hover lift with a stationary hit area for each slice. Softened the slice colors and dividers. The inline journal intro also uses a short, overlapping opacity fade from left to right. App typography now uses Roboto, with bundled web font weights registered in `app/_layout.tsx`. Changes are local.
+
 ## 2026-07-05 (late-late) · Quick Capture shipped — dual-mode is live in code
 
 **Agent:** Claude (Cowork) · `Sonnet 4.6`

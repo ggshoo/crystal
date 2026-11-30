@@ -43,4 +43,4 @@ echo "→ Deploying pre-built output…"
 vercel deploy --prebuilt --prod
 
 echo ""
-echo "✓ Done. Hard-reload krystal-one.vercel.app to see the new build."
+echo "✓ Done. Hard-reload crystal.gigihsu.com to see the new build."

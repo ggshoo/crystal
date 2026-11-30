@@ -72,7 +72,7 @@ export default function Reminders() {
 
         <FadeIn delay={0}>
           <Text
-            className="mb-2 font-serif text-4xl font-medium tracking-tight"
+            className="mb-2 font-display text-4xl font-medium tracking-tight"
             style={{ color: scene.ink }}
           >
             Daily reminder

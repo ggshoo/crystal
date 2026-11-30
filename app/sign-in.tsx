@@ -212,7 +212,7 @@ export default function SignIn() {
             <>
               <FadeIn delay={0} duration={650}>
                 <Text
-                  className="mb-3 text-center font-serif text-4xl font-medium tracking-tight"
+                  className="mb-3 text-center font-display text-4xl font-medium tracking-tight"
                   style={{ color: scene.ink }}
                 >
                   You're signed in.
@@ -252,7 +252,7 @@ export default function SignIn() {
             <>
               <FadeIn delay={0} duration={650}>
                 <Text
-                  className="mb-3 text-center font-serif text-4xl font-medium tracking-tight"
+                  className="mb-3 text-center font-display text-4xl font-medium tracking-tight"
                   style={{ color: scene.ink }}
                 >
                   Check your inbox.
@@ -328,7 +328,7 @@ export default function SignIn() {
             <>
               <FadeIn delay={0} duration={650}>
                 <Text
-                  className="mb-3 text-center font-serif text-6xl font-medium tracking-tight"
+                  className="mb-3 text-center font-display text-6xl font-medium tracking-tight"
                   style={{ color: scene.ink }}
                 >
                   crystal

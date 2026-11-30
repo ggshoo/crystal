@@ -213,7 +213,7 @@ export default function JournalScreen() {
         <View className="flex-1 items-center justify-center px-8">
           <FadeIn delay={0} duration={650}>
             <Text
-              className="mb-3 text-center font-serif text-4xl font-medium tracking-tight"
+              className="mb-3 text-center font-display text-4xl font-medium tracking-tight"
               style={{ color: scene.ink }}
             >
               Journal saved.
@@ -245,7 +245,7 @@ export default function JournalScreen() {
   if (!introDone && primary) {
     const cap = (w: string) => w.charAt(0).toUpperCase() + w.slice(1);
     const bold = (w: string) => (
-      <Text className="font-extrabold" style={{ color: scene.ink }}>
+      <Text className="font-body font-extrabold" style={{ color: scene.ink }}>
         {w}
       </Text>
     );
@@ -259,7 +259,7 @@ export default function JournalScreen() {
     );
     const word = (w: string) => (
       <Text
-        className="font-serif text-4xl font-medium"
+        className="font-display text-4xl font-medium"
         style={{ color: scene.ink }}
       >
         {w}
@@ -280,10 +280,9 @@ export default function JournalScreen() {
           ...(feeling
             ? [
                 {
-                  pause: 400,
                   node: (
                     <Text
-                      className="font-serif text-5xl font-medium"
+                      className="font-display text-5xl font-medium"
                       style={{ color: themeColor }}
                     >
                       → {feeling}
@@ -390,7 +389,7 @@ export default function JournalScreen() {
                     .filter(Boolean)
                     .join(" → ")}
                   {aboutLabel ? (
-                    <Text className="font-extrabold capitalize" style={{ color: themeColor }}>
+                    <Text className="font-body font-extrabold capitalize" style={{ color: themeColor }}>
                       {"  →  "}
                       {aboutLabel}
                     </Text>
@@ -542,7 +541,7 @@ function Prompt({
           placeholderTextColor="#9A8B76"
           value={value ?? ""}
           onChangeText={onChange}
-          className="min-h-[80px] rounded-tile bg-surface dark:bg-surface-dark px-4 py-3 text-base leading-relaxed text-ink dark:text-ink-dark"
+          className="font-body min-h-[80px] rounded-tile bg-surface dark:bg-surface-dark px-4 py-3 text-base leading-relaxed text-ink dark:text-ink-dark"
           style={{
             shadowColor: "#2D2520",
             shadowOpacity: 0.03,
@@ -558,11 +557,11 @@ function Prompt({
 function RecapLine({ label, value }: { label: string; value: string }) {
   return (
     <Text className="font-body text-xs leading-relaxed text-muted">
-      <Text className="font-bold uppercase tracking-widest" style={{ fontSize: 10 }}>
+      <Text className="font-body font-bold uppercase tracking-widest" style={{ fontSize: 10 }}>
         {label}
       </Text>
       {"  "}
-      <Text className="font-semibold text-ink">{value}</Text>
+      <Text className="font-body font-semibold text-ink">{value}</Text>
     </Text>
   );
 }

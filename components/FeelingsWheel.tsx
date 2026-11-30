@@ -1,5 +1,6 @@
+import type { CSSProperties, PointerEvent } from "react";
 import { useEffect, useRef, useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Platform, Pressable, Text, View } from "react-native";
 import { G, Path, Svg, Text as SvgText } from "react-native-svg";
 
 import { tintOnWhite } from "@/lib/color";
@@ -34,7 +35,8 @@ type Props = Selection & {
 
 const INK = "#2E2416";
 const FADED_INK = "#8A7D6B";
-const EDGE = "#FFFDF6";
+const EDGE = "#FFF8EB";
+const visualEdges = { strokeLinejoin: "round", strokeOpacity: 0.8 } as const;
 const FONT = "Roboto, system-ui, sans-serif";
 const CHAR_W = 0.56; // average Roboto glyph width as a share of font size
 
@@ -180,6 +182,7 @@ export function FeelingsWheel({
   tertiary,
   onChange,
 }: Props) {
+  const [hovered, setHovered] = useState<string | null>(null);
   const [pressed, setPressed] = useState<string | null>(null);
   const P = LAYOUT.find((l) => l.p.slug === primary);
   const S = P?.secondaries.find((l) => l.s.slug === secondary);
@@ -198,9 +201,30 @@ export function FeelingsWheel({
   const px = (n: number) => (n * target.w) / size;
 
   const press = (id: string) => ({
+    ...(Platform.OS === "web" && {
+      onPointerEnter: (event: PointerEvent<SVGGElement>) => {
+        if (event.pointerType === "mouse") setHovered(id);
+      },
+      onPointerLeave: () => setHovered((current) => (current === id ? null : current)),
+    }),
     onPressIn: () => setPressed(id),
     onPressOut: () => setPressed(null),
   });
+
+  // Move the artwork over a stationary hit area so hovering near an edge stays stable.
+  const lift = (id: string, angle: number): { style?: CSSProperties } => {
+    if (Platform.OS !== "web") return {};
+    const distance = hovered === id ? (box.w / size) * 4 : 0;
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    return {
+      style: {
+        transform: reduceMotion
+          ? undefined
+          : `translate(${distance * Math.cos(rad(angle))}px, ${distance * Math.sin(rad(angle))}px)`,
+        transition: reduceMotion ? undefined : "transform 360ms ease-out",
+      },
+    };
+  };
 
   return (
     <View style={{ width: size, alignItems: "center" }}>
@@ -209,7 +233,7 @@ export function FeelingsWheel({
           width: size,
           height: size,
           overflow: "hidden",
-          borderRadius: P ? 28 : size / 2,
+          borderRadius: P ? 32 : size / 2,
         }}
       >
         <Svg
@@ -236,22 +260,26 @@ export function FeelingsWheel({
                   onPress={() => onChange({ primary: p.slug })}
                   {...press(id)}
                 >
-                  <Path
-                    d={sector(0, R1, a0, a1)}
-                    fill={faded ? tintOnWhite(p.color, 0.3) : p.color}
-                    opacity={pressed === id ? 0.8 : 1}
-                    stroke={EDGE}
-                    strokeWidth={0.5}
-                  />
-                  <RadialLabel
-                    r0={R1 * 0.3}
-                    r1={R1 * 0.95}
-                    angle={(a0 + a1) / 2}
-                    text={p.name}
-                    font={font}
-                    bold
-                    fill={faded ? FADED_INK : INK}
-                  />
+                  <G pointerEvents="none" {...lift(id, (a0 + a1) / 2)}>
+                    <Path
+                      d={sector(0, R1, a0, a1)}
+                      fill={faded ? tintOnWhite(p.color, 0.3) : tintOnWhite(p.color, 0.82)}
+                      opacity={pressed === id ? 0.8 : 1}
+                      stroke={EDGE}
+                      {...visualEdges}
+                      strokeWidth={0.32}
+                    />
+                    <RadialLabel
+                      r0={R1 * 0.3}
+                      r1={R1 * 0.95}
+                      angle={(a0 + a1) / 2}
+                      text={p.name}
+                      font={font}
+                      bold
+                      fill={faded ? FADED_INK : INK}
+                    />
+                  </G>
+                  <Path d={sector(0, R1, a0, a1)} fill="transparent" />
                 </G>
               );
             });
@@ -278,28 +306,32 @@ export function FeelingsWheel({
                     }
                     {...press(id)}
                   >
-                    <Path
-                      d={sector(R1, R2, a0, a1)}
-                      fill={
-                        chosen
-                          ? P.p.color
-                          : faded
-                            ? tintOnWhite(P.p.color, 0.22)
-                            : tintOnWhite(P.p.color, 0.45)
-                      }
-                      opacity={pressed === id ? 0.8 : 1}
-                      stroke={EDGE}
-                      strokeWidth={0.4}
-                    />
-                    <RadialLabel
-                      r0={R1}
-                      r1={R2}
-                      angle={(a0 + a1) / 2}
-                      text={s.name}
-                      font={font}
-                      bold={chosen}
-                      fill={faded ? FADED_INK : INK}
-                    />
+                    <G pointerEvents="none" {...lift(id, (a0 + a1) / 2)}>
+                      <Path
+                        d={sector(R1, R2, a0, a1)}
+                        fill={
+                          chosen
+                            ? tintOnWhite(P.p.color, 0.82)
+                            : faded
+                              ? tintOnWhite(P.p.color, 0.22)
+                              : tintOnWhite(P.p.color, 0.45)
+                        }
+                        opacity={pressed === id ? 0.8 : 1}
+                        stroke={EDGE}
+                        {...visualEdges}
+                        strokeWidth={0.3}
+                      />
+                      <RadialLabel
+                        r0={R1}
+                        r1={R2}
+                        angle={(a0 + a1) / 2}
+                        text={s.name}
+                        font={font}
+                        bold={chosen}
+                        fill={faded ? FADED_INK : INK}
+                      />
+                    </G>
+                    <Path d={sector(R1, R2, a0, a1)} fill="transparent" />
                   </G>
                 );
               });
@@ -334,28 +366,32 @@ export function FeelingsWheel({
                       }
                       {...press(id)}
                     >
-                      <Path
-                        d={sector(R2, R3, a0, a1)}
-                        fill={
-                          chosen
-                            ? P.p.color
-                            : inBranch
-                              ? tintOnWhite(P.p.color, 0.8)
-                              : tintOnWhite(P.p.color, 0.22)
-                        }
-                        opacity={pressed === id ? 0.8 : 1}
-                        stroke={chosen ? INK : EDGE}
-                        strokeWidth={chosen ? 0.8 : 0.4}
-                      />
-                      <RadialLabel
-                        r0={R2}
-                        r1={R3}
-                        angle={(a0 + a1) / 2}
-                        text={t.name}
-                        font={font}
-                        bold={chosen}
-                        fill={inBranch ? INK : FADED_INK}
-                      />
+                      <G pointerEvents="none" {...lift(id, (a0 + a1) / 2)}>
+                        <Path
+                          d={sector(R2, R3, a0, a1)}
+                          fill={
+                            chosen
+                              ? tintOnWhite(P.p.color, 0.82)
+                              : inBranch
+                                ? tintOnWhite(P.p.color, 0.8)
+                                : tintOnWhite(P.p.color, 0.22)
+                          }
+                          opacity={pressed === id ? 0.8 : 1}
+                          stroke={chosen ? INK : EDGE}
+                          {...visualEdges}
+                          strokeWidth={chosen ? 0.65 : 0.3}
+                        />
+                        <RadialLabel
+                          r0={R2}
+                          r1={R3}
+                          angle={(a0 + a1) / 2}
+                          text={t.name}
+                          font={font}
+                          bold={chosen}
+                          fill={inBranch ? INK : FADED_INK}
+                        />
+                      </G>
+                      <Path d={sector(R2, R3, a0, a1)} fill="transparent" />
                     </G>
                   );
                 })
