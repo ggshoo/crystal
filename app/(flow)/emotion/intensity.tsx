@@ -57,6 +57,12 @@ export default function PickIntensity() {
           paddingHorizontal: 24,
           paddingTop: 32,
           paddingBottom: 56,
+          // Keep the column narrow and centred on wide screens (2026-11-30)
+          width: "100%",
+          maxWidth: 480,
+          alignSelf: "center",
+          flexGrow: 1,
+          justifyContent: "center",
         }}
       >
         <FadeIn delay={0}>
