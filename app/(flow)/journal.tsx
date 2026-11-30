@@ -1,5 +1,5 @@
 import { Redirect, useRouter } from "expo-router";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import {
   KeyboardAvoidingView,
   Platform,
@@ -13,6 +13,7 @@ import {
 import { ChunkyButton } from "@/components/ChunkyButton";
 import { FadeIn } from "@/components/FadeIn";
 import { GrapeCompanion } from "@/components/GrapeCompanion";
+import { JournalIntro, type IntroScene } from "@/components/JournalIntro";
 import { Scene } from "@/components/Scene";
 import { currentScene } from "@/lib/scene";
 import { trackJournalSaved } from "@/lib/analytics";
@@ -47,6 +48,8 @@ export default function JournalScreen() {
   const [state, setState] = useState<SaveState>("editing");
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [resumeChecked, setResumeChecked] = useState(false);
+  // The short intro "movie" plays once per visit, then the journal shows.
+  const [introDone, setIntroDone] = useState(false);
   const equippedSlugs = useEquippedSlugs();
   const scene = currentScene();
 
@@ -236,6 +239,115 @@ export default function JournalScreen() {
     );
   }
 
+  // ── Intro movie (2026-11-29) ─────────────────────────────────────────────
+  // Happy, Content, Free → Joy, then one screen each for similar words,
+  // sensations, what it tells you and how it helps. Then the journal.
+  if (!introDone && primary) {
+    const cap = (w: string) => w.charAt(0).toUpperCase() + w.slice(1);
+    const bold = (w: string) => (
+      <Text className="font-extrabold" style={{ color: scene.ink }}>
+        {w}
+      </Text>
+    );
+    const line = (children: ReactNode, big = false) => (
+      <Text
+        className={`text-center font-display ${big ? "text-5xl font-extrabold" : "text-3xl font-semibold"} leading-snug`}
+        style={{ color: big ? scene.ink : scene.subInk }}
+      >
+        {children}
+      </Text>
+    );
+    const word = (w: string) => (
+      <Text
+        className="font-display text-4xl font-extrabold"
+        style={{ color: scene.ink }}
+      >
+        {w}
+      </Text>
+    );
+    const feeling = aboutLabel ? cap(aboutLabel) : null;
+    const path = [primary.name, secondary?.name, tertiary?.name].filter(
+      Boolean
+    ) as string[];
+
+    const scenes: IntroScene[] = [
+      {
+        inline: true,
+        beats: [
+          ...path.map((w, i) => ({
+            node: word(i < path.length - 1 || feeling ? `${w},` : w),
+          })),
+          ...(feeling
+            ? [
+                {
+                  pause: 400,
+                  node: (
+                    <Text
+                      className="font-display text-5xl font-extrabold"
+                      style={{ color: themeColor }}
+                    >
+                      → {feeling}
+                    </Text>
+                  ),
+                },
+              ]
+            : []),
+        ],
+      },
+    ];
+    // Drop the comma after the last path word when an arrow follows.
+    if (feeling && scenes[0].beats.length > 1) {
+      const last = path.length - 1;
+      scenes[0].beats[last] = { node: word(path[last]) };
+    }
+
+    if (content && feeling) {
+      const sens = content.sensations.replace(/&/g, "and").toLowerCase();
+      scenes.push(
+        {
+          beats: [
+            {
+              node: line(
+                <>
+                  Similar words are{" "}
+                  {content.similar_words.map((w, i) => (
+                    <Text key={w}>
+                      {i > 0 ? ", " : ""}
+                      {bold(w)}
+                    </Text>
+                  ))}
+                </>
+              ),
+            },
+          ],
+        },
+        {
+          beats: [
+            { node: line(<>Sensations you would feel are {bold(sens)}</>) },
+          ],
+        },
+        {
+          beats: [
+            { node: line(<>What could {bold(feeling.toLowerCase())} tell you?</>) },
+            { pause: 500, node: <View className="mt-6">{line(content.what_it_tells_you, true)}</View> },
+          ],
+        },
+        {
+          beats: [
+            { node: line(<>How does {bold(feeling.toLowerCase())} help you?</>) },
+            { pause: 500, node: <View className="mt-6">{line(content.how_it_helps_you, true)}</View> },
+          ],
+        }
+      );
+    }
+
+    return (
+      <Scene edges={["top", "bottom"]}>
+        <JournalIntro scenes={scenes} onDone={() => setIntroDone(true)} />
+      </Scene>
+    );
+  }
+
   // ── Main journaling view ────────────────────────────────────────────────
   return (
     <Scene edges={["top", "bottom"]}>
@@ -312,60 +424,6 @@ export default function JournalScreen() {
           </View>
           </FadeIn>
 
-          {/* ── Educational box (about the specific intensity word) ── */}
-          {/* Sits ABOVE the reflection section so users read context before writing. */}
-          {content && (
-            <FadeIn delay={120}>
-              <View
-                className="mb-8 rounded-tile p-5"
-                style={{
-                  backgroundColor: themeColor + "1A",
-                  borderWidth: 1,
-                  borderColor: themeColor + "33",
-                }}
-              >
-                <Text className="mb-3 text-xs font-semibold uppercase tracking-widest text-muted dark:text-muted-dark">
-                  About <Text className="text-ink dark:text-ink-dark">{aboutLabel}</Text>
-                </Text>
-
-                <View className="mb-3">
-                  <Text className="mb-1 text-[11px] font-semibold uppercase tracking-widest text-muted dark:text-muted-dark">
-                    Similar words
-                  </Text>
-                  <Text className="text-sm leading-relaxed text-ink dark:text-ink-dark">
-                    {content.similar_words.join(", ")}
-                  </Text>
-                </View>
-
-                <View className="mb-3">
-                  <Text className="mb-1 text-[11px] font-semibold uppercase tracking-widest text-muted dark:text-muted-dark">
-                    Sensations
-                  </Text>
-                  <Text className="text-sm leading-relaxed text-ink dark:text-ink-dark">
-                    {content.sensations}
-                  </Text>
-                </View>
-
-                <View className="mb-3">
-                  <Text className="mb-1 text-[11px] font-semibold uppercase tracking-widest text-muted dark:text-muted-dark">
-                    What does it tell you?
-                  </Text>
-                  <Text className="text-sm leading-relaxed text-ink dark:text-ink-dark">
-                    {content.what_it_tells_you}
-                  </Text>
-                </View>
-
-                <View>
-                  <Text className="mb-1 text-[11px] font-semibold uppercase tracking-widest text-muted dark:text-muted-dark">
-                    How does it help you?
-                  </Text>
-                  <Text className="text-sm leading-relaxed text-ink dark:text-ink-dark">
-                    {content.how_it_helps_you}
-                  </Text>
-                </View>
-              </View>
-            </FadeIn>
-          )}
 
           {/* ── Header ── */}
           <FadeIn delay={240}>
