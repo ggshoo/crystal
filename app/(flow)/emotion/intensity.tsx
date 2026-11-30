@@ -76,24 +76,14 @@ export default function PickIntensity() {
 
         <FadeIn delay={80}>
           <Text
-            className="mb-3 font-display text-4xl font-extrabold tracking-tight"
+            className="mb-8 font-display text-4xl font-extrabold tracking-tight"
             style={{ color: scene.ink }}
           >
             How intense?
           </Text>
         </FadeIn>
 
-        <FadeIn delay={160}>
-          <Text
-            className="mb-8 font-body text-base font-semibold leading-relaxed"
-            style={{ color: scene.subInk }}
-          >
-            From the {ladder.primary} family, which feels closest? Listed from
-            most to least intense.
-          </Text>
-        </FadeIn>
-
-        {levels.map((l, i) => {
+                {levels.map((l, i) => {
           const selected = l.slug === draft.plutchik_emotion;
           return (
             <FadeIn key={l.slug} delay={240 + i * 90}>

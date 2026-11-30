@@ -11,7 +11,6 @@ import {
 
 import { ChunkyButton } from "@/components/ChunkyButton";
 import { FadeIn } from "@/components/FadeIn";
-import { JourneyPill } from "@/components/JourneyPill";
 import { Scene } from "@/components/Scene";
 import { fetchTodaysEntry } from "@/lib/history";
 import { currentScene } from "@/lib/scene";
@@ -180,29 +179,15 @@ export default function Welcome() {
   return (
     <Scene>
       <View className="flex-1 items-center justify-center px-8">
-        <FadeIn delay={0} duration={650}>
-          <View className="mb-4">
-            <JourneyPill />
-          </View>
-        </FadeIn>
-        <FadeIn delay={120} duration={650}>
+                <FadeIn delay={120} duration={650}>
           <Text
-            className="mb-4 text-center font-display text-4xl font-extrabold leading-snug tracking-tight"
+            className="mb-14 text-center font-display text-4xl font-extrabold leading-snug tracking-tight"
             style={{ color: scene.ink }}
           >
             Hi {displayName},
           </Text>
         </FadeIn>
-        <FadeIn delay={280} duration={650}>
-          <Text
-            className="mb-16 max-w-xs text-center font-body text-base font-semibold leading-relaxed"
-            style={{ color: scene.subInk }}
-          >
-            Let's take a little while to notice how today feels.
-          </Text>
-        </FadeIn>
-
-        <FadeIn delay={500} duration={500}>
+                <FadeIn delay={500} duration={500}>
           <ChunkyButton label="Let's go" onPress={handleReady} variant="primary" />
         </FadeIn>
       </View>

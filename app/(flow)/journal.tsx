@@ -221,7 +221,7 @@ export default function JournalScreen() {
               className="mb-16 max-w-sm text-center font-body text-base font-semibold leading-relaxed"
               style={{ color: scene.subInk }}
             >
-              Thank you for taking the time. See you tomorrow.
+              See you tomorrow.
             </Text>
           </FadeIn>
           <FadeIn delay={500} duration={500}>
@@ -376,16 +376,7 @@ export default function JournalScreen() {
               Reflect on it
             </Text>
           </FadeIn>
-          <FadeIn delay={320}>
-            <Text
-              className="mb-8 font-body text-base font-semibold leading-relaxed"
-              style={{ color: scene.subInk }}
-            >
-              Write as much or as little as you'd like. Any field can be left blank.
-            </Text>
-          </FadeIn>
-
-          {/* ── Prompt 1: reflection — dynamic follow-up from "What does it tell you" ── */}
+                    {/* ── Prompt 1: reflection — dynamic follow-up from "What does it tell you" ── */}
           <Prompt
             delay={400}
             label="What's coming up?"
@@ -464,7 +455,7 @@ export default function JournalScreen() {
                 className="font-body text-sm font-bold underline"
                 style={{ color: scene.subInk }}
               >
-                Skip journal, return home
+                Skip
               </Text>
             </Pressable>
           </FadeIn>

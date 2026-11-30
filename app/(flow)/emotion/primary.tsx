@@ -48,9 +48,9 @@ export default function PickFeeling() {
         ? `${T.name}.`
         : "A little closer.";
   const subtitle = !P
-    ? "Start in the middle. Tap the feeling closest to now."
+    ? ""
     : !S
-      ? "Tap the one that fits best."
+      ? ""
       : T
         ? `${P.name} → ${S.name} → ${T.name}`
         : `${P.name} → ${S.name}`;
@@ -76,7 +76,7 @@ export default function PickFeeling() {
         </FadeIn>
         <Text
           className="mb-6 max-w-xs text-center font-body text-base font-semibold leading-relaxed"
-          style={{ color: scene.subInk }}
+          style={{ color: scene.subInk, minHeight: 24 }}
         >
           {subtitle}
         </Text>

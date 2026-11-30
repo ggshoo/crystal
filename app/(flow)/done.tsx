@@ -193,7 +193,7 @@ export default function Done() {
               className="mt-6 font-body text-base font-semibold"
               style={{ color: scene.subInk }}
             >
-              Saving your reflection…
+              Saving…
             </Text>
           </>
         )}
@@ -311,7 +311,7 @@ export default function Done() {
                 className="font-body text-sm font-bold underline"
                 style={{ color: scene.subInk }}
               >
-                Return home without saving
+                Go home without saving
               </Text>
             </Pressable>
           </>

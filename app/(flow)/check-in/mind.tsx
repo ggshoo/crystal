@@ -10,12 +10,11 @@ export default function MindStep() {
       label="Mind"
       question={
         <>
-          How are your{" "}
-          <Text className="font-display font-extrabold">thoughts</Text> today?
+          How's your <Text className="font-display font-extrabold">mind</Text>?
         </>
       }
-      low="Worried. Racing thoughts. Foggy brain. Cluttered. Distracted."
-      high="Focused. Thinking clearly."
+      low="Foggy"
+      high="Clear"
       nextRoute="/check-in/body"
     />
   );

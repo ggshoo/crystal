@@ -10,12 +10,11 @@ export default function BodyStep() {
       label="Body"
       question={
         <>
-          How does your{" "}
-          <Text className="font-display font-extrabold">body</Text> feel right now?
+          How's your <Text className="font-display font-extrabold">body</Text>?
         </>
       }
-      low="Fatigued. In pain. Tense. Stiff. Heavy."
-      high="Relaxed. Strong. Alive."
+      low="Tense"
+      high="Relaxed"
       nextRoute="/check-in/heart"
     />
   );

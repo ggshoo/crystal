@@ -10,13 +10,11 @@ export default function HeartStep() {
       label="Heart"
       question={
         <>
-          How{" "}
-          <Text className="font-display font-extrabold">emotionally</Text>{" "}
-          connected do you feel?
+          How's your <Text className="font-display font-extrabold">heart</Text>?
         </>
       }
-      low="Numb. Closed off. Disconnected."
-      high="Open. Connected. Warm."
+      low="Closed"
+      high="Open"
       nextRoute="/emotion/primary"
     />
   );
