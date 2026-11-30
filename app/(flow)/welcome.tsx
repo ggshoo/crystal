@@ -6,8 +6,7 @@ import {
   Platform,
   Text,
   TextInput,
-  View,
-} from "react-native";
+  View, Dimensions } from "react-native";
 
 import { ChunkyButton } from "@/components/ChunkyButton";
 import { FadeIn } from "@/components/FadeIn";
@@ -177,12 +176,13 @@ export default function Welcome() {
   }
 
   // ── Returning — personalized greeting, in a glass card (look "I") ─────
+  const winWidth = Dimensions.get("window").width;
   const day = new Date().toLocaleDateString(undefined, { weekday: "long" });
   return (
     <Scene>
       <View className="flex-1 items-center justify-center px-6 pb-24">
         <FadeIn delay={120} duration={650}>
-          <GlassCard style={{ width: "100%", maxWidth: 420, alignItems: "center" }}>
+          <GlassCard style={{ width: Math.min(420, winWidth - 48), alignItems: "center" }}>
             <Text
               className="mb-3 font-body text-xs font-semibold uppercase tracking-widest"
               style={{ color: scene.subInk }}
