@@ -436,7 +436,7 @@ export default function JournalScreen() {
           </FadeIn>
                     {/* ── Prompt 1: reflection — dynamic follow-up from "What does it tell you" ── */}
           <Prompt
-            delay={400}
+            delay={300}
             label="What's coming up?"
             hint={content?.reflection_prompt ?? "A sentence or two on what you're noticing."}
             value={draft.journal_reflection}
@@ -445,7 +445,7 @@ export default function JournalScreen() {
 
           {/* ── Prompt 2: why — dynamic follow-up from "How does it help you" ── */}
           <Prompt
-            delay={480}
+            delay={300}
             label="Why are you feeling this way?"
             hint={content?.why_prompt ?? "What's contributing to this?"}
             value={draft.journal_why_feeling}
@@ -454,37 +454,37 @@ export default function JournalScreen() {
 
           {/* ── Prompt 3: body sensations (personal) ── */}
           <Prompt
-            delay={560}
+            delay={300}
             label="How are you experiencing this in your body?"
-            hint="Your own sensations — not the list above."
+            hint="Where do you notice it?"
             value={draft.journal_body_sensations}
             onChange={(v) => setField("journal_body_sensations", v)}
           />
 
           {/* ── Three deeper prompts ── */}
           <Prompt
-            delay={640}
+            delay={300}
             label="What is hard right now?"
             value={draft.journal_what_is_hard}
             onChange={(v) => setField("journal_what_is_hard", v)}
           />
 
           <Prompt
-            delay={720}
+            delay={300}
             label="What is life-giving right now?"
             value={draft.journal_what_is_life_giving}
             onChange={(v) => setField("journal_what_is_life_giving", v)}
           />
 
           <Prompt
-            delay={800}
+            delay={300}
             label="What can you do, in your control, to provide what you need right now?"
             value={draft.journal_what_do_you_need}
             onChange={(v) => setField("journal_what_do_you_need", v)}
           />
 
           {/* ── Save + return ── */}
-          <FadeIn delay={920}>
+          <FadeIn delay={300}>
             <View className="mt-4">
               <ChunkyButton
                 label="Save journal"
