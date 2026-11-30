@@ -1,6 +1,7 @@
 import { Redirect, useRouter } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, Text, View } from "react-native";
+import Animated, { ZoomIn } from "react-native-reanimated";
 
 import { ChunkyButton } from "@/components/ChunkyButton";
 import { FadeIn } from "@/components/FadeIn";
@@ -13,7 +14,7 @@ import {
   findSecondary,
   findTertiary,
 } from "@/lib/emotions";
-import { fetchTodaysEntry } from "@/lib/history";
+import { computeStreak, fetchAllEntries, fetchTodaysEntry } from "@/lib/history";
 import { supabase } from "@/lib/supabase";
 import { uuid } from "@/lib/uuid";
 import { useAuthStore } from "@/store/useAuthStore";
@@ -29,6 +30,11 @@ type SaveState = "saving" | "saved" | "error";
  * calm confirmation, and lets the user return home.
  */
 export default function Done() {
+  // Streak before and after this save, for the count-up (2026-11-29).
+  const [streakFrom, setStreakFrom] = useState<number | null>(null);
+  const [streakTo, setStreakTo] = useState<number | null>(null);
+  const [streakShown, setStreakShown] = useState<number | null>(null);
+
   const router = useRouter();
   const draft = useReflectionStore((s) => s.draft);
   const reset = useReflectionStore((s) => s.reset);
@@ -159,6 +165,15 @@ export default function Done() {
           is_edit: !!existingTodaysEntry,
         });
 
+        try {
+          const after = computeStreak(await fetchAllEntries(user!.id));
+          // A first save today adds a day; editing today's entry doesn't.
+          setStreakFrom(existingTodaysEntry ? after : Math.max(0, after - 1));
+          setStreakTo(after);
+        } catch {
+          // Streak is a nice-to-have here; the save already worked.
+        }
+
         setState("saved");
       } catch (e) {
         setState("error");
@@ -183,6 +198,15 @@ export default function Done() {
     submittedRef.current = false;
   };
 
+  // Show yesterday's number, then tick up to today's.
+  useEffect(() => {
+    if (state !== "saved" || streakFrom === null || streakTo === null) return;
+    setStreakShown(streakFrom);
+    if (streakTo === streakFrom) return;
+    const t = setTimeout(() => setStreakShown(streakTo), 900);
+    return () => clearTimeout(t);
+  }, [state, streakFrom, streakTo]);
+
   return (
     <Scene edges={["top", "bottom"]}>
       <View className="flex-1 items-center justify-center px-8">
@@ -203,7 +227,6 @@ export default function Done() {
             {primary && (
               <FadeIn delay={0} duration={650}>
                 <View className="mb-10 items-center">
-                  {/* Grape mirrors today's chosen emotion via color */}
                   <View className="mb-6">
                     <GrapeCompanion
                       emotionPrimary={primary.slug}
@@ -212,51 +235,52 @@ export default function Done() {
                       equipped={equippedSlugs}
                     />
                   </View>
-                  <View
-                    className="mb-3 h-3 w-3 rounded-full"
-                    style={{ backgroundColor: primary.color }}
-                  />
                   <Text
-                    className="font-display text-xs font-bold uppercase tracking-widest"
-                    style={{ color: scene.subInk }}
-                  >
-                    {primary.name} → {secondary?.name}
-                  </Text>
-                  <Text
-                    className="mt-2 font-display text-4xl font-extrabold capitalize"
+                    className="font-display text-4xl font-extrabold capitalize"
                     style={{ color: scene.ink }}
                   >
                     {tertiary?.name}
                   </Text>
-                  {draft.plutchik_emotion && (
-                    <Text
-                      className="mt-3 font-body text-base font-semibold capitalize"
-                      style={{ color: scene.subInk }}
-                    >
-                      a feeling of {draft.plutchik_emotion}
-                    </Text>
-                  )}
                 </View>
               </FadeIn>
             )}
 
-            <FadeIn delay={250} duration={650}>
-              <Text
-                className="mb-3 text-center font-display text-lg font-bold tracking-wide"
-                style={{ color: scene.ink }}
-              >
-                saved.
-              </Text>
-            </FadeIn>
-
-            <FadeIn delay={400} duration={650}>
-              <Text
-                className="mb-16 text-center font-body text-base font-semibold leading-relaxed"
-                style={{ color: scene.subInk }}
-              >
-                See you tomorrow.
-              </Text>
-            </FadeIn>
+            {/* Streak ticks up: yesterday's number, then today's */}
+            {streakShown !== null && (
+              <FadeIn delay={200} duration={500}>
+                <View
+                  className="mb-12 items-center"
+                  accessible
+                  accessibilityLabel={`${streakTo} day streak`}
+                >
+                  <Animated.Text
+                    key={streakShown}
+                    entering={
+                      streakShown === streakTo && streakTo !== streakFrom
+                        ? ZoomIn.springify().damping(9)
+                        : undefined
+                    }
+                    className="font-display font-extrabold"
+                    style={{
+                      color:
+                        streakShown === streakTo && streakTo !== streakFrom
+                          ? primary?.color ?? scene.ink
+                          : scene.ink,
+                      fontSize: 64,
+                      lineHeight: 70,
+                    }}
+                  >
+                    {streakShown}
+                  </Animated.Text>
+                  <Text
+                    className="font-body text-xs font-semibold uppercase tracking-widest"
+                    style={{ color: scene.subInk }}
+                  >
+                    day streak
+                  </Text>
+                </View>
+              </FadeIn>
+            )}
 
             <FadeIn delay={650} duration={500}>
               <View className="mb-4">
