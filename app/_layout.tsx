@@ -13,17 +13,18 @@ import { useFonts } from "expo-font";
 import {
   Stack,
   useRootNavigationState,
+  usePathname,
   useRouter,
   useSegments,
 } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useState } from "react";
-import { Platform, useColorScheme, View } from "react-native";
+import { AppState, Platform, useColorScheme, View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { identifyUser, initAnalytics } from "@/lib/analytics";
 import { useRefreshPendingEmail } from "@/lib/authLinking";
-import { currentScene } from "@/lib/scene";
+import { currentScene, refreshScene, sceneIsStale } from "@/lib/scene";
 import { useAuthStore } from "@/store/useAuthStore";
 
 const robotoFaces = [
@@ -109,6 +110,38 @@ export default function RootLayout() {
   // shown behind screens during transitions, so it matches the sky the user
   // is about to see. (Each screen paints its own full scene on top.)
   const scene = currentScene();
+
+  // When the clock moves into a new scene (say day → night while the tab sat
+  // open), switch over on the home screen only, so nobody's mid-check-in
+  // screen changes under them. Remounting the stack repaints every color.
+  const pathname = usePathname();
+  const [sceneVersion, setSceneVersion] = useState(0);
+  useEffect(() => {
+    const check = () => {
+      if (pathname === "/" && sceneIsStale() && refreshScene()) {
+        setSceneVersion((v) => v + 1);
+      }
+    };
+    check();
+    const timer = setInterval(check, 60_000);
+    const sub = AppState.addEventListener("change", (s) => {
+      if (s === "active") check();
+    });
+    const onVisible = () => {
+      if (typeof document !== "undefined" && document.visibilityState === "visible") check();
+    };
+    if (Platform.OS === "web" && typeof document !== "undefined") {
+      document.addEventListener("visibilitychange", onVisible);
+    }
+    return () => {
+      clearInterval(timer);
+      sub.remove();
+      if (Platform.OS === "web" && typeof document !== "undefined") {
+        document.removeEventListener("visibilitychange", onVisible);
+      }
+    };
+  }, [pathname]);
+
   // Keep the manual dark check available in case a screen still reads it.
   useColorScheme();
 
@@ -128,6 +161,7 @@ export default function RootLayout() {
     <SafeAreaProvider>
       <StatusBar style={scene.isDark ? "light" : "dark"} />
       <Stack
+        key={`scene-${sceneVersion}`}
         screenOptions={{
           headerShown: false,
           contentStyle: {

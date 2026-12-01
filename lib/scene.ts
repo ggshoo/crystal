@@ -93,7 +93,29 @@ export function sceneForHour(hour: number): Scene {
   return SCENES.night;
 }
 
-/** The scene for right now (local time). */
-export function currentScene(now: Date = new Date()): Scene {
-  return sceneForHour(now.getHours());
+// One scene for the whole app at a time. Before (2026-11-30) the sky was
+// picked once per screen mount but text colors were picked on every render,
+// so a tab left open from afternoon into night showed night text (cream) on
+// the day sky. Now everything reads this one cached scene, and it only
+// changes through refreshScene(), which the root layout calls on home.
+let cached: Scene | null = null;
+
+/** The app's current scene. Pass a date to compute one without caching. */
+export function currentScene(now?: Date): Scene {
+  if (now) return sceneForHour(now.getHours());
+  if (!cached) cached = sceneForHour(new Date().getHours());
+  return cached;
+}
+
+/** True when the clock has moved into a different scene than the cached one. */
+export function sceneIsStale(): boolean {
+  return sceneForHour(new Date().getHours()).key !== currentScene().key;
+}
+
+/** Re-pick the scene from the clock. Returns true if it changed. */
+export function refreshScene(): boolean {
+  const next = sceneForHour(new Date().getHours());
+  const changed = !cached || next.key !== cached.key;
+  cached = next;
+  return changed;
 }
