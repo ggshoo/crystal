@@ -29,7 +29,20 @@ function familyOf(e: HistoryEntry): { name: string; color: string } | null {
   return p ? { name: p.name, color: p.color } : null;
 }
 
-export function Insights({ entries, scene }: { entries: HistoryEntry[]; scene: Scene }) {
+export function Insights({
+  entries,
+  shown,
+  label,
+  scene,
+}: {
+  /** All check-ins (unlocks insights at 3). */
+  entries: HistoryEntry[];
+  /** The check-ins in the period on screen (this week, or a month). */
+  shown: HistoryEntry[];
+  /** e.g. "this week" or "December". */
+  label: string;
+  scene: Scene;
+}) {
   const [width, setWidth] = useState(0);
   const total = entries.length;
 
@@ -42,11 +55,10 @@ export function Insights({ entries, scene }: { entries: HistoryEntry[]; scene: S
     );
   }
 
-  // Oldest → newest, only check-ins with scores, last 14.
-  const scored = [...entries]
+  // The period on screen, oldest → newest, only check-ins with scores.
+  const scored = [...shown]
     .reverse()
-    .filter((e) => e.mind_score != null && e.body_score != null && e.heart_score != null)
-    .slice(-14);
+    .filter((e) => e.mind_score != null && e.body_score != null && e.heart_score != null);
 
   const third = Math.max(1, Math.floor(scored.length / 3));
   const change = DIMS.map((d) => {
@@ -58,7 +70,7 @@ export function Insights({ entries, scene }: { entries: HistoryEntry[]; scene: S
 
   // Feeling families, most common first.
   const counts = new Map<string, { name: string; color: string; n: number }>();
-  for (const e of entries) {
+  for (const e of shown) {
     const f = familyOf(e);
     if (!f) continue;
     const c = counts.get(f.name) ?? { ...f, n: 0 };
@@ -76,11 +88,28 @@ export function Insights({ entries, scene }: { entries: HistoryEntry[]; scene: S
     scored.length === 1 ? width / 2 : padX + (i * (width - padX * 2)) / (scored.length - 1);
   const y = (v: number) => padY + ((10 - v) * (H - padY * 2)) / 9;
 
+  const header = (
+    <Text className="mb-3 font-body text-[11px] font-bold uppercase tracking-widest" style={{ color: scene.subInk }}>
+      How it's shifting · {label}
+    </Text>
+  );
+
+  if (scored.length < 2) {
+    return (
+      <View className="mb-6 rounded-3xl px-4 py-4" style={glassSurface}>
+        {header}
+        <Text className="font-body text-sm" style={{ color: scene.subInk }}>
+          {scored.length === 0
+            ? `No check-ins ${label === "this week" ? "this week" : `in ${label}`} yet.`
+            : `One check-in ${label === "this week" ? "this week" : `in ${label}`} so far. A trend shows after two.`}
+        </Text>
+      </View>
+    );
+  }
+
   return (
     <View className="mb-6 rounded-3xl px-4 py-4" style={glassSurface}>
-      <Text className="mb-3 font-body text-[11px] font-bold uppercase tracking-widest" style={{ color: scene.subInk }}>
-        How it's shifting
-      </Text>
+      {header}
 
       {/* Mind / body / heart over time */}
       <View onLayout={(e) => setWidth(e.nativeEvent.layout.width)} style={{ height: H }}>

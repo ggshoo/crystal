@@ -269,10 +269,34 @@ function MailStar() {
  * A round sticker. `locked` shows a faint dashed outline with a question
  * mark, for stickers not earned yet.
  */
-export function Sticker({ kind, size = 64, locked }: { kind: StickerKind; size?: number; locked?: boolean }) {
+export function Sticker({
+  kind,
+  size = 64,
+  locked,
+  mystery,
+}: {
+  kind: StickerKind;
+  size?: number;
+  locked?: boolean;
+  /** Not earned yet: a frosted, see-through hint of a sticker to come. */
+  mystery?: boolean;
+}) {
   return (
     <Svg width={size} height={size} viewBox="0 0 100 100">
-      {locked ? (
+      {mystery ? (
+        <G>
+          <G opacity={0.22}>
+            <Circle cx="50" cy="50" r="46" fill="#FFFDF8" />
+            {art(kind)}
+          </G>
+          <Circle cx="50" cy="50" r="46" fill="rgba(255,255,255,0.45)" stroke="rgba(255,255,255,0.85)" strokeWidth={1.5} />
+          {kind.startsWith("mail-") && (
+            <G opacity={0.55}>
+              <MailStar />
+            </G>
+          )}
+        </G>
+      ) : locked ? (
         <G>
           <Circle cx="50" cy="50" r="44" fill="rgba(255,255,255,0.18)" stroke="rgba(255,255,255,0.7)" strokeWidth={2.4} strokeDasharray="6 6" />
           <SvgText x="50" y="60" fontSize="30" fontWeight="700" fill="rgba(255,255,255,0.8)" textAnchor="middle">?</SvgText>

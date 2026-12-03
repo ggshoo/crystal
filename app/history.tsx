@@ -183,7 +183,18 @@ export default function HistoryScreen() {
             {hoverEntry && hoverEntry.id !== expanded && (
               <DayPeek entry={hoverEntry} scene={scene} />
             )}
-            {!pickedDay && <Insights entries={entries} scene={scene} />}
+            {!pickedDay && (
+              <Insights
+                entries={entries}
+                shown={shown}
+                label={
+                  view === "week"
+                    ? "this week"
+                    : rangeStart.toLocaleDateString(undefined, { month: "long" })
+                }
+                scene={scene}
+              />
+            )}
           </FadeIn>
         )}
 

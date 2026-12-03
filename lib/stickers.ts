@@ -152,3 +152,56 @@ export function newSpecials(before: Stats, after: Stats): SpecialSticker[] {
   const had = new Set(earnedSpecials(before));
   return earnedSpecials(after).filter((k) => !had.has(k));
 }
+
+/**
+ * When each sticker was first earned (by kind; mailed ones by their series
+ * slot). Used to show "earned Dec 3" in the book and to spot new ones.
+ */
+export function stickerTimeline(entries: HistoryEntry[]): Map<StickerKind, Date> {
+  const out = new Map<StickerKind, Date>();
+  const sorted = [...entries].sort(
+    (a, b) => new Date(a.occurred_at).getTime() - new Date(b.occurred_at).getTime()
+  );
+  let run = 0;
+  let mailN = 0;
+  let prevKey: string | null = null;
+  for (const e of sorted) {
+    const d = new Date(e.occurred_at);
+    const k = dayKey(d);
+    if (k === prevKey) continue; // one check-in per day
+    const prev = prevKey;
+    const yesterday = new Date(d);
+    yesterday.setDate(d.getDate() - 1);
+    run = prev === dayKey(yesterday) ? run + 1 : 1;
+    prevKey = k;
+
+    const feeling = stickerForEntry(e);
+    if (!out.has(feeling)) out.set(feeling, d);
+    if (!out.has("first")) out.set("first", d);
+    if (run >= 3 && !out.has("streak3")) out.set("streak3", d);
+    if (run > 0 && run % 7 === 0) {
+      const m = mailSticker(mailN);
+      if (!out.has(m)) out.set(m, d);
+      mailN += 1;
+    }
+  }
+  return out;
+}
+
+export const ALL_FEELING_STICKERS: FeelingSticker[] = [
+  "happy",
+  "sad",
+  "angry",
+  "fearful",
+  "surprised",
+  "bad",
+  "disgusted",
+  "checkin",
+];
+
+/** Display name for any sticker. */
+export function stickerName(kind: StickerKind): string {
+  if (kind in FEELING_STICKER_NAME) return FEELING_STICKER_NAME[kind as FeelingSticker];
+  if (kind in MAIL_NAME) return MAIL_NAME[kind as MailSticker];
+  return SPECIALS.find((s) => s.kind === kind)?.name ?? "Sticker";
+}

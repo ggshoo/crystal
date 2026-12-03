@@ -8,7 +8,8 @@ import { GlassButton, GlassCard } from "@/components/Glass";
 import { Envelope } from "@/components/Envelope";
 import { Sticker } from "@/components/Sticker";
 import { getMailOpened } from "@/lib/mail";
-import { stickerStats } from "@/lib/stickers";
+import { loadSeen, saveSeen } from "@/lib/stickerBook";
+import { stickerName, stickerStats, stickerTimeline } from "@/lib/stickers";
 import { GrapeCompanion } from "@/components/GrapeCompanion";
 import { Scene } from "@/components/Scene";
 import { currentScene } from "@/lib/scene";
@@ -75,6 +76,8 @@ export default function Home() {
   // check-in is the stale one from before it (often 0).
   const [refreshTick, setRefreshTick] = useState(0);
   const [mailOpened, setMailOpened] = useState(0);
+  // Stickers already announced; null until loaded.
+  const [seen, setSeen] = useState<Set<string> | null>(null);
   useFocusEffect(
     useCallback(() => {
       setRefreshTick((t) => t + 1);
@@ -97,9 +100,10 @@ export default function Home() {
           .eq("id", user.id)
           .single(),
       ]);
-      const opened = await getMailOpened(user.id);
+      const [opened, seenSet] = await Promise.all([getMailOpened(user.id), loadSeen(user.id)]);
       if (!cancelled) {
         setMailOpened(opened);
+        setSeen(seenSet ?? new Set());
         setEntries(all);
         setDisplayName(profileRes.data?.display_name ?? null);
         setLoading(false);
@@ -122,6 +126,18 @@ export default function Home() {
   const isReturning = (entries?.length ?? 0) > 0;
   // A letter (mailed star sticker) for every 7 days in a row.
   const mailWaiting = entries ? stickerStats(entries).mail - mailOpened : 0;
+  // New-sticker announcement: feeling and special stickers earned but not yet
+  // shown (mailed ones announce themselves with the envelope).
+  const earnedKinds = entries
+    ? [...stickerTimeline(entries).keys()].filter((k) => !String(k).startsWith("mail-"))
+    : [];
+  const freshStickers = seen ? earnedKinds.filter((k) => !seen.has(k)) : [];
+  const ackStickers = () => {
+    if (!user) return;
+    const all = [...(seen ?? []), ...freshStickers];
+    setSeen(new Set(all));
+    void saveSeen(user.id, all);
+  };
   // One daily_checkin per day, so this is the number of days checked in.
   const totalDays = entries?.length ?? 0;
   // When a streak has lapsed, say why, quietly: when the last check-in was.
@@ -321,6 +337,43 @@ export default function Home() {
                     message={specialGrapeMessage(streak)}
                     equipped={equippedSlugs}
                   />
+                </View>
+              </FadeIn>
+            )}
+
+            {/* New sticker announcement */}
+            {freshStickers.length > 0 && (
+              <FadeIn delay={300} duration={600}>
+                <View
+                  className="mb-5 flex-row items-center gap-3 rounded-full py-2 pl-2 pr-3"
+                  style={{ backgroundColor: "rgba(255,255,255,0.72)", borderWidth: 1, borderColor: "rgba(255,255,255,0.9)" }}
+                >
+                  <Pressable
+                    onPress={() => {
+                      ackStickers();
+                      router.push("/stickers");
+                    }}
+                    accessibilityRole="button"
+                    className="flex-row items-center gap-3"
+                  >
+                    <View className="flex-row">
+                      {freshStickers.slice(0, 3).map((k, i) => (
+                        <View key={k} style={{ marginLeft: i ? -14 : 0, transform: [{ rotate: `${i % 2 ? 8 : -8}deg` }] }}>
+                          <Sticker kind={k} size={40} />
+                        </View>
+                      ))}
+                    </View>
+                    <Text className="font-body text-sm font-bold" style={{ color: "#2E2416" }}>
+                      {freshStickers.length === 1
+                        ? `New sticker: ${stickerName(freshStickers[0])}!`
+                        : `${freshStickers.length} new stickers!`}
+                    </Text>
+                  </Pressable>
+                  <Pressable onPress={ackStickers} accessibilityLabel="Dismiss" hitSlop={8} className="px-1">
+                    <Text className="font-body text-base font-bold" style={{ color: "#6B5B44" }}>
+                      ×
+                    </Text>
+                  </Pressable>
                 </View>
               </FadeIn>
             )}
