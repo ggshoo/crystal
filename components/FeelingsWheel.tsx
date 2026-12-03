@@ -440,6 +440,30 @@ function TapWheel({
   );
 }
 
+// One text size per ring for the hover wheel (2026-12-02): the size that
+// fits the longest word in that ring. A fan widens when it's showing if its
+// slices would otherwise be too thin for that size.
+const MID_FONT = Math.min(
+  ...LAYOUT.flatMap((l) => l.secondaries.map(({ s }) => ((R2 - R1) * 0.86) / (s.name.length * CHAR_W)))
+);
+const OUT_FONT = Math.min(
+  ...LAYOUT.flatMap((l) =>
+    l.secondaries.flatMap(({ tertiaries }) =>
+      tertiaries.map(({ t }) => ((R3 - R2) * 0.86) / (t.name.length * CHAR_W))
+    )
+  )
+);
+/** Degrees one slice needs at radius r for text of size f (world units). */
+const sliceDeg = (f: number, r: number) => ((f / 0.62) / r) * (180 / Math.PI) * 1.15;
+
+/** Spread n slices over at least `minSpan` degrees, centred on `mid`. */
+function fan(mid: number, minSpan: number, n: number, need: number) {
+  const span = Math.min(330, Math.max(minSpan, n * need));
+  const a0 = mid - span / 2;
+  const w = span / n;
+  return Array.from({ length: n }, (_, i) => ({ a0: a0 + i * w, a1: a0 + (i + 1) * w }));
+}
+
 // Web-only style for hover slices (react-native-svg's types don't list it).
 const pointerStyle = {
   style: { cursor: "pointer", transition: "fill 200ms" },
@@ -475,6 +499,20 @@ function HoverWheel({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [P?.p.slug, S?.s.slug]);
 
+  // Fanned angles for the rings on show (wider than the core slice if needed).
+  const midFan = P
+    ? fan((P.a0 + P.a1) / 2, P.a1 - P.a0, P.secondaries.length, sliceDeg(MID_FONT, (R1 + R2) / 2)).map(
+        (a, i) => ({ ...P.secondaries[i], ...a })
+      )
+    : null;
+  const shownMid = S ? midFan?.find((m) => m.s.slug === S.s.slug) : undefined;
+  const outFan =
+    S && shownMid
+      ? fan((shownMid.a0 + shownMid.a1) / 2, shownMid.a1 - shownMid.a0, S.tertiaries.length, sliceDeg(OUT_FONT, (R2 + R3) / 2)).map(
+          (a, i) => ({ ...S.tertiaries[i], ...a })
+        )
+      : null;
+
   const W = R3 * 2.04;
   const px = (n: number) => (n * W) / size;
 
@@ -496,13 +534,8 @@ function HoverWheel({
         {P &&
           S &&
           (() => {
-            const font = Math.min(
-              px(15),
-              ...S.tertiaries.map(({ t, a0, a1 }) =>
-                fit(t.name, (R3 - R2) * 0.86, ((R2 + R3) / 2) * rad(a1 - a0))
-              )
-            );
-            return S.tertiaries.map(({ t, a0, a1 }) => {
+            const font = Math.min(px(15), OUT_FONT);
+            return outFan!.map(({ t, a0, a1 }) => {
               const locked = !!tertiary && t.slug === tertiary && secondary === S.s.slug;
               return (
                 <G
@@ -532,13 +565,8 @@ function HoverWheel({
         {/* Middle ring: the hovered (or locked) core feeling's ring */}
         {P &&
           (() => {
-            const font = Math.min(
-              px(16),
-              ...P.secondaries.map(({ s, a0, a1 }) =>
-                fit(s.name, (R2 - R1) * 0.86, ((R1 + R2) / 2) * rad(a1 - a0))
-              )
-            );
-            return P.secondaries.map(({ s, a0, a1 }) => {
+            const font = Math.min(px(16), MID_FONT);
+            return midFan!.map(({ s, a0, a1 }) => {
               const isShown = s.slug === S?.s.slug;
               const locked = !!primary && s.slug === secondary;
               return (
