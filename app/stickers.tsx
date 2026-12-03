@@ -165,12 +165,19 @@ export default function StickerBook() {
                       return (
                         <Pressable
                           key={c.kind}
-                          onPress={() => setInfo(c.hint ? `A surprise for ${c.hint.toLowerCase()}` : "A surprise for a feeling you haven't checked in with yet")}
-                          onHoverIn={() => setInfo(c.hint ? `A surprise for ${c.hint.toLowerCase()}` : "A surprise for a feeling you haven't checked in with yet")}
+                          onPress={() => setInfo(howToEarn(c.kind))}
+                          onHoverIn={() => setInfo(howToEarn(c.kind))}
                           className="items-center"
                           style={{ width: SLOT }}
                         >
                           <Sticker kind={c.kind} size={TRAY} mystery />
+                          {/* the reward: what earns it */}
+                          <Text className="mt-0.5 text-center font-body text-[10px] font-bold leading-tight" style={{ color: scene.ink, opacity: 0.75 }}>
+                            {stickerReason(c.kind)}
+                          </Text>
+                          <Text className="text-center font-body text-[10px]" style={{ color: scene.subInk }}>
+                            not yet
+                          </Text>
                         </Pressable>
                       );
                     }
@@ -376,6 +383,14 @@ export default function StickerBook() {
       </View>
     </Scene>
   );
+}
+
+function howToEarn(kind: StickerKind): string {
+  const r = stickerReason(kind);
+  if (kind.startsWith("mail-")) return `★ Check in ${r} to get this one in the mail`;
+  if (kind === "first" || kind.startsWith("streak")) return `Earned with: ${r}`;
+  if (kind === "checkin") return "Earned with a check-in where you skip naming a feeling";
+  return `Check in feeling ${r.toLowerCase()} to earn this one`;
 }
 
 function infoFor(kind: StickerKind, when: Map<StickerKind, Date>): string {

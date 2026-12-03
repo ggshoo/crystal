@@ -209,14 +209,14 @@ export function stickerName(kind: StickerKind): string {
 /** Why a sticker was earned, in a few words. */
 export function stickerReason(kind: StickerKind): string {
   const feeling: Partial<Record<StickerKind, string>> = {
-    happy: "Felt happy",
-    sad: "Felt sad",
-    angry: "Felt angry",
-    fearful: "Felt fearful",
-    surprised: "Felt surprised",
-    bad: "Felt bad",
-    disgusted: "Felt disgusted",
-    checkin: "Checked in",
+    happy: "Happy",
+    sad: "Sad",
+    angry: "Angry",
+    fearful: "Fearful",
+    surprised: "Surprised",
+    bad: "Bad",
+    disgusted: "Disgusted",
+    checkin: "Check-in",
   };
   if (feeling[kind]) return feeling[kind]!;
   const special = SPECIALS.find((s) => s.kind === kind);
