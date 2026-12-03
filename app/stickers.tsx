@@ -26,6 +26,7 @@ import {
   SPECIALS,
   type StickerKind,
   stickerName,
+  stickerReason,
   stickerStats,
   stickerTimeline,
 } from "@/lib/stickers";
@@ -34,6 +35,7 @@ import { useAuthStore } from "@/store/useAuthStore";
 const fmt = (d: Date) => d.toLocaleDateString(undefined, { month: "short", day: "numeric" });
 const PLACED = 76; // sticker size on the page
 const TRAY = 60; // sticker size in the tray
+const SLOT = 84; // tray slot width (room for the reason)
 
 type Drag = { kind: StickerKind; from: "tray" | "page" };
 
@@ -244,7 +246,7 @@ export default function StickerBook() {
                   {collection.map((c) => {
                     if (c.letter) {
                       return (
-                        <Pressable key={c.kind} onPress={() => router.push("/mail")} className="items-center hover:scale-105" style={{ width: TRAY + 8 }}>
+                        <Pressable key={c.kind} onPress={() => router.push("/mail")} className="items-center hover:scale-105" style={{ width: SLOT }}>
                           <View style={{ height: TRAY, justifyContent: "center" }}>
                             <Envelope size={TRAY - 4} />
                           </View>
@@ -261,7 +263,7 @@ export default function StickerBook() {
                           onPress={() => setInfo(c.hint ? `A surprise for ${c.hint.toLowerCase()}` : "A surprise for a feeling you haven't checked in with yet")}
                           onHoverIn={() => setInfo(c.hint ? `A surprise for ${c.hint.toLowerCase()}` : "A surprise for a feeling you haven't checked in with yet")}
                           className="items-center"
-                          style={{ width: TRAY + 8 }}
+                          style={{ width: SLOT }}
                         >
                           <Sticker kind={c.kind} size={TRAY} mystery />
                         </Pressable>
@@ -269,11 +271,11 @@ export default function StickerBook() {
                     }
                     const used = onPage.has(c.kind);
                     return (
-                      <View key={c.kind} className="items-center" style={{ width: TRAY + 8 }}>
+                      <View key={c.kind} className="items-center" style={{ width: SLOT }}>
                         {used ? (
                           <Pressable onPress={() => setInfo(`${infoFor(c.kind, when)} · on your page`)} style={{ width: TRAY, height: TRAY, alignItems: "center", justifyContent: "center" }}>
                             {/* placed: an empty sticker outline with a check */}
-                            <View style={{ width: TRAY - 8, height: TRAY - 8, borderRadius: TRAY, borderWidth: 2, borderColor: "rgba(74,52,72,0.35)", alignItems: "center", justifyContent: "center" }}>
+                            <View style={{ width: TRAY - 8, height: TRAY - 8, borderRadius: TRAY, borderWidth: 2, borderColor: "rgba(255,255,255,0.75)", backgroundColor: "rgba(255,255,255,0.35)", alignItems: "center", justifyContent: "center" }}>
                               <Text className="font-body text-lg font-bold" style={{ color: "rgba(74,52,72,0.55)" }}>✓</Text>
                             </View>
                           </Pressable>
@@ -289,7 +291,11 @@ export default function StickerBook() {
                             <Sticker kind={c.kind} size={TRAY} />
                           </Draggable>
                         )}
-                        <Text className="font-body text-[10px]" style={{ color: scene.subInk }}>
+                        {/* why it was earned, then when */}
+                        <Text className="mt-0.5 text-center font-body text-[10px] font-bold leading-tight" style={{ color: scene.ink }}>
+                          {stickerReason(c.kind)}
+                        </Text>
+                        <Text className="text-center font-body text-[10px]" style={{ color: scene.subInk }}>
                           {fmt(c.earned)}
                         </Text>
                       </View>
@@ -317,7 +323,7 @@ export default function StickerBook() {
 
 function infoFor(kind: StickerKind, when: Map<StickerKind, Date>): string {
   const d = when.get(kind);
-  return `${stickerName(kind)}${d ? ` · earned ${fmt(d)}` : ""}`;
+  return `${stickerName(kind)} · ${stickerReason(kind)}${d ? ` · ${fmt(d)}` : ""}`;
 }
 
 /** Something you can press and drag; a tap without moving counts as a tap. */

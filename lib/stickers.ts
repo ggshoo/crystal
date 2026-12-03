@@ -205,3 +205,23 @@ export function stickerName(kind: StickerKind): string {
   if (kind in MAIL_NAME) return MAIL_NAME[kind as MailSticker];
   return SPECIALS.find((s) => s.kind === kind)?.name ?? "Sticker";
 }
+
+/** Why a sticker was earned, in a few words. */
+export function stickerReason(kind: StickerKind): string {
+  const feeling: Partial<Record<StickerKind, string>> = {
+    happy: "Felt happy",
+    sad: "Felt sad",
+    angry: "Felt angry",
+    fearful: "Felt fearful",
+    surprised: "Felt surprised",
+    bad: "Felt bad",
+    disgusted: "Felt disgusted",
+    checkin: "Checked in",
+  };
+  if (feeling[kind]) return feeling[kind]!;
+  const special = SPECIALS.find((s) => s.kind === kind);
+  if (special) return special.how;
+  const i = (MAIL_SERIES as readonly string[]).indexOf(kind);
+  if (i >= 0) return `${7 * (i + 1)} days in a row`;
+  return "";
+}
