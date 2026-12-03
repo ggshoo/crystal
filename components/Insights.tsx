@@ -1,6 +1,5 @@
 import { useState } from "react";
-import { Text, View } from "react-native";
-import { Circle, Line, Polyline, Svg } from "react-native-svg";
+import { Pressable, Text, View } from "react-native";
 
 import { glassSurface } from "@/components/Glass";
 import { findPrimary } from "@/lib/emotions";
@@ -8,20 +7,18 @@ import type { HistoryEntry } from "@/lib/history";
 import type { Scene } from "@/lib/scene";
 
 /**
- * Insights for the history page (2026-12-02): how mind, body and heart have
- * moved, and which feelings come up most. Shows after 3 check-ins; before
- * that, a quiet countdown.
+ * History analytics (2026-12-03).
+ *
+ * FeelingsBreakdown: every check-in ever, by core feeling (color-coded,
+ * sized by count). Tap a feeling to see the specific words underneath it
+ * and how often each came up.
+ *
+ * BodyMindHeart: averages for the period on screen (this week / a month)
+ * side by side, the lowest one marked, and the change from the period
+ * before (last week / last month).
  */
 
-export const INSIGHTS_AT = 3;
-
-const DIMS = [
-  { key: "mind_score", label: "Mind", color: "#6F95CF", up: "clearer", down: "foggier" },
-  { key: "body_score", label: "Body", color: "#6FA857", up: "more relaxed", down: "more tense" },
-  { key: "heart_score", label: "Heart", color: "#D9748A", up: "more open", down: "more closed" },
-] as const;
-
-const avg = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / Math.max(1, xs.length);
+type Family = { name: string; color: string; n: number; words: Map<string, number> };
 
 function familyOf(e: HistoryEntry): { name: string; color: string } | null {
   if (e.emotion) return { name: e.emotion.primary_name, color: e.emotion.primary_color };
@@ -29,163 +26,197 @@ function familyOf(e: HistoryEntry): { name: string; color: string } | null {
   return p ? { name: p.name, color: p.color } : null;
 }
 
-export function Insights({
-  entries,
-  shown,
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+// ─── Feelings ───────────────────────────────────────────────────────────────
+
+export function FeelingsBreakdown({ entries, scene }: { entries: HistoryEntry[]; scene: Scene }) {
+  const [open, setOpen] = useState<string | null>(null);
+
+  const fams = new Map<string, Family>();
+  for (const e of entries) {
+    const f = familyOf(e);
+    if (!f) continue;
+    const fam = fams.get(f.name) ?? { ...f, n: 0, words: new Map() };
+    fam.n += 1;
+    const word = e.emotion?.specific_name;
+    if (word) fam.words.set(cap(word), (fam.words.get(cap(word)) ?? 0) + 1);
+    fams.set(f.name, fam);
+  }
+  const list = [...fams.values()].sort((a, b) => b.n - a.n);
+  const total = list.reduce((a, f) => a + f.n, 0);
+  if (total === 0) return null;
+  const sel = open ? fams.get(open) : undefined;
+
+  return (
+    <View className="mb-5 rounded-3xl px-4 py-4" style={glassSurface}>
+      <View className="mb-3 flex-row items-baseline justify-between">
+        <Text className="font-body text-[11px] font-bold uppercase tracking-widest" style={{ color: scene.subInk }}>
+          Your feelings
+        </Text>
+        <Text className="font-body text-[11px] font-semibold" style={{ color: scene.subInk }}>
+          {total} check-in{total === 1 ? "" : "s"}, all time
+        </Text>
+      </View>
+
+      {/* Tiles sized by how often each feeling came up */}
+      <View className="flex-row" style={{ height: 76, gap: 3 }}>
+        {list.map((f) => {
+          const isOpen = open === f.name;
+          const faded = !!open && !isOpen;
+          return (
+            <Pressable
+              key={f.name}
+              onPress={() => setOpen(isOpen ? null : f.name)}
+              accessibilityRole="button"
+              accessibilityLabel={`${f.name}, ${f.n} of ${total}`}
+              className="justify-end px-2 pb-2 transition-all duration-200"
+              style={{
+                flex: f.n,
+                minWidth: 34,
+                backgroundColor: f.color,
+                opacity: faded ? 0.35 : 1,
+                borderRadius: 10,
+                borderWidth: isOpen ? 2 : 0,
+                borderColor: "#2E2416",
+              }}
+            >
+              <Text numberOfLines={1} className="font-body text-xs font-bold" style={{ color: "#2E2416" }}>
+                {f.name}
+              </Text>
+              <Text numberOfLines={1} className="font-body text-[11px] font-semibold" style={{ color: "#2E2416", opacity: 0.75 }}>
+                {Math.round((f.n / total) * 100)}% · {f.n}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
+
+      {!sel ? (
+        <Text className="mt-2 font-body text-[11px]" style={{ color: scene.subInk }}>
+          Tap a feeling to see the words underneath it.
+        </Text>
+      ) : (
+        <View className="mt-4">
+          <Text className="mb-2 font-body text-sm font-bold" style={{ color: scene.ink }}>
+            Within {sel.name.toLowerCase()}
+          </Text>
+          {sel.words.size === 0 ? (
+            <Text className="font-body text-xs" style={{ color: scene.subInk }}>
+              No specific words picked yet.
+            </Text>
+          ) : (
+            [...sel.words.entries()]
+              .sort((a, b) => b[1] - a[1])
+              .map(([w, n], _i, arr) => (
+                <View key={w} className="mb-1.5 flex-row items-center">
+                  <Text className="w-28 font-body text-xs font-semibold" style={{ color: scene.ink }} numberOfLines={1}>
+                    {w}
+                  </Text>
+                  <View className="mx-2 h-3 flex-1 overflow-hidden rounded-full" style={{ backgroundColor: "rgba(255,255,255,0.3)" }}>
+                    <View style={{ width: `${(n / arr[0][1]) * 100}%`, height: "100%", backgroundColor: sel.color, borderRadius: 99 }} />
+                  </View>
+                  <Text className="w-6 text-right font-body text-xs font-bold" style={{ color: scene.ink }}>
+                    {n}
+                  </Text>
+                </View>
+              ))
+          )}
+        </View>
+      )}
+    </View>
+  );
+}
+
+// ─── Mind / body / heart ────────────────────────────────────────────────────
+
+const DIMS = [
+  { key: "mind_score", label: "Mind", color: "#6F95CF" },
+  { key: "body_score", label: "Body", color: "#6FA857" },
+  { key: "heart_score", label: "Heart", color: "#D9748A" },
+] as const;
+
+const avgOf = (es: HistoryEntry[], key: (typeof DIMS)[number]["key"]) => {
+  const v = es.map((e) => e[key]).filter((x): x is number => x != null);
+  return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null;
+};
+
+export function BodyMindHeart({
+  current,
+  previous,
+  period,
   label,
   scene,
 }: {
-  /** All check-ins (unlocks insights at 3). */
-  entries: HistoryEntry[];
-  /** The check-ins in the period on screen (this week, or a month). */
-  shown: HistoryEntry[];
-  /** e.g. "this week" or "December". */
+  /** e.g. "this week", "November". */
   label: string;
+  /** Check-ins in the period on screen. */
+  current: HistoryEntry[];
+  /** Check-ins in the period before it. */
+  previous: HistoryEntry[];
+  /** "week" or "month" (for the wording). */
+  period: "week" | "month";
   scene: Scene;
 }) {
-  const [width, setWidth] = useState(0);
-  const total = entries.length;
-
-  if (total < INSIGHTS_AT) {
-    const left = INSIGHTS_AT - total;
-    return (
-      <Text className="mb-6 text-center font-body text-xs font-semibold" style={{ color: scene.subInk }}>
-        Insights unlock after {INSIGHTS_AT} check-ins · {left} to go
-      </Text>
-    );
-  }
-
-  // The period on screen, oldest → newest, only check-ins with scores.
-  const scored = [...shown]
-    .reverse()
-    .filter((e) => e.mind_score != null && e.body_score != null && e.heart_score != null);
-
-  const third = Math.max(1, Math.floor(scored.length / 3));
-  const change = DIMS.map((d) => {
-    const vals = scored.map((e) => e[d.key] as number);
-    const early = avg(vals.slice(0, third));
-    const late = avg(vals.slice(-third));
-    return { ...d, latest: vals[vals.length - 1], delta: Math.round((late - early) * 10) / 10 };
-  });
-
-  // Feeling families, most common first.
-  const counts = new Map<string, { name: string; color: string; n: number }>();
-  for (const e of shown) {
-    const f = familyOf(e);
-    if (!f) continue;
-    const c = counts.get(f.name) ?? { ...f, n: 0 };
-    c.n += 1;
-    counts.set(f.name, c);
-  }
-  const families = [...counts.values()].sort((a, b) => b.n - a.n);
-  const famTotal = families.reduce((a, f) => a + f.n, 0);
-
-  // Chart geometry
-  const H = 120;
-  const padX = 8;
-  const padY = 10;
-  const x = (i: number) =>
-    scored.length === 1 ? width / 2 : padX + (i * (width - padX * 2)) / (scored.length - 1);
-  const y = (v: number) => padY + ((10 - v) * (H - padY * 2)) / 9;
-
-  const header = (
-    <Text className="mb-3 font-body text-[11px] font-bold uppercase tracking-widest" style={{ color: scene.subInk }}>
-      Mind, body, heart · {label}
-    </Text>
-  );
-
-  if (scored.length < 2) {
-    return (
-      <View className="mb-6 rounded-3xl px-4 py-4" style={glassSurface}>
-        {header}
-        <Text className="font-body text-sm" style={{ color: scene.subInk }}>
-          {scored.length === 0
-            ? `No check-ins ${label === "this week" ? "this week" : `in ${label}`} yet.`
-            : `One check-in ${label === "this week" ? "this week" : `in ${label}`} so far. A trend shows after two.`}
-        </Text>
-      </View>
-    );
-  }
+  const rows = DIMS.map((d) => ({ ...d, now: avgOf(current, d.key), before: avgOf(previous, d.key) }));
+  const known = rows.filter((r) => r.now != null);
+  const lowest = known.length > 1 ? known.reduce((a, b) => (b.now! < a.now! ? b : a)).key : null;
+  const prevWord = period === "week" ? "last week" : "last month";
 
   return (
-    <View className="mb-6 rounded-3xl px-4 py-4" style={glassSurface}>
-      {/* Feeling mix */}
-      {famTotal > 0 && (
-        <View className="mb-5">
-          <Text className="mb-2 font-body text-[11px] font-bold uppercase tracking-widest" style={{ color: scene.subInk }}>
-            Felt most · {label}
-          </Text>
-          <View className="flex-row overflow-hidden rounded-full" style={{ height: 12 }}>
-            {families.map((f) => (
-              <View key={f.name} style={{ flex: f.n, backgroundColor: f.color }} />
-            ))}
-          </View>
-          <Text className="mt-2 font-body text-xs" style={{ color: scene.ink }}>
-            {families
-              .slice(0, 4)
-              .map((f) => `${f.name} ${Math.round((f.n / famTotal) * 100)}%`)
-              .join("  ·  ")}
-          </Text>
+    <View className="mb-5 rounded-3xl px-4 py-4" style={glassSurface}>
+      <Text className="mb-3 font-body text-[11px] font-bold uppercase tracking-widest" style={{ color: scene.subInk }}>
+        Mind · Body · Heart · {label}
+      </Text>
+      {known.length === 0 ? (
+        <Text className="font-body text-sm" style={{ color: scene.subInk }}>
+          No scores for {label} yet.
+        </Text>
+      ) : (
+        <View className="flex-row gap-3">
+          {rows.map((r) => {
+            const delta = r.now != null && r.before != null ? Math.round((r.now - r.before) * 10) / 10 : null;
+            const isLow = r.key === lowest;
+            return (
+              <View
+                key={r.key}
+                className="flex-1 items-center rounded-2xl px-2 py-3"
+                style={{
+                  backgroundColor: "rgba(255,255,255,0.55)",
+                  borderWidth: isLow ? 2 : 1,
+                  borderColor: isLow ? "#E8826F" : "rgba(255,255,255,0.8)",
+                }}
+              >
+                <Text className="font-body text-xs font-bold uppercase tracking-widest" style={{ color: "#6B5B44" }}>
+                  {r.label}
+                </Text>
+                <Text className="font-display text-4xl font-medium" style={{ color: "#2E2416" }}>
+                  {r.now == null ? "–" : r.now.toFixed(1)}
+                </Text>
+                {/* bar out of 10 */}
+                <View className="my-1.5 h-2 w-full overflow-hidden rounded-full" style={{ backgroundColor: "rgba(46,36,22,0.1)" }}>
+                  <View style={{ width: `${((r.now ?? 0) / 10) * 100}%`, height: "100%", backgroundColor: r.color, borderRadius: 99 }} />
+                </View>
+                <Text
+                  className="text-center font-body text-[11px] font-semibold"
+                  style={{ color: delta == null ? "#9A8B76" : delta > 0 ? "#3E7D3A" : delta < 0 ? "#B4493A" : "#6B5B44" }}
+                >
+                  {delta == null
+                    ? `no ${prevWord} data`
+                    : delta === 0
+                      ? `same as ${prevWord}`
+                      : `${delta > 0 ? "▲ +" : "▼ "}${delta} vs ${prevWord}`}
+                </Text>
+                {isLow && (
+                  <Text className="mt-1 font-body text-[10px] font-bold uppercase tracking-widest" style={{ color: "#B4493A" }}>
+                    lowest
+                  </Text>
+                )}
+              </View>
+            );
+          })}
         </View>
       )}
-      {header}
-
-      {/* Mind / body / heart over time */}
-      <View onLayout={(e) => setWidth(e.nativeEvent.layout.width)} style={{ height: H }}>
-        {width > 0 && (
-          <Svg width={width} height={H}>
-            {[1, 5.5, 10].map((v) => (
-              <Line key={v} x1={0} x2={width} y1={y(v)} y2={y(v)} stroke="rgba(255,255,255,0.35)" strokeWidth={1} strokeDasharray="3 5" />
-            ))}
-            {DIMS.map((d) => (
-              <Polyline
-                key={d.key}
-                points={scored.map((e, i) => `${x(i)},${y(e[d.key] as number)}`).join(" ")}
-                fill="none"
-                stroke={d.color}
-                strokeWidth={2.5}
-                strokeLinejoin="round"
-                strokeLinecap="round"
-              />
-            ))}
-            {DIMS.map((d) =>
-              scored.map((e, i) => (
-                <Circle key={`${d.key}${i}`} cx={x(i)} cy={y(e[d.key] as number)} r={3} fill={d.color} />
-              ))
-            )}
-          </Svg>
-        )}
-      </View>
-      <View className="mb-1 mt-1 flex-row justify-between">
-        <Text className="font-body text-[10px]" style={{ color: scene.subInk }}>
-          {scored[0] ? new Date(scored[0].occurred_at).toLocaleDateString(undefined, { month: "short", day: "numeric" }) : ""}
-        </Text>
-        <Text className="font-body text-[10px]" style={{ color: scene.subInk }}>
-          latest
-        </Text>
-      </View>
-
-      {/* Plain takeaways */}
-      <View className="mt-2 gap-1.5">
-        {change.map((c) => (
-          <View key={c.key} className="flex-row items-center">
-            <View className="mr-2 h-2.5 w-2.5 rounded-full" style={{ backgroundColor: c.color }} />
-            <Text className="font-body text-sm" style={{ color: scene.ink }}>
-              <Text className="font-bold">{c.label}</Text>{" "}
-              {Math.abs(c.delta) < 0.5
-                ? "steady"
-                : c.delta > 0
-                  ? `${c.up} lately`
-                  : `${c.down} lately`}
-              <Text style={{ color: scene.subInk }}>
-                {"  "}
-                {c.latest}/10{Math.abs(c.delta) >= 0.5 ? ` (${c.delta > 0 ? "+" : ""}${c.delta})` : ""}
-              </Text>
-            </Text>
-          </View>
-        ))}
-      </View>
-
     </View>
   );
 }

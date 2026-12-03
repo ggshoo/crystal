@@ -9,7 +9,7 @@ import {
 } from "react-native";
 
 import { FadeIn } from "@/components/FadeIn";
-import { Insights } from "@/components/Insights";
+import { BodyMindHeart, FeelingsBreakdown } from "@/components/Insights";
 import { Scene } from "@/components/Scene";
 import { shadeHex, tintOnWhite } from "@/lib/color";
 import { findPrimary } from "@/lib/emotions";
@@ -109,6 +109,16 @@ export default function HistoryScreen() {
   // day narrows the list to just that day, opened.
   const [rangeStart, rangeEnd] =
     view === "week" ? weekRange() : monthRange(monthOffset);
+  // The period before, for comparison (last week / the month before).
+  const [prevStart, prevEnd] =
+    view === "week"
+      ? [new Date(rangeStart.getTime() - 7 * 86_400_000), rangeStart]
+      : monthRange(monthOffset + 1);
+  const previousShown = (entries ?? []).filter((e) => {
+    const t = new Date(e.occurred_at).getTime();
+    return t >= prevStart.getTime() && t < prevEnd.getTime();
+  });
+
   const shown = (entries ?? []).filter((e) => {
     if (pickedDay) return dayKey(new Date(e.occurred_at)) === pickedDay;
     const t = new Date(e.occurred_at).getTime();
@@ -164,6 +174,27 @@ export default function HistoryScreen() {
           </View>
         </FadeIn>
 
+        {/* Analytics first (2026-12-03): feelings overall, then
+            mind/body/heart for the period vs the one before */}
+        {entries !== null && entries.length > 0 && !pickedDay && (
+          <FadeIn delay={120}>
+            <FeelingsBreakdown entries={entries} scene={scene} />
+            <BodyMindHeart
+              current={shown}
+              previous={previousShown}
+              period={view}
+              label={
+                view === "week"
+                  ? "this week"
+                  : monthOffset === 0
+                    ? "this month"
+                    : rangeStart.toLocaleDateString(undefined, { month: "long" })
+              }
+              scene={scene}
+            />
+          </FadeIn>
+        )}
+
         {entries !== null && entries.length > 0 && (
           <FadeIn delay={160}>
             {view === "week" ? (
@@ -182,18 +213,6 @@ export default function HistoryScreen() {
             )}
             {hoverEntry && hoverEntry.id !== expanded && (
               <DayPeek entry={hoverEntry} scene={scene} />
-            )}
-            {!pickedDay && (
-              <Insights
-                entries={entries}
-                shown={shown}
-                label={
-                  view === "week"
-                    ? "this week"
-                    : rangeStart.toLocaleDateString(undefined, { month: "long" })
-                }
-                scene={scene}
-              />
             )}
           </FadeIn>
         )}
