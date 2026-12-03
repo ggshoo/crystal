@@ -48,6 +48,10 @@ export default function JournalScreen() {
   const user = useAuthStore((s) => s.user);
 
   const [state, setState] = useState<SaveState>("editing");
+  // Set while heading home: the draft is cleared on the way out, and that
+  // must not trigger the "no check-in" redirect too (two navigations at once
+  // left a blank white screen).
+  const [leaving, setLeaving] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [resumeChecked, setResumeChecked] = useState(false);
   // The short intro "movie" plays once per visit, then the journal shows.
@@ -118,8 +122,8 @@ export default function JournalScreen() {
   }, [draft.daily_checkin_id, user, setField]);
 
   // Wait for the hydration attempt before deciding to redirect
-  if (!resumeChecked && !draft.daily_checkin_id) return null;
-  if (resumeChecked && !draft.daily_checkin_id) return <Redirect href="/" />;
+  if (!leaving && !resumeChecked && !draft.daily_checkin_id) return null;
+  if (!leaving && resumeChecked && !draft.daily_checkin_id) return <Redirect href="/" />;
 
   const primary = findPrimary(draft.emotion_primary);
   const secondary = findSecondary(draft.emotion_primary, draft.emotion_secondary);
@@ -205,8 +209,10 @@ export default function JournalScreen() {
   };
 
   const handleReturnHome = () => {
-    reset();
+    setLeaving(true);
+    if (router.canDismiss()) router.dismissAll();
     router.replace("/");
+    setTimeout(reset, 400);
   };
 
   // ── Saved confirmation ──────────────────────────────────────────────────

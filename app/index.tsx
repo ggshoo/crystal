@@ -1,5 +1,5 @@
-import { useRouter } from "expo-router";
-import { useEffect, useState } from "react";
+import { useFocusEffect, useRouter } from "expo-router";
+import { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, Text, View, Dimensions } from "react-native";
 
 import { FadeIn } from "@/components/FadeIn";
@@ -65,6 +65,16 @@ export default function Home() {
   const equippedSlugs = useEquippedSlugs();
   const hasOwnedItems = Object.keys(inventoryById).length > 0;
 
+  // Home stays mounted under the check-in screens, so reload the entries
+  // every time it comes back into view. Otherwise the streak shown after a
+  // check-in is the stale one from before it (often 0).
+  const [refreshTick, setRefreshTick] = useState(0);
+  useFocusEffect(
+    useCallback(() => {
+      setRefreshTick((t) => t + 1);
+    }, [])
+  );
+
   useEffect(() => {
     if (!authInitialized) return;
     if (!user) {
@@ -90,7 +100,7 @@ export default function Home() {
     return () => {
       cancelled = true;
     };
-  }, [authInitialized, user]);
+  }, [authInitialized, user, refreshTick]);
 
   // D-001 resolved: lenient streak. Home shows "N days in a row" based on any
   // day with a completed check-in, so history and streak count don't diverge
