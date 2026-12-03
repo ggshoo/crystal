@@ -14,6 +14,7 @@ import {
   findSecondary,
   findTertiary,
 } from "@/lib/emotions";
+import { Envelope } from "@/components/Envelope";
 import { Sticker } from "@/components/Sticker";
 import { computeStreak, fetchAllEntries, fetchTodaysEntry } from "@/lib/history";
 import {
@@ -46,6 +47,8 @@ export default function Done() {
     feeling: StickerKind;
     isNew: boolean;
     specials: SpecialSticker[];
+    /** This check-in completed 7 days in a row: a letter is on its way. */
+    mail: boolean;
   } | null>(null);
   const [streakShown, setStreakShown] = useState<number | null>(null);
 
@@ -195,6 +198,7 @@ export default function Done() {
             feeling: stickerForPrimary(draft.emotion_primary),
             isNew: !existingTodaysEntry,
             specials,
+            mail: stickerStats(all).mail > stickerStats(withoutToday).mail,
           });
         } catch {
           // Streak is a nice-to-have here; the save already worked.
@@ -354,6 +358,22 @@ export default function Done() {
                       : "Today's sticker"}
                 </Animated.Text>
               </Pressable>
+            )}
+
+            {earned?.mail && (
+              <Animated.View entering={FadeInView.delay(2600)} className="mb-8">
+                <Pressable
+                  onPress={() => router.push("/mail")}
+                  accessibilityRole="button"
+                  className="flex-row items-center gap-3 rounded-full px-4 py-2 hover:scale-105"
+                  style={{ backgroundColor: "rgba(255,255,255,0.55)" }}
+                >
+                  <Envelope size={34} />
+                  <Text className="font-body text-sm font-bold" style={{ color: "#2E2416" }}>
+                    7 days in a row. You've got mail!
+                  </Text>
+                </Pressable>
+              </Animated.View>
             )}
 
             <FadeIn delay={650} duration={500}>

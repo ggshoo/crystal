@@ -5,12 +5,16 @@ import { ActivityIndicator, Pressable, ScrollView, Text, View } from "react-nati
 import { FadeIn } from "@/components/FadeIn";
 import { glassSurface } from "@/components/Glass";
 import { Scene } from "@/components/Scene";
+import { Envelope } from "@/components/Envelope";
 import { Sticker } from "@/components/Sticker";
+import { getMailOpened } from "@/lib/mail";
 import { fetchAllEntries, HistoryEntry } from "@/lib/history";
 import { currentScene } from "@/lib/scene";
 import {
   earnedSpecials,
   FEELING_STICKER_NAME,
+  MAIL_NAME,
+  mailSticker,
   SPECIALS,
   stickerForEntry,
   stickerStats,
@@ -36,8 +40,10 @@ export default function StickerBook() {
   useEffect(() => {
     if (!authInitialized || !user) return;
     let cancelled = false;
-    fetchAllEntries(user.id).then((r) => {
-      if (!cancelled) setEntries(r);
+    Promise.all([fetchAllEntries(user.id), getMailOpened(user.id)]).then(([r, o]) => {
+      if (cancelled) return;
+      setEntries(r);
+      setMailOpenedState(o);
     });
     return () => {
       cancelled = true;
@@ -46,7 +52,11 @@ export default function StickerBook() {
 
   const stats = stickerStats(entries ?? []);
   const specials = new Set(earnedSpecials(stats));
-  const total = stats.total + specials.size;
+  const [mailOpened, setMailOpenedState] = useState(0);
+  const mailWaiting = Math.max(0, stats.mail - mailOpened);
+  const total = stats.total + specials.size + Math.min(mailOpened, stats.mail);
+  // Days until the next letter, counting the current run.
+  const toNextMail = 7 - (stats.currentRun % 7);
 
   const byDay = new Map<string, HistoryEntry>();
   for (const e of entries ?? []) {
@@ -132,6 +142,46 @@ export default function StickerBook() {
                       </View>
                     );
                   })}
+                </View>
+              </View>
+            </FadeIn>
+
+            {/* Mailed to you: one for every 7 days in a row, each different */}
+            <FadeIn delay={120}>
+              <View className="mb-6 rounded-3xl px-4 py-4" style={glassSurface}>
+                <View className="mb-3 flex-row items-center justify-between">
+                  <Text className="font-body text-[11px] font-bold uppercase tracking-widest" style={{ color: scene.subInk }}>
+                    Mailed to you ★
+                  </Text>
+                  <Text className="font-body text-[11px] font-semibold" style={{ color: scene.subInk }}>
+                    next letter in {toNextMail} {toNextMail === 1 ? "day" : "days"}
+                  </Text>
+                </View>
+                <View className="flex-row flex-wrap gap-3">
+                  {Array.from({ length: Math.min(mailOpened, stats.mail) }, (_, i) => (
+                    <View key={i} className="items-center" style={{ width: 76 }}>
+                      <Sticker kind={mailSticker(i)} size={64} />
+                      <Text className="mt-1 text-center font-body text-[10px] font-bold" style={{ color: scene.ink }}>
+                        {MAIL_NAME[mailSticker(i)]}
+                      </Text>
+                    </View>
+                  ))}
+                  {mailWaiting > 0 && (
+                    <Pressable onPress={() => router.push("/mail")} className="items-center hover:scale-105" style={{ width: 76 }}>
+                      <Envelope size={64} />
+                      <Text className="mt-1 text-center font-body text-[10px] font-bold" style={{ color: scene.ink }}>
+                        Open me
+                      </Text>
+                    </Pressable>
+                  )}
+                  {mailOpened === 0 && mailWaiting === 0 && (
+                    <View className="flex-row items-center gap-3">
+                      <Sticker kind="mail-rocket" size={56} locked />
+                      <Text className="flex-1 font-body text-xs" style={{ color: scene.subInk }}>
+                        Check in 7 days in a row and a one-of-a-kind sticker arrives in the mail.
+                      </Text>
+                    </View>
+                  )}
                 </View>
               </View>
             </FadeIn>

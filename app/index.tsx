@@ -5,7 +5,10 @@ import { ActivityIndicator, Pressable, Text, View, Dimensions } from "react-nati
 
 import { FadeIn } from "@/components/FadeIn";
 import { GlassButton, GlassCard } from "@/components/Glass";
+import { Envelope } from "@/components/Envelope";
 import { Sticker } from "@/components/Sticker";
+import { getMailOpened } from "@/lib/mail";
+import { stickerStats } from "@/lib/stickers";
 import { GrapeCompanion } from "@/components/GrapeCompanion";
 import { Scene } from "@/components/Scene";
 import { currentScene } from "@/lib/scene";
@@ -71,6 +74,7 @@ export default function Home() {
   // every time it comes back into view. Otherwise the streak shown after a
   // check-in is the stale one from before it (often 0).
   const [refreshTick, setRefreshTick] = useState(0);
+  const [mailOpened, setMailOpened] = useState(0);
   useFocusEffect(
     useCallback(() => {
       setRefreshTick((t) => t + 1);
@@ -93,7 +97,9 @@ export default function Home() {
           .eq("id", user.id)
           .single(),
       ]);
+      const opened = await getMailOpened(user.id);
       if (!cancelled) {
+        setMailOpened(opened);
         setEntries(all);
         setDisplayName(profileRes.data?.display_name ?? null);
         setLoading(false);
@@ -114,6 +120,8 @@ export default function Home() {
   // All-time progress totals — one daily_checkin per day, so entries.length is
   // the number of days checked in. Journaled days is a subset.
   const isReturning = (entries?.length ?? 0) > 0;
+  // A letter (mailed star sticker) for every 7 days in a row.
+  const mailWaiting = entries ? stickerStats(entries).mail - mailOpened : 0;
   // One daily_checkin per day, so this is the number of days checked in.
   const totalDays = entries?.length ?? 0;
   // When a streak has lapsed, say why, quietly: when the last check-in was.
@@ -221,6 +229,23 @@ export default function Home() {
                 glyph={<WineGlassIcon />}
                 onPress={() => router.push("/history")}
               />
+            </FadeIn>
+          )}
+          {/* Mail: a letter waiting to be opened */}
+          {mailWaiting > 0 && (
+            <FadeIn delay={650} duration={500}>
+              <View>
+                <CornerButton
+                  label="You've got mail"
+                  glyph={<Envelope size={28} />}
+                  onPress={() => router.push("/mail")}
+                />
+                <View
+                  pointerEvents="none"
+                  className="absolute -right-0.5 -top-0.5 h-3.5 w-3.5 rounded-full"
+                  style={{ backgroundColor: "#E8826F", borderWidth: 2, borderColor: "#FFF6E3" }}
+                />
+              </View>
             </FadeIn>
           )}
           {/* Sticker book (replaced the backpack 2026-12-02): there from the

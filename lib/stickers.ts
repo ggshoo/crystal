@@ -22,9 +22,36 @@ export type FeelingSticker =
   | "checkin"; // a check-in with no feeling picked
 
 /** Special stickers. */
-export type SpecialSticker = "first" | "streak3" | "streak7" | "streak14" | "streak30";
+export type SpecialSticker = "first" | "streak3";
 
-export type StickerKind = FeelingSticker | SpecialSticker;
+/**
+ * Mailed stickers: one arrives for every 7 days in a row (2026-12-02). Each
+ * is a different little cartoon and wears a bright yellow star.
+ */
+export const MAIL_SERIES = [
+  "mail-rocket",
+  "mail-teacup",
+  "mail-cactus",
+  "mail-onigiri",
+  "mail-mushroom",
+  "mail-snail",
+  "mail-boat",
+  "mail-cat",
+] as const;
+export type MailSticker = (typeof MAIL_SERIES)[number];
+
+export const MAIL_NAME: Record<MailSticker, string> = {
+  "mail-rocket": "Little rocket",
+  "mail-teacup": "Warm teacup",
+  "mail-cactus": "Brave cactus",
+  "mail-onigiri": "Rice ball",
+  "mail-mushroom": "Forest mushroom",
+  "mail-snail": "Slow snail",
+  "mail-boat": "Paper boat",
+  "mail-cat": "Sleepy cat",
+};
+
+export type StickerKind = FeelingSticker | SpecialSticker | MailSticker;
 
 export const FEELING_STICKER_NAME: Record<FeelingSticker, string> = {
   happy: "Little sun",
@@ -40,12 +67,19 @@ export const FEELING_STICKER_NAME: Record<FeelingSticker, string> = {
 export const SPECIALS: { kind: SpecialSticker; name: string; how: string; test: (s: Stats) => boolean }[] = [
   { kind: "first", name: "First sprout", how: "Your first check-in", test: (s) => s.total >= 1 },
   { kind: "streak3", name: "Three in a row", how: "3-day streak", test: (s) => s.longestRun >= 3 },
-  { kind: "streak7", name: "Cozy hat", how: "7-day streak", test: (s) => s.longestRun >= 7 },
-  { kind: "streak14", name: "Rainbow", how: "14-day streak", test: (s) => s.longestRun >= 14 },
-  { kind: "streak30", name: "Grape crown", how: "30-day streak", test: (s) => s.longestRun >= 30 },
 ];
 
-export type Stats = { total: number; longestRun: number };
+export type Stats = {
+  total: number;
+  longestRun: number;
+  /** Letters earned: one per 7 days in a row, across every run. */
+  mail: number;
+  /** Days in the current run (counting yesterday if today isn't in yet). */
+  currentRun: number;
+};
+
+/** The mailed sticker for the n-th letter (0-based). */
+export const mailSticker = (n: number): MailSticker => MAIL_SERIES[n % MAIL_SERIES.length];
 
 const dayKey = (d: Date) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
 
@@ -76,16 +110,36 @@ export function stickerStats(entries: HistoryEntry[]): Stats {
   ).sort((a, b) => a - b);
   let longest = 0;
   let run = 0;
+  let mail = 0;
   let prev: number | null = null;
+  const runs: number[] = [];
   for (const t of days) {
     // Compare calendar days (DST-safe) rather than raw milliseconds.
     const next = prev === null ? null : new Date(prev);
     next?.setDate(next.getDate() + 1);
-    run = next && dayKey(next) === dayKey(new Date(t)) ? run + 1 : 1;
+    if (next && dayKey(next) === dayKey(new Date(t))) {
+      run += 1;
+    } else {
+      if (run) runs.push(run);
+      run = 1;
+    }
     longest = Math.max(longest, run);
     prev = t;
   }
-  return { total: days.length, longestRun: longest };
+  if (run) runs.push(run);
+  for (const r of runs) mail += Math.floor(r / 7);
+
+  // Is the last run still alive (ends today or yesterday)?
+  let currentRun = 0;
+  if (prev !== null) {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const yesterday = new Date(today);
+    yesterday.setDate(today.getDate() - 1);
+    const last = dayKey(new Date(prev));
+    if (last === dayKey(today) || last === dayKey(yesterday)) currentRun = runs[runs.length - 1] ?? 0;
+  }
+  return { total: days.length, longestRun: longest, mail, currentRun };
 }
 
 /** Specials earned so far. */

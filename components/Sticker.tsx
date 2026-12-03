@@ -169,36 +169,100 @@ function art(kind: StickerKind): ReactNode {
           <SvgText x="50" y="88" fontSize="12" fontWeight="800" fill={LINE} textAnchor="middle">3</SvgText>
         </G>
       );
-    case "streak7":
+    // ── Mailed stickers (each different; the star is added in <Sticker>) ──
+    case "mail-rocket":
       return (
         <G>
-          <MiniGrape cx={50} cy={56} r={21} />
-          <Path d="M 32 40 Q 32 20 50 20 Q 68 20 68 40 Z" fill="#D9767A" {...ink(2.4)} />
-          <Path d="M 30 37 h 40 a 3.5 3.5 0 0 1 0 7 h -40 a 3.5 3.5 0 0 1 0 -7 z" fill="#C25E63" {...ink(2.2)} />
-          <Circle cx="50" cy="18" r="5" fill="#FFF6E3" {...ink(2)} />
+          <Path d="M 50 16 C 62 26 66 40 64 58 L 36 58 C 34 40 38 26 50 16 Z" fill="#F4F0FA" {...ink(2.6)} />
+          <Path d="M 36 50 L 26 64 L 37 62 Z M 64 50 L 74 64 L 63 62 Z" fill="#F29A6B" {...ink(2.2)} />
+          <Path d="M 43 58 C 44 68 47 74 50 78 C 53 74 56 68 57 58 Z" fill="#FFD86B" {...ink(2)} />
+          <Circle cx="50" cy="38" r="8" fill="#A9C7EA" {...ink(2.2)} />
+          <Face cx={50} cy={37} s={0.55} />
         </G>
       );
-    case "streak14":
+    case "mail-teacup":
       return (
         <G>
-          {["#F29A6B", "#FFD86B", "#A8CC8C", "#A9C7EA"].map((c, i) => (
-            <Path key={c} d={`M ${18 + i * 6} 70 A ${32 - i * 6} ${32 - i * 6} 0 0 1 ${82 - i * 6} 70`} fill="none" stroke={c} strokeWidth={6} />
-          ))}
-          <Path d="M 18 70 A 32 32 0 0 1 82 70" fill="none" {...ink(2)} />
-          <Path d="M 42 70 A 8 8 0 0 1 58 70" fill="none" {...ink(2)} />
-          <Ellipse cx="22" cy="72" rx="9" ry="6" fill="#fff" {...ink(2)} />
-          <Ellipse cx="78" cy="72" rx="9" ry="6" fill="#fff" {...ink(2)} />
+          <Path d="M 40 26 q -4 -6 0 -10 M 50 26 q -4 -6 0 -10 M 60 26 q -4 -6 0 -10" fill="none" {...ink(2)} />
+          <Path d="M 24 36 H 70 C 70 56 62 68 47 68 C 32 68 24 56 24 36 Z" fill="#F7C6CF" {...ink(2.6)} />
+          <Path d="M 70 42 c 10 0 10 14 -2 14" fill="none" {...ink(2.6)} />
+          <Ellipse cx="47" cy="74" rx="28" ry="5" fill="#FFFDF8" {...ink(2.2)} />
+          <Face cx={47} cy={50} />
         </G>
       );
-    case "streak30":
+    case "mail-cactus":
       return (
         <G>
-          <MiniGrape cx={50} cy={58} r={20} />
-          <Path d="M 34 40 L 36 22 L 43 31 L 50 18 L 57 31 L 64 22 L 66 40 Z" fill="#FFD86B" {...ink(2.4)} />
-          <Circle cx="50" cy="30" r="2.4" fill="#F29A6B" />
+          <Path d="M 40 76 V 32 C 40 22 60 22 60 32 V 76 Z" fill="#9CCB86" {...ink(2.6)} />
+          <Path d="M 40 54 H 30 C 26 54 24 50 24 46 V 38 C 24 34 30 34 30 38 V 46 H 40" fill="#9CCB86" {...ink(2.4)} />
+          <Path d="M 60 48 H 70 C 74 48 76 44 76 40 V 34 C 76 30 70 30 70 34 V 40 H 60" fill="#9CCB86" {...ink(2.4)} />
+          <Path d="M 32 76 H 68 L 64 86 H 36 Z" fill="#E7A27A" {...ink(2.4)} />
+          <Circle cx="50" cy="22" r="4" fill="#F5A7B8" {...ink(1.8)} />
+          <Face cx={50} cy={46} s={0.7} />
+        </G>
+      );
+    case "mail-onigiri":
+      return (
+        <G>
+          <Path d="M 50 20 C 58 20 80 56 76 68 C 73 78 27 78 24 68 C 20 56 42 20 50 20 Z" fill="#FFFDF8" {...ink(2.6)} />
+          <Path d="M 34 60 H 66 V 76 C 56 79 44 79 34 76 Z" fill="#4E5B4A" {...ink(2.2)} />
+          <Face cx={50} cy={46} />
+        </G>
+      );
+    case "mail-mushroom":
+      return (
+        <G>
+          <Path d="M 18 52 C 18 30 34 20 50 20 C 66 20 82 30 82 52 Z" fill="#E8826F" {...ink(2.6)} />
+          <Circle cx="36" cy="36" r="5" fill="#FFFDF8" />
+          <Circle cx="60" cy="32" r="6" fill="#FFFDF8" />
+          <Circle cx="70" cy="44" r="3.5" fill="#FFFDF8" />
+          <Path d="M 36 52 H 64 C 64 66 62 80 50 80 C 38 80 36 66 36 52 Z" fill="#FBEBD8" {...ink(2.4)} />
+          <Face cx={50} cy={62} s={0.7} />
+        </G>
+      );
+    case "mail-snail":
+      return (
+        <G>
+          <Path d="M 18 74 H 72 C 80 74 82 66 76 64 L 70 62" fill="#F6E0B5" {...ink(2.4)} />
+          <Circle cx="44" cy="52" r="20" fill="#C9A4E8" {...ink(2.6)} />
+          <Path d="M 44 52 m -9 0 a 9 9 0 1 1 9 9 a 5 5 0 1 1 -5 -5" fill="none" {...ink(2)} />
+          <Path d="M 70 62 L 72 46 M 78 62 L 82 48" {...ink(2)} />
+          <Circle cx="72" cy="45" r="2.4" fill={LINE} />
+          <Circle cx="82" cy="47" r="2.4" fill={LINE} />
+          <Path d="M 74 68 q 3 2 6 0" fill="none" {...ink(1.8)} />
+        </G>
+      );
+    case "mail-boat":
+      return (
+        <G>
+          <Path d="M 16 72 q 8 -5 17 0 t 17 0 t 17 0 t 17 0" fill="none" stroke="#8EC5E8" strokeWidth={4} strokeLinecap="round" />
+          <Path d="M 22 56 H 78 L 66 70 H 34 Z" fill="#FFFDF8" {...ink(2.6)} />
+          <Path d="M 50 22 L 50 56 L 30 56 Z" fill="#FFD86B" {...ink(2.4)} />
+          <Path d="M 50 30 L 50 56 L 66 56 Z" fill="#F7C6CF" {...ink(2.4)} />
+          <Face cx={50} cy={62} s={0.6} />
+        </G>
+      );
+    case "mail-cat":
+      return (
+        <G>
+          <Path d="M 22 70 C 22 50 34 42 50 42 C 66 42 78 50 78 70 C 78 76 70 78 50 78 C 30 78 22 76 22 70 Z" fill="#F2C38F" {...ink(2.6)} />
+          <Path d="M 30 48 L 32 30 L 44 42 Z M 70 48 L 68 30 L 56 42 Z" fill="#F2C38F" {...ink(2.4)} />
+          <Path d="M 78 68 C 90 66 88 52 80 54" fill="none" {...ink(2.6)} />
+          <Face cx={50} cy={58} mood="sleepy" s={0.85} />
+          <Path d="M 30 62 h -8 M 30 66 h -7 M 70 62 h 8 M 70 66 h 7" {...ink(1.6)} />
         </G>
       );
   }
+}
+
+/** The bright yellow star every mailed sticker wears, bottom right. */
+function MailStar() {
+  const pts = Array.from({ length: 10 }, (_, i) => {
+    const r = i % 2 ? 6 : 14;
+    const a = -Math.PI / 2 + (i * Math.PI) / 5;
+    return `${82 + r * Math.cos(a)},${82 + r * Math.sin(a)}`;
+  }).join(" ");
+  return <Path d={`M ${pts} Z`} fill="#FFD23F" stroke={LINE} strokeWidth={2.2} strokeLinejoin="round" />;
 }
 
 /**
@@ -218,6 +282,7 @@ export function Sticker({ kind, size = 64, locked }: { kind: StickerKind; size?:
           <Circle cx="51" cy="52" r="46" fill="#000" opacity={0.08} />
           <Circle cx="50" cy="50" r="46" fill="#FFFDF8" stroke="#EADFD0" strokeWidth={1.2} />
           {art(kind)}
+          {kind.startsWith("mail-") && <MailStar />}
         </G>
       )}
     </Svg>
