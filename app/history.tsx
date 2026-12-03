@@ -550,9 +550,24 @@ function MonthGrid({
   const canGoBack = first.getTime() > new Date(oldest.getFullYear(), oldest.getMonth(), 1).getTime();
   const label = first.toLocaleDateString(undefined, { month: "long", year: "numeric" });
 
-  const Arrow = ({ dir, enabled, onPress }: { dir: string; enabled: boolean; onPress: () => void }) => (
-    <Pressable onPress={onPress} disabled={!enabled} hitSlop={10} className="px-3 py-1">
-      <Text className="font-body text-base font-bold" style={{ color: scene.ink, opacity: enabled ? 1 : 0.25 }}>
+  // Arrows sit beside the month name as small glass buttons, so they read on
+  // any sky (at the far edges they could vanish behind the sun or moon).
+  const Arrow = ({ dir, label: a11y, enabled, onPress }: { dir: string; label: string; enabled: boolean; onPress: () => void }) => (
+    <Pressable
+      onPress={onPress}
+      disabled={!enabled}
+      hitSlop={8}
+      accessibilityRole="button"
+      accessibilityLabel={a11y}
+      className="h-9 w-9 items-center justify-center rounded-full transition-all duration-200 hover:scale-110"
+      style={{
+        backgroundColor: "rgba(255,255,255,0.72)",
+        borderWidth: 1,
+        borderColor: "rgba(255,255,255,0.9)",
+        opacity: enabled ? 1 : 0.3,
+      }}
+    >
+      <Text className="font-body text-lg font-bold" style={{ color: "#2E2416", lineHeight: 20 }}>
         {dir}
       </Text>
     </Pressable>
@@ -560,12 +575,12 @@ function MonthGrid({
 
   return (
     <View className="mb-6">
-      <View className="mb-3 flex-row items-center justify-between">
-        <Arrow dir="‹" enabled={canGoBack} onPress={() => onOffset(offset + 1)} />
-        <Text className="font-body text-sm font-bold" style={{ color: scene.ink }}>
+      <View className="mb-4 flex-row items-center justify-center gap-4">
+        <Arrow dir="‹" label="Previous month" enabled={canGoBack} onPress={() => onOffset(offset + 1)} />
+        <Text className="min-w-[130px] text-center font-body text-base font-bold" style={{ color: scene.ink }}>
           {label}
         </Text>
-        <Arrow dir="›" enabled={offset > 0} onPress={() => onOffset(offset - 1)} />
+        <Arrow dir="›" label="Next month" enabled={offset > 0} onPress={() => onOffset(offset - 1)} />
       </View>
       <View className="mb-1 flex-row justify-between">
         {WEEKDAYS.map((w, i) => (
