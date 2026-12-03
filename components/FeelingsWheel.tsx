@@ -45,8 +45,8 @@ const CHAR_W = 0.56; // average Roboto glyph width as a share of font size
 // World coordinates: wheel centred at (0, 0), outer radius 100. Ring radii
 // follow the reference picture.
 const R3 = 100; // outer edge
-const R2 = 71; // middle ring outer edge
-const R1 = 44; // inner wheel edge (bigger 2026-12-02)
+const R2 = 77; // middle ring outer edge
+const R1 = 52; // inner wheel edge (bigger 2026-12-02)
 
 const rad = (d: number) => (d * Math.PI) / 180;
 

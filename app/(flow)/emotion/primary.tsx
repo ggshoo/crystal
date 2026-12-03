@@ -30,7 +30,7 @@ export default function PickFeeling() {
   // With a mouse the whole wheel stays in view, so give it more room.
   const hoverMode = wheelCanHover();
   const size = hoverMode
-    ? Math.min(width - 24, height * 0.8, 780)
+    ? Math.min(width - 24, height - 130, 980)
     : Math.min(width - 24, height * 0.6, 520);
 
   const [sel, setSel] = useState<{
@@ -79,7 +79,7 @@ export default function PickFeeling() {
 
   return (
     <Scene edges={["top", "bottom"]}>
-      <View className="flex-1 items-center px-3 pt-6">
+      <View className={`flex-1 items-center px-3 ${hoverMode ? "pt-4" : "pt-6"}`}>
         <FadeIn delay={0}>
           <Text
             className="mb-2 text-center font-display text-4xl font-medium tracking-tight"
@@ -89,7 +89,7 @@ export default function PickFeeling() {
           </Text>
         </FadeIn>
         <Text
-          className="mb-6 max-w-xs text-center font-body text-base font-semibold leading-relaxed"
+          className={`${hoverMode ? "mb-1" : "mb-6"} max-w-xs text-center font-body text-base font-semibold leading-relaxed`}
           style={{ color: scene.subInk, minHeight: 24 }}
         >
           {subtitle}
@@ -106,7 +106,15 @@ export default function PickFeeling() {
           />
         </Animated.View>
 
-        <View className="mt-6" style={{ minHeight: 64 }}>
+        {/* With a mouse the button floats at the bottom so the wheel gets the room */}
+        <View
+          className={hoverMode ? "" : "mt-6"}
+          style={
+            hoverMode
+              ? { position: "absolute", bottom: 24, left: 0, right: 0, alignItems: "center" }
+              : { minHeight: 64 }
+          }
+        >
           {T && (
             <FadeIn delay={0} duration={400}>
               <ChunkyButton
