@@ -1,5 +1,6 @@
 import { useFocusEffect, useRouter } from "expo-router";
-import { useCallback, useEffect, useState } from "react";
+import { Path, Svg } from "react-native-svg";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { ActivityIndicator, Pressable, Text, View, Dimensions } from "react-native";
 
 import { FadeIn } from "@/components/FadeIn";
@@ -216,7 +217,7 @@ export default function Home() {
             <FadeIn delay={600} duration={500}>
               <CornerButton
                 label="View history"
-                glyph="⌚"
+                glyph={<HourglassIcon />}
                 onPress={() => router.push("/history")}
               />
             </FadeIn>
@@ -363,7 +364,7 @@ function CornerButton({
   onPress,
 }: {
   label: string;
-  glyph: string;
+  glyph: ReactNode;
   onPress: () => void;
 }) {
   return (
@@ -378,8 +379,32 @@ function CornerButton({
         borderColor: "#C3C7CB",
       }}
     >
-      <Text className="font-body text-xl">{glyph}</Text>
+      {typeof glyph === "string" ? (
+        <Text className="font-body text-xl">{glyph}</Text>
+      ) : (
+        glyph
+      )}
     </Pressable>
+  );
+}
+
+/** History icon: a hand-drawn hourglass, outlined like the grape. */
+function HourglassIcon() {
+  const ink = "#4A3448";
+  return (
+    <Svg width={22} height={22} viewBox="0 0 24 24">
+      <Path d="M6 3 H18 M6 21 H18" stroke={ink} strokeWidth={2} strokeLinecap="round" />
+      <Path
+        d="M7.5 3 C7.5 8 12 9.5 12 12 C12 14.5 7.5 16 7.5 21 M16.5 3 C16.5 8 12 9.5 12 12 C12 14.5 16.5 16 16.5 21"
+        stroke={ink}
+        strokeWidth={1.8}
+        fill="none"
+        strokeLinecap="round"
+      />
+      {/* sand: a little left on top, a small pile below */}
+      <Path d="M9.6 7.2 H14.4 C13.6 8.8 12.6 9.6 12 10.2 C11.4 9.6 10.4 8.8 9.6 7.2 Z" fill="#E9B96E" />
+      <Path d="M8.6 19.6 C9.4 17.4 11 16.6 12 16.6 C13 16.6 14.6 17.4 15.4 19.6 Z" fill="#E9B96E" />
+    </Svg>
   );
 }
 
