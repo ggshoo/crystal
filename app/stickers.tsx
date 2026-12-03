@@ -19,7 +19,8 @@ import { Sticker } from "@/components/Sticker";
 import { fetchAllEntries, HistoryEntry } from "@/lib/history";
 import { getMailOpened } from "@/lib/mail";
 import { currentScene } from "@/lib/scene";
-import { loadPage, type Placed, savePage } from "@/lib/stickerBook";
+import { introSeen, loadPage, markIntroSeen, type Placed, savePage } from "@/lib/stickerBook";
+import { Popup, PopupText } from "@/components/StickerPopup";
 import {
   ALL_FEELING_STICKERS,
   MAIL_SERIES,
@@ -58,6 +59,16 @@ export default function StickerBook() {
   const [placed, setPlaced] = useState<Placed[]>([]);
   const [drag, setDrag] = useState<Drag | null>(null);
   const [info, setInfo] = useState<string | null>(null);
+  // First visit: explain the sticker book.
+  const [showIntro, setShowIntro] = useState(false);
+  useEffect(() => {
+    if (!user) return;
+    introSeen(user.id).then((seen) => setShowIntro(!seen));
+  }, [user]);
+  const closeIntro = () => {
+    setShowIntro(false);
+    if (user) void markIntroSeen(user.id);
+  };
 
   // Where things are on screen, for dropping.
   const rootRef = useRef<View>(null);
@@ -89,10 +100,11 @@ export default function StickerBook() {
   const toNextMail = 7 - (stats.currentRun % 7);
 
   // Every sticker in the collection, in tray order.
-  const collection: { kind: StickerKind; earned?: Date; hint?: string; letter?: boolean }[] = [
+  const collection: { kind: StickerKind; earned?: Date; hint?: string; letter?: boolean; mail?: boolean }[] = [
     ...ALL_FEELING_STICKERS.map((k) => ({ kind: k as StickerKind, earned: when.get(k) })),
     ...SPECIALS.map((s) => ({ kind: s.kind as StickerKind, earned: when.get(s.kind), hint: s.how })),
     ...MAIL_SERIES.map((k, i) => ({
+      mail: true,
       kind: k as StickerKind,
       earned: i < opened ? when.get(k) : undefined,
       letter: i >= opened && i < opened + mailWaiting,
@@ -135,6 +147,65 @@ export default function StickerBook() {
     }
     setDrag(null);
   };
+
+  const renderItem = (c: (typeof collection)[number]) => {
+                    if (c.letter) {
+                      return (
+                        <Pressable key={c.kind} onPress={() => router.push("/mail")} className="items-center hover:scale-105" style={{ width: SLOT }}>
+                          <View style={{ height: TRAY, justifyContent: "center" }}>
+                            <Envelope size={TRAY - 4} />
+                          </View>
+                          <Text className="font-body text-[10px] font-bold" style={{ color: scene.ink }}>
+                            Open me
+                          </Text>
+                        </Pressable>
+                      );
+                    }
+                    if (!c.earned) {
+                      return (
+                        <Pressable
+                          key={c.kind}
+                          onPress={() => setInfo(c.hint ? `A surprise for ${c.hint.toLowerCase()}` : "A surprise for a feeling you haven't checked in with yet")}
+                          onHoverIn={() => setInfo(c.hint ? `A surprise for ${c.hint.toLowerCase()}` : "A surprise for a feeling you haven't checked in with yet")}
+                          className="items-center"
+                          style={{ width: SLOT }}
+                        >
+                          <Sticker kind={c.kind} size={TRAY} mystery />
+                        </Pressable>
+                      );
+                    }
+                    const used = onPage.has(c.kind);
+                    return (
+                      <View key={c.kind} className="items-center" style={{ width: SLOT }}>
+                        {used ? (
+                          <Pressable onPress={() => setInfo(`${infoFor(c.kind, when)} · on your page`)} style={{ width: TRAY, height: TRAY, alignItems: "center", justifyContent: "center" }}>
+                            {/* placed: an empty sticker outline with a check */}
+                            <View style={{ width: TRAY - 8, height: TRAY - 8, borderRadius: TRAY, borderWidth: 2, borderColor: "rgba(255,255,255,0.75)", backgroundColor: "rgba(255,255,255,0.35)", alignItems: "center", justifyContent: "center" }}>
+                              <Text className="font-body text-lg font-bold" style={{ color: "rgba(74,52,72,0.55)" }}>✓</Text>
+                            </View>
+                          </Pressable>
+                        ) : (
+                          <Draggable
+                            drag={{ kind: c.kind, from: "tray" }}
+                            hidden={drag?.kind === c.kind}
+                            onStart={startDrag}
+                            onMove={moveDrag}
+                            onEnd={endDrag}
+                            onTap={() => setInfo(infoFor(c.kind, when))}
+                          >
+                            <Sticker kind={c.kind} size={TRAY} />
+                          </Draggable>
+                        )}
+                        {/* why it was earned, then when */}
+                        <Text className="mt-0.5 text-center font-body text-[10px] font-bold leading-tight" style={{ color: scene.ink }}>
+                          {stickerReason(c.kind)}
+                        </Text>
+                        <Text className="text-center font-body text-[10px]" style={{ color: scene.subInk }}>
+                          {fmt(c.earned)}
+                        </Text>
+                      </View>
+                    );
+                  };
 
   const pageH = Math.max(320, Math.min(520, winH - 380));
 
@@ -232,80 +303,66 @@ export default function StickerBook() {
                 {info ?? (have ? "Drag stickers onto the page. Drag one off to put it back." : "")}
               </Text>
 
-              {/* The tray */}
+              {/* Your stickers: feelings and specials */}
               <View className="rounded-3xl px-4 py-4" style={glassSurface}>
-                <View className="mb-3 flex-row items-center justify-between">
-                  <Text className="font-body text-[11px] font-bold uppercase tracking-widest" style={{ color: scene.subInk }}>
-                    Your stickers
+                <Text className="mb-3 font-body text-[11px] font-bold uppercase tracking-widest" style={{ color: scene.subInk }}>
+                  Your stickers
+                </Text>
+                <View className="flex-row flex-wrap gap-3">
+                  {collection.filter((c) => !c.mail).map(renderItem)}
+                </View>
+              </View>
+
+              {/* Divider, then the special mailed stickers in their own section */}
+              <View className="my-5 flex-row items-center gap-3">
+                <View style={{ flex: 1, height: 1, backgroundColor: "rgba(255,255,255,0.45)" }} />
+                <Text className="font-body text-[11px] font-bold uppercase tracking-widest" style={{ color: "#FFD23F" }}>
+                  ★ Special
+                </Text>
+                <View style={{ flex: 1, height: 1, backgroundColor: "rgba(255,255,255,0.45)" }} />
+              </View>
+
+              <View
+                className="rounded-3xl px-4 py-4"
+                style={[glassSurface, { borderColor: "rgba(255,210,63,0.75)", borderWidth: 1.5 }]}
+              >
+                <View className="mb-1 flex-row items-center justify-between">
+                  <Text className="font-body text-[11px] font-bold uppercase tracking-widest" style={{ color: scene.ink }}>
+                    Mailed to you ★
                   </Text>
                   <Text className="font-body text-[11px] font-semibold" style={{ color: scene.subInk }}>
-                    ★ next letter in {toNextMail} {toNextMail === 1 ? "day" : "days"}
+                    next in {toNextMail} {toNextMail === 1 ? "day" : "days"}
                   </Text>
                 </View>
+                <Text className="mb-3 font-body text-xs" style={{ color: scene.subInk }}>
+                  For every 7 days in a row, a real sticker is mailed to you. Each one is different, wears a yellow star, and lives here too.
+                </Text>
                 <View className="flex-row flex-wrap gap-3">
-                  {collection.map((c) => {
-                    if (c.letter) {
-                      return (
-                        <Pressable key={c.kind} onPress={() => router.push("/mail")} className="items-center hover:scale-105" style={{ width: SLOT }}>
-                          <View style={{ height: TRAY, justifyContent: "center" }}>
-                            <Envelope size={TRAY - 4} />
-                          </View>
-                          <Text className="font-body text-[10px] font-bold" style={{ color: scene.ink }}>
-                            Open me
-                          </Text>
-                        </Pressable>
-                      );
-                    }
-                    if (!c.earned) {
-                      return (
-                        <Pressable
-                          key={c.kind}
-                          onPress={() => setInfo(c.hint ? `A surprise for ${c.hint.toLowerCase()}` : "A surprise for a feeling you haven't checked in with yet")}
-                          onHoverIn={() => setInfo(c.hint ? `A surprise for ${c.hint.toLowerCase()}` : "A surprise for a feeling you haven't checked in with yet")}
-                          className="items-center"
-                          style={{ width: SLOT }}
-                        >
-                          <Sticker kind={c.kind} size={TRAY} mystery />
-                        </Pressable>
-                      );
-                    }
-                    const used = onPage.has(c.kind);
-                    return (
-                      <View key={c.kind} className="items-center" style={{ width: SLOT }}>
-                        {used ? (
-                          <Pressable onPress={() => setInfo(`${infoFor(c.kind, when)} · on your page`)} style={{ width: TRAY, height: TRAY, alignItems: "center", justifyContent: "center" }}>
-                            {/* placed: an empty sticker outline with a check */}
-                            <View style={{ width: TRAY - 8, height: TRAY - 8, borderRadius: TRAY, borderWidth: 2, borderColor: "rgba(255,255,255,0.75)", backgroundColor: "rgba(255,255,255,0.35)", alignItems: "center", justifyContent: "center" }}>
-                              <Text className="font-body text-lg font-bold" style={{ color: "rgba(74,52,72,0.55)" }}>✓</Text>
-                            </View>
-                          </Pressable>
-                        ) : (
-                          <Draggable
-                            drag={{ kind: c.kind, from: "tray" }}
-                            hidden={drag?.kind === c.kind}
-                            onStart={startDrag}
-                            onMove={moveDrag}
-                            onEnd={endDrag}
-                            onTap={() => setInfo(infoFor(c.kind, when))}
-                          >
-                            <Sticker kind={c.kind} size={TRAY} />
-                          </Draggable>
-                        )}
-                        {/* why it was earned, then when */}
-                        <Text className="mt-0.5 text-center font-body text-[10px] font-bold leading-tight" style={{ color: scene.ink }}>
-                          {stickerReason(c.kind)}
-                        </Text>
-                        <Text className="text-center font-body text-[10px]" style={{ color: scene.subInk }}>
-                          {fmt(c.earned)}
-                        </Text>
-                      </View>
-                    );
-                  })}
+                  {collection.filter((c) => c.mail).map(renderItem)}
                 </View>
               </View>
             </>
           )}
         </ScrollView>
+
+        {showIntro && entries && (
+          <Popup
+            art={
+              <>
+                <View style={{ transform: [{ rotate: "-10deg" }] }}><Sticker kind="happy" size={64} /></View>
+                <View style={{ marginHorizontal: -6, zIndex: 1 }}><Sticker kind="first" size={84} /></View>
+                <View style={{ transform: [{ rotate: "10deg" }] }}><Sticker kind="mail-cat" size={64} /></View>
+              </>
+            }
+            title="Your sticker book"
+            action="Start decorating"
+            onAction={closeIntro}
+          >
+            <PopupText>Every check-in earns a sticker for the feeling you named. Drag them anywhere on the page.</PopupText>
+            <PopupText>Frosted stickers are still to come. Hover or tap one to see how to earn it.</PopupText>
+            <PopupText>★ Check in 7 days in a row and a real sticker gets mailed to you.</PopupText>
+          </Popup>
+        )}
 
         {/* The sticker being dragged follows the pointer */}
         {drag && (

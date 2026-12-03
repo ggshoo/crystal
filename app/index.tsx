@@ -9,7 +9,8 @@ import { Envelope } from "@/components/Envelope";
 import { Sticker } from "@/components/Sticker";
 import { getMailOpened } from "@/lib/mail";
 import { loadSeen, saveSeen } from "@/lib/stickerBook";
-import { stickerName, stickerStats, stickerTimeline } from "@/lib/stickers";
+import { stickerName, stickerReason, stickerStats, stickerTimeline } from "@/lib/stickers";
+import { Popup, PopupText } from "@/components/StickerPopup";
 import { GrapeCompanion } from "@/components/GrapeCompanion";
 import { Scene } from "@/components/Scene";
 import { currentScene } from "@/lib/scene";
@@ -128,9 +129,8 @@ export default function Home() {
   const mailWaiting = entries ? stickerStats(entries).mail - mailOpened : 0;
   // New-sticker announcement: feeling and special stickers earned but not yet
   // shown (mailed ones announce themselves with the envelope).
-  const earnedKinds = entries
-    ? [...stickerTimeline(entries).keys()].filter((k) => !String(k).startsWith("mail-"))
-    : [];
+  const stickerDates = entries ? stickerTimeline(entries) : new Map();
+  const earnedKinds = [...stickerDates.keys()].filter((k) => !String(k).startsWith("mail-"));
   const freshStickers = seen ? earnedKinds.filter((k) => !seen.has(k)) : [];
   const ackStickers = () => {
     if (!user) return;
@@ -341,43 +341,6 @@ export default function Home() {
               </FadeIn>
             )}
 
-            {/* New sticker announcement */}
-            {freshStickers.length > 0 && (
-              <FadeIn delay={300} duration={600}>
-                <View
-                  className="mb-5 flex-row items-center gap-3 rounded-full py-2 pl-2 pr-3"
-                  style={{ backgroundColor: "rgba(255,255,255,0.72)", borderWidth: 1, borderColor: "rgba(255,255,255,0.9)" }}
-                >
-                  <Pressable
-                    onPress={() => {
-                      ackStickers();
-                      router.push("/stickers");
-                    }}
-                    accessibilityRole="button"
-                    className="flex-row items-center gap-3"
-                  >
-                    <View className="flex-row">
-                      {freshStickers.slice(0, 3).map((k, i) => (
-                        <View key={k} style={{ marginLeft: i ? -14 : 0, transform: [{ rotate: `${i % 2 ? 8 : -8}deg` }] }}>
-                          <Sticker kind={k} size={40} />
-                        </View>
-                      ))}
-                    </View>
-                    <Text className="font-body text-sm font-bold" style={{ color: "#2E2416" }}>
-                      {freshStickers.length === 1
-                        ? `New sticker: ${stickerName(freshStickers[0])}!`
-                        : `${freshStickers.length} new stickers!`}
-                    </Text>
-                  </Pressable>
-                  <Pressable onPress={ackStickers} accessibilityLabel="Dismiss" hitSlop={8} className="px-1">
-                    <Text className="font-body text-base font-bold" style={{ color: "#6B5B44" }}>
-                      ×
-                    </Text>
-                  </Pressable>
-                </View>
-              </FadeIn>
-            )}
-
             {/* Greeting card (look "I"): day + time, greeting, Begin */}
             <FadeIn delay={250} duration={700}>
               <GlassCard
@@ -437,6 +400,38 @@ export default function Home() {
           </>
         )}
       </View>
+      {/* New sticker popup: shown the first time a sticker is earned */}
+      {freshStickers.length > 0 && (
+        <Popup
+          art={freshStickers.slice(0, 3).map((k, i) => (
+            <View
+              key={k}
+              style={{
+                marginHorizontal: freshStickers.length > 1 ? -8 : 0,
+                zIndex: i === 0 ? 2 : 1,
+                transform: [{ rotate: `${[-8, 6, -4][i]}deg` }],
+              }}
+            >
+              <Sticker kind={k} size={freshStickers.length > 1 ? 80 : 120} />
+            </View>
+          ))}
+          title={freshStickers.length === 1 ? "You earned a sticker!" : `You earned ${freshStickers.length} stickers!`}
+          action="See my sticker book"
+          onAction={() => {
+            ackStickers();
+            router.push("/stickers");
+          }}
+          secondary="Later"
+          onSecondary={ackStickers}
+        >
+          {freshStickers.map((k) => (
+            <PopupText key={k}>
+              <Text className="font-bold">{stickerName(k)}</Text> · {stickerReason(k)}
+              {stickerDates.get(k) ? ` · ${stickerDates.get(k)!.toLocaleDateString(undefined, { month: "short", day: "numeric" })}` : ""}
+            </PopupText>
+          ))}
+        </Popup>
+      )}
     </Scene>
   );
 }

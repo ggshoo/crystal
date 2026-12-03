@@ -42,3 +42,22 @@ export async function saveSeen(userId: string, kinds: string[]): Promise<void> {
     // best effort
   }
 }
+
+const introKey = (userId: string) => `crystal.stickerBookIntro.${userId}`;
+
+/** Whether the sticker book's first-visit intro has been shown. */
+export async function introSeen(userId: string): Promise<boolean> {
+  try {
+    return !!(await AsyncStorage.getItem(introKey(userId)));
+  } catch {
+    return true;
+  }
+}
+
+export async function markIntroSeen(userId: string): Promise<void> {
+  try {
+    await AsyncStorage.setItem(introKey(userId), "1");
+  } catch {
+    // best effort
+  }
+}
