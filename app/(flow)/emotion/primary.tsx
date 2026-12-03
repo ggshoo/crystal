@@ -30,7 +30,7 @@ export default function PickFeeling() {
   // With a mouse the whole wheel stays in view, so give it more room.
   const hoverMode = wheelCanHover();
   const size = hoverMode
-    ? Math.min(width - 24, height * 0.7, 680)
+    ? Math.min(width - 24, height * 0.8, 780)
     : Math.min(width - 24, height * 0.6, 520);
 
   const [sel, setSel] = useState<{
@@ -79,7 +79,7 @@ export default function PickFeeling() {
 
   return (
     <Scene edges={["top", "bottom"]}>
-      <View className="flex-1 items-center px-3 pt-10">
+      <View className="flex-1 items-center px-3 pt-6">
         <FadeIn delay={0}>
           <Text
             className="mb-2 text-center font-display text-4xl font-medium tracking-tight"
