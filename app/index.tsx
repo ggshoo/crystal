@@ -240,8 +240,9 @@ export default function Home() {
             {/* Streak and all-time total: small, off to the side */}
             {isReturning && (
               <View className="flex-row items-end gap-4">
+                {/* Total first and quiet; the streak is the number that matters */}
+                <CornerStat value={totalDays} label="in all" color={scene.subInk} sub={scene.subInk} small />
                 <CornerStat value={streak} label="day streak" color={scene.ink} sub={scene.subInk} />
-                <CornerStat value={totalDays} label="days in all" color={scene.ink} sub={scene.subInk} />
               </View>
             )}
             <Pressable
@@ -387,17 +388,24 @@ function CornerStat({
   label,
   color,
   sub,
+  small,
 }: {
   value: number;
   label: string;
   color: string;
   sub: string;
+  small?: boolean;
 }) {
   return (
-    <View accessible accessibilityLabel={`${value} ${label}`} className="items-end">
+    <View
+      accessible
+      accessibilityLabel={`${value} ${label === "in all" ? "days in all" : label}`}
+      className="items-end"
+      style={small ? { opacity: 0.75 } : undefined}
+    >
       <Text
-        className="font-display text-xl font-extrabold"
-        style={{ color, lineHeight: 22 }}
+        className={`font-display font-extrabold ${small ? "text-sm" : "text-3xl"}`}
+        style={{ color, lineHeight: small ? 16 : 30 }}
       >
         {value}
       </Text>
