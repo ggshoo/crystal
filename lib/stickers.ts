@@ -51,7 +51,14 @@ export const MAIL_NAME: Record<MailSticker, string> = {
   "mail-cat": "Sleepy cat",
 };
 
-export type StickerKind = FeelingSticker | SpecialSticker | MailSticker;
+/** Shareable physical stickers (pink ★): mailed to someone you choose. */
+export type ShareSticker = "share-heart";
+export const SHARE_NAME: Record<ShareSticker, string> = { "share-heart": "Thinking of you" };
+
+export type StickerKind = FeelingSticker | SpecialSticker | MailSticker | ShareSticker;
+
+/** Physical stickers: yellow ★ (yours) or pink ★ (to send). */
+export const isPhysical = (k: string) => k.startsWith("mail-") || k.startsWith("share-");
 
 export const FEELING_STICKER_NAME: Record<FeelingSticker, string> = {
   happy: "Little sun",
@@ -163,7 +170,6 @@ export function stickerTimeline(entries: HistoryEntry[]): Map<StickerKind, Date>
     (a, b) => new Date(a.occurred_at).getTime() - new Date(b.occurred_at).getTime()
   );
   let run = 0;
-  let mailN = 0;
   let prevKey: string | null = null;
   for (const e of sorted) {
     const d = new Date(e.occurred_at);
@@ -179,11 +185,7 @@ export function stickerTimeline(entries: HistoryEntry[]): Map<StickerKind, Date>
     if (!out.has(feeling)) out.set(feeling, d);
     if (!out.has("first")) out.set("first", d);
     if (run >= 3 && !out.has("streak3")) out.set("streak3", d);
-    if (run > 0 && run % 7 === 0) {
-      const m = mailSticker(mailN);
-      if (!out.has(m)) out.set(m, d);
-      mailN += 1;
-    }
+    // Physical stickers now come only from challenges (2026-12-03).
   }
   return out;
 }
@@ -203,6 +205,7 @@ export const ALL_FEELING_STICKERS: FeelingSticker[] = [
 export function stickerName(kind: StickerKind): string {
   if (kind in FEELING_STICKER_NAME) return FEELING_STICKER_NAME[kind as FeelingSticker];
   if (kind in MAIL_NAME) return MAIL_NAME[kind as MailSticker];
+  if (kind in SHARE_NAME) return SHARE_NAME[kind as ShareSticker];
   return SPECIALS.find((s) => s.kind === kind)?.name ?? "Sticker";
 }
 
@@ -221,7 +224,6 @@ export function stickerReason(kind: StickerKind): string {
   if (feeling[kind]) return feeling[kind]!;
   const special = SPECIALS.find((s) => s.kind === kind);
   if (special) return special.how;
-  const i = (MAIL_SERIES as readonly string[]).indexOf(kind);
-  if (i >= 0) return `${7 * (i + 1)} days in a row`;
+  if (isPhysical(kind)) return "Challenge reward";
   return "";
 }

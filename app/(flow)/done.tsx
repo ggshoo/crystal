@@ -198,7 +198,8 @@ export default function Done() {
             feeling: stickerForPrimary(draft.emotion_primary),
             isNew: !existingTodaysEntry,
             specials,
-            mail: stickerStats(all).mail > stickerStats(withoutToday).mail,
+            // Physical stickers come from challenges now; claims show on home.
+            mail: false,
           });
         } catch {
           // Streak is a nice-to-have here; the save already worked.

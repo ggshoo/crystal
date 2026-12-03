@@ -15,20 +15,29 @@ import {
 import { Envelope } from "@/components/Envelope";
 import { glassSurface } from "@/components/Glass";
 import { Scene } from "@/components/Scene";
-import { Sticker } from "@/components/Sticker";
+import { SHARE_STAR, Sticker } from "@/components/Sticker";
+import {
+  type Challenge,
+  type Entry,
+  fetchChallenges,
+  fetchEntries,
+  joinChallenge,
+  type MailRequest,
+  markCompleted,
+  myMail,
+  progress,
+} from "@/lib/challenges";
+import { fetchPage, markNotesRead, myFriends, type Note, notesForMe, pushPage } from "@/lib/social";
 import { fetchAllEntries, HistoryEntry } from "@/lib/history";
-import { getMailOpened } from "@/lib/mail";
 import { currentScene } from "@/lib/scene";
 import { introSeen, loadPage, markIntroSeen, type Placed, savePage } from "@/lib/stickerBook";
 import { Popup, PopupText } from "@/components/StickerPopup";
 import {
   ALL_FEELING_STICKERS,
-  MAIL_SERIES,
   SPECIALS,
   type StickerKind,
   stickerName,
   stickerReason,
-  stickerStats,
   stickerTimeline,
 } from "@/lib/stickers";
 import { useAuthStore } from "@/store/useAuthStore";
@@ -55,7 +64,11 @@ export default function StickerBook() {
   const { width: winW, height: winH } = useWindowDimensions();
 
   const [entries, setEntries] = useState<HistoryEntry[] | null>(null);
-  const [mailOpened, setMailOpened] = useState(0);
+  const [challenges, setChallenges] = useState<Challenge[]>([]);
+  const [chEntries, setChEntries] = useState<Entry[]>([]);
+  const [mail, setMail] = useState<MailRequest[]>([]);
+  const [notes, setNotes] = useState<Note[]>([]);
+  const [friendNames, setFriendNames] = useState<Map<string, string>>(new Map());
   const [placed, setPlaced] = useState<Placed[]>([]);
   const [drag, setDrag] = useState<Drag | null>(null);
   const [info, setInfo] = useState<string | null>(null);
@@ -80,35 +93,83 @@ export default function StickerBook() {
   useEffect(() => {
     if (!authInitialized || !user) return;
     let cancelled = false;
-    Promise.all([fetchAllEntries(user.id), getMailOpened(user.id), loadPage(user.id)]).then(
-      ([r, o, p]) => {
-        if (cancelled) return;
-        setEntries(r);
-        setMailOpened(o);
-        setPlaced(p);
-      }
-    );
+    Promise.all([
+      fetchAllEntries(user.id),
+      loadPage(user.id),
+      fetchPage(user.id),
+      fetchChallenges(),
+      fetchEntries(user.id),
+      myMail(user.id),
+      notesForMe(user.id),
+      myFriends(),
+    ]).then(([r, local, remote, cs, es, m, ns, fs]) => {
+      if (cancelled) return;
+      setEntries(r);
+      // The server copy wins (it's what friends see); fall back to this device.
+      setPlaced(remote && remote.length ? remote : local);
+      if ((!remote || !remote.length) && local.length) void pushPage(user.id, local);
+      setChallenges(cs);
+      setChEntries(es);
+      setMail(m);
+      setNotes(ns);
+      setFriendNames(new Map(fs.map((f) => [f.id, f.name])));
+      void markNotesRead(ns.filter((n) => !n.read_at).map((n) => n.id));
+    });
     return () => {
       cancelled = true;
     };
   }, [authInitialized, user]);
 
-  const stats = stickerStats(entries ?? []);
   const when = useMemo(() => stickerTimeline(entries ?? []), [entries]);
-  const opened = Math.min(mailOpened, stats.mail);
-  const mailWaiting = stats.mail - opened;
-  const toNextMail = 7 - (stats.currentRun % 7);
+
+  // Challenges: progress, and mark newly finished ones complete.
+  const entryFor = (id: string) => chEntries.find((e) => e.challenge_id === id);
+  const prog = new Map(challenges.map((c) => [c.id, progress(c, entryFor(c.id), entries ?? [])]));
+  useEffect(() => {
+    if (!user) return;
+    const finished = challenges.filter((c) => {
+      const e = entryFor(c.id);
+      return e && !e.completed_at && prog.get(c.id)?.done;
+    });
+    if (!finished.length) return;
+    Promise.all(finished.map((c) => markCompleted(user.id, c.id))).then(() =>
+      fetchEntries(user.id).then(setChEntries)
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [challenges, chEntries, entries, user]);
+  const completedOn = (id: string) => {
+    const d = entryFor(id)?.completed_at;
+    return d ? new Date(d) : undefined;
+  };
+  const claimed = new Set(mail.map((m) => m.challenge_id));
+  const physical = challenges.filter((c) => c.reward !== "digital");
+
+  const join = async (c: Challenge) => {
+    if (!user) return;
+    if (await joinChallenge(user.id, c.id)) setChEntries(await fetchEntries(user.id));
+  };
 
   // Every sticker in the collection, in tray order.
-  const collection: { kind: StickerKind; earned?: Date; hint?: string; letter?: boolean; mail?: boolean }[] = [
+  const collection: {
+    kind: StickerKind;
+    earned?: Date;
+    hint?: string;
+    letter?: boolean;
+    mail?: boolean;
+    challenge?: Challenge;
+  }[] = [
     ...ALL_FEELING_STICKERS.map((k) => ({ kind: k as StickerKind, earned: when.get(k) })),
     ...SPECIALS.map((s) => ({ kind: s.kind as StickerKind, earned: when.get(s.kind), hint: s.how })),
-    ...MAIL_SERIES.map((k, i) => ({
+    ...challenges
+      .filter((c) => c.reward === "digital")
+      .map((c) => ({ kind: c.sticker as StickerKind, earned: completedOn(c.id), hint: c.title, challenge: c })),
+    ...physical.map((c) => ({
       mail: true,
-      kind: k as StickerKind,
-      earned: i < opened ? when.get(k) : undefined,
-      letter: i >= opened && i < opened + mailWaiting,
-      hint: `${7 * (i + 1)} days in a row`,
+      kind: c.sticker as StickerKind,
+      earned: claimed.has(c.id) ? completedOn(c.id) : undefined,
+      letter: !!completedOn(c.id) && !claimed.has(c.id),
+      hint: c.title,
+      challenge: c,
     })),
   ];
   const have = collection.filter((c) => c.earned).length;
@@ -116,7 +177,10 @@ export default function StickerBook() {
 
   const persist = (next: Placed[]) => {
     setPlaced(next);
-    if (user) void savePage(user.id, next);
+    if (user) {
+      void savePage(user.id, next);
+      void pushPage(user.id, next);
+    }
   };
 
   const measure = () => {
@@ -151,7 +215,7 @@ export default function StickerBook() {
   const renderItem = (c: (typeof collection)[number]) => {
                     if (c.letter) {
                       return (
-                        <Pressable key={c.kind} onPress={() => router.push("/mail")} className="items-center hover:scale-105" style={{ width: SLOT }}>
+                        <Pressable key={c.kind} onPress={() => router.push(`/mail?c=${c.challenge?.id ?? ""}`)} className="items-center hover:scale-105" style={{ width: SLOT }}>
                           <View style={{ height: TRAY, justifyContent: "center" }}>
                             <Envelope size={TRAY - 4} />
                           </View>
@@ -165,15 +229,15 @@ export default function StickerBook() {
                       return (
                         <Pressable
                           key={c.kind}
-                          onPress={() => setInfo(howToEarn(c.kind))}
-                          onHoverIn={() => setInfo(howToEarn(c.kind))}
+                          onPress={() => setInfo(c.challenge ? `★ ${c.challenge.title}: ${c.challenge.description}` : howToEarn(c.kind))}
+                          onHoverIn={() => setInfo(c.challenge ? `★ ${c.challenge.title}: ${c.challenge.description}` : howToEarn(c.kind))}
                           className="items-center"
                           style={{ width: SLOT }}
                         >
                           <Sticker kind={c.kind} size={TRAY} mystery />
                           {/* the reward: what earns it */}
                           <Text className="mt-0.5 text-center font-body text-[10px] font-bold leading-tight" style={{ color: scene.ink, opacity: 0.75 }}>
-                            {stickerReason(c.kind)}
+                            {c.challenge ? c.challenge.title : stickerReason(c.kind)}
                           </Text>
                           <Text className="text-center font-body text-[10px]" style={{ color: scene.subInk }}>
                             not yet
@@ -205,7 +269,7 @@ export default function StickerBook() {
                         )}
                         {/* why it was earned, then when */}
                         <Text className="mt-0.5 text-center font-body text-[10px] font-bold leading-tight" style={{ color: scene.ink }}>
-                          {stickerReason(c.kind)}
+                          {c.challenge ? c.challenge.title : stickerReason(c.kind)}
                         </Text>
                         <Text className="text-center font-body text-[10px]" style={{ color: scene.subInk }}>
                           {fmt(c.earned)}
@@ -310,6 +374,27 @@ export default function StickerBook() {
                 {info ?? (have ? "Drag stickers onto the page. Drag one off to put it back." : "")}
               </Text>
 
+              {/* Notes from friends */}
+              {notes.length > 0 && (
+                <View className="mb-5 rounded-3xl px-4 py-4" style={glassSurface}>
+                  <Text className="mb-2 font-body text-[11px] font-bold uppercase tracking-widest" style={{ color: scene.subInk }}>
+                    ✉ Notes from friends
+                  </Text>
+                  {notes.slice(0, 6).map((n) => (
+                    <View key={n.id} className="mb-2 rounded-2xl px-3 py-2" style={{ backgroundColor: "rgba(255,249,238,0.9)" }}>
+                      <Text className="font-body text-sm" style={{ color: "#2E2416" }}>
+                        {n.body}
+                      </Text>
+                      <Text className="mt-0.5 font-body text-[11px] font-semibold" style={{ color: "#6B5B44" }}>
+                        {!n.read_at ? "● " : ""}
+                        {friendNames.get(n.from_user) ?? "A friend"} ·{" "}
+                        {new Date(n.created_at).toLocaleDateString(undefined, { month: "short", day: "numeric" })}
+                      </Text>
+                    </View>
+                  ))}
+                </View>
+              )}
+
               {/* Your stickers: feelings and specials */}
               <View className="rounded-3xl px-4 py-4" style={glassSurface}>
                 <Text className="mb-3 font-body text-[11px] font-bold uppercase tracking-widest" style={{ color: scene.subInk }}>
@@ -333,20 +418,78 @@ export default function StickerBook() {
                 className="rounded-3xl px-4 py-4"
                 style={[glassSurface, { borderColor: "rgba(255,210,63,0.75)", borderWidth: 1.5 }]}
               >
-                <View className="mb-1 flex-row items-center justify-between">
-                  <Text className="font-body text-[11px] font-bold uppercase tracking-widest" style={{ color: scene.ink }}>
-                    Mailed to you ★
-                  </Text>
-                  <Text className="font-body text-[11px] font-semibold" style={{ color: scene.subInk }}>
-                    next in {toNextMail} {toNextMail === 1 ? "day" : "days"}
-                  </Text>
-                </View>
-                <Text className="mb-3 font-body text-xs" style={{ color: scene.subInk }}>
-                  For every 7 days in a row, a real sticker is mailed to you. Each one is different, wears a yellow star, and lives here too.
+                <Text className="font-body text-[11px] font-bold uppercase tracking-widest" style={{ color: scene.ink }}>
+                  Physical stickers ★
+                </Text>
+                <Text className="mb-3 mt-1 font-body text-xs leading-relaxed" style={{ color: scene.subInk }}>
+                  Real stickers we mail out, earned only through challenges.{" "}
+                  <Text style={{ color: "#FFD23F", fontWeight: "700" }}>Yellow ★</Text> are mailed to you.{" "}
+                  <Text style={{ color: SHARE_STAR, fontWeight: "700" }}>Pink ★</Text> go to someone you choose, with a note.
                 </Text>
                 <View className="flex-row flex-wrap gap-3">
                   {collection.filter((c) => c.mail).map(renderItem)}
                 </View>
+
+                {/* Challenges: join, track, claim */}
+                {challenges.length > 0 && (
+                  <View className="mt-5">
+                    <Text className="mb-2 font-body text-[11px] font-bold uppercase tracking-widest" style={{ color: scene.subInk }}>
+                      Challenges
+                    </Text>
+                    {challenges.map((c) => {
+                      const e = entryFor(c.id);
+                      const p = prog.get(c.id)!;
+                      const done = !!e?.completed_at || (!!e && p.done);
+                      return (
+                        <View
+                          key={c.id}
+                          className="mb-2 flex-row items-center gap-3 rounded-2xl px-3 py-3"
+                          style={{ backgroundColor: "rgba(255,255,255,0.6)" }}
+                        >
+                          <Sticker kind={c.sticker as StickerKind} size={44} mystery={!done} />
+                          <View className="flex-1">
+                            <Text className="font-body text-sm font-bold" style={{ color: "#2E2416" }}>
+                              {c.title}{" "}
+                              <Text style={{ color: c.reward === "shareable" ? SHARE_STAR : c.reward === "physical" ? "#D9A400" : "#6B5B44" }}>
+                                {c.reward === "digital" ? "· digital" : "★"}
+                              </Text>
+                            </Text>
+                            <Text className="font-body text-xs" style={{ color: "#6B5B44" }}>
+                              {c.description}
+                            </Text>
+                            {e && !done && (
+                              <View className="mt-1.5 h-2 overflow-hidden rounded-full" style={{ backgroundColor: "rgba(46,36,22,0.1)" }}>
+                                <View style={{ width: `${(p.value / c.goal) * 100}%`, height: "100%", backgroundColor: "#8E5CB8", borderRadius: 99 }} />
+                              </View>
+                            )}
+                            {e && !done && (
+                              <Text className="mt-0.5 font-body text-[11px] font-semibold" style={{ color: "#6B5B44" }}>
+                                {p.value} of {c.goal} days
+                              </Text>
+                            )}
+                          </View>
+                          {!e ? (
+                            <Pressable onPress={() => join(c)} className="rounded-full px-4 py-2 hover:scale-105" style={{ backgroundColor: "#8E5CB8" }}>
+                              <Text className="font-body text-xs font-bold text-white">Join</Text>
+                            </Pressable>
+                          ) : done && c.reward !== "digital" && !claimed.has(c.id) ? (
+                            <Pressable onPress={() => router.push(`/mail?c=${c.id}`)} className="rounded-full px-4 py-2 hover:scale-105" style={{ backgroundColor: "#E8826F" }}>
+                              <Text className="font-body text-xs font-bold text-white">Claim</Text>
+                            </Pressable>
+                          ) : done ? (
+                            <Text className="font-body text-xs font-bold" style={{ color: "#3E7D3A" }}>
+                              {claimed.has(c.id) ? "Mailing ✓" : "Done ✓"}
+                            </Text>
+                          ) : (
+                            <Text className="font-body text-xs font-bold" style={{ color: "#6B5B44" }}>
+                              Joined
+                            </Text>
+                          )}
+                        </View>
+                      );
+                    })}
+                  </View>
+                )}
               </View>
             </>
           )}

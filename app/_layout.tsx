@@ -25,6 +25,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { identifyUser, initAnalytics } from "@/lib/analytics";
 import { useRefreshPendingEmail } from "@/lib/authLinking";
 import { currentScene, refreshScene, sceneIsStale } from "@/lib/scene";
+import { savePendingInvite } from "@/lib/social";
 import { useAuthStore } from "@/store/useAuthStore";
 
 const robotoFaces = [
@@ -99,6 +100,8 @@ export default function RootLayout() {
   const navReady = !!useRootNavigationState()?.key;
   useEffect(() => {
     if (!navReady || !authInitialized || signedIn || onAuthScreen) return;
+    // Keep an invite link so it can finish after signing in.
+    if (segments[0] === "invite") void savePendingInvite(pathname);
     router.replace("/sign-in");
   }, [navReady, authInitialized, signedIn, onAuthScreen, router]);
 

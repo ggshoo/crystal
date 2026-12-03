@@ -1,0 +1,161 @@
+import type { HistoryEntry } from "@/lib/history";
+import { supabase } from "@/lib/supabase";
+
+/**
+ * Challenges (2026-12-03). The only way to earn a physical sticker.
+ *
+ * - The first challenge ("first-streak-7") counts days you've already
+ *   checked in: if you've ever done 7 in a row, joining completes it.
+ * - Every other challenge counts only from the day you join.
+ * - reward: physical (yellow ★, mailed to you), shareable (pink ★, mailed to
+ *   someone you choose, with a note), digital (sticker book only).
+ */
+
+export type Challenge = {
+  id: string;
+  title: string;
+  description: string;
+  kind: "streak" | "total";
+  goal: number;
+  reward: "physical" | "shareable" | "digital";
+  sticker: string;
+  counts_history: boolean;
+  starts_at: string;
+  ends_at: string | null;
+};
+
+export type Entry = { challenge_id: string; joined_at: string; completed_at: string | null };
+
+export type MailRequest = {
+  id: string;
+  challenge_id: string | null;
+  sticker: string;
+  kind: "self" | "gift";
+  recipient_name: string;
+  note: string | null;
+  status: "to_send" | "sent";
+  created_at: string;
+};
+
+export async function fetchChallenges(): Promise<Challenge[]> {
+  const { data, error } = await supabase.from("challenges").select("*").order("created_at");
+  if (error || !data) return [];
+  const now = Date.now();
+  return (data as Challenge[]).filter(
+    (c) => new Date(c.starts_at).getTime() <= now && (!c.ends_at || new Date(c.ends_at).getTime() > now)
+  );
+}
+
+export async function fetchEntries(me: string): Promise<Entry[]> {
+  const { data, error } = await supabase
+    .from("challenge_entries")
+    .select("challenge_id,joined_at,completed_at")
+    .eq("user_id", me);
+  return error || !data ? [] : (data as Entry[]);
+}
+
+export async function joinChallenge(me: string, id: string): Promise<boolean> {
+  const { error } = await supabase.from("challenge_entries").insert({ user_id: me, challenge_id: id });
+  return !error;
+}
+
+export async function markCompleted(me: string, id: string): Promise<void> {
+  await supabase
+    .from("challenge_entries")
+    .update({ completed_at: new Date().toISOString() })
+    .eq("user_id", me)
+    .eq("challenge_id", id)
+    .is("completed_at", null)
+    .then(() => undefined, () => undefined);
+}
+
+export async function myMail(me: string): Promise<MailRequest[]> {
+  const { data, error } = await supabase
+    .from("mail_requests")
+    .select("id,challenge_id,sticker,kind,recipient_name,note,status,created_at")
+    .eq("user_id", me)
+    .order("created_at", { ascending: false });
+  return error || !data ? [] : (data as MailRequest[]);
+}
+
+export type Address = {
+  recipient_name: string;
+  address_line1: string;
+  address_line2?: string;
+  city: string;
+  region?: string;
+  postal_code: string;
+  country: string;
+};
+
+export async function requestMail(
+  me: string,
+  c: Challenge,
+  kind: "self" | "gift",
+  address: Address,
+  note?: string
+): Promise<string | null> {
+  const { error } = await supabase.from("mail_requests").insert({
+    user_id: me,
+    challenge_id: c.id,
+    sticker: c.sticker,
+    kind,
+    ...address,
+    note: kind === "gift" ? (note?.trim() || "Thinking of you") : null,
+  });
+  return error ? error.message : null;
+}
+
+// ─── Progress ───────────────────────────────────────────────────────────────
+
+const dayKey = (d: Date) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+
+/** Sorted unique check-in days (local midnight), optionally from a date. */
+function days(entries: HistoryEntry[], from?: Date): Date[] {
+  const start = from ? new Date(from) : null;
+  start?.setHours(0, 0, 0, 0);
+  const seen = new Map<string, Date>();
+  for (const e of entries) {
+    const d = new Date(e.occurred_at);
+    d.setHours(0, 0, 0, 0);
+    if (start && d < start) continue;
+    seen.set(dayKey(d), d);
+  }
+  return [...seen.values()].sort((a, b) => a.getTime() - b.getTime());
+}
+
+/** Longest and current run of consecutive days. */
+function runs(ds: Date[]): { longest: number; current: number } {
+  let longest = 0;
+  let run = 0;
+  let prev: Date | null = null;
+  for (const d of ds) {
+    const next = prev ? new Date(prev) : null;
+    next?.setDate(next.getDate() + 1);
+    run = next && dayKey(next) === dayKey(d) ? run + 1 : 1;
+    longest = Math.max(longest, run);
+    prev = d;
+  }
+  // current only counts if the last day is today or yesterday
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const yesterday = new Date(today);
+  yesterday.setDate(today.getDate() - 1);
+  const alive = prev && (dayKey(prev) === dayKey(today) || dayKey(prev) === dayKey(yesterday));
+  return { longest, current: alive ? run : 0 };
+}
+
+/** How far along a challenge is: value toward goal, and whether it's done. */
+export function progress(c: Challenge, entry: Entry | undefined, checkins: HistoryEntry[]) {
+  if (entry?.completed_at) return { value: c.goal, done: true };
+  if (!entry) {
+    // Not joined: only the history-counting challenge previews progress.
+    if (!c.counts_history) return { value: 0, done: false };
+  }
+  const from = c.counts_history ? undefined : new Date(entry!.joined_at);
+  const ds = days(checkins, from);
+  if (c.kind === "total") return { value: Math.min(c.goal, ds.length), done: ds.length >= c.goal };
+  const r = runs(ds);
+  const done = r.longest >= c.goal;
+  return { value: done ? c.goal : r.current, done };
+}

@@ -10,6 +10,8 @@ import type { StickerKind } from "@/lib/stickers";
  */
 
 const LINE = "#4A3448";
+/** Star color on shareable stickers (yours are yellow). */
+export const SHARE_STAR = "#FF7FB0";
 const BLUSH = "#F5A7B8";
 
 const ink = (w = 2.6) => ({
@@ -169,6 +171,15 @@ function art(kind: StickerKind): ReactNode {
           <SvgText x="50" y="88" fontSize="12" fontWeight="800" fill={LINE} textAnchor="middle">3</SvgText>
         </G>
       );
+    // ── Shareable (pink star) ──
+    case "share-heart":
+      return (
+        <G>
+          <Path d="M 50 80 C 26 64 18 50 22 38 C 26 26 42 24 50 36 C 58 24 74 26 78 38 C 82 50 74 64 50 80 Z" fill="#F7A8B8" {...ink(2.6)} />
+          <Face cx={50} cy={50} s={0.85} />
+          <Path d="M 70 20 c -3 -4 -8 -1 -5 3 l 5 4 l 5 -4 c 3 -4 -2 -7 -5 -3 z" fill="#E8826F" {...ink(1.6)} />
+        </G>
+      );
     // ── Mailed stickers (each different; the star is added in <Sticker>) ──
     case "mail-rocket":
       return (
@@ -291,13 +302,13 @@ function whiteEdge(node: ReactNode): ReactNode {
 }
 
 /** The bright yellow star every mailed sticker wears, bottom right. */
-function MailStar() {
+function MailStar({ color = "#FFD23F" }: { color?: string }) {
   const pts = Array.from({ length: 10 }, (_, i) => {
     const r = i % 2 ? 6 : 14;
     const a = -Math.PI / 2 + (i * Math.PI) / 5;
     return `${82 + r * Math.cos(a)},${82 + r * Math.sin(a)}`;
   }).join(" ");
-  return <Path d={`M ${pts} Z`} fill="#FFD23F" stroke={LINE} strokeWidth={2.2} strokeLinejoin="round" />;
+  return <Path d={`M ${pts} Z`} fill={color} stroke={LINE} strokeWidth={2.2} strokeLinejoin="round" />;
 }
 
 /**
@@ -329,6 +340,7 @@ export function Sticker({
           </G>
           {art(kind)}
           {kind.startsWith("mail-") && <MailStar />}
+          {kind.startsWith("share-") && <MailStar color={SHARE_STAR} />}
         </G>
       ) : mystery ? (
         <G>
@@ -336,9 +348,9 @@ export function Sticker({
           <G opacity={0.12}>{art(kind)}</G>
           <Circle cx="50" cy="50" r="46" fill="rgba(255,255,255,0.5)" stroke="rgba(255,255,255,0.85)" strokeWidth={1.5} strokeDasharray="5 5" />
           <SvgText x="50" y="60" fontSize="28" fontWeight="700" fill="rgba(107,91,68,0.45)" textAnchor="middle">?</SvgText>
-          {kind.startsWith("mail-") && (
+          {(kind.startsWith("mail-") || kind.startsWith("share-")) && (
             <G opacity={0.55}>
-              <MailStar />
+              <MailStar color={kind.startsWith("share-") ? SHARE_STAR : undefined} />
             </G>
           )}
         </G>
@@ -353,6 +365,7 @@ export function Sticker({
           <Circle cx="50" cy="50" r="46" fill="#FFFDF8" stroke="#EADFD0" strokeWidth={1.2} />
           {art(kind)}
           {kind.startsWith("mail-") && <MailStar />}
+          {kind.startsWith("share-") && <MailStar color={SHARE_STAR} />}
         </G>
       )}
     </Svg>

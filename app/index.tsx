@@ -1,5 +1,5 @@
 import { useFocusEffect, useRouter } from "expo-router";
-import { Path, Svg } from "react-native-svg";
+import { Circle, Path, Svg } from "react-native-svg";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { ActivityIndicator, Pressable, Text, View, Dimensions } from "react-native";
 
@@ -7,7 +7,8 @@ import { FadeIn } from "@/components/FadeIn";
 import { GlassButton, GlassCard } from "@/components/Glass";
 import { Envelope } from "@/components/Envelope";
 import { Sticker } from "@/components/Sticker";
-import { getMailOpened } from "@/lib/mail";
+import { fetchChallenges, fetchEntries, myMail } from "@/lib/challenges";
+import { notesForMe, publishStats, takePendingInvite } from "@/lib/social";
 import { loadSeen, saveSeen } from "@/lib/stickerBook";
 import { stickerName, stickerReason, stickerStats, stickerTimeline } from "@/lib/stickers";
 import { Popup, PopupText } from "@/components/StickerPopup";
@@ -76,7 +77,8 @@ export default function Home() {
   // every time it comes back into view. Otherwise the streak shown after a
   // check-in is the stale one from before it (often 0).
   const [refreshTick, setRefreshTick] = useState(0);
-  const [mailOpened, setMailOpened] = useState(0);
+  const [claimable, setClaimable] = useState<string | null>(null);
+  const [unreadNotes, setUnreadNotes] = useState(0);
   // Stickers already announced; null until loaded.
   const [seen, setSeen] = useState<Set<string> | null>(null);
   useFocusEffect(
@@ -101,9 +103,32 @@ export default function Home() {
           .eq("id", user.id)
           .single(),
       ]);
-      const [opened, seenSet] = await Promise.all([getMailOpened(user.id), loadSeen(user.id)]);
+      const [seenSet, cs, es, mail, notes] = await Promise.all([
+        loadSeen(user.id),
+        fetchChallenges(),
+        fetchEntries(user.id),
+        myMail(user.id),
+        notesForMe(user.id),
+      ]);
+      // Rewards ready to claim: finished challenges with a physical sticker
+      // that hasn't been mailed yet.
+      const claimed = new Set(mail.map((m) => m.challenge_id));
+      const ready = cs.find(
+        (c) => c.reward !== "digital" && es.some((e) => e.challenge_id === c.id && e.completed_at) && !claimed.has(c.id)
+      );
+      // Share stats with friends for the leaderboard.
+      const st = stickerStats(all);
+      void publishStats(user.id, {
+        total_checkins: st.total,
+        longest_streak: st.longestRun,
+        current_streak: computeStreak(all),
+      });
+      // An invite link opened before signing in: finish it now.
+      const invite = await takePendingInvite();
+      if (invite && !cancelled) router.push(invite as never);
       if (!cancelled) {
-        setMailOpened(opened);
+        setClaimable(ready?.id ?? null);
+        setUnreadNotes(notes.filter((n) => !n.read_at).length);
         setSeen(seenSet ?? new Set());
         setEntries(all);
         setDisplayName(profileRes.data?.display_name ?? null);
@@ -126,7 +151,7 @@ export default function Home() {
   // the number of days checked in. Journaled days is a subset.
   const isReturning = (entries?.length ?? 0) > 0;
   // A letter (mailed star sticker) for every 7 days in a row.
-  const mailWaiting = entries ? stickerStats(entries).mail - mailOpened : 0;
+  const mailWaiting = claimable ? 1 : 0;
   // New-sticker announcement: feeling and special stickers earned but not yet
   // shown (mailed ones announce themselves with the envelope).
   const stickerDates = entries ? stickerTimeline(entries) : new Map();
@@ -247,14 +272,24 @@ export default function Home() {
               />
             </FadeIn>
           )}
-          {/* Mail: a letter waiting to be opened */}
+          {/* Friends */}
+          {isReturning && (
+            <FadeIn delay={620} duration={500}>
+              <CornerButton
+                label="Friends"
+                glyph={<FriendsIcon />}
+                onPress={() => router.push("/friends")}
+              />
+            </FadeIn>
+          )}
+          {/* Mail: a reward waiting to be claimed */}
           {mailWaiting > 0 && (
             <FadeIn delay={650} duration={500}>
               <View>
                 <CornerButton
                   label="You've got mail"
                   glyph={<Envelope size={28} />}
-                  onPress={() => router.push("/mail")}
+                  onPress={() => router.push(`/mail?c=${claimable ?? ""}`)}
                 />
                 <View
                   pointerEvents="none"
@@ -268,11 +303,20 @@ export default function Home() {
               first check-in, since that check-in earns the first sticker. */}
           {isReturning && (
             <FadeIn delay={700} duration={500}>
-              <CornerButton
-                label="Open sticker book"
-                glyph={<Sticker kind="first" size={30} />}
-                onPress={() => router.push("/stickers")}
-              />
+              <View>
+                <CornerButton
+                  label={unreadNotes ? `Open sticker book, ${unreadNotes} new notes` : "Open sticker book"}
+                  glyph={<Sticker kind="first" size={30} />}
+                  onPress={() => router.push("/stickers")}
+                />
+                {unreadNotes > 0 && (
+                  <View
+                    pointerEvents="none"
+                    className="absolute -right-0.5 -top-0.5 h-3.5 w-3.5 rounded-full"
+                    style={{ backgroundColor: "#E8826F", borderWidth: 2, borderColor: "#FFF6E3" }}
+                  />
+                )}
+              </View>
             </FadeIn>
           )}
         </View>
@@ -464,6 +508,18 @@ function CornerButton({
         glyph
       )}
     </Pressable>
+  );
+}
+
+/** Friends icon: two little grapes side by side. */
+function FriendsIcon() {
+  const ink = "#4A3448";
+  return (
+    <Svg width={24} height={22} viewBox="0 0 24 22">
+      <Circle cx="8" cy="12" r="6" fill="#CDB6EA" stroke={ink} strokeWidth={1.6} />
+      <Circle cx="16.5" cy="13" r="5.2" fill="#F7A8B8" stroke={ink} strokeWidth={1.6} />
+      <Path d="M8 6 c0 -2 1 -3 2 -4 M16.5 7.8 c0 -1.6 0.6 -2.6 1.6 -3.4" stroke={ink} strokeWidth={1.4} strokeLinecap="round" fill="none" />
+    </Svg>
   );
 }
 

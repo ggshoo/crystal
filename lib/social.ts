@@ -1,0 +1,154 @@
+import AsyncStorage from "@react-native-async-storage/async-storage";
+
+import type { Placed } from "@/lib/stickerBook";
+import { supabase } from "@/lib/supabase";
+
+/**
+ * Friends, notes, shared sticker pages and leaderboard stats (2026-12-03).
+ * Backed by migration 011. Every call fails soft (empty result) so the app
+ * still works if the tables aren't there yet.
+ */
+
+export type Friend = { id: string; name: string; status: "pending" | "accepted"; incoming: boolean };
+export type Note = { id: string; from_user: string; to_user: string; body: string; created_at: string; read_at: string | null };
+export type Stats = { user_id: string; total_checkins: number; longest_streak: number; current_streak: number };
+
+export async function myFriends(): Promise<Friend[]> {
+  const { data, error } = await supabase.rpc("my_friends");
+  if (error || !data) return [];
+  return (data as { friend_id: string; display_name: string | null; status: Friend["status"]; incoming: boolean }[]).map((r) => ({
+    id: r.friend_id,
+    name: r.display_name || "A friend",
+    status: r.status,
+    incoming: r.incoming,
+  }));
+}
+
+export async function sendFriendRequest(target: string): Promise<string> {
+  const { data, error } = await supabase.rpc("send_friend_request", { target });
+  return error ? "error" : (data as string);
+}
+
+export async function acceptFriend(me: string, other: string): Promise<boolean> {
+  const { error } = await supabase
+    .from("friendships")
+    .update({ status: "accepted" })
+    .eq("requester", other)
+    .eq("addressee", me);
+  return !error;
+}
+
+/** Decline a request, cancel yours, or remove a friend. */
+export async function removeFriend(me: string, other: string): Promise<boolean> {
+  const { error } = await supabase
+    .from("friendships")
+    .delete()
+    .or(`and(requester.eq.${me},addressee.eq.${other}),and(requester.eq.${other},addressee.eq.${me})`);
+  return !error;
+}
+
+export async function searchPeople(q: string): Promise<{ id: string; name: string }[]> {
+  const { data, error } = await supabase.rpc("search_people", { q });
+  if (error || !data) return [];
+  return (data as { id: string; display_name: string }[]).map((r) => ({ id: r.id, name: r.display_name }));
+}
+
+export async function inviteName(inviter: string): Promise<string | null> {
+  const { data, error } = await supabase.rpc("invite_name", { inviter });
+  return error ? null : ((data as string | null) ?? null);
+}
+
+export async function getDiscoverable(me: string): Promise<boolean> {
+  const { data } = await supabase.from("profiles").select("discoverable").eq("id", me).maybeSingle();
+  return !!(data as { discoverable?: boolean } | null)?.discoverable;
+}
+
+export async function setDiscoverable(me: string, on: boolean): Promise<boolean> {
+  const { error } = await supabase.from("profiles").update({ discoverable: on }).eq("id", me);
+  return !error;
+}
+
+// ─── Stats ──────────────────────────────────────────────────────────────────
+
+export async function publishStats(me: string, s: Omit<Stats, "user_id">): Promise<void> {
+  await supabase
+    .from("user_stats")
+    .upsert({ user_id: me, ...s, updated_at: new Date().toISOString() })
+    .then(() => undefined, () => undefined);
+}
+
+/** Stats for me and my friends (RLS limits it to those). */
+export async function friendStats(): Promise<Stats[]> {
+  const { data, error } = await supabase.from("user_stats").select("user_id,total_checkins,longest_streak,current_streak");
+  return error || !data ? [] : (data as Stats[]);
+}
+
+// ─── Sticker pages ──────────────────────────────────────────────────────────
+
+export async function pushPage(me: string, placed: Placed[]): Promise<void> {
+  await supabase
+    .from("sticker_pages")
+    .upsert({ user_id: me, placed, updated_at: new Date().toISOString() })
+    .then(() => undefined, () => undefined);
+}
+
+export async function fetchPage(userId: string): Promise<Placed[] | null> {
+  const { data, error } = await supabase.from("sticker_pages").select("placed").eq("user_id", userId).maybeSingle();
+  if (error || !data) return null;
+  return (data as { placed: Placed[] }).placed ?? [];
+}
+
+// ─── Notes ──────────────────────────────────────────────────────────────────
+
+export async function sendNote(me: string, to: string, body: string): Promise<boolean> {
+  const { error } = await supabase.from("notes").insert({ from_user: me, to_user: to, body: body.trim() });
+  return !error;
+}
+
+export async function notesForMe(me: string): Promise<Note[]> {
+  const { data, error } = await supabase
+    .from("notes")
+    .select("id,from_user,to_user,body,created_at,read_at")
+    .eq("to_user", me)
+    .order("created_at", { ascending: false })
+    .limit(50);
+  return error || !data ? [] : (data as Note[]);
+}
+
+export async function markNotesRead(ids: string[]): Promise<void> {
+  if (!ids.length) return;
+  await supabase
+    .from("notes")
+    .update({ read_at: new Date().toISOString() })
+    .in("id", ids)
+    .then(() => undefined, () => undefined);
+}
+
+// ─── Invites ────────────────────────────────────────────────────────────────
+
+const PENDING_INVITE = "crystal.pendingInvite";
+
+/** Remember an invite opened before signing in, to finish it after. */
+export async function savePendingInvite(path: string) {
+  try {
+    await AsyncStorage.setItem(PENDING_INVITE, path);
+  } catch {
+    // best effort
+  }
+}
+
+export async function takePendingInvite(): Promise<string | null> {
+  try {
+    const v = await AsyncStorage.getItem(PENDING_INVITE);
+    if (v) await AsyncStorage.removeItem(PENDING_INVITE);
+    return v;
+  } catch {
+    return null;
+  }
+}
+
+export function inviteLink(me: string): string {
+  const origin =
+    typeof window !== "undefined" && window.location?.origin ? window.location.origin : "https://crystal.gigihsu.com";
+  return `${origin}/invite/${me}`;
+}

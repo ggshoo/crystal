@@ -1,0 +1,171 @@
+import { useLocalSearchParams, useRouter } from "expo-router";
+import { useEffect, useState } from "react";
+import { ActivityIndicator, Platform, Pressable, ScrollView, Text, TextInput, useWindowDimensions, View } from "react-native";
+
+import { Envelope } from "@/components/Envelope";
+import { glassSurface } from "@/components/Glass";
+import { Scene } from "@/components/Scene";
+import { Sticker } from "@/components/Sticker";
+import { Popup, PopupText } from "@/components/StickerPopup";
+import { currentScene } from "@/lib/scene";
+import { fetchPage, friendStats, myFriends, sendNote, type Stats } from "@/lib/social";
+import type { Placed } from "@/lib/stickerBook";
+import { useAuthStore } from "@/store/useAuthStore";
+
+/**
+ * A friend's sticker book page (read-only): how they've laid out their
+ * stickers, not their full collection. The envelope leaves them a note,
+ * which they'll find in their sticker book.
+ */
+export default function FriendPage() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const router = useRouter();
+  const user = useAuthStore((s) => s.user);
+  const scene = currentScene();
+  const { height: winH } = useWindowDimensions();
+
+  const [name, setName] = useState<string | null>(null);
+  const [isFriend, setIsFriend] = useState<boolean | null>(null);
+  const [placed, setPlaced] = useState<Placed[] | null>(null);
+  const [stats, setStats] = useState<Stats | null>(null);
+  const [writing, setWriting] = useState(false);
+  const [note, setNote] = useState("");
+  const [sent, setSent] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!user || !id) return;
+    let cancelled = false;
+    Promise.all([myFriends(), fetchPage(id), friendStats()]).then(([fs, page, st]) => {
+      if (cancelled) return;
+      const f = fs.find((x) => x.id === id && x.status === "accepted");
+      setIsFriend(!!f);
+      setName(f?.name ?? null);
+      setPlaced(page ?? []);
+      setStats(st.find((s) => s.user_id === id) ?? null);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [user, id]);
+
+  const send = async () => {
+    if (!user || !id || !note.trim()) return;
+    setError(null);
+    if (await sendNote(user.id, id, note)) {
+      setSent(true);
+      setWriting(false);
+      setNote("");
+    } else setError("That didn't send. Please try again.");
+  };
+
+  const pageH = Math.max(320, Math.min(560, winH - 260));
+
+  return (
+    <Scene edges={["top", "bottom"]}>
+      <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 20, paddingBottom: 40, width: "100%", maxWidth: 760, alignSelf: "center" }}>
+        <View className="mb-4 flex-row items-center justify-between">
+          <Pressable onPress={() => router.push("/friends")} className="px-2 py-2 hover:opacity-70">
+            <Text className="font-body text-sm font-bold" style={{ color: scene.subInk }}>
+              ← Friends
+            </Text>
+          </Pressable>
+          {isFriend && (
+            <Pressable
+              onPress={() => setWriting(true)}
+              accessibilityRole="button"
+              accessibilityLabel={`Leave ${name ?? "your friend"} a note`}
+              className="flex-row items-center gap-2 rounded-full px-3 py-1.5 hover:scale-105"
+              style={{ backgroundColor: "rgba(255,255,255,0.75)" }}
+            >
+              <Envelope size={28} />
+              <Text className="font-body text-xs font-bold" style={{ color: "#2E2416" }}>
+                Leave a note
+              </Text>
+            </Pressable>
+          )}
+        </View>
+
+        {isFriend === null ? (
+          <ActivityIndicator color="#E97451" />
+        ) : !isFriend ? (
+          <Text className="mt-10 text-center font-body text-base font-semibold" style={{ color: scene.subInk }}>
+            You can see someone's sticker book once you're friends.
+          </Text>
+        ) : (
+          <>
+            <Text className="mb-1 font-display text-3xl font-medium" style={{ color: scene.ink }}>
+              {name}'s sticker book
+            </Text>
+            {stats && (
+              <Text className="mb-4 font-body text-sm font-semibold" style={{ color: scene.subInk }}>
+                {stats.total_checkins} check-ins · longest streak {stats.longest_streak} days
+              </Text>
+            )}
+            <View
+              style={{
+                height: pageH,
+                borderRadius: 18,
+                backgroundColor: "#FFF9EE",
+                borderWidth: 1,
+                borderColor: "#EADFCC",
+                overflow: "hidden",
+                ...(Platform.OS === "web" ? ({ backgroundImage: "radial-gradient(#E9DDC8 1px, transparent 1.2px)", backgroundSize: "22px 22px" } as object) : {}),
+              }}
+            >
+              {placed && placed.length === 0 && (
+                <Text className="text-center font-body text-sm font-semibold" style={{ position: "absolute", top: "46%", left: 0, right: 0, color: "#9A8B76" }}>
+                  No stickers on the page yet.
+                </Text>
+              )}
+              {placed?.map((p) => (
+                <View
+                  key={p.kind}
+                  style={{
+                    position: "absolute",
+                    left: `${p.x * 100}%`,
+                    top: `${p.y * 100}%`,
+                    marginLeft: -38,
+                    marginTop: -38,
+                    transform: [{ rotate: `${p.rot}deg` }],
+                  }}
+                >
+                  <Sticker kind={p.kind} size={76} cutout />
+                </View>
+              ))}
+            </View>
+            {sent && (
+              <Text className="mt-3 text-center font-body text-sm font-semibold" style={{ color: scene.ink }}>
+                Note sent. {name} will find it in their sticker book.
+              </Text>
+            )}
+          </>
+        )}
+      </ScrollView>
+
+      {writing && (
+        <Popup
+          art={<Envelope size={90} open />}
+          title={`A note for ${name}`}
+          action="Send note"
+          onAction={send}
+          secondary="Cancel"
+          onSecondary={() => setWriting(false)}
+        >
+          <TextInput
+            value={note}
+            onChangeText={setNote}
+            placeholder="Thinking of you"
+            placeholderTextColor="#9A8B76"
+            multiline
+            maxLength={500}
+            autoFocus
+            className="w-full rounded-xl px-3 py-2 font-body text-base"
+            style={[glassSurface, { minHeight: 90, minWidth: 280, backgroundColor: "#FFFFFF", color: "#2E2416", textAlignVertical: "top" }]}
+          />
+          {error && <PopupText>{error}</PopupText>}
+        </Popup>
+      )}
+    </Scene>
+  );
+}
