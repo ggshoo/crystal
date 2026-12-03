@@ -559,8 +559,18 @@ export default function JournalScreen() {
   );
 }
 
-const MIN_H = 44; // one line
-const MAX_H = 124; // about four lines, then it scrolls
+const LINE_H = 26; // text-base, leading-relaxed
+const MAX_LINES = 4; // then it scrolls
+
+/** Height for the text typed so far: one line empty, up to four. Worked out
+ *  from the text (not measured), since measuring on web feeds back on itself. */
+function boxHeight(text: string, width: number): number {
+  const perLine = Math.max(10, Math.floor((width - 32) / 8.6));
+  const lines = text
+    .split("\n")
+    .reduce((n, para) => n + Math.max(1, Math.ceil(para.length / perLine)), 0);
+  return 18 + LINE_H * Math.min(MAX_LINES, Math.max(1, lines));
+}
 
 // ── Reusable prompt block ─────────────────────────────────────────────────
 // One question per prompt. When a dynamic follow-up (`hint`) exists it's the
@@ -581,7 +591,7 @@ function Prompt({
 }) {
   const scene = currentScene();
   const question = hint ?? label;
-  const [height, setHeight] = useState(MIN_H);
+  const [width, setWidth] = useState(0);
   return (
     <FadeIn delay={delay}>
       <View className="mb-5">
@@ -600,14 +610,10 @@ function Prompt({
           placeholderTextColor="#9A8B76"
           value={value ?? ""}
           onChangeText={onChange}
-          onContentSizeChange={(e) =>
-            setHeight(
-              Math.min(MAX_H, Math.max(MIN_H, e.nativeEvent.contentSize.height + 4))
-            )
-          }
+          onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
           className="font-body rounded-2xl bg-surface dark:bg-surface-dark px-4 py-2 text-base leading-relaxed text-ink dark:text-ink-dark"
           style={{
-            height,
+            height: boxHeight(value ?? "", width),
             shadowColor: "#2D2520",
             shadowOpacity: 0.03,
             shadowRadius: 8,
