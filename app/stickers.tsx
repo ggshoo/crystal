@@ -271,8 +271,11 @@ export default function StickerBook() {
                     return (
                       <View key={c.kind} className="items-center" style={{ width: TRAY + 8 }}>
                         {used ? (
-                          <Pressable onPress={() => setInfo(infoFor(c.kind, when))} style={{ opacity: 0.3 }}>
-                            <Sticker kind={c.kind} size={TRAY} />
+                          <Pressable onPress={() => setInfo(`${infoFor(c.kind, when)} · on your page`)} style={{ width: TRAY, height: TRAY, alignItems: "center", justifyContent: "center" }}>
+                            {/* placed: an empty sticker outline with a check */}
+                            <View style={{ width: TRAY - 8, height: TRAY - 8, borderRadius: TRAY, borderWidth: 2, borderColor: "rgba(74,52,72,0.35)", alignItems: "center", justifyContent: "center" }}>
+                              <Text className="font-body text-lg font-bold" style={{ color: "rgba(74,52,72,0.55)" }}>✓</Text>
+                            </View>
                           </Pressable>
                         ) : (
                           <Draggable

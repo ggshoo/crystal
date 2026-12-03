@@ -285,11 +285,10 @@ export function Sticker({
     <Svg width={size} height={size} viewBox="0 0 100 100">
       {mystery ? (
         <G>
-          <G opacity={0.22}>
-            <Circle cx="50" cy="50" r="46" fill="#FFFDF8" />
-            {art(kind)}
-          </G>
-          <Circle cx="50" cy="50" r="46" fill="rgba(255,255,255,0.45)" stroke="rgba(255,255,255,0.85)" strokeWidth={1.5} />
+          {/* just a soft silhouette: shape hints, no detail */}
+          <G opacity={0.12}>{art(kind)}</G>
+          <Circle cx="50" cy="50" r="46" fill="rgba(255,255,255,0.5)" stroke="rgba(255,255,255,0.85)" strokeWidth={1.5} strokeDasharray="5 5" />
+          <SvgText x="50" y="60" fontSize="28" fontWeight="700" fill="rgba(107,91,68,0.45)" textAnchor="middle">?</SvgText>
           {kind.startsWith("mail-") && (
             <G opacity={0.55}>
               <MailStar />
