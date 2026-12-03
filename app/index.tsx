@@ -5,6 +5,7 @@ import { ActivityIndicator, Pressable, Text, View, Dimensions } from "react-nati
 
 import { FadeIn } from "@/components/FadeIn";
 import { GlassButton, GlassCard } from "@/components/Glass";
+import { Sticker } from "@/components/Sticker";
 import { GrapeCompanion } from "@/components/GrapeCompanion";
 import { Scene } from "@/components/Scene";
 import { currentScene } from "@/lib/scene";
@@ -31,7 +32,7 @@ import { useAuthStore } from "@/store/useAuthStore";
 function specialGrapeMessage(streak: number): string | undefined {
   if (streak === 2) return "hi! i'm crystal.";
   if (streak === 3) return "three days. nice.";
-  if (streak === 5) return "a hat! check your backpack.";
+  if (streak === 5) return "five days! a new sticker for you.";
   if (streak === 7) return "a whole week!";
   if (streak === 14) return "two weeks in.";
   if (streak === 30) return "a month. wow.";
@@ -222,15 +223,14 @@ export default function Home() {
               />
             </FadeIn>
           )}
-          {/* Backpack — only appears once the user has earned at least one
-              item (currently the hat at day 5). Empty backpack stays hidden
-              so the home doesn't pre-tease an empty surface. */}
-          {hasOwnedItems && (
+          {/* Sticker book (replaced the backpack 2026-12-02): there from the
+              first check-in, since that check-in earns the first sticker. */}
+          {isReturning && (
             <FadeIn delay={700} duration={500}>
               <CornerButton
-                label="Open backpack"
-                glyph="🎒"
-                onPress={() => router.push("/backpack")}
+                label="Open sticker book"
+                glyph={<Sticker kind="first" size={30} />}
+                onPress={() => router.push("/stickers")}
               />
             </FadeIn>
           )}

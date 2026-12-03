@@ -1,7 +1,7 @@
 import { Redirect, useRouter } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, Text, View } from "react-native";
-import Animated, { ZoomIn } from "react-native-reanimated";
+import Animated, { FadeIn as FadeInView, ZoomIn } from "react-native-reanimated";
 
 import { ChunkyButton } from "@/components/ChunkyButton";
 import { FadeIn } from "@/components/FadeIn";
@@ -14,7 +14,16 @@ import {
   findSecondary,
   findTertiary,
 } from "@/lib/emotions";
+import { Sticker } from "@/components/Sticker";
 import { computeStreak, fetchAllEntries, fetchTodaysEntry } from "@/lib/history";
+import {
+  newSpecials,
+  SPECIALS,
+  type SpecialSticker,
+  type StickerKind,
+  stickerForPrimary,
+  stickerStats,
+} from "@/lib/stickers";
 import { supabase } from "@/lib/supabase";
 import { uuid } from "@/lib/uuid";
 import { useAuthStore } from "@/store/useAuthStore";
@@ -33,6 +42,11 @@ export default function Done() {
   // Streak before and after this save, for the count-up (2026-11-29).
   const [streakFrom, setStreakFrom] = useState<number | null>(null);
   const [streakTo, setStreakTo] = useState<number | null>(null);
+  const [earned, setEarned] = useState<{
+    feeling: StickerKind;
+    isNew: boolean;
+    specials: SpecialSticker[];
+  } | null>(null);
   const [streakShown, setStreakShown] = useState<number | null>(null);
 
   const router = useRouter();
@@ -167,10 +181,21 @@ export default function Done() {
         });
 
         try {
-          const after = computeStreak(await fetchAllEntries(user!.id));
+          const all = await fetchAllEntries(user!.id);
+          const after = computeStreak(all);
           // A first save today adds a day; editing today's entry doesn't.
           setStreakFrom(existingTodaysEntry ? after : Math.max(0, after - 1));
           setStreakTo(after);
+          // Stickers earned by this check-in: today's feeling sticker (new
+          // only on the day's first save) plus any special it unlocked.
+          const today = new Date().toDateString();
+          const withoutToday = all.filter((e) => new Date(e.occurred_at).toDateString() !== today);
+          const specials = newSpecials(stickerStats(withoutToday), stickerStats(all));
+          setEarned({
+            feeling: stickerForPrimary(draft.emotion_primary),
+            isNew: !existingTodaysEntry,
+            specials,
+          });
         } catch {
           // Streak is a nice-to-have here; the save already worked.
         }
@@ -256,7 +281,7 @@ export default function Done() {
             {streakShown !== null && (
               <FadeIn delay={200} duration={500}>
                 <View
-                  className="mb-12 items-center"
+                  className="mb-6 items-center"
                   accessible
                   accessibilityLabel={`${streakTo} day streak`}
                 >
@@ -287,6 +312,48 @@ export default function Done() {
                   </Text>
                 </View>
               </FadeIn>
+            )}
+
+            {/* Sticker reveal: peels onto the page after the streak ticks */}
+            {earned && (
+              <Pressable
+                onPress={() => router.push("/stickers")}
+                accessibilityRole="button"
+                accessibilityLabel="Open sticker book"
+                className="mb-8 items-center"
+              >
+                <View className="flex-row items-end gap-4">
+                  {[...earned.specials, earned.feeling].map((k, i) => (
+                    <Animated.View
+                      key={k}
+                      entering={ZoomIn.delay(1400 + i * 350).springify().damping(10)}
+                    >
+                      {/* tilt on an inner view so it doesn't fight the zoom */}
+                      <View style={{ transform: [{ rotate: i % 2 ? "6deg" : "-8deg" }] }}>
+                        <Sticker kind={k} size={i === earned.specials.length ? 76 : 64} />
+                      </View>
+                    </Animated.View>
+                  ))}
+                  {/* tomorrow's, still a mystery */}
+                  <Animated.View entering={FadeInView.delay(2100 + earned.specials.length * 350)} className="items-center">
+                    <Sticker kind="checkin" size={44} locked />
+                    <Text className="font-body text-[10px] font-semibold" style={{ color: scene.subInk }}>
+                      tomorrow
+                    </Text>
+                  </Animated.View>
+                </View>
+                <Animated.Text
+                  entering={FadeInView.delay(1800 + earned.specials.length * 350)}
+                  className="mt-2 font-body text-xs font-semibold"
+                  style={{ color: scene.subInk }}
+                >
+                  {earned.specials.length
+                    ? `New: ${earned.specials.map((k) => SPECIALS.find((x) => x.kind === k)?.name).join(", ")}`
+                    : earned.isNew
+                      ? "+1 sticker"
+                      : "Today's sticker"}
+                </Animated.Text>
+              </Pressable>
             )}
 
             <FadeIn delay={650} duration={500}>

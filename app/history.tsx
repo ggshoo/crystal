@@ -9,6 +9,7 @@ import {
 } from "react-native";
 
 import { FadeIn } from "@/components/FadeIn";
+import { Insights } from "@/components/Insights";
 import { Scene } from "@/components/Scene";
 import { shadeHex, tintOnWhite } from "@/lib/color";
 import { findPrimary } from "@/lib/emotions";
@@ -182,6 +183,7 @@ export default function HistoryScreen() {
             {hoverEntry && hoverEntry.id !== expanded && (
               <DayPeek entry={hoverEntry} scene={scene} />
             )}
+            {!pickedDay && <Insights entries={entries} scene={scene} />}
           </FadeIn>
         )}
 
