@@ -270,7 +270,9 @@ function whiteEdge(node: ReactNode): ReactNode {
   const el = node as React.ReactElement<Record<string, unknown>>;
   const props = el.props ?? {};
   const kids = props.children as ReactNode;
-  if (typeof el.type === "function" && el.type !== G) {
+  // Only unwrap our own little drawing helpers. react-native-svg's shapes
+  // are classes and can't be called as functions (that crashed the page).
+  if (el.type === Face || el.type === MiniGrape) {
     // Inner components (Face, MiniGrape): render them, then whiten.
     return whiteEdge((el.type as (p: unknown) => ReactNode)(props));
   }
