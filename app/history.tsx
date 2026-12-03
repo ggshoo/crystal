@@ -42,6 +42,13 @@ export default function HistoryScreen() {
 
   const [entries, setEntries] = useState<HistoryEntry[] | null>(null);
   const [expanded, setExpanded] = useState<string | null>(null);
+  // History opens on this week (2026-12-02). Month view is one tap away and
+  // can step back through past months.
+  const [view, setView] = useState<"week" | "month">("week");
+  const [monthOffset, setMonthOffset] = useState(0);
+  // Hovering a day previews it; clicking opens that day's entry below.
+  const [hoverDay, setHoverDay] = useState<string | null>(null);
+  const [pickedDay, setPickedDay] = useState<string | null>(null);
   // Clear history (2026-11-29): a quiet link at the bottom, confirmed inline.
   const [confirmClear, setConfirmClear] = useState(false);
   const [clearing, setClearing] = useState(false);
@@ -78,6 +85,35 @@ export default function HistoryScreen() {
     };
   }, [authInitialized, user]);
 
+  const entryByDay = new Map<string, HistoryEntry>();
+  for (const e of entries ?? []) {
+    const k = dayKey(new Date(e.occurred_at));
+    if (!entryByDay.has(k)) entryByDay.set(k, e);
+  }
+  const hoverEntry = hoverDay ? entryByDay.get(hoverDay) : undefined;
+  const dayHandlers: DayHandlers = {
+    activeDay: hoverDay ?? pickedDay,
+    onHoverDay: setHoverDay,
+    onPickDay: (k) => {
+      const e = entryByDay.get(k);
+      if (!e) return;
+      const same = pickedDay === k;
+      setPickedDay(same ? null : k);
+      setExpanded(same ? null : e.id);
+      setHoverDay(null);
+    },
+  };
+
+  // Entries for the period on screen (newest first, as fetched). A picked
+  // day narrows the list to just that day, opened.
+  const [rangeStart, rangeEnd] =
+    view === "week" ? weekRange() : monthRange(monthOffset);
+  const shown = (entries ?? []).filter((e) => {
+    if (pickedDay) return dayKey(new Date(e.occurred_at)) === pickedDay;
+    const t = new Date(e.occurred_at).getTime();
+    return t >= rangeStart.getTime() && t < rangeEnd.getTime();
+  });
+
   return (
     <Scene edges={["top", "bottom"]}>
       <ScrollView
@@ -86,6 +122,9 @@ export default function HistoryScreen() {
           paddingHorizontal: 24,
           paddingTop: 24,
           paddingBottom: 56,
+          width: "100%",
+          maxWidth: 640,
+          alignSelf: "center",
         }}
       >
         <FadeIn delay={0}>
@@ -105,25 +144,44 @@ export default function HistoryScreen() {
         </FadeIn>
 
         <FadeIn delay={80}>
-          <Text
-            className="mb-2 font-display text-4xl font-medium tracking-tight"
-            style={{ color: scene.ink }}
-          >
-            Your journey so far
-          </Text>
-        </FadeIn>
-        <FadeIn delay={160}>
-          <Text
-            className="mb-6 font-body text-base font-semibold leading-relaxed"
-            style={{ color: scene.subInk }}
-          >
-            Every day you've checked in.
-          </Text>
+          <View className="mb-5 flex-row items-end justify-between">
+            <Text
+              className="font-display text-4xl font-medium tracking-tight"
+              style={{ color: scene.ink }}
+            >
+              History
+            </Text>
+            <ViewToggle
+              view={view}
+              onChange={(v) => {
+                setView(v);
+                setPickedDay(null);
+                setExpanded(null);
+              }}
+              scene={scene}
+            />
+          </View>
         </FadeIn>
 
         {entries !== null && entries.length > 0 && (
-          <FadeIn delay={220}>
-            <MoodGrid entries={entries} scene={scene} />
+          <FadeIn delay={160}>
+            {view === "week" ? (
+              <WeekStrip entries={entries} scene={scene} {...dayHandlers} />
+            ) : (
+              <MonthGrid
+                entries={entries}
+                scene={scene}
+                offset={monthOffset}
+                onOffset={(n) => {
+                  setMonthOffset(n);
+                  setPickedDay(null);
+                }}
+                {...dayHandlers}
+              />
+            )}
+            {hoverEntry && hoverEntry.id !== expanded && (
+              <DayPeek entry={hoverEntry} scene={scene} />
+            )}
           </FadeIn>
         )}
 
@@ -154,9 +212,32 @@ export default function HistoryScreen() {
           </FadeIn>
         )}
 
+        {pickedDay && (
+          <Pressable
+            onPress={() => {
+              setPickedDay(null);
+              setExpanded(null);
+            }}
+            className="mb-3 self-start px-1 py-1 hover:opacity-70"
+          >
+            <Text className="font-body text-xs font-bold" style={{ color: scene.subInk }}>
+              ← all of this {view}
+            </Text>
+          </Pressable>
+        )}
+
+        {entries !== null && entries.length > 0 && shown.length === 0 && (
+          <Text
+            className="py-6 text-center font-body text-sm font-semibold"
+            style={{ color: scene.subInk }}
+          >
+            {view === "week" ? "Nothing yet this week." : "Nothing this month."}
+          </Text>
+        )}
+
         {entries !== null &&
-          entries.map((e, i) => (
-            <FadeIn key={e.id} delay={240 + i * 50}>
+          shown.map((e, i) => (
+            <FadeIn key={e.id} delay={200 + i * 40}>
               <EntryCard
                 entry={e}
                 expanded={expanded === e.id}
@@ -229,103 +310,283 @@ export default function HistoryScreen() {
   );
 }
 
-// ── Mood calendar ─────────────────────────────────────────────────────────
-// A GitHub-contributions-style grid of the last few weeks. Each square is a
-// day, filled with that day's mood color — so the user sees their emotional
-// weather at a glance and, implicitly, how consistently they've shown up.
-function MoodGrid({
+// ── Calendar views ────────────────────────────────────────────────────────
+
+/** Sunday 00:00 of this week, and the Sunday after. */
+function weekRange(): [Date, Date] {
+  const start = new Date();
+  start.setHours(0, 0, 0, 0);
+  start.setDate(start.getDate() - start.getDay());
+  const end = new Date(start);
+  end.setDate(start.getDate() + 7);
+  return [start, end];
+}
+
+/** First of the month `offset` months back, and the first of the next. */
+function monthRange(offset: number): [Date, Date] {
+  const now = new Date();
+  const start = new Date(now.getFullYear(), now.getMonth() - offset, 1);
+  const end = new Date(now.getFullYear(), now.getMonth() - offset + 1, 1);
+  return [start, end];
+}
+
+function colorsByDay(entries: HistoryEntry[]) {
+  const map = new Map<string, string | null>();
+  for (const e of entries) map.set(dayKey(new Date(e.occurred_at)), entryColor(e));
+  return map;
+}
+
+/** One day square. Mood color if checked in; faint if missed. */
+type DayHandlers = {
+  onHoverDay: (key: string | null) => void;
+  onPickDay: (key: string) => void;
+  activeDay: string | null;
+};
+
+function DayCell({
+  date,
+  colors,
+  scene,
+  size,
+  showNumber,
+  onHoverDay,
+  onPickDay,
+  activeDay,
+}: {
+  date: Date;
+  colors: Map<string, string | null>;
+  scene: SceneData;
+  size: number;
+  showNumber?: boolean;
+} & DayHandlers) {
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const k = dayKey(date);
+  const isFuture = date.getTime() > today.getTime();
+  const isToday = k === dayKey(today);
+  const has = colors.has(k);
+  const color = has ? colors.get(k) : null;
+  const fill = isFuture
+    ? "rgba(255,255,255,0.08)"
+    : color
+      ? color
+      : has
+        ? "rgba(255,255,255,0.72)"
+        : "rgba(255,255,255,0.22)";
+  const active = activeDay === k && has;
+  return (
+    <Pressable
+      disabled={!has}
+      onPress={() => onPickDay(k)}
+      onHoverIn={() => has && onHoverDay(k)}
+      onHoverOut={() => onHoverDay(null)}
+      accessibilityLabel={date.toDateString()}
+      className="transition-all duration-200 hover:scale-110"
+      style={{
+        width: size,
+        height: size,
+        borderRadius: Math.round(size * 0.28),
+        transform: active ? [{ scale: 1.1 }] : undefined,
+        backgroundColor: fill,
+        borderWidth: isToday ? 2 : 1,
+        borderColor: isToday
+          ? scene.ink
+          : color
+            ? shadeHex(color, 28)
+            : "rgba(255,255,255,0.4)",
+        alignItems: "center",
+        justifyContent: "center",
+      }}
+    >
+      {showNumber && (
+        <Text
+          className="font-body text-xs font-semibold"
+          style={{ color: color ? "#2E2416" : scene.subInk, opacity: isFuture ? 0.5 : 1 }}
+        >
+          {date.getDate()}
+        </Text>
+      )}
+    </Pressable>
+  );
+}
+
+const WEEKDAYS = ["S", "M", "T", "W", "T", "F", "S"];
+
+/** Small preview shown while hovering a day: feeling and the first answer. */
+function DayPeek({ entry, scene }: { entry: HistoryEntry; scene: SceneData }) {
+  const color = entryColor(entry);
+  const j = entry.journal;
+  const firstAnswer =
+    j &&
+    [j.reflection, j.why_feeling, j.body_sensations, j.what_is_hard, j.what_is_life_giving, j.what_do_you_need].find(
+      (v) => v && v.trim()
+    );
+  return (
+    <View
+      pointerEvents="none"
+      className="-mt-3 mb-5 rounded-2xl px-4 py-3"
+      style={{
+        backgroundColor: "rgba(255,255,255,0.55)",
+        borderWidth: 1,
+        borderColor: "rgba(255,255,255,0.7)",
+      }}
+    >
+      <Text className="font-body text-[10px] font-bold uppercase tracking-widest" style={{ color: "#6B5B44" }}>
+        {formatEntryDate(entry.occurred_at)}
+      </Text>
+      <View className="mt-1 flex-row items-center">
+        {color && (
+          <View className="mr-2 h-2.5 w-2.5 rounded-full" style={{ backgroundColor: color }} />
+        )}
+        <Text className="font-body text-sm font-bold capitalize" style={{ color: "#2E2416" }}>
+          {entry.emotion?.specific_name ?? entry.quick_emotion_primary ?? "Checked in"}
+        </Text>
+        {entry.mind_score != null && (
+          <Text className="ml-3 font-body text-xs" style={{ color: "#6B5B44" }}>
+            Mind {entry.mind_score} · Body {entry.body_score} · Heart {entry.heart_score}
+          </Text>
+        )}
+      </View>
+      {firstAnswer ? (
+        <Text numberOfLines={2} className="mt-1 font-body text-sm leading-relaxed" style={{ color: "#2E2416" }}>
+          {firstAnswer}
+        </Text>
+      ) : (
+        <Text className="mt-1 font-body text-xs italic" style={{ color: "#6B5B44" }}>
+          No journal this day
+        </Text>
+      )}
+      <Text className="mt-1 font-body text-[10px] font-semibold" style={{ color: "#6B5B44" }}>
+        Click to open
+      </Text>
+    </View>
+  );
+}
+
+function ViewToggle({
+  view,
+  onChange,
+  scene,
+}: {
+  view: "week" | "month";
+  onChange: (v: "week" | "month") => void;
+  scene: SceneData;
+}) {
+  return (
+    <View
+      className="flex-row rounded-full p-1"
+      style={{ backgroundColor: "rgba(255,255,255,0.22)" }}
+    >
+      {(["week", "month"] as const).map((v) => (
+        <Pressable
+          key={v}
+          onPress={() => onChange(v)}
+          className="rounded-full px-3 py-1"
+          style={{ backgroundColor: view === v ? "rgba(255,255,255,0.7)" : "transparent" }}
+        >
+          <Text
+            className="font-body text-xs font-bold capitalize"
+            style={{ color: view === v ? "#2E2416" : scene.subInk }}
+          >
+            {v}
+          </Text>
+        </Pressable>
+      ))}
+    </View>
+  );
+}
+
+function WeekStrip({
   entries,
   scene,
+  ...handlers
+}: { entries: HistoryEntry[]; scene: SceneData } & DayHandlers) {
+  const colors = colorsByDay(entries);
+  const [start] = weekRange();
+  return (
+    <View className="mb-6 flex-row justify-between">
+      {Array.from({ length: 7 }, (_, i) => {
+        const d = new Date(start);
+        d.setDate(start.getDate() + i);
+        return (
+          <View key={i} className="items-center">
+            <Text
+              className="mb-1 font-body text-[10px] font-bold"
+              style={{ color: scene.subInk }}
+            >
+              {WEEKDAYS[i]}
+            </Text>
+            <DayCell date={d} colors={colors} scene={scene} size={40} showNumber {...handlers} />
+          </View>
+        );
+      })}
+    </View>
+  );
+}
+
+function MonthGrid({
+  entries,
+  scene,
+  offset,
+  onOffset,
+  ...handlers
 }: {
   entries: HistoryEntry[];
   scene: SceneData;
-}) {
-  const WEEKS = 5;
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  const todayK = dayKey(today);
+  offset: number;
+  onOffset: (n: number) => void;
+} & DayHandlers) {
+  const colors = colorsByDay(entries);
+  const [first, next] = monthRange(offset);
+  const days = Math.round((next.getTime() - first.getTime()) / 86_400_000);
+  const lead = first.getDay();
+  const cells: (Date | null)[] = [
+    ...Array.from({ length: lead }, () => null),
+    ...Array.from({ length: days }, (_, i) => new Date(first.getFullYear(), first.getMonth(), i + 1)),
+  ];
+  while (cells.length % 7) cells.push(null);
+  // Don't page back past the oldest entry's month.
+  const oldest = entries.length ? new Date(entries[entries.length - 1].occurred_at) : new Date();
+  const canGoBack = first.getTime() > new Date(oldest.getFullYear(), oldest.getMonth(), 1).getTime();
+  const label = first.toLocaleDateString(undefined, { month: "long", year: "numeric" });
 
-  // One daily_checkin per day, so last-write-wins is fine here.
-  const colorByDay = new Map<string, string | null>();
-  for (const e of entries) {
-    const d = new Date(e.occurred_at);
-    d.setHours(0, 0, 0, 0);
-    colorByDay.set(dayKey(d), entryColor(e));
-  }
-
-  // Align to whole weeks (Sunday start), ending with the current week.
-  const thisWeekSun = new Date(today);
-  thisWeekSun.setDate(today.getDate() - today.getDay());
-  const start = new Date(thisWeekSun);
-  start.setDate(thisWeekSun.getDate() - (WEEKS - 1) * 7);
-
-  const weekdays = ["S", "M", "T", "W", "T", "F", "S"];
+  const Arrow = ({ dir, enabled, onPress }: { dir: string; enabled: boolean; onPress: () => void }) => (
+    <Pressable onPress={onPress} disabled={!enabled} hitSlop={10} className="px-3 py-1">
+      <Text className="font-body text-base font-bold" style={{ color: scene.ink, opacity: enabled ? 1 : 0.25 }}>
+        {dir}
+      </Text>
+    </Pressable>
+  );
 
   return (
-    <View className="mb-8">
-      <View className="mb-1 flex-row">
-        {weekdays.map((w, i) => (
-          <View key={i} className="flex-1 items-center">
-            <Text
-              className="font-body text-[10px] font-bold"
-              style={{ color: scene.subInk }}
-            >
+    <View className="mb-6">
+      <View className="mb-3 flex-row items-center justify-between">
+        <Arrow dir="‹" enabled={canGoBack} onPress={() => onOffset(offset + 1)} />
+        <Text className="font-body text-sm font-bold" style={{ color: scene.ink }}>
+          {label}
+        </Text>
+        <Arrow dir="›" enabled={offset > 0} onPress={() => onOffset(offset - 1)} />
+      </View>
+      <View className="mb-1 flex-row justify-between">
+        {WEEKDAYS.map((w, i) => (
+          <View key={i} style={{ width: 34 }} className="items-center">
+            <Text className="font-body text-[10px] font-bold" style={{ color: scene.subInk }}>
               {w}
             </Text>
           </View>
         ))}
       </View>
-
-      {Array.from({ length: WEEKS }, (_, w) => (
-        <View key={w} className="flex-row">
-          {Array.from({ length: 7 }, (_, d) => {
-            const cur = new Date(start);
-            cur.setDate(start.getDate() + w * 7 + d);
-            const k = dayKey(cur);
-            const isFuture = cur.getTime() > today.getTime();
-            const has = colorByDay.has(k);
-            const color = has ? colorByDay.get(k) : null;
-            const isToday = k === todayK;
-
-            // Fill: mood color if any; "showed up, no mood" = solid white;
-            // missed day = faint white; future = invisible placeholder.
-            const fill = isFuture
-              ? "transparent"
-              : color
-                ? color
-                : has
-                  ? "rgba(255,255,255,0.72)"
-                  : "rgba(255,255,255,0.22)";
-            const border = isToday
-              ? scene.ink
-              : color
-                ? shadeHex(color, 28)
-                : "rgba(255,255,255,0.4)";
-
-            return (
-              <View key={k} className="flex-1 p-0.5">
-                <View
-                  style={{
-                    aspectRatio: 1,
-                    borderRadius: 7,
-                    backgroundColor: fill,
-                    borderWidth: isToday ? 2 : 1,
-                    borderColor: border,
-                    opacity: isFuture ? 0 : 1,
-                  }}
-                />
-              </View>
-            );
-          })}
+      {Array.from({ length: cells.length / 7 }, (_, r) => (
+        <View key={r} className="mb-1.5 flex-row justify-between">
+          {cells.slice(r * 7, r * 7 + 7).map((d, i) =>
+            d ? (
+              <DayCell key={i} date={d} colors={colors} scene={scene} size={34} showNumber {...handlers} />
+            ) : (
+              <View key={i} style={{ width: 34, height: 34 }} />
+            )
+          )}
         </View>
       ))}
-
-      <Text
-        className="mt-2 font-body text-[11px] font-semibold"
-        style={{ color: scene.subInk }}
-      >
-        Last {WEEKS} weeks · each square is a day's mood
-      </Text>
     </View>
   );
 }

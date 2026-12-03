@@ -112,6 +112,13 @@ export default function Home() {
   // All-time progress totals — one daily_checkin per day, so entries.length is
   // the number of days checked in. Journaled days is a subset.
   const isReturning = (entries?.length ?? 0) > 0;
+  // One daily_checkin per day, so this is the number of days checked in.
+  const totalDays = entries?.length ?? 0;
+  // When a streak has lapsed, say why, quietly: when the last check-in was.
+  const lapsedNote =
+    isReturning && streak === 0 && entries?.[0]
+      ? `Last check-in was ${lastCheckInLabel(new Date(entries[0].occurred_at))}, so your streak starts fresh today.`
+      : null;
   // Grape appears only once the user reaches the first streak milestone
   // (day 2). Before that the home is just the title + CTA. If the streak
   // later breaks, the grape disappears — they have to re-earn it.
@@ -230,25 +237,11 @@ export default function Home() {
 
         <FadeIn delay={500} duration={500}>
           <View className="flex-row items-center gap-3">
-            {/* Streak: small, off to the side (decided 2026-11-29) */}
+            {/* Streak and all-time total: small, off to the side */}
             {isReturning && (
-              <View
-                accessible
-                accessibilityLabel={`${streak} day streak`}
-                className="items-end"
-              >
-                <Text
-                  className="font-display text-xl font-extrabold"
-                  style={{ color: scene.ink, lineHeight: 22 }}
-                >
-                  {streak}
-                </Text>
-                <Text
-                  className="font-body font-semibold uppercase tracking-widest"
-                  style={{ color: scene.subInk, fontSize: 9 }}
-                >
-                  day streak
-                </Text>
+              <View className="flex-row items-end gap-4">
+                <CornerStat value={streak} label="day streak" color={scene.ink} sub={scene.subInk} />
+                <CornerStat value={totalDays} label="days in all" color={scene.ink} sub={scene.subInk} />
               </View>
             )}
             <Pressable
@@ -320,6 +313,14 @@ export default function Home() {
                   Good {timeOfDay()}
                   {displayName ? `,\n${displayName}` : ""}
                 </Text>
+                {lapsedNote && (
+                  <Text
+                    className="mt-3 max-w-xs text-center font-body text-xs leading-relaxed"
+                    style={{ color: scene.subInk }}
+                  >
+                    {lapsedNote}
+                  </Text>
+                )}
                 {!isReturning && (
                   <Text
                     className="mt-3 max-w-xs text-center font-body text-sm font-semibold leading-relaxed"
@@ -379,4 +380,40 @@ function CornerButton({
       <Text className="font-body text-xl">{glyph}</Text>
     </Pressable>
   );
+}
+
+function CornerStat({
+  value,
+  label,
+  color,
+  sub,
+}: {
+  value: number;
+  label: string;
+  color: string;
+  sub: string;
+}) {
+  return (
+    <View accessible accessibilityLabel={`${value} ${label}`} className="items-end">
+      <Text
+        className="font-display text-xl font-extrabold"
+        style={{ color, lineHeight: 22 }}
+      >
+        {value}
+      </Text>
+      <Text
+        className="font-body font-semibold uppercase tracking-widest"
+        style={{ color: sub, fontSize: 9 }}
+      >
+        {label}
+      </Text>
+    </View>
+  );
+}
+
+/** "Monday" within the past week, otherwise "Nov 24". */
+function lastCheckInLabel(d: Date): string {
+  const days = Math.floor((Date.now() - d.getTime()) / 86_400_000);
+  if (days < 7) return d.toLocaleDateString(undefined, { weekday: "long" });
+  return d.toLocaleDateString(undefined, { month: "short", day: "numeric" });
 }

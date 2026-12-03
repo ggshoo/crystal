@@ -1,4 +1,5 @@
 import { Redirect, useRouter } from "expo-router";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useEffect, useState, type ReactNode } from "react";
 import {
   KeyboardAvoidingView,
@@ -56,6 +57,31 @@ export default function JournalScreen() {
   const [resumeChecked, setResumeChecked] = useState(false);
   // The short intro "movie" plays once per visit, then the journal shows.
   const [introDone, setIntroDone] = useState(false);
+  // The intro "movie" plays once per check-in. Coming back to edit or
+  // continue today's journal goes straight to the writing (2026-12-02).
+  const [introChecked, setIntroChecked] = useState(false);
+  const introKey = draft.daily_checkin_id
+    ? `crystal.journalIntroSeen.${draft.daily_checkin_id}`
+    : null;
+  useEffect(() => {
+    if (!introKey) return;
+    let cancelled = false;
+    AsyncStorage.getItem(introKey)
+      .then((v) => {
+        if (!cancelled && v) setIntroDone(true);
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (!cancelled) setIntroChecked(true);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [introKey]);
+  const finishIntro = () => {
+    setIntroDone(true);
+    if (introKey) void AsyncStorage.setItem(introKey, "1").catch(() => {});
+  };
   const equippedSlugs = useEquippedSlugs();
   const scene = currentScene();
   const { width } = useWindowDimensions();
@@ -247,6 +273,9 @@ export default function JournalScreen() {
   // ── Intro movie (2026-11-29) ─────────────────────────────────────────────
   // The outcome and similar words share the first screen, followed by
   // sensations, what the emotion tells you and how it helps.
+  // Wait for the "already seen it" check so the intro doesn't flash.
+  if (!introChecked && introKey) return null;
+
   if (!introDone && primary) {
     const cap = (w: string) => w.charAt(0).toUpperCase() + w.slice(1);
     const bold = (w: string) => (
@@ -367,7 +396,7 @@ export default function JournalScreen() {
 
     return (
       <Scene edges={["top", "bottom"]}>
-        <JournalIntro scenes={scenes} onDone={() => setIntroDone(true)} />
+        <JournalIntro scenes={scenes} onDone={finishIntro} />
       </Scene>
     );
   }
@@ -530,6 +559,9 @@ export default function JournalScreen() {
   );
 }
 
+const MIN_H = 44; // one line
+const MAX_H = 124; // about four lines, then it scrolls
+
 // ── Reusable prompt block ─────────────────────────────────────────────────
 // One question per prompt. When a dynamic follow-up (`hint`) exists it's the
 // question; otherwise the base `label` is. We deliberately DON'T show both —
@@ -549,25 +581,33 @@ function Prompt({
 }) {
   const scene = currentScene();
   const question = hint ?? label;
+  const [height, setHeight] = useState(MIN_H);
   return (
     <FadeIn delay={delay}>
-      <View className="mb-6">
+      <View className="mb-5">
         <Text
-          className="mb-3 font-display text-lg font-bold"
+          className="mb-2 font-display text-lg font-bold"
           style={{ color: scene.ink }}
         >
           {question}
         </Text>
+        {/* Starts as one short line so a word or two feels like enough;
+            grows with the text up to about four lines. */}
         <TextInput
           multiline
-          numberOfLines={3}
           textAlignVertical="top"
-          placeholder="Write here..."
+          placeholder="A word, or a few lines"
           placeholderTextColor="#9A8B76"
           value={value ?? ""}
           onChangeText={onChange}
-          className="font-body min-h-[80px] rounded-tile bg-surface dark:bg-surface-dark px-4 py-3 text-base leading-relaxed text-ink dark:text-ink-dark"
+          onContentSizeChange={(e) =>
+            setHeight(
+              Math.min(MAX_H, Math.max(MIN_H, e.nativeEvent.contentSize.height + 4))
+            )
+          }
+          className="font-body rounded-2xl bg-surface dark:bg-surface-dark px-4 py-2 text-base leading-relaxed text-ink dark:text-ink-dark"
           style={{
+            height,
             shadowColor: "#2D2520",
             shadowOpacity: 0.03,
             shadowRadius: 8,
