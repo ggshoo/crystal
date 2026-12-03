@@ -90,7 +90,7 @@ export function Insights({
 
   const header = (
     <Text className="mb-3 font-body text-[11px] font-bold uppercase tracking-widest" style={{ color: scene.subInk }}>
-      How it's shifting · {label}
+      Mind, body, heart · {label}
     </Text>
   );
 
@@ -109,6 +109,25 @@ export function Insights({
 
   return (
     <View className="mb-6 rounded-3xl px-4 py-4" style={glassSurface}>
+      {/* Feeling mix */}
+      {famTotal > 0 && (
+        <View className="mb-5">
+          <Text className="mb-2 font-body text-[11px] font-bold uppercase tracking-widest" style={{ color: scene.subInk }}>
+            Felt most · {label}
+          </Text>
+          <View className="flex-row overflow-hidden rounded-full" style={{ height: 12 }}>
+            {families.map((f) => (
+              <View key={f.name} style={{ flex: f.n, backgroundColor: f.color }} />
+            ))}
+          </View>
+          <Text className="mt-2 font-body text-xs" style={{ color: scene.ink }}>
+            {families
+              .slice(0, 4)
+              .map((f) => `${f.name} ${Math.round((f.n / famTotal) * 100)}%`)
+              .join("  ·  ")}
+          </Text>
+        </View>
+      )}
       {header}
 
       {/* Mind / body / heart over time */}
@@ -167,25 +186,6 @@ export function Insights({
         ))}
       </View>
 
-      {/* Feeling mix */}
-      {famTotal > 0 && (
-        <View className="mt-4">
-          <Text className="mb-2 font-body text-[11px] font-bold uppercase tracking-widest" style={{ color: scene.subInk }}>
-            What comes up most
-          </Text>
-          <View className="flex-row overflow-hidden rounded-full" style={{ height: 12 }}>
-            {families.map((f) => (
-              <View key={f.name} style={{ flex: f.n, backgroundColor: f.color }} />
-            ))}
-          </View>
-          <Text className="mt-2 font-body text-xs" style={{ color: scene.ink }}>
-            {families
-              .slice(0, 4)
-              .map((f) => `${f.name} ${Math.round((f.n / famTotal) * 100)}%`)
-              .join("  ·  ")}
-          </Text>
-        </View>
-      )}
     </View>
   );
 }
