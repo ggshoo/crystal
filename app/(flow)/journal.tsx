@@ -475,6 +475,7 @@ export default function JournalScreen() {
                     {/* ── Prompt 1: reflection — dynamic follow-up from "What does it tell you" ── */}
           <Prompt
             delay={300}
+            placeholder="Write here"
             label="What's coming up?"
             hint={content?.reflection_prompt ?? "A sentence or two on what you're noticing."}
             value={draft.journal_reflection}
@@ -579,12 +580,15 @@ function boxHeight(text: string, width: number): number {
 // question; otherwise the base `label` is. We deliberately DON'T show both —
 // a single, clear bolded question keeps the screen calm and uncluttered.
 function Prompt({
+  placeholder,
   delay,
   label,
   hint,
   value,
   onChange,
 }: {
+  /** Only the first box gets a hint; the rest stay empty and quiet. */
+  placeholder?: string;
   delay: number;
   label: string;
   hint?: string;
@@ -609,7 +613,7 @@ function Prompt({
         <TextInput
           multiline
           textAlignVertical="top"
-          placeholder="A word, or a few lines"
+          placeholder={placeholder}
           placeholderTextColor={scene.subInk}
           value={value ?? ""}
           onChangeText={onChange}

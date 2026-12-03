@@ -134,6 +134,10 @@ export function GrapeCompanion({
             </G>
           )}
 
+          {/* Cream sticker edge behind the outline, so the grape reads on
+              dark night skies as well as light ones */}
+          <Path d={BODY} fill="none" stroke="#FFF6E3" strokeWidth={8} opacity={0.6} strokeLinejoin="round" />
+
           {/* Body: flat fill, a soft lower curve, one small shine, outline */}
           <Path d={BODY} fill={FILL} />
           <Path
