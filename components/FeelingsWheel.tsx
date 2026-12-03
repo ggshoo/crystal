@@ -444,12 +444,12 @@ function TapWheel({
 // fits the longest word in that ring. A fan widens when it's showing if its
 // slices would otherwise be too thin for that size.
 const MID_FONT = Math.min(
-  ...LAYOUT.flatMap((l) => l.secondaries.map(({ s }) => ((R2 - R1) * 0.86) / (s.name.length * CHAR_W)))
+  ...LAYOUT.flatMap((l) => l.secondaries.map(({ s }) => ((R2 - R1) * 0.94) / (s.name.length * CHAR_W)))
 );
 const OUT_FONT = Math.min(
   ...LAYOUT.flatMap((l) =>
     l.secondaries.flatMap(({ tertiaries }) =>
-      tertiaries.map(({ t }) => ((R3 - R2) * 0.86) / (t.name.length * CHAR_W))
+      tertiaries.map(({ t }) => ((R3 - R2) * 0.94) / (t.name.length * CHAR_W))
     )
   )
 );
