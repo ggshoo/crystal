@@ -381,3 +381,24 @@ function Draggable({
     </View>
   );
 }
+
+/** If anything on this page throws, show a calm message instead of a blank page. */
+export function ErrorBoundary({ error, retry }: { error: Error; retry: () => Promise<void> }) {
+  return (
+    <Scene edges={["top", "bottom"]}>
+      <View className="flex-1 items-center justify-center px-6">
+        <Text className="mb-2 font-body text-base font-bold" style={{ color: currentScene().ink }}>
+          The sticker book couldn't open.
+        </Text>
+        <Text selectable className="mb-6 text-center font-body text-xs" style={{ color: currentScene().subInk }}>
+          {error.message}
+        </Text>
+        <Pressable onPress={() => void retry()} className="rounded-full px-5 py-2" style={{ backgroundColor: "rgba(255,255,255,0.7)" }}>
+          <Text className="font-body text-sm font-bold" style={{ color: "#2E2416" }}>
+            Try again
+          </Text>
+        </Pressable>
+      </View>
+    </Scene>
+  );
+}
