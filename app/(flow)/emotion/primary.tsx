@@ -5,7 +5,7 @@ import Animated, { Easing, FadeIn as FadeInOpacity } from "react-native-reanimat
 
 import { ChunkyButton } from "@/components/ChunkyButton";
 import { FadeIn } from "@/components/FadeIn";
-import { FeelingsWheel } from "@/components/FeelingsWheel";
+import { FeelingsWheel, wheelCanHover } from "@/components/FeelingsWheel";
 import { Scene } from "@/components/Scene";
 import { findPrimary, findSecondary, findTertiary } from "@/lib/emotions";
 import { currentScene } from "@/lib/scene";
@@ -27,7 +27,11 @@ export default function PickFeeling() {
   const setEmotionSpecific = useReflectionStore((s) => s.setEmotionSpecific);
   const scene = currentScene();
   const { width, height } = useWindowDimensions();
-  const size = Math.min(width - 24, height * 0.6, 520);
+  // With a mouse the whole wheel stays in view, so give it more room.
+  const hoverMode = wheelCanHover();
+  const size = hoverMode
+    ? Math.min(width - 24, height * 0.7, 680)
+    : Math.min(width - 24, height * 0.6, 520);
 
   const [sel, setSel] = useState<{
     primary?: string;
@@ -39,8 +43,13 @@ export default function PickFeeling() {
     tertiary: draft.emotion_specific,
   });
 
-  const P = findPrimary(sel.primary);
-  const S = findSecondary(sel.primary, sel.secondary);
+  // While hovering, the title and path follow the mouse; a click locks it.
+  const [preview, setPreview] = useState<{ primary?: string; secondary?: string }>({});
+  const showP = sel.primary ?? preview.primary;
+  const showS = sel.primary && sel.secondary ? sel.secondary : preview.secondary;
+
+  const P = findPrimary(showP);
+  const S = findSecondary(showP, showS);
   const T = findTertiary(sel.primary, sel.secondary, sel.tertiary);
 
   const title = !P
@@ -51,15 +60,17 @@ export default function PickFeeling() {
         ? `${T.name}.`
         : "A little closer.";
   const subtitle = !P
-    ? ""
+    ? hoverMode
+      ? "Hover to explore, click to choose"
+      : ""
     : !S
-      ? ""
+      ? P.name
       : T
         ? `${P.name} → ${S.name} → ${T.name}`
         : `${P.name} → ${S.name}`;
 
   const confirm = () => {
-    if (!P || !S || !T) return;
+    if (!P || !S || !T || !sel.secondary) return;
     setEmotionPrimary(P.slug);
     setEmotionSecondary(S.slug);
     setEmotionSpecific(T.slug);
@@ -91,6 +102,7 @@ export default function PickFeeling() {
             secondary={sel.secondary}
             tertiary={sel.tertiary}
             onChange={setSel}
+            onPreview={setPreview}
           />
         </Animated.View>
 

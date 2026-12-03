@@ -31,6 +31,8 @@ type Props = Selection & {
   /** Width and height of the wheel view in px. */
   size: number;
   onChange: (sel: Selection) => void;
+  /** Mouse only: what's being hovered, so the title can follow along. */
+  onPreview?: (sel: Selection) => void;
 };
 
 const INK = "#2E2416";
@@ -175,7 +177,23 @@ function RadialLabel(props: {
 const fit = (text: string, len: number, width: number) =>
   Math.min(len / (text.length * CHAR_W), width * 0.62);
 
-export function FeelingsWheel({
+/** True on devices with a mouse, where the wheel can be explored by hover. */
+export function wheelCanHover(): boolean {
+  return (
+    Platform.OS === "web" &&
+    typeof window !== "undefined" &&
+    window.matchMedia("(hover: hover) and (pointer: fine)").matches
+  );
+}
+
+export function FeelingsWheel(props: Props) {
+  // With a mouse: the whole wheel, explored by hovering (2026-12-02).
+  // Touch: tap a slice to zoom in, one ring at a time.
+  if (wheelCanHover()) return <HoverWheel {...props} />;
+  return <TapWheel {...props} />;
+}
+
+function TapWheel({
   size,
   primary,
   secondary,
@@ -187,20 +205,13 @@ export function FeelingsWheel({
   const P = LAYOUT.find((l) => l.p.slug === primary);
   const S = P?.secondaries.find((l) => l.s.slug === secondary);
 
-  // With a mouse, hovering a slice previews the ring it fans out into, so
-  // leave room for that ring in the view. Touch screens keep the tight view.
-  const canHover =
-    Platform.OS === "web" &&
-    typeof window !== "undefined" &&
-    window.matchMedia("(hover: hover) and (pointer: fine)").matches;
-
   // Where to look: whole inner wheel, then the chosen core slice, then the
   // chosen branch (with a little of its neighbours for context).
-  const top = canHover ? R2 * 1.03 : R1 * 1.04;
+  const top = R1 * 1.04;
   const target: Box = S
     ? frame(R1 - 4, R3, S.a0 - (S.a1 - S.a0) * 0.35, S.a1 + (S.a1 - S.a0) * 0.35, 0.08)
     : P
-      ? frame(0, canHover ? R3 : R2, P.a0, P.a1, 0.08)
+      ? frame(0, R2, P.a0, P.a1, 0.08)
       : { x: -top, y: -top, w: top * 2 };
   const box = useAnimatedBox(target);
 
@@ -249,89 +260,6 @@ export function FeelingsWheel({
           height={size}
           viewBox={`${box.x} ${box.y} ${box.w} ${box.w}`}
         >
-          {/* Hover preview: a faint peek at the next ring for the hovered slice */}
-          {canHover &&
-            !P &&
-            LAYOUT.map(({ p, secondaries }) => {
-              const font = Math.min(
-                px(14),
-                ...secondaries.map(({ s, a0, a1 }) =>
-                  fit(s.name, (R2 - R1) * 0.86, ((R1 + R2) / 2) * rad(a1 - a0))
-                )
-              );
-              return (
-                <G
-                  key={`peek-${p.slug}`}
-                  pointerEvents="none"
-                  style={{
-                    opacity: hovered === `p:${p.slug}` ? 1 : 0,
-                    transition: "opacity 280ms ease-out",
-                  } as CSSProperties}
-                >
-                  {secondaries.map(({ s, a0, a1 }) => (
-                    <G key={s.slug}>
-                      <Path
-                        d={sector(R1, R2, a0, a1)}
-                        fill={tintOnWhite(p.color, 0.4)}
-                        stroke={EDGE}
-                        {...visualEdges}
-                        strokeWidth={0.3}
-                      />
-                      <RadialLabel
-                        r0={R1}
-                        r1={R2}
-                        angle={(a0 + a1) / 2}
-                        text={s.name}
-                        font={font}
-                        fill={INK}
-                      />
-                    </G>
-                  ))}
-                </G>
-              );
-            })}
-          {canHover &&
-            P &&
-            !S &&
-            P.secondaries.map(({ s, tertiaries }) => {
-              const font = Math.min(
-                px(14),
-                ...tertiaries.map(({ t, a0, a1 }) =>
-                  fit(t.name, (R3 - R2) * 0.86, ((R2 + R3) / 2) * rad(a1 - a0))
-                )
-              );
-              return (
-                <G
-                  key={`peek-${s.slug}`}
-                  pointerEvents="none"
-                  style={{
-                    opacity: hovered === `s:${s.slug}` ? 1 : 0,
-                    transition: "opacity 280ms ease-out",
-                  } as CSSProperties}
-                >
-                  {tertiaries.map(({ t, a0, a1 }) => (
-                    <G key={t.slug}>
-                      <Path
-                        d={sector(R2, R3, a0, a1)}
-                        fill={tintOnWhite(P.p.color, 0.3)}
-                        stroke={EDGE}
-                        {...visualEdges}
-                        strokeWidth={0.3}
-                      />
-                      <RadialLabel
-                        r0={R2}
-                        r1={R3}
-                        angle={(a0 + a1) / 2}
-                        text={t.name}
-                        font={font}
-                        fill={INK}
-                      />
-                    </G>
-                  ))}
-                </G>
-              );
-            })}
-
           {/* Inner wheel: labels run along each slice, one shared size */}
           {(() => {
             const band = R1 * 0.62;
@@ -504,6 +432,210 @@ export function FeelingsWheel({
               {S
                 ? `← back to ${P.p.name.toLowerCase()}`
                 : "← back to the whole wheel"}
+            </Text>
+          </Pressable>
+        )}
+      </View>
+    </View>
+  );
+}
+
+// Web-only style for hover slices (react-native-svg's types don't list it).
+const pointerStyle = {
+  style: { cursor: "pointer", transition: "fill 200ms" },
+} as object;
+
+// ─── Hover wheel (mouse) ────────────────────────────────────────────────────
+//
+// The whole wheel stays in view. Hover a core feeling and its middle ring
+// fans out; slide out onto a middle feeling and its outer ring fans out.
+// Click an outer feeling to lock in the whole path at once.
+//
+// Clicking a core (or middle) feeling locks that ring, so you can wander the
+// next ring freely; clicking the same feeling again unlocks it and starts
+// over from there.
+function HoverWheel({
+  size,
+  primary,
+  secondary,
+  tertiary,
+  onChange,
+  onPreview,
+}: Props) {
+  const [hoverP, setHoverP] = useState<string | null>(null);
+  const [hoverS, setHoverS] = useState<string | null>(null);
+
+  const shownPSlug = primary ?? hoverP;
+  const P = LAYOUT.find((l) => l.p.slug === shownPSlug);
+  const shownSSlug = primary && secondary ? secondary : hoverS;
+  const S = P?.secondaries.find((l) => l.s.slug === shownSSlug);
+
+  useEffect(() => {
+    onPreview?.({ primary: P?.p.slug, secondary: S?.s.slug });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [P?.p.slug, S?.s.slug]);
+
+  const W = R3 * 2.04;
+  const px = (n: number) => (n * W) / size;
+
+  const hover = (fn: () => void) => ({
+    onPointerEnter: (event: PointerEvent<SVGGElement>) => {
+      if (event.pointerType === "mouse") fn();
+    },
+  });
+
+  const coreFont = Math.min(
+    px(19),
+    ...LAYOUT.map(({ p, a0, a1 }) => fit(p.name, R1 * 0.62, R1 * 0.6 * rad(a1 - a0)))
+  );
+
+  return (
+    <View style={{ width: size, alignItems: "center" }}>
+      <Svg width={size} height={size} viewBox={`${-W / 2} ${-W / 2} ${W} ${W}`}>
+        {/* Outer ring: the hovered (or locked) middle feeling's branch */}
+        {P &&
+          S &&
+          (() => {
+            const font = Math.min(
+              px(15),
+              ...S.tertiaries.map(({ t, a0, a1 }) =>
+                fit(t.name, (R3 - R2) * 0.86, ((R2 + R3) / 2) * rad(a1 - a0))
+              )
+            );
+            return S.tertiaries.map(({ t, a0, a1 }) => {
+              const locked = !!tertiary && t.slug === tertiary && secondary === S.s.slug;
+              return (
+                <G
+                  key={`t-${t.slug}`}
+                  onPress={() =>
+                    onChange(
+                      locked
+                        ? { primary: P.p.slug, secondary: S.s.slug }
+                        : { primary: P.p.slug, secondary: S.s.slug, tertiary: t.slug }
+                    )
+                  }
+                >
+                  <Path
+                    d={sector(R2, R3, a0, a1)}
+                    fill={tintOnWhite(P.p.color, locked ? 0.85 : 0.5)}
+                    stroke={locked ? INK : EDGE}
+                    {...visualEdges}
+                    strokeWidth={locked ? 0.8 : 0.4}
+                    {...pointerStyle}
+                  />
+                  <RadialLabel r0={R2} r1={R3} angle={(a0 + a1) / 2} text={t.name} font={font} bold={locked} />
+                </G>
+              );
+            });
+          })()}
+
+        {/* Middle ring: the hovered (or locked) core feeling's ring */}
+        {P &&
+          (() => {
+            const font = Math.min(
+              px(16),
+              ...P.secondaries.map(({ s, a0, a1 }) =>
+                fit(s.name, (R2 - R1) * 0.86, ((R1 + R2) / 2) * rad(a1 - a0))
+              )
+            );
+            return P.secondaries.map(({ s, a0, a1 }) => {
+              const isShown = s.slug === S?.s.slug;
+              const locked = !!primary && s.slug === secondary;
+              return (
+                <G
+                  key={`s-${s.slug}`}
+                  {...hover(() => {
+                    if (!(primary && secondary)) setHoverS(s.slug);
+                  })}
+                  onPress={() =>
+                    onChange(
+                      locked
+                        ? { primary: P.p.slug }
+                        : { primary: P.p.slug, secondary: s.slug }
+                    )
+                  }
+                >
+                  <Path
+                    d={sector(R1, R2, a0, a1)}
+                    fill={tintOnWhite(P.p.color, isShown ? 0.82 : S ? 0.4 : 0.55)}
+                    stroke={locked ? INK : EDGE}
+                    {...visualEdges}
+                    strokeWidth={locked ? 0.8 : 0.4}
+                    {...pointerStyle}
+                  />
+                  <RadialLabel
+                    r0={R1}
+                    r1={R2}
+                    angle={(a0 + a1) / 2}
+                    text={s.name}
+                    font={font}
+                    bold={isShown}
+                    fill={S && !isShown ? FADED_INK : INK}
+                  />
+                </G>
+              );
+            });
+          })()}
+
+        {/* Inner wheel: always all seven */}
+        {LAYOUT.map(({ p, a0, a1 }) => {
+          const isShown = p.slug === P?.p.slug;
+          const locked = p.slug === primary;
+          const faded = !!P && !isShown;
+          return (
+            <G
+              key={`p-${p.slug}`}
+              {...hover(() => {
+                if (!primary && hoverP !== p.slug) {
+                  setHoverP(p.slug);
+                  setHoverS(null);
+                }
+              })}
+              onPress={() => {
+                setHoverS(null);
+                if (locked) {
+                  setHoverP(null);
+                  onChange({});
+                } else {
+                  setHoverP(p.slug);
+                  onChange({ primary: p.slug });
+                }
+              }}
+            >
+              <Path
+                d={sector(0, R1, a0, a1)}
+                fill={tintOnWhite(p.color, faded ? 0.35 : 0.85)}
+                stroke={locked ? INK : EDGE}
+                {...visualEdges}
+                strokeWidth={locked ? 0.9 : 0.4}
+                {...pointerStyle}
+              />
+              <RadialLabel
+                r0={R1 * 0.3}
+                r1={R1 * 0.95}
+                angle={(a0 + a1) / 2}
+                text={p.name}
+                font={coreFont}
+                bold
+                fill={faded ? FADED_INK : INK}
+              />
+            </G>
+          );
+        })}
+      </Svg>
+
+      <View style={{ height: 32, justifyContent: "center" }}>
+        {primary && (
+          <Pressable
+            onPress={() => {
+              setHoverP(null);
+              setHoverS(null);
+              onChange({});
+            }}
+            hitSlop={10}
+          >
+            <Text className="font-body text-sm font-bold" style={{ color: currentScene().subInk }}>
+              ← start over
             </Text>
           </Pressable>
         )}

@@ -217,7 +217,7 @@ export default function Home() {
             <FadeIn delay={600} duration={500}>
               <CornerButton
                 label="View history"
-                glyph={<HourglassIcon />}
+                glyph={<WineGlassIcon />}
                 onPress={() => router.push("/history")}
               />
             </FadeIn>
@@ -240,10 +240,16 @@ export default function Home() {
           <View className="flex-row items-center gap-3">
             {/* Streak and all-time total: small, off to the side */}
             {isReturning && (
-              <View className="flex-row items-end gap-4">
-                {/* Total first and quiet; the streak is the number that matters */}
-                <CornerStat value={totalDays} label="in all" color={scene.subInk} sub={scene.subInk} small />
+              <View className="items-end">
+                {/* The streak is the number that matters; total sits quietly below */}
                 <CornerStat value={streak} label="day streak" color={scene.ink} sub={scene.subInk} />
+                <Text
+                  accessibilityLabel={`${totalDays} days total`}
+                  className="mt-1 font-body font-semibold uppercase tracking-widest"
+                  style={{ color: scene.subInk, fontSize: 9, opacity: 0.8 }}
+                >
+                  {totalDays} total
+                </Text>
               </View>
             )}
             <Pressable
@@ -388,22 +394,24 @@ function CornerButton({
   );
 }
 
-/** History icon: a hand-drawn hourglass, outlined like the grape. */
-function HourglassIcon() {
+/** History icon: a glass of grape wine, outlined like the grape. */
+function WineGlassIcon() {
   const ink = "#4A3448";
   return (
     <Svg width={22} height={22} viewBox="0 0 24 24">
-      <Path d="M6 3 H18 M6 21 H18" stroke={ink} strokeWidth={2} strokeLinecap="round" />
+      {/* wine */}
+      <Path d="M6.6 8.4 H17.4 C17.2 11.6 15 13.6 12 13.6 C9 13.6 6.8 11.6 6.6 8.4 Z" fill="#8E5CB8" />
+      {/* bowl, stem and foot */}
       <Path
-        d="M7.5 3 C7.5 8 12 9.5 12 12 C12 14.5 7.5 16 7.5 21 M16.5 3 C16.5 8 12 9.5 12 12 C12 14.5 16.5 16 16.5 21"
+        d="M6.2 3 H17.8 C18 4.5 18 6 17.6 8.4 C17 11.8 14.8 14 12 14 C9.2 14 7 11.8 6.4 8.4 C6 6 6 4.5 6.2 3 Z"
         stroke={ink}
         strokeWidth={1.8}
         fill="none"
-        strokeLinecap="round"
+        strokeLinejoin="round"
       />
-      {/* sand: a little left on top, a small pile below */}
-      <Path d="M9.6 7.2 H14.4 C13.6 8.8 12.6 9.6 12 10.2 C11.4 9.6 10.4 8.8 9.6 7.2 Z" fill="#E9B96E" />
-      <Path d="M8.6 19.6 C9.4 17.4 11 16.6 12 16.6 C13 16.6 14.6 17.4 15.4 19.6 Z" fill="#E9B96E" />
+      <Path d="M12 14 V20 M8 21 H16" stroke={ink} strokeWidth={1.8} strokeLinecap="round" />
+      {/* little shine */}
+      <Path d="M8.6 5 C8.4 6.2 8.5 7.2 8.8 8" stroke="#FFFFFF" strokeWidth={1.2} strokeLinecap="round" opacity={0.8} />
     </Svg>
   );
 }
@@ -424,7 +432,7 @@ function CornerStat({
   return (
     <View
       accessible
-      accessibilityLabel={`${value} ${label === "in all" ? "days in all" : label}`}
+      accessibilityLabel={`${value} ${label === "total" ? "days total" : label}`}
       className="items-end"
       style={small ? { opacity: 0.75 } : undefined}
     >
