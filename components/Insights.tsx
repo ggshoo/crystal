@@ -18,15 +18,15 @@ import type { Scene } from "@/lib/scene";
  * before (last week / last month).
  */
 
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
 type Family = { name: string; color: string; n: number; words: Map<string, number> };
 
 function familyOf(e: HistoryEntry): { name: string; color: string } | null {
-  if (e.emotion) return { name: e.emotion.primary_name, color: e.emotion.primary_color };
+  if (e.emotion) return { name: cap(e.emotion.primary_name), color: e.emotion.primary_color };
   const p = findPrimary(e.quick_emotion_primary ?? undefined);
   return p ? { name: p.name, color: p.color } : null;
 }
-
-const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 // ─── Feelings ───────────────────────────────────────────────────────────────
 
@@ -160,7 +160,10 @@ export function BodyMindHeart({
 }) {
   const rows = DIMS.map((d) => ({ ...d, now: avgOf(current, d.key), before: avgOf(previous, d.key) }));
   const known = rows.filter((r) => r.now != null);
-  const lowest = known.length > 1 ? known.reduce((a, b) => (b.now! < a.now! ? b : a)).key : null;
+  // Only call one out when it really is lower than the rest.
+  const min = Math.min(...known.map((r) => r.now!));
+  const atMin = known.filter((r) => Math.abs(r.now! - min) < 0.05);
+  const lowest = known.length > 1 && atMin.length === 1 ? atMin[0].key : null;
   const prevWord = period === "week" ? "last week" : "last month";
 
   return (
