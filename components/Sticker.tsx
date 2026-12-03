@@ -1,4 +1,4 @@
-import { ReactNode } from "react";
+import React, { ReactNode } from "react";
 import { Circle, Ellipse, G, Path, Svg, Text as SvgText } from "react-native-svg";
 
 import type { StickerKind } from "@/lib/stickers";
@@ -255,6 +255,39 @@ function art(kind: StickerKind): ReactNode {
   }
 }
 
+/**
+ * Re-draw a sticker's art in thick white so it reads as a die-cut edge.
+ * Walks the element tree and swaps fill/stroke for white.
+ */
+function whiteEdge(node: ReactNode): ReactNode {
+  if (!node || typeof node !== "object") return node;
+  if (Array.isArray(node))
+    return node.map((n, i) =>
+      n && typeof n === "object" && !Array.isArray(n)
+        ? React.cloneElement(whiteEdge(n) as React.ReactElement, { key: i })
+        : whiteEdge(n)
+    );
+  const el = node as React.ReactElement<Record<string, unknown>>;
+  const props = el.props ?? {};
+  const kids = props.children as ReactNode;
+  if (typeof el.type === "function" && el.type !== G) {
+    // Inner components (Face, MiniGrape): render them, then whiten.
+    return whiteEdge((el.type as (p: unknown) => ReactNode)(props));
+  }
+  return React.cloneElement(
+    el,
+    {
+      ...(props.fill !== undefined && props.fill !== "none" ? { fill: "#FFFFFF" } : {}),
+      stroke: "#FFFFFF",
+      strokeWidth: 9,
+      strokeLinejoin: "round",
+      strokeLinecap: "round",
+      opacity: 1,
+    },
+    kids ? whiteEdge(kids) : kids
+  );
+}
+
 /** The bright yellow star every mailed sticker wears, bottom right. */
 function MailStar() {
   const pts = Array.from({ length: 10 }, (_, i) => {
@@ -274,16 +307,28 @@ export function Sticker({
   size = 64,
   locked,
   mystery,
+  cutout,
 }: {
   kind: StickerKind;
   size?: number;
   locked?: boolean;
   /** Not earned yet: a frosted, see-through hint of a sticker to come. */
   mystery?: boolean;
+  /** Die-cut: just the drawing with a thin white edge, no round backing. */
+  cutout?: boolean;
 }) {
   return (
     <Svg width={size} height={size} viewBox="0 0 100 100">
-      {mystery ? (
+      {cutout ? (
+        <G>
+          {/* white die-cut edge: the drawing, fattened in white, behind it */}
+          <G opacity={0.95}>
+            <G>{whiteEdge(art(kind))}</G>
+          </G>
+          {art(kind)}
+          {kind.startsWith("mail-") && <MailStar />}
+        </G>
+      ) : mystery ? (
         <G>
           {/* just a soft silhouette: shape hints, no detail */}
           <G opacity={0.12}>{art(kind)}</G>

@@ -221,7 +221,7 @@ export default function StickerBook() {
                       transform: [{ rotate: `${p.rot}deg` }],
                     }}
                   >
-                    <Sticker kind={p.kind} size={PLACED} />
+                    <Sticker kind={p.kind} size={PLACED} cutout />
                   </Draggable>
                 ))}
               </View>
@@ -307,7 +307,7 @@ export default function StickerBook() {
             pointerEvents="none"
             style={{ position: "absolute", left: 0, top: 0, transform: [...ghost.getTranslateTransform(), { rotate: "-6deg" }, { scale: 1.08 }] }}
           >
-            <Sticker kind={drag.kind} size={PLACED} />
+            <Sticker kind={drag.kind} size={PLACED} cutout />
           </Animated.View>
         )}
       </View>
