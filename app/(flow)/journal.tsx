@@ -14,7 +14,7 @@ import {
 
 import { ChunkyButton } from "@/components/ChunkyButton";
 import { FadeIn } from "@/components/FadeIn";
-import { GlassButton, GlassCard } from "@/components/Glass";
+import { GlassButton, GlassCard, glassSurface } from "@/components/Glass";
 import { GrapeCompanion } from "@/components/GrapeCompanion";
 import { JournalIntro, type IntroScene } from "@/components/JournalIntro";
 import { Scene } from "@/components/Scene";
@@ -414,6 +414,9 @@ export default function JournalScreen() {
             paddingHorizontal: 24,
             paddingTop: 32,
             paddingBottom: 80,
+            width: "100%",
+            maxWidth: 720,
+            alignSelf: "center",
           }}
           keyboardShouldPersistTaps="handled"
         >
@@ -432,13 +435,12 @@ export default function JournalScreen() {
               )}
               <View
                 className="flex-1 rounded-tile p-4"
-                style={{
-                  backgroundColor: "#FFFDF6",
-                  borderLeftWidth: 4,
-                  borderLeftColor: themeColor,
-                }}
+                style={[
+                  glassSurface,
+                  { borderLeftWidth: 4, borderLeftColor: themeColor },
+                ]}
               >
-                <Text className="mb-2 font-body text-sm text-ink">
+                <Text className="mb-2 font-body text-sm" style={{ color: scene.ink }}>
                   {[primary?.name, secondary?.name, tertiary?.name]
                     .filter(Boolean)
                     .join(" → ")}
@@ -592,6 +594,7 @@ function Prompt({
   const scene = currentScene();
   const question = hint ?? label;
   const [width, setWidth] = useState(0);
+  const [focused, setFocused] = useState(false);
   return (
     <FadeIn delay={delay}>
       <View className="mb-5">
@@ -607,18 +610,24 @@ function Prompt({
           multiline
           textAlignVertical="top"
           placeholder="A word, or a few lines"
-          placeholderTextColor="#9A8B76"
+          placeholderTextColor={scene.subInk}
           value={value ?? ""}
           onChangeText={onChange}
           onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
-          className="font-body rounded-2xl bg-surface dark:bg-surface-dark px-4 py-2 text-base leading-relaxed text-ink dark:text-ink-dark"
-          style={{
-            height: boxHeight(value ?? "", width),
-            shadowColor: "#2D2520",
-            shadowOpacity: 0.03,
-            shadowRadius: 8,
-            shadowOffset: { width: 0, height: 2 },
-          }}
+          onFocus={() => setFocused(true)}
+          onBlur={() => setFocused(false)}
+          className="font-body rounded-2xl px-4 py-2 text-base leading-relaxed"
+          style={[
+            glassSurface,
+            {
+              height: boxHeight(value ?? "", width),
+              color: scene.ink,
+              backgroundColor: focused ? "rgba(255,255,255,0.26)" : "rgba(255,255,255,0.16)",
+              borderColor: focused ? "rgba(255,255,255,0.75)" : "rgba(255,255,255,0.38)",
+              // no browser focus ring; the brighter glass shows focus
+              outlineStyle: "none",
+            } as object,
+          ]}
         />
       </View>
     </FadeIn>
@@ -626,13 +635,14 @@ function Prompt({
 }
 
 function RecapLine({ label, value }: { label: string; value: string }) {
+  const scene = currentScene();
   return (
-    <Text className="font-body text-xs leading-relaxed text-muted">
+    <Text className="font-body text-xs leading-relaxed" style={{ color: scene.subInk }}>
       <Text className="font-body font-bold uppercase tracking-widest" style={{ fontSize: 10 }}>
         {label}
       </Text>
       {"  "}
-      <Text className="font-body font-semibold text-ink">{value}</Text>
+      <Text className="font-body font-semibold" style={{ color: scene.ink }}>{value}</Text>
     </Text>
   );
 }
