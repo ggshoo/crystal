@@ -491,19 +491,13 @@ export default function JournalScreen() {
             onChange={(v) => setField("journal_why_feeling", v)}
           />
 
-          {/* ── Prompt 3: body sensations (personal) ── */}
-          <Prompt
-            delay={300}
-            label="How are you experiencing this in your body?"
-            hint="Where do you notice it?"
-            value={draft.journal_body_sensations}
-            onChange={(v) => setField("journal_body_sensations", v)}
-          />
+          {/* Body-sensation prompt removed 2026-12-03 (fewer questions).
+              Past answers still show in history. */}
 
           {/* ── Three deeper prompts ── */}
           <Prompt
             delay={300}
-            label="What is hard right now?"
+            label="Are you struggling with anything right now?"
             value={draft.journal_what_is_hard}
             onChange={(v) => setField("journal_what_is_hard", v)}
           />

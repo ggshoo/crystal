@@ -770,7 +770,7 @@ function EntryCard({
             value={entry.journal.body_sensations}
           />
           <JournalRow
-            label="What is hard right now?"
+            label="Are you struggling with anything right now?"
             value={entry.journal.what_is_hard}
           />
           <JournalRow
