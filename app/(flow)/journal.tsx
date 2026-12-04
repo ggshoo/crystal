@@ -1,5 +1,6 @@
 import { Redirect, useRouter } from "expo-router";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { hasCelebration } from "@/lib/celebration";
 import { useEffect, useState, type ReactNode } from "react";
 import {
   KeyboardAvoidingView,
@@ -231,7 +232,9 @@ export default function JournalScreen() {
       is_edit: !!existing,
     });
 
-    setState("saved");
+    // Fresh check-in: the streak + sticker celebration comes now.
+    if (hasCelebration()) router.replace("/done?celebrate=1");
+    else setState("saved");
   };
 
   const handleReturnHome = () => {
@@ -539,7 +542,7 @@ export default function JournalScreen() {
 
             <Pressable
               accessibilityRole="button"
-              onPress={handleReturnHome}
+              onPress={() => (hasCelebration() ? router.replace("/done?celebrate=1") : handleReturnHome())}
               className="mt-3 items-center px-4 py-2"
             >
               <Text

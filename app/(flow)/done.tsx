@@ -1,4 +1,4 @@
-import { Redirect, useRouter } from "expo-router";
+import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, Text, View } from "react-native";
 import Animated, { FadeIn as FadeInView, ZoomIn } from "react-native-reanimated";
@@ -16,6 +16,7 @@ import {
 } from "@/lib/emotions";
 import { Envelope } from "@/components/Envelope";
 import { Sticker } from "@/components/Sticker";
+import { type Celebration, setCelebration, takeCelebration } from "@/lib/celebration";
 import { computeStreak, fetchAllEntries, fetchTodaysEntry } from "@/lib/history";
 import {
   newSpecials,
@@ -43,6 +44,25 @@ export default function Done() {
   // Streak before and after this save, for the count-up (2026-11-29).
   const [streakFrom, setStreakFrom] = useState<number | null>(null);
   const [streakTo, setStreakTo] = useState<number | null>(null);
+  // ?celebrate=1: shown after the journal; don't save again.
+  const { celebrate } = useLocalSearchParams<{ celebrate?: string }>();
+  const celebrating = celebrate === "1";
+  const celebrationRef = useRef<{ from: number; to: number; earned: Celebration["earned"] }>({
+    from: 0,
+    to: 0,
+    earned: null,
+  });
+  useEffect(() => {
+    if (!celebrating) return;
+    const c = takeCelebration();
+    if (c) {
+      setStreakFrom(c.streakFrom);
+      setStreakTo(c.streakTo);
+      setEarned(c.earned);
+    }
+    setState("saved");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [celebrating]);
   const [earned, setEarned] = useState<{
     feeling: StickerKind;
     isNew: boolean;
@@ -93,6 +113,7 @@ export default function Done() {
   );
 
   useEffect(() => {
+    if (celebrating) return; // already saved; just celebrating
     if (incomplete) return;
     if (!authInitialized) return; // wait for the session to load
     if (!user) {
@@ -187,25 +208,32 @@ export default function Done() {
           const all = await fetchAllEntries(user!.id);
           const after = computeStreak(all);
           // A first save today adds a day; editing today's entry doesn't.
-          setStreakFrom(existingTodaysEntry ? after : Math.max(0, after - 1));
-          setStreakTo(after);
+          celebrationRef.current.from = existingTodaysEntry ? after : Math.max(0, after - 1);
+          celebrationRef.current.to = after;
           // Stickers earned by this check-in: today's feeling sticker (new
           // only on the day's first save) plus any special it unlocked.
           const today = new Date().toDateString();
           const withoutToday = all.filter((e) => new Date(e.occurred_at).toDateString() !== today);
           const specials = newSpecials(stickerStats(withoutToday), stickerStats(all));
-          setEarned({
+          celebrationRef.current.earned = {
             feeling: stickerForPrimary(draft.emotion_primary),
             isNew: !existingTodaysEntry,
             specials,
             // Physical stickers come from challenges now; claims show on home.
             mail: false,
-          });
+          };
         } catch {
           // Streak is a nice-to-have here; the save already worked.
         }
 
-        setState("saved");
+        // Straight to journaling (2026-12-03); the celebration waits for
+        // after the journal. Read the values from the setters' latest call.
+        setCelebration({
+          streakFrom: celebrationRef.current.from,
+          streakTo: celebrationRef.current.to,
+          earned: celebrationRef.current.earned,
+        });
+        router.replace("/journal");
       } catch (e) {
         setState("error");
         setErrorMsg(e instanceof Error ? e.message : String(e));
@@ -216,7 +244,7 @@ export default function Done() {
 
   // While heading home, the draft gets cleared; don't let that bounce us
   // back into the check-in (that race left a blank screen).
-  if (!leaving) {
+  if (!leaving && !celebrating) {
     if (missingCheckIn) return <Redirect href="/check-in" />;
     if (missingEmotionPath) return <Redirect href="/emotion/primary" />;
     if (missingIntensity) return <Redirect href="/emotion/intensity" />;
@@ -378,7 +406,7 @@ export default function Done() {
             )}
 
             <FadeIn delay={650} duration={500}>
-              <View className="mb-4">
+              <View className="mb-4" style={celebrating ? { display: "none" } : undefined}>
                 <ChunkyButton
                   label="Continue to journal"
                   variant="primary"
