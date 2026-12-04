@@ -19,7 +19,8 @@ export type PlutchikContent = {
   /** Follow-up question rendered under "What's coming up?" */
   reflection_prompt: string;
   /** Follow-up question rendered under "Why are you feeling this way?" */
-  why_prompt: string;
+  /** Second question. Left out where it would repeat the first (2026-12-03). */
+  why_prompt?: string;
 };
 
 export const PLUTCHIK_CONTENT: Record<string, PlutchikContent> = {
@@ -168,7 +169,6 @@ export const PLUTCHIK_CONTENT: Record<string, PlutchikContent> = {
     what_it_tells_you: "Something feels wrong.",
     how_it_helps_you: "To name what doesn't fit.",
     reflection_prompt: "What is feeling wrong?",
-    why_prompt: "What doesn't fit?",
   },
   boredom: {
     similar_words: ["flat", "indifferent"],
@@ -202,7 +202,6 @@ export const PLUTCHIK_CONTENT: Record<string, PlutchikContent> = {
     what_it_tells_you: "Something small but real.",
     how_it_helps_you: "To name what's bugging you.",
     reflection_prompt: "What small thing is bothering you?",
-    why_prompt: "What's bugging you?",
   },
 
   // ── Anticipation ladder ────────────────────────────────────────────────

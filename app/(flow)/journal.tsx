@@ -485,14 +485,17 @@ export default function JournalScreen() {
             onChange={(v) => setField("journal_reflection", v)}
           />
 
-          {/* ── Prompt 2: why — dynamic follow-up from "How does it help you" ── */}
-          <Prompt
-            delay={300}
-            label="Why are you feeling this way?"
-            hint={content?.why_prompt ?? "What's contributing to this?"}
-            value={draft.journal_why_feeling}
-            onChange={(v) => setField("journal_why_feeling", v)}
-          />
+          {/* ── Prompt 2: why. Skipped when this feeling has no distinct second
+              question (it would only repeat the first). ── */}
+          {(!content || content.why_prompt) && (
+            <Prompt
+              delay={300}
+              label="Why are you feeling this way?"
+              hint={content?.why_prompt ?? "What's contributing to this?"}
+              value={draft.journal_why_feeling}
+              onChange={(v) => setField("journal_why_feeling", v)}
+            />
+          )}
 
           {/* Body-sensation prompt removed 2026-12-03 (fewer questions).
               Past answers still show in history. */}
