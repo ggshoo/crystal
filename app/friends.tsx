@@ -15,7 +15,7 @@ import {
   inviteLink,
   myFriends,
   removeFriend,
-  searchPeople,
+  listPeople,
   sendFriendRequest,
   setDiscoverable,
   type Stats,
@@ -36,14 +36,15 @@ export default function Friends() {
   const [stats, setStats] = useState<Stats[]>([]);
   const [findable, setFindable] = useState(false);
   const [q, setQ] = useState("");
-  const [results, setResults] = useState<{ id: string; name: string }[]>([]);
+  const [people, setPeople] = useState<{ id: string; name: string }[]>([]);
   const [sent, setSent] = useState<Set<string>>(new Set());
   const [copied, setCopied] = useState(false);
   const [board, setBoard] = useState<"total" | "streak">("total");
 
   const load = useCallback(async () => {
     if (!user) return;
-    const [fs, st, d] = await Promise.all([myFriends(), friendStats(), getDiscoverable(user.id)]);
+    const [fs, st, d, all] = await Promise.all([myFriends(), friendStats(), getDiscoverable(user.id), listPeople()]);
+    setPeople(all);
     setFriends(fs);
     setStats(st);
     setFindable(d);
@@ -53,12 +54,6 @@ export default function Friends() {
     void load();
   }, [load]);
 
-  // Search as you type (after 2 letters).
-  useEffect(() => {
-    if (q.trim().length < 2) return setResults([]);
-    const t = setTimeout(() => searchPeople(q).then(setResults), 250);
-    return () => clearTimeout(t);
-  }, [q]);
 
   if (!user) return null;
   const isGuest = !user.email;
@@ -66,6 +61,8 @@ export default function Friends() {
   const incoming = (friends ?? []).filter((f) => f.status === "pending" && f.incoming);
   const outgoing = (friends ?? []).filter((f) => f.status === "pending" && !f.incoming);
   const known = new Set((friends ?? []).map((f) => f.id));
+  // Everyone on Crystal, filtered by the search box.
+  const results = people.filter((p) => !q.trim() || p.name.toLowerCase().includes(q.trim().toLowerCase()));
 
   const names = new Map<string, string>([[user.id, "You"], ...accepted.map((f) => [f.id, f.name] as [string, string])]);
   const rows = stats
@@ -229,11 +226,11 @@ export default function Friends() {
             </Card>
 
             {/* Find people */}
-            <Card title="Find people">
+            <Card title={`Everyone on Crystal${people.length ? ` · ${people.length}` : ""}`}>
               <TextInput
                 value={q}
                 onChangeText={setQ}
-                placeholder="Search by name"
+                placeholder="Search everyone"
                 placeholderTextColor="#9A8B76"
                 className="mb-3 rounded-xl px-3 py-2 font-body text-base"
                 style={{ backgroundColor: "rgba(255,255,255,0.8)", color: "#2E2416" }}
@@ -261,14 +258,14 @@ export default function Friends() {
                   }
                 />
               ))}
-              {q.trim().length >= 2 && results.length === 0 && (
+              {results.length === 0 && (
                 <Text className="mb-2 font-body text-xs" style={{ color: scene.subInk }}>
-                  No one by that name has turned on "Let people find me".
+                  {q.trim() ? "No one by that name." : "No one else here yet."}
                 </Text>
               )}
               <View className="mt-2 flex-row items-center justify-between">
                 <Text className="flex-1 font-body text-sm" style={{ color: scene.ink }}>
-                  Let people find me by name
+                  Show me in this list
                 </Text>
                 <Switch
                   value={findable}

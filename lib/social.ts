@@ -53,6 +53,13 @@ export async function searchPeople(q: string): Promise<{ id: string; name: strin
   return (data as { id: string; display_name: string }[]).map((r) => ({ id: r.id, name: r.display_name }));
 }
 
+/** Everyone on Crystal who hasn't hidden themselves. */
+export async function listPeople(): Promise<{ id: string; name: string }[]> {
+  const { data, error } = await supabase.rpc("list_people");
+  if (error || !data) return [];
+  return (data as { id: string; display_name: string }[]).map((r) => ({ id: r.id, name: r.display_name }));
+}
+
 export async function inviteName(inviter: string): Promise<string | null> {
   const { data, error } = await supabase.rpc("invite_name", { inviter });
   return error ? null : ((data as string | null) ?? null);
