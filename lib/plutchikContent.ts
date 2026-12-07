@@ -39,7 +39,7 @@ export const PLUTCHIK_CONTENT: Record<string, PlutchikContent> = {
     what_it_tells_you: "Love is going away.",
     how_it_helps_you: "Focus on what's important to us.",
     reflection_prompt: "Is something starting to slip away?",
-    why_prompt: "What feels most important right now?",
+    why_prompt: "What feels most important?",
   },
   pensiveness: {
     similar_words: ["blue", "unhappy"],
@@ -64,7 +64,7 @@ export const PLUTCHIK_CONTENT: Record<string, PlutchikContent> = {
     sensations: "Warm & open",
     what_it_tells_you: "Life is good.",
     how_it_helps_you: "To savor what's here.",
-    reflection_prompt: "What's feeling good right now?",
+    reflection_prompt: "What's feeling good?",
     why_prompt: "What do you want to savor?",
   },
   serenity: {
@@ -72,8 +72,8 @@ export const PLUTCHIK_CONTENT: Record<string, PlutchikContent> = {
     sensations: "Peaceful breath",
     what_it_tells_you: "Life is enough.",
     how_it_helps_you: "To rest in what's good.",
-    reflection_prompt: "What's feeling like enough?",
-    why_prompt: "Where can you rest right now?",
+    reflection_prompt: "What's feeling enough?",
+    why_prompt: "Where can you find rest?",
   },
 
   // ── Trust ladder ───────────────────────────────────────────────────────
@@ -90,7 +90,7 @@ export const PLUTCHIK_CONTENT: Record<string, PlutchikContent> = {
     sensations: "Steady & relaxed",
     what_it_tells_you: "This is reliable.",
     how_it_helps_you: "To build connection.",
-    reflection_prompt: "What feels reliable right now?",
+    reflection_prompt: "What feels reliable?",
     why_prompt: "Where do you want to build connection?",
   },
   acceptance: {
@@ -143,7 +143,7 @@ export const PLUTCHIK_CONTENT: Record<string, PlutchikContent> = {
     what_it_tells_you: "Something unexpected happened.",
     how_it_helps_you: "To pause and notice.",
     reflection_prompt: "What unexpected happened?",
-    why_prompt: "What do you want to notice right now?",
+    why_prompt: "What do you want to notice?",
   },
   distraction: {
     similar_words: ["scattered", "unfocused"],

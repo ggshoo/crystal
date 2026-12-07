@@ -770,15 +770,15 @@ function EntryCard({
             value={entry.journal.body_sensations}
           />
           <JournalRow
-            label="Are you struggling with anything right now?"
+            label="Are you struggling with anything?"
             value={entry.journal.what_is_hard}
           />
           <JournalRow
-            label="What is life-giving right now?"
+            label="What is life-giving?"
             value={entry.journal.what_is_life_giving}
           />
           <JournalRow
-            label="What can you do, in your control, to provide what you need right now?"
+            label="What can you do, in your control, to provide what you need?"
             value={entry.journal.what_do_you_need}
           />
         </View>

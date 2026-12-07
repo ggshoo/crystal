@@ -503,21 +503,21 @@ export default function JournalScreen() {
           {/* ── Three deeper prompts ── */}
           <Prompt
             delay={300}
-            label="Are you struggling with anything right now?"
+            label="Are you struggling with anything?"
             value={draft.journal_what_is_hard}
             onChange={(v) => setField("journal_what_is_hard", v)}
           />
 
           <Prompt
             delay={300}
-            label="What is life-giving right now?"
+            label="What is life-giving?"
             value={draft.journal_what_is_life_giving}
             onChange={(v) => setField("journal_what_is_life_giving", v)}
           />
 
           <Prompt
             delay={300}
-            label="What can you do, in your control, to provide what you need right now?"
+            label="What can you do, in your control, to provide what you need?"
             value={draft.journal_what_do_you_need}
             onChange={(v) => setField("journal_what_do_you_need", v)}
           />
