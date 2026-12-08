@@ -12,7 +12,7 @@ import {
   View,
   useWindowDimensions,
 } from "react-native";
-import { SvgXml } from "react-native-svg";
+import Svg, { Path, SvgXml } from "react-native-svg";
 
 import { ArtSticker } from "@/components/ArtSticker";
 import { Envelope } from "@/components/Envelope";
@@ -76,6 +76,15 @@ import { type StickerKind, stickerName } from "@/lib/stickers";
 import { useAuthStore } from "@/store/useAuthStore";
 
 const SPREADS = 2; // 4 pages
+
+/** A thick arrow for the page-turn buttons. */
+function Chevron({ dir, color }: { dir: "left" | "right"; color: string }) {
+  return (
+    <Svg width={40} height={40} viewBox="0 0 40 40">
+      <Path d={dir === "left" ? "M25 8 L13 20 L25 32" : "M15 8 L27 20 L15 32"} stroke={color} strokeWidth={6} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+    </Svg>
+  );
+}
 
 /** "3 more days", "1 more friend"… for a challenge that's partly done. */
 function moreText(c: { kind: string }, n: number) {
@@ -772,9 +781,9 @@ export default function StickerBook() {
                   accessibilityLabel="Previous pages"
                   className="hover:scale-105"
                   style={{
-                    width: 60,
-                    height: 60,
-                    borderRadius: 30,
+                    width: 84,
+                    height: 84,
+                    borderRadius: 42,
                     alignItems: "center",
                     justifyContent: "center",
                     backgroundColor: spread === 0 ? "rgba(255,255,255,0.35)" : PURPLE,
@@ -784,7 +793,7 @@ export default function StickerBook() {
                     shadowOffset: { width: 0, height: 3 },
                   }}
                 >
-                  <Text style={{ fontSize: 40, lineHeight: 42, fontWeight: "700", color: spread === 0 ? "rgba(46,36,22,0.3)" : "#fff", marginTop: -3 }}>‹</Text>
+                  <Chevron dir="left" color={spread === 0 ? "rgba(46,36,22,0.3)" : "#fff"} />
                 </Pressable>
                 <View className="flex-row items-center" style={{ gap: 5 }}>
                   {Array.from({ length: SPREADS }).map((_, i) => (
@@ -797,9 +806,9 @@ export default function StickerBook() {
                   accessibilityLabel="Next pages"
                   className="hover:scale-105"
                   style={{
-                    width: 60,
-                    height: 60,
-                    borderRadius: 30,
+                    width: 84,
+                    height: 84,
+                    borderRadius: 42,
                     alignItems: "center",
                     justifyContent: "center",
                     backgroundColor: spread === SPREADS - 1 ? "rgba(255,255,255,0.35)" : PURPLE,
@@ -809,7 +818,7 @@ export default function StickerBook() {
                     shadowOffset: { width: 0, height: 3 },
                   }}
                 >
-                  <Text style={{ fontSize: 40, lineHeight: 42, fontWeight: "700", color: spread === SPREADS - 1 ? "rgba(46,36,22,0.3)" : "#fff", marginTop: -3 }}>›</Text>
+                  <Chevron dir="right" color={spread === SPREADS - 1 ? "rgba(46,36,22,0.3)" : "#fff"} />
                 </Pressable>
               </View>
 
