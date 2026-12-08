@@ -168,7 +168,6 @@ function art(kind: StickerKind): ReactNode {
           <Circle cx="30" cy="58" r="11" fill="#CDB6EA" {...ink(2.2)} />
           <Circle cx="70" cy="58" r="11" fill="#CDB6EA" {...ink(2.2)} />
           <MiniGrape cx={50} cy={50} r={16} />
-          <SvgText x="50" y="88" fontSize="12" fontWeight="800" fill={LINE} textAnchor="middle">3</SvgText>
         </G>
       );
     // ── Shareable (pink star) ──
