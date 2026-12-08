@@ -9,7 +9,7 @@ import {
 } from "react-native";
 
 import { FadeIn } from "@/components/FadeIn";
-import { BodyMindHeart, FeelingsBreakdown } from "@/components/Insights";
+import { Insights } from "@/components/Insights";
 import { Scene } from "@/components/Scene";
 import { shadeHex, tintOnWhite } from "@/lib/color";
 import { findPrimary } from "@/lib/emotions";
@@ -178,8 +178,7 @@ export default function HistoryScreen() {
             mind/body/heart for the period vs the one before */}
         {entries !== null && entries.length > 0 && !pickedDay && (
           <FadeIn delay={120}>
-            <FeelingsBreakdown entries={entries} scene={scene} />
-            <BodyMindHeart
+            <Insights
               current={shown}
               previous={previousShown}
               period={view}
