@@ -339,8 +339,8 @@ export function Sticker({
             <G>{whiteEdge(art(kind))}</G>
           </G>
           {art(kind)}
-          {kind.startsWith("mail-") && <MailStar />}
-          {kind.startsWith("share-") && <MailStar color={SHARE_STAR} />}
+          {/* No star once stuck on the page (2026-12-07): the star only marks a
+              physical sticker in the tray and challenges. */}
         </G>
       ) : mystery ? (
         <G>
