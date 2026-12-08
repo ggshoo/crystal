@@ -36,6 +36,7 @@ import {
   PACKS,
   packStickers,
   stickerById,
+  stickerScale,
 } from "@/lib/book";
 import {
   type Challenge,
@@ -51,7 +52,7 @@ import {
 import { fetchAllEntries, HistoryEntry } from "@/lib/history";
 import { currentScene } from "@/lib/scene";
 import {
-  fetchPage,
+  fetchBook,
   markNotesRead,
   myFriends,
   type Note,
@@ -132,7 +133,7 @@ export default function StickerBook() {
     Promise.all([
       fetchAllEntries(user.id),
       loadPage(user.id),
-      fetchPage(user.id),
+      fetchBook(user.id),
       loadSettings(user.id),
       myFriends(),
       notesSentCount(user.id),
@@ -140,11 +141,19 @@ export default function StickerBook() {
       fetchEntries(user.id),
       myMail(user.id),
       notesForMe(user.id),
-    ]).then(([r, local, remote, st, fs, sent, cs, es, m, ns]) => {
+    ]).then(([r, local, remote, savedSettings, fs, sent, cs, es, m, ns]) => {
+      let st = savedSettings;
       if (cancelled) return;
       setEntries(r);
-      setPlaced(remote && remote.length ? remote : local);
-      if ((!remote || !remote.length) && local.length) void pushPage(user.id, local);
+      const remotePlaced = remote?.placed ?? [];
+      const placedNow = remotePlaced.length ? remotePlaced : local;
+      setPlaced(placedNow);
+      // Settings synced from another device win over this device's copy.
+      if (remote?.settings) {
+        const rs = remote.settings;
+        st = { title: rs.title ?? st.title, bgs: rs.bgs ?? st.bgs, unlocked: [...new Set([...(rs.unlocked ?? []), ...st.unlocked])] };
+        void saveSettings(user.id, st);
+      }
       setSocial({ friends: fs.filter((f) => f.status === "accepted").length, notesSent: sent });
       setFriendNames(new Map(fs.map((f) => [f.id, f.name])));
       setChallenges(cs);
@@ -161,6 +170,10 @@ export default function StickerBook() {
         void saveSettings(user.id, next);
         setJustUnlocked(fresh[0]);
       }
+      // Keep the server copy current (layout + settings).
+      // (Skip when the server couldn't be read and there's nothing local, so a
+      // failed fetch never wipes the saved layout.)
+      if ((remote !== null || local.length > 0) && (fresh.length || !remote?.settings || (!remotePlaced.length && local.length))) void pushPage(user.id, placedNow, next);
     });
     return () => {
       cancelled = true;
@@ -201,12 +214,15 @@ export default function StickerBook() {
     setPlaced(next);
     if (user) {
       void savePage(user.id, next);
-      void pushPage(user.id, next);
+      void pushPage(user.id, next, settings);
     }
   };
   const updateSettings = (s: BookSettings) => {
     setSettings(s);
-    if (user) void saveSettings(user.id, s);
+    if (user) {
+      void saveSettings(user.id, s);
+      void pushPage(user.id, placed, s);
+    }
   };
 
   // ── Sizes ───────────────────────────────────────────────────────────────
@@ -305,8 +321,8 @@ export default function StickerBook() {
                 position: "absolute",
                 left: `${p.x * 100}%`,
                 top: `${p.y * 100}%`,
-                marginLeft: -placedSize / 2,
-                marginTop: -placedSize / 2,
+                marginLeft: -(placedSize * stickerScale(p.id)) / 2,
+                marginTop: -(placedSize * stickerScale(p.id)) / 2,
                 transform: [{ rotate: `${p.rot}deg` }],
               }}
             >
@@ -328,7 +344,9 @@ export default function StickerBook() {
       </Pressable>
     ) : (
       <Draggable key={s.id} drag={{ id: s.id, from: "tray" }} hidden={drag?.id === s.id} onStart={startDrag} onMove={moveDrag} onEnd={endDrag} onTap={() => setInfo(describe(s.id))}>
-        <ArtSticker id={s.id} size={TRAY} />
+        <View style={{ height: TRAY * 1.4, justifyContent: "center" }}>
+          <ArtSticker id={s.id} size={TRAY} />
+        </View>
       </Draggable>
     );
   const row = (label: string, right: React.ReactNode, children: React.ReactNode) => (

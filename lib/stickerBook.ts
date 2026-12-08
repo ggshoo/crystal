@@ -6,10 +6,17 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
  */
 export type Placed = { id: string; page: number; x: number; y: number; rot: number };
 
+/**
+ * Book settings ride along in the synced page list as one extra entry with
+ * this id, so they follow the user to other devices. It is never drawn.
+ */
+export const SETTINGS_ID = "__book";
+
 /** Older saves used `kind` and had a single page. */
 export function normalizePlaced(list: unknown): Placed[] {
   if (!Array.isArray(list)) return [];
   return list
+    .filter((p) => (p as { id?: string } | null)?.id !== SETTINGS_ID)
     .map((p) => {
       const o = p as { id?: string; kind?: string; page?: number; x?: number; y?: number; rot?: number };
       const id = o.id ?? o.kind;

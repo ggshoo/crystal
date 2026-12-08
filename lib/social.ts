@@ -1,6 +1,6 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
-import { normalizePlaced, type Placed } from "@/lib/stickerBook";
+import { type BookSettings, normalizePlaced, type Placed, SETTINGS_ID } from "@/lib/stickerBook";
 import { supabase } from "@/lib/supabase";
 
 /**
@@ -103,11 +103,21 @@ export async function friendStats(): Promise<Stats[]> {
 
 // ─── Sticker pages ──────────────────────────────────────────────────────────
 
-export async function pushPage(me: string, placed: Placed[]): Promise<void> {
+export async function pushPage(me: string, placed: Placed[], settings?: BookSettings | null): Promise<void> {
+  const list: unknown[] = settings ? [...placed, { id: SETTINGS_ID, page: -1, x: 0, y: 0, rot: 0, ...settings }] : placed;
   await supabase
     .from("sticker_pages")
-    .upsert({ user_id: me, placed, updated_at: new Date().toISOString() })
+    .upsert({ user_id: me, placed: list, updated_at: new Date().toISOString() })
     .then(() => undefined, () => undefined);
+}
+
+/** My book from the server: placed stickers plus the synced settings, if any. */
+export async function fetchBook(userId: string): Promise<{ placed: Placed[]; settings: Partial<BookSettings> | null } | null> {
+  const { data, error } = await supabase.from("sticker_pages").select("placed").eq("user_id", userId).maybeSingle();
+  if (error || !data) return null;
+  const raw = (data as { placed: unknown }).placed;
+  const s = Array.isArray(raw) ? (raw.find((p) => (p as { id?: string } | null)?.id === SETTINGS_ID) as Partial<BookSettings> | undefined) : undefined;
+  return { placed: normalizePlaced(raw), settings: s ? { title: s.title, bgs: s.bgs, unlocked: s.unlocked } : null };
 }
 
 export async function fetchPage(userId: string): Promise<Placed[] | null> {

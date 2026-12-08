@@ -13,7 +13,8 @@
 import type { HistoryEntry } from "@/lib/history";
 import { BACKGROUND_ART, DAILY, MILESTONES, MOTIFS, PACK_STICKERS, SPARKLE } from "@/lib/stickerArt";
 
-export type ArtSticker = { id: string; name: string; svg: string; how?: string; date?: Date };
+/** scale: drawn bigger (scenes, big items) or smaller (an acorn, a bee) than a plain sticker. */
+export type ArtSticker = { id: string; name: string; svg: string; how?: string; date?: Date; scale?: number };
 
 const pad = (n: number) => String(n).padStart(2, "0");
 export const dayId = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -28,8 +29,8 @@ function dailySvg(motif: string, color: string | null, sparkly: number) {
 /** The sticker for a calendar day. */
 export function dailyFor(d: Date): ArtSticker {
   const set = DAILY[d.getMonth()];
-  const [motif, color, name, sparkly] = set.items[Math.min(d.getDate(), set.items.length) - 1];
-  return { id: `daily:${dayId(d)}`, name, svg: dailySvg(motif, color, sparkly), how: `${set.theme} · ${fmtDay(d)}`, date: d };
+  const [motif, color, name, sparkly, scale] = set.items[Math.min(d.getDate(), set.items.length) - 1];
+  return { id: `daily:${dayId(d)}`, name, svg: dailySvg(motif, color, sparkly), how: `${set.theme} · ${fmtDay(d)}`, date: d, scale };
 }
 
 export const fmtDay = (d: Date) => d.toLocaleDateString(undefined, { month: "short", day: "numeric" });
@@ -167,6 +168,9 @@ export const BACKGROUNDS: Background[] = [
 export const backgroundArt = (id: string): string | null => BACKGROUND_ART[id] ?? null;
 
 // ─── Lookup ─────────────────────────────────────────────────────────────────
+
+/** How much bigger or smaller than a plain sticker this one is drawn. */
+export const stickerScale = (id: string) => stickerById(id)?.scale ?? 1;
 
 /** Art for any new-style sticker id, or null for the older kinds. */
 export function stickerById(id: string): ArtSticker | null {

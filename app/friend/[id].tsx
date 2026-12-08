@@ -5,10 +5,13 @@ import { ActivityIndicator, Platform, Pressable, ScrollView, Text, TextInput, us
 import { Envelope } from "@/components/Envelope";
 import { glassSurface } from "@/components/Glass";
 import { Scene } from "@/components/Scene";
+import { SvgXml } from "react-native-svg";
+
 import { ArtSticker } from "@/components/ArtSticker";
+import { backgroundArt } from "@/lib/book";
 import { Popup, PopupText } from "@/components/StickerPopup";
 import { currentScene } from "@/lib/scene";
-import { fetchPage, friendStats, myFriends, sendNote, type Stats, tag } from "@/lib/social";
+import { fetchBook, friendStats, myFriends, sendNote, type Stats, tag } from "@/lib/social";
 import type { Placed } from "@/lib/stickerBook";
 import { useAuthStore } from "@/store/useAuthStore";
 
@@ -29,6 +32,8 @@ export default function FriendPage() {
   const [placed, setPlaced] = useState<Placed[] | null>(null);
   const [stats, setStats] = useState<Stats | null>(null);
   const [code, setCode] = useState<string | null>(null);
+  const [bg, setBg] = useState("grid");
+  const [boxW, setBoxW] = useState(0);
   const [writing, setWriting] = useState(false);
   const [note, setNote] = useState("");
   const [sent, setSent] = useState(false);
@@ -37,7 +42,9 @@ export default function FriendPage() {
   useEffect(() => {
     if (!user || !id) return;
     let cancelled = false;
-    Promise.all([myFriends(), fetchPage(id), friendStats()]).then(([fs, page, st]) => {
+    Promise.all([myFriends(), fetchBook(id), friendStats()]).then(([fs, book, st]) => {
+      const page = book?.placed ?? null;
+      setBg(book?.settings?.bgs?.[0] ?? "grid");
       if (cancelled) return;
       const f = fs.find((x) => x.id === id && x.status === "accepted");
       setIsFriend(!!f);
@@ -117,9 +124,16 @@ export default function FriendPage() {
                 borderWidth: 1,
                 borderColor: "#EADFCC",
                 overflow: "hidden",
-                ...(Platform.OS === "web" ? ({ backgroundImage: "radial-gradient(#E9DDC8 1px, transparent 1.2px)", backgroundSize: "22px 22px" } as object) : {}),
+                ...(Platform.OS === "web" && bg === "grid" ? ({ backgroundImage: "radial-gradient(#E9DDC8 1px, transparent 1.2px)", backgroundSize: "22px 22px" } as object) : {}),
               }}
+              onLayout={(e) => setBoxW(e.nativeEvent.layout.width)}
             >
+              {/* Their background for pages 1–2, faded like in their book */}
+              {backgroundArt(bg) && boxW > 0 && (
+                <View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, opacity: 0.5 }}>
+                  <SvgXml xml={backgroundArt(bg)!} width={boxW} height={pageH} />
+                </View>
+              )}
               {placed && placed.length === 0 && (
                 <Text className="text-center font-body text-sm font-semibold" style={{ position: "absolute", top: "46%", left: 0, right: 0, color: "#9A8B76" }}>
                   No stickers on the page yet.
@@ -128,7 +142,7 @@ export default function FriendPage() {
               {/* Their first two pages, side by side */}
               <View pointerEvents="none" style={{ position: "absolute", top: 0, bottom: 0, left: "50%", width: 2, backgroundColor: "#EADFCC" }} />
               {placed
-                ?.filter((p) => p.page <= 1)
+                ?.filter((p) => p.page >= 0 && p.page <= 1)
                 .map((p) => (
                   <View
                     key={p.id}
