@@ -103,6 +103,7 @@ export default function StickerBook() {
   const [spread, setSpread] = useState(0);
   const [drag, setDrag] = useState<Drag | null>(null);
   const [info, setInfo] = useState<string | null>(null);
+  const [selected, setSelected] = useState<string | null>(null);
   const [sheet, setSheet] = useState<Sheet>(null);
   const [editingTitle, setEditingTitle] = useState(false);
   const [showAllDaily, setShowAllDaily] = useState(false);
@@ -256,6 +257,7 @@ export default function StickerBook() {
     ghost.setValue(at(px, py));
     setDrag(d);
     setInfo(null);
+    if (d.from === "tray") setSelected(null);
   };
   const moveDrag = (px: number, py: number) => ghost.setValue(at(px, py));
   const endDrag = (d: Drag, px: number, py: number) => {
@@ -274,6 +276,19 @@ export default function StickerBook() {
       persist(rest);
     }
     setDrag(null);
+  };
+
+  // ── Turning a placed sticker ────────────────────────────────────────────
+  const setRot = (id: string, rot: number, save: boolean) => {
+    const norm = Math.round(((rot % 360) + 540) % 360) - 180; // keep within -180..180
+    const next = placed.map((p) => (p.id === id ? { ...p, rot: norm } : p));
+    if (save) persist(next);
+    else setPlaced(next);
+  };
+  const centerOf = (p: Placed) => {
+    measure();
+    const r = spreadRect.current;
+    return { x: r.x + (p.page % 2) * (pageW + 2) + p.x * pageW, y: r.y + p.y * pageH };
   };
 
   const describe = (id: string) => {
@@ -344,7 +359,10 @@ export default function StickerBook() {
               onStart={startDrag}
               onMove={moveDrag}
               onEnd={endDrag}
-              onTap={() => setInfo(describe(p.id))}
+              onTap={() => {
+                setSelected(selected === p.id ? null : p.id);
+                setInfo(describe(p.id));
+              }}
               style={{
                 position: "absolute",
                 left: (p.page % 2) * (pageW + 2) + p.x * pageW - sz / 2,
@@ -353,6 +371,20 @@ export default function StickerBook() {
               }}
             >
               <ArtSticker id={p.id} size={placedSize} />
+              {selected === p.id && !drag && (
+                <>
+                  <View
+                    pointerEvents="none"
+                    style={{ position: "absolute", top: -6, left: -6, right: -6, bottom: -6, borderRadius: 14, borderWidth: 1.5, borderStyle: "dashed", borderColor: PURPLE }}
+                  />
+                  <RotateHandle
+                    center={() => centerOf(p)}
+                    startRot={p.rot}
+                    onTurn={(r) => setRot(p.id, r, false)}
+                    onDone={(r) => setRot(p.id, r, true)}
+                  />
+                </>
+              )}
             </Draggable>
           );
         })}
@@ -682,27 +714,84 @@ export default function StickerBook() {
               </View>
 
               {/* Page turner */}
-              <View className="mt-2 flex-row items-center justify-between px-1">
-                <Pressable onPress={() => setSpread(Math.max(0, spread - 1))} disabled={spread === 0} className="px-3 py-1 hover:opacity-70" style={{ opacity: spread === 0 ? 0.3 : 1 }}>
-                  <Text className="font-body text-lg font-bold" style={{ color: scene.subInk }}>
-                    ‹
-                  </Text>
+              <View className="mt-3 flex-row items-center justify-between px-1">
+                <Pressable
+                  onPress={() => setSpread(Math.max(0, spread - 1))}
+                  disabled={spread === 0}
+                  accessibilityLabel="Previous pages"
+                  className="hover:scale-105"
+                  style={{
+                    width: 48,
+                    height: 48,
+                    borderRadius: 24,
+                    alignItems: "center",
+                    justifyContent: "center",
+                    backgroundColor: spread === 0 ? "rgba(255,255,255,0.35)" : "rgba(255,255,255,0.92)",
+                    shadowColor: "#3C1E32",
+                    shadowOpacity: spread === 0 ? 0 : 0.18,
+                    shadowRadius: 8,
+                    shadowOffset: { width: 0, height: 3 },
+                  }}
+                >
+                  <Text style={{ fontSize: 30, lineHeight: 32, fontWeight: "700", color: spread === 0 ? "rgba(46,36,22,0.3)" : PURPLE, marginTop: -3 }}>‹</Text>
                 </Pressable>
                 <View className="flex-row items-center" style={{ gap: 5 }}>
                   {Array.from({ length: SPREADS }).map((_, i) => (
                     <View key={i} style={{ width: i === spread ? 18 : 7, height: 7, borderRadius: 99, backgroundColor: i === spread ? PURPLE : "rgba(107,91,68,0.3)" }} />
                   ))}
                 </View>
-                <Pressable onPress={() => setSpread(Math.min(SPREADS - 1, spread + 1))} disabled={spread === SPREADS - 1} className="px-3 py-1 hover:opacity-70" style={{ opacity: spread === SPREADS - 1 ? 0.3 : 1 }}>
-                  <Text className="font-body text-lg font-bold" style={{ color: scene.subInk }}>
-                    ›
-                  </Text>
+                <Pressable
+                  onPress={() => setSpread(Math.min(SPREADS - 1, spread + 1))}
+                  disabled={spread === SPREADS - 1}
+                  accessibilityLabel="Next pages"
+                  className="hover:scale-105"
+                  style={{
+                    width: 48,
+                    height: 48,
+                    borderRadius: 24,
+                    alignItems: "center",
+                    justifyContent: "center",
+                    backgroundColor: spread === SPREADS - 1 ? "rgba(255,255,255,0.35)" : "rgba(255,255,255,0.92)",
+                    shadowColor: "#3C1E32",
+                    shadowOpacity: spread === SPREADS - 1 ? 0 : 0.18,
+                    shadowRadius: 8,
+                    shadowOffset: { width: 0, height: 3 },
+                  }}
+                >
+                  <Text style={{ fontSize: 30, lineHeight: 32, fontWeight: "700", color: spread === SPREADS - 1 ? "rgba(46,36,22,0.3)" : PURPLE, marginTop: -3 }}>›</Text>
                 </Pressable>
               </View>
 
-              <Text className="mb-1 min-h-[16px] text-center font-body text-xs font-semibold" style={{ color: scene.ink }}>
-                {info ?? ""}
-              </Text>
+              {selected && placed.some((p) => p.id === selected) ? (
+                <View className="mb-1 flex-row items-center justify-center" style={{ gap: 8 }}>
+                  <Text className="font-body text-xs font-semibold" style={{ color: scene.ink }} numberOfLines={1}>
+                    {stickerById(selected)?.name ?? stickerName(selected as StickerKind)}
+                  </Text>
+                  {[
+                    { label: "↺", by: -15 },
+                    { label: "↻", by: 15 },
+                  ].map((b) => (
+                    <Pressable
+                      key={b.label}
+                      onPress={() => {
+                        const p = placed.find((x) => x.id === selected);
+                        if (p) setRot(p.id, p.rot + b.by, true);
+                      }}
+                      className="hover:scale-105"
+                      style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: "rgba(255,255,255,0.85)", alignItems: "center", justifyContent: "center" }}
+                    >
+                      <Text style={{ fontSize: 16, color: INK }}>{b.label}</Text>
+                    </Pressable>
+                  ))}
+                  <Pressable onPress={() => setSelected(null)} className="rounded-full px-3 py-1.5 hover:opacity-80" style={{ backgroundColor: PURPLE }}>
+                    <Text className="font-body text-xs font-bold text-white">Done</Text>
+                  </Pressable>
+                </View>
+              ) : (
+                <Text className="mb-1 min-h-[16px] text-center font-body text-xs font-semibold" style={{ color: scene.ink }}>
+                  {info ?? ""}
+                </Text>
+              )}
 
               {/* Sticker Collection */}
               <View className="rounded-3xl px-4 pb-4 pt-3" style={glassSurface}>
@@ -893,6 +982,116 @@ export default function StickerBook() {
         )}
       </View>
     </Scene>
+  );
+}
+
+/**
+ * The round handle on a selected sticker: drag it around to turn the sticker.
+ * The angle follows the line from the sticker's centre to your finger.
+ */
+function RotateHandle({
+  center,
+  startRot,
+  onTurn,
+  onDone,
+}: {
+  center: () => { x: number; y: number };
+  startRot: number;
+  onTurn: (rot: number) => void;
+  onDone: (rot: number) => void;
+}) {
+  const ref = useRef<View>(null);
+  const cb = useRef({ center, startRot, onTurn, onDone });
+  cb.current = { center, startRot, onTurn, onDone };
+  const g = useRef<{ c: { x: number; y: number }; a0: number; r0: number; last: number } | null>(null);
+  const angle = (c: { x: number; y: number }, x: number, y: number) => (Math.atan2(y - c.y, x - c.x) * 180) / Math.PI;
+  const begin = (x: number, y: number) => {
+    const c = cb.current.center();
+    g.current = { c, a0: angle(c, x, y), r0: cb.current.startRot, last: cb.current.startRot };
+  };
+  const turn = (x: number, y: number) => {
+    if (!g.current) return;
+    const r = g.current.r0 + angle(g.current.c, x, y) - g.current.a0;
+    g.current.last = r;
+    cb.current.onTurn(r);
+  };
+  const end = () => {
+    if (g.current) cb.current.onDone(g.current.last);
+    g.current = null;
+  };
+
+  useEffect(() => {
+    if (Platform.OS !== "web") return;
+    const el = ref.current as unknown as HTMLElement | null;
+    if (!el?.addEventListener) return;
+    let pid: number | null = null;
+    const down = (e: PointerEvent) => {
+      e.stopPropagation(); // don't start dragging the sticker
+      e.preventDefault();
+      pid = e.pointerId;
+      try {
+        el.setPointerCapture(e.pointerId);
+      } catch {
+        // older browsers
+      }
+      begin(e.clientX, e.clientY);
+    };
+    const move = (e: PointerEvent) => {
+      if (e.pointerId !== pid) return;
+      e.stopPropagation();
+      e.preventDefault();
+      turn(e.clientX, e.clientY);
+    };
+    const up = (e: PointerEvent) => {
+      if (e.pointerId !== pid) return;
+      e.stopPropagation();
+      pid = null;
+      end();
+    };
+    const touchMove = (e: TouchEvent) => {
+      if (pid !== null) e.preventDefault();
+    };
+    el.addEventListener("pointerdown", down);
+    el.addEventListener("pointermove", move);
+    el.addEventListener("pointerup", up);
+    el.addEventListener("pointercancel", up);
+    el.addEventListener("touchmove", touchMove, { passive: false });
+    return () => {
+      el.removeEventListener("pointerdown", down);
+      el.removeEventListener("pointermove", move);
+      el.removeEventListener("pointerup", up);
+      el.removeEventListener("pointercancel", up);
+      el.removeEventListener("touchmove", touchMove);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const responder = useMemo(
+    () =>
+      PanResponder.create({
+        onStartShouldSetPanResponder: () => true,
+        onStartShouldSetPanResponderCapture: () => true,
+        onPanResponderTerminationRequest: () => false,
+        onPanResponderGrant: (e) => begin(e.nativeEvent.pageX, e.nativeEvent.pageY),
+        onPanResponderMove: (_e, s) => turn(s.moveX, s.moveY),
+        onPanResponderRelease: end,
+        onPanResponderTerminate: end,
+      }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    []
+  );
+
+  return (
+    <View
+      ref={ref}
+      {...(Platform.OS === "web" ? {} : responder.panHandlers)}
+      style={[
+        { position: "absolute", top: -18, right: -18, width: 30, height: 30, borderRadius: 15, backgroundColor: "#8E5CB8", borderWidth: 2, borderColor: "#fff", alignItems: "center", justifyContent: "center" },
+        Platform.OS === "web" ? ({ cursor: "grab", touchAction: "none" } as object) : null,
+      ]}
+    >
+      <Text style={{ color: "#fff", fontSize: 14, fontWeight: "800", marginTop: -1 }}>⟳</Text>
+    </View>
   );
 }
 
