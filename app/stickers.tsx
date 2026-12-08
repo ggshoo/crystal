@@ -233,6 +233,20 @@ export default function StickerBook() {
 
   // ── Dragging ────────────────────────────────────────────────────────────
   const measure = () => {
+    if (Platform.OS === "web") {
+      // Read positions straight from the page so a scroll never leaves them stale.
+      const root = rootRef.current as unknown as HTMLElement | null;
+      const sp = spreadRef.current as unknown as HTMLElement | null;
+      if (root?.getBoundingClientRect) {
+        const r = root.getBoundingClientRect();
+        rootOrigin.current = { x: r.left, y: r.top };
+      }
+      if (sp?.getBoundingClientRect) {
+        const r = sp.getBoundingClientRect();
+        spreadRect.current = { x: r.left, y: r.top, w: r.width, h: r.height };
+      }
+      return;
+    }
     rootRef.current?.measureInWindow((x, y) => (rootOrigin.current = { x, y }));
     spreadRef.current?.measureInWindow((x, y, w, h) => (spreadRect.current = { x, y, w, h }));
   };
@@ -245,6 +259,7 @@ export default function StickerBook() {
   };
   const moveDrag = (px: number, py: number) => ghost.setValue(at(px, py));
   const endDrag = (d: Drag, px: number, py: number) => {
+    measure();
     const r = spreadRect.current;
     const inside = px >= r.x && px <= r.x + r.w && py >= r.y && py <= r.y + r.h;
     const rest = placed.filter((p) => p.id !== d.id);
@@ -306,9 +321,22 @@ export default function StickerBook() {
         }}
       >
         {renderBg(side)}
-        {placed
-          .filter((p) => p.page === n)
-          .map((p) => (
+        <Text pointerEvents="none" style={{ position: "absolute", bottom: 6, [side ? "right" : "left"]: 10, fontSize: 10, fontWeight: "600", color: "#9A8B76" }}>
+          {n + 1}
+        </Text>
+      </View>
+    );
+  };
+
+  // Stickers sit in one layer over both pages, so one placed on the fold
+  // shows whole instead of being cut in half by the page edge.
+  const renderPlaced = () => (
+    <View pointerEvents="box-none" style={{ position: "absolute", top: 0, left: 0, width: pageW * 2 + 2, height: pageH }}>
+      {placed
+        .filter((p) => Math.floor(p.page / 2) === spread)
+        .map((p) => {
+          const sz = placedSize * stickerScale(p.id);
+          return (
             <Draggable
               key={p.id}
               drag={{ id: p.id, from: "page" }}
@@ -319,22 +347,17 @@ export default function StickerBook() {
               onTap={() => setInfo(describe(p.id))}
               style={{
                 position: "absolute",
-                left: `${p.x * 100}%`,
-                top: `${p.y * 100}%`,
-                marginLeft: -(placedSize * stickerScale(p.id)) / 2,
-                marginTop: -(placedSize * stickerScale(p.id)) / 2,
+                left: (p.page % 2) * (pageW + 2) + p.x * pageW - sz / 2,
+                top: p.y * pageH - sz / 2,
                 transform: [{ rotate: `${p.rot}deg` }],
               }}
             >
               <ArtSticker id={p.id} size={placedSize} />
             </Draggable>
-          ))}
-        <Text pointerEvents="none" style={{ position: "absolute", bottom: 6, [side ? "right" : "left"]: 10, fontSize: 10, fontWeight: "600", color: "#9A8B76" }}>
-          {n + 1}
-        </Text>
-      </View>
-    );
-  };
+          );
+        })}
+    </View>
+  );
 
   // ── Tray pieces ─────────────────────────────────────────────────────────
   const trayItem = (s: Art, locked?: boolean, onLockedPress?: () => void) =>
@@ -654,6 +677,7 @@ export default function StickerBook() {
                   {renderPage(0)}
                   {renderPage(1)}
                   <View pointerEvents="none" style={{ position: "absolute", top: 0, bottom: 0, left: pageW - 1, width: 4, backgroundColor: "rgba(80,50,30,0.18)" }} />
+                  {renderPlaced()}
                 </View>
               </View>
 
@@ -872,7 +896,12 @@ export default function StickerBook() {
   );
 }
 
-/** Something you can press and drag; a tap without moving counts as a tap. */
+/**
+ * Something you can press and drag; a tap without moving counts as a tap.
+ * On the web this listens to pointer events directly (mouse and finger
+ * alike) with touch-action off, so a phone browser drags the sticker
+ * instead of scrolling the page. In the native app it uses PanResponder.
+ */
 function Draggable({
   drag,
   hidden,
@@ -895,6 +924,63 @@ function Draggable({
   const moved = useRef(false);
   const cb = useRef({ onStart, onMove, onEnd, onTap, drag });
   cb.current = { onStart, onMove, onEnd, onTap, drag };
+  const ref = useRef<View>(null);
+
+  useEffect(() => {
+    if (Platform.OS !== "web") return;
+    const el = ref.current as unknown as HTMLElement | null;
+    if (!el?.addEventListener) return;
+    let start: { x: number; y: number } | null = null;
+    let pid: number | null = null;
+    let moving = false;
+    const down = (e: PointerEvent) => {
+      if (e.pointerType === "mouse" && e.button !== 0) return;
+      start = { x: e.clientX, y: e.clientY };
+      pid = e.pointerId;
+      moving = false;
+      try {
+        el.setPointerCapture(e.pointerId);
+      } catch {
+        // older browsers
+      }
+      e.preventDefault();
+    };
+    const move = (e: PointerEvent) => {
+      if (!start || e.pointerId !== pid) return;
+      if (!moving && Math.hypot(e.clientX - start.x, e.clientY - start.y) > 4) {
+        moving = true;
+        cb.current.onStart(cb.current.drag, e.clientX, e.clientY);
+      }
+      if (moving) {
+        cb.current.onMove(e.clientX, e.clientY);
+        e.preventDefault();
+      }
+    };
+    const up = (e: PointerEvent) => {
+      if (!start || e.pointerId !== pid) return;
+      if (moving) cb.current.onEnd(cb.current.drag, e.clientX, e.clientY);
+      else if (e.type === "pointerup") cb.current.onTap?.();
+      start = null;
+      pid = null;
+      moving = false;
+    };
+    // Some phone browsers still try to scroll unless touchmove is cancelled too.
+    const touchMove = (e: TouchEvent) => {
+      if (start) e.preventDefault();
+    };
+    el.addEventListener("pointerdown", down);
+    el.addEventListener("pointermove", move);
+    el.addEventListener("pointerup", up);
+    el.addEventListener("pointercancel", up);
+    el.addEventListener("touchmove", touchMove, { passive: false });
+    return () => {
+      el.removeEventListener("pointerdown", down);
+      el.removeEventListener("pointermove", move);
+      el.removeEventListener("pointerup", up);
+      el.removeEventListener("pointercancel", up);
+      el.removeEventListener("touchmove", touchMove);
+    };
+  }, []);
 
   const responder = useMemo(
     () =>
@@ -925,8 +1011,13 @@ function Draggable({
 
   return (
     <View
-      {...responder.panHandlers}
-      style={[style, { opacity: hidden ? 0 : 1 }, Platform.OS === "web" ? ({ cursor: "grab", touchAction: "none", userSelect: "none" } as object) : null]}
+      ref={ref}
+      {...(Platform.OS === "web" ? {} : responder.panHandlers)}
+      style={[
+        style,
+        { opacity: hidden ? 0 : 1 },
+        Platform.OS === "web" ? ({ cursor: "grab", touchAction: "none", userSelect: "none", WebkitUserSelect: "none", WebkitTouchCallout: "none" } as object) : null,
+      ]}
     >
       {children}
     </View>
