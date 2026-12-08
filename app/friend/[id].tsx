@@ -8,7 +8,7 @@ import { Scene } from "@/components/Scene";
 import { Sticker } from "@/components/Sticker";
 import { Popup, PopupText } from "@/components/StickerPopup";
 import { currentScene } from "@/lib/scene";
-import { fetchPage, friendStats, myFriends, sendNote, type Stats } from "@/lib/social";
+import { fetchPage, friendStats, myFriends, sendNote, type Stats, tag } from "@/lib/social";
 import type { Placed } from "@/lib/stickerBook";
 import { useAuthStore } from "@/store/useAuthStore";
 
@@ -28,6 +28,7 @@ export default function FriendPage() {
   const [isFriend, setIsFriend] = useState<boolean | null>(null);
   const [placed, setPlaced] = useState<Placed[] | null>(null);
   const [stats, setStats] = useState<Stats | null>(null);
+  const [code, setCode] = useState<string | null>(null);
   const [writing, setWriting] = useState(false);
   const [note, setNote] = useState("");
   const [sent, setSent] = useState(false);
@@ -41,6 +42,7 @@ export default function FriendPage() {
       const f = fs.find((x) => x.id === id && x.status === "accepted");
       setIsFriend(!!f);
       setName(f?.name ?? null);
+      setCode(f?.code ?? null);
       setPlaced(page ?? []);
       setStats(st.find((s) => s.user_id === id) ?? null);
     });
@@ -97,6 +99,11 @@ export default function FriendPage() {
             <Text className="mb-1 font-display text-3xl font-medium" style={{ color: scene.ink }}>
               {name}'s sticker book
             </Text>
+            {code && (
+              <Text className="mb-1 font-body text-xs font-semibold" style={{ color: scene.subInk }}>
+                {tag(code)}
+              </Text>
+            )}
             {stats && (
               <Text className="mb-4 font-body text-sm font-semibold" style={{ color: scene.subInk }}>
                 {stats.total_checkins} check-ins · longest streak {stats.longest_streak} days

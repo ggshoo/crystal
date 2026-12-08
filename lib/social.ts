@@ -9,16 +9,21 @@ import { supabase } from "@/lib/supabase";
  * still works if the tables aren't there yet.
  */
 
-export type Friend = { id: string; name: string; status: "pending" | "accepted"; incoming: boolean };
+export type Friend = { id: string; name: string; code: string | null; status: "pending" | "accepted"; incoming: boolean };
+export type Person = { id: string; name: string; code: string | null };
+
+/** "#K7Q2MX", or "" before migration 013 has run. */
+export const tag = (code: string | null | undefined) => (code ? `#${code}` : "");
 export type Note = { id: string; from_user: string; to_user: string; body: string; created_at: string; read_at: string | null };
 export type Stats = { user_id: string; total_checkins: number; longest_streak: number; current_streak: number };
 
 export async function myFriends(): Promise<Friend[]> {
   const { data, error } = await supabase.rpc("my_friends");
   if (error || !data) return [];
-  return (data as { friend_id: string; display_name: string | null; status: Friend["status"]; incoming: boolean }[]).map((r) => ({
+  return (data as { friend_id: string; display_name: string | null; status: Friend["status"]; incoming: boolean; friend_code?: string | null }[]).map((r) => ({
     id: r.friend_id,
     name: r.display_name || "A friend",
+    code: r.friend_code ?? null,
     status: r.status,
     incoming: r.incoming,
   }));
@@ -47,17 +52,23 @@ export async function removeFriend(me: string, other: string): Promise<boolean> 
   return !error;
 }
 
-export async function searchPeople(q: string): Promise<{ id: string; name: string }[]> {
+export async function searchPeople(q: string): Promise<Person[]> {
   const { data, error } = await supabase.rpc("search_people", { q });
   if (error || !data) return [];
-  return (data as { id: string; display_name: string }[]).map((r) => ({ id: r.id, name: r.display_name }));
+  return (data as { id: string; display_name: string; friend_code?: string | null }[]).map((r) => ({ id: r.id, name: r.display_name, code: r.friend_code ?? null }));
 }
 
 /** Everyone on Crystal who hasn't hidden themselves. */
-export async function listPeople(): Promise<{ id: string; name: string }[]> {
+export async function listPeople(): Promise<Person[]> {
   const { data, error } = await supabase.rpc("list_people");
   if (error || !data) return [];
-  return (data as { id: string; display_name: string }[]).map((r) => ({ id: r.id, name: r.display_name }));
+  return (data as { id: string; display_name: string; friend_code?: string | null }[]).map((r) => ({ id: r.id, name: r.display_name, code: r.friend_code ?? null }));
+}
+
+/** My own friend ID, for others to search by. */
+export async function myCode(me: string): Promise<string | null> {
+  const { data } = await supabase.from("profiles").select("friend_code").eq("id", me).maybeSingle();
+  return (data as { friend_code?: string | null } | null)?.friend_code ?? null;
 }
 
 export async function inviteName(inviter: string): Promise<string | null> {

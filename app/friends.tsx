@@ -16,6 +16,9 @@ import {
   myFriends,
   removeFriend,
   listPeople,
+  myCode,
+  type Person,
+  tag,
   sendFriendRequest,
   setDiscoverable,
   type Stats,
@@ -36,14 +39,16 @@ export default function Friends() {
   const [stats, setStats] = useState<Stats[]>([]);
   const [findable, setFindable] = useState(false);
   const [q, setQ] = useState("");
-  const [people, setPeople] = useState<{ id: string; name: string }[]>([]);
+  const [people, setPeople] = useState<Person[]>([]);
   const [sent, setSent] = useState<Set<string>>(new Set());
   const [copied, setCopied] = useState(false);
+  const [code, setCode] = useState<string | null>(null);
   const [board, setBoard] = useState<"total" | "streak">("total");
 
   const load = useCallback(async () => {
     if (!user) return;
-    const [fs, st, d, all] = await Promise.all([myFriends(), friendStats(), getDiscoverable(user.id), listPeople()]);
+    const [fs, st, d, all, mine] = await Promise.all([myFriends(), friendStats(), getDiscoverable(user.id), listPeople(), myCode(user.id)]);
+    setCode(mine);
     setPeople(all);
     setFriends(fs);
     setStats(st);
@@ -62,9 +67,11 @@ export default function Friends() {
   const outgoing = (friends ?? []).filter((f) => f.status === "pending" && !f.incoming);
   const known = new Set((friends ?? []).map((f) => f.id));
   // Everyone on Crystal, filtered by the search box.
-  const results = people.filter((p) => !q.trim() || p.name.toLowerCase().includes(q.trim().toLowerCase()));
+  const needle = q.trim().toLowerCase().replace(/^#/, "");
+  const results = people.filter((p) => !needle || p.name.toLowerCase().includes(needle) || (p.code ?? "").toLowerCase() === needle);
 
   const names = new Map<string, string>([[user.id, "You"], ...accepted.map((f) => [f.id, f.name] as [string, string])]);
+  const codes = new Map<string, string | null>(accepted.map((f) => [f.id, f.code] as [string, string | null]));
   const rows = stats
     .filter((s) => names.has(s.user_id))
     .sort((a, b) => (board === "total" ? b.total_checkins - a.total_checkins : b.longest_streak - a.longest_streak));
@@ -94,15 +101,21 @@ export default function Friends() {
       </Text>
     </Pressable>
   );
-  const Row = ({ name, right, onPress }: { name: string; right?: React.ReactNode; onPress?: () => void }) => (
+  const Row = ({ name, code, right, onPress }: { name: string; code?: string | null; right?: React.ReactNode; onPress?: () => void }) => (
     <Pressable
       onPress={onPress}
       disabled={!onPress}
       className="mb-2 flex-row items-center justify-between rounded-2xl px-3 py-2.5 hover:opacity-90"
       style={{ backgroundColor: "rgba(255,255,255,0.6)" }}
     >
-      <Text className="font-body text-sm font-bold" style={{ color: "#2E2416" }}>
+      <Text className="flex-1 font-body text-sm font-bold" style={{ color: "#2E2416" }} numberOfLines={1}>
         {name}
+        {code ? (
+          <Text className="font-body text-xs font-semibold" style={{ color: "#9A8B76" }}>
+            {"  "}
+            {tag(code)}
+          </Text>
+        ) : null}
       </Text>
       {right}
     </Pressable>
@@ -136,6 +149,7 @@ export default function Friends() {
                   <Row
                     key={f.id}
                     name={f.name}
+                    code={f.code}
                     right={
                       <View className="flex-row gap-2">
                         <Btn label="Accept" onPress={() => acceptFriend(user.id, f.id).then(load)} />
@@ -163,6 +177,7 @@ export default function Friends() {
                   <Row
                     key={r.user_id}
                     name={`${["🥇", "🥈", "🥉"][i] ?? `${i + 1}.`}  ${names.get(r.user_id)}`}
+                    code={codes.get(r.user_id)}
                     onPress={r.user_id === user.id ? undefined : () => router.push(`/friend/${r.user_id}`)}
                     right={
                       <Text className="font-display text-lg font-medium" style={{ color: "#2E2416" }}>
@@ -188,6 +203,7 @@ export default function Friends() {
                 <Row
                   key={f.id}
                   name={f.name}
+                  code={f.code}
                   onPress={() => router.push(`/friend/${f.id}`)}
                   right={
                     <Text className="font-body text-xs font-bold" style={{ color: "#6B5B44" }}>
@@ -200,6 +216,7 @@ export default function Friends() {
                 <Row
                   key={f.id}
                   name={f.name}
+                  code={f.code}
                   right={
                     <View className="flex-row items-center gap-2">
                       <Text className="font-body text-xs" style={{ color: "#6B5B44" }}>
@@ -217,6 +234,11 @@ export default function Friends() {
               <Text className="mb-3 font-body text-sm" style={{ color: scene.ink }}>
                 Send this link. When they open it and sign in, you'll be friends.
               </Text>
+              {code && (
+                <Text selectable className="mb-3 font-body text-sm" style={{ color: scene.ink }}>
+                  Your ID <Text className="font-bold">{tag(code)}</Text>
+                </Text>
+              )}
               <View className="flex-row items-center gap-2">
                 <Text numberOfLines={1} selectable className="flex-1 rounded-xl px-3 py-2 font-body text-xs" style={{ backgroundColor: "rgba(255,255,255,0.75)", color: "#2E2416" }}>
                   {inviteLink(user.id)}
@@ -230,7 +252,7 @@ export default function Friends() {
               <TextInput
                 value={q}
                 onChangeText={setQ}
-                placeholder="Search everyone"
+                placeholder="Search by name or #ID"
                 placeholderTextColor="#9A8B76"
                 className="mb-3 rounded-xl px-3 py-2 font-body text-base"
                 style={{ backgroundColor: "rgba(255,255,255,0.8)", color: "#2E2416" }}
@@ -239,6 +261,7 @@ export default function Friends() {
                 <Row
                   key={p.id}
                   name={p.name}
+                  code={p.code}
                   right={
                     known.has(p.id) || sent.has(p.id) ? (
                       <Text className="font-body text-xs font-bold" style={{ color: "#6B5B44" }}>
