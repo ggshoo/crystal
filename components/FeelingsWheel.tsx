@@ -209,7 +209,7 @@ function TapWheel({
   // chosen branch (with a little of its neighbours for context).
   const top = R1 * 1.04;
   const target: Box = S
-    ? frame(R1 - 4, R3, S.a0 - (S.a1 - S.a0) * 0.35, S.a1 + (S.a1 - S.a0) * 0.35, 0.08)
+    ? frame(R1 - 4, R3, S.a0 - (S.a1 - S.a0) * 0.15, S.a1 + (S.a1 - S.a0) * 0.15, 0.06)
     : P
       ? frame(0, R2, P.a0, P.a1, 0.08)
       : { x: -top, y: -top, w: top * 2 };
@@ -308,7 +308,7 @@ function TapWheel({
           {P &&
             (() => {
               const font = Math.min(
-                px(17),
+                px(20),
                 ...P.secondaries.map(({ s, a0, a1 }) =>
                   fit(s.name, (R2 - R1) * 0.86, ((R1 + R2) / 2) * rad(a1 - a0))
                 )
@@ -363,7 +363,7 @@ function TapWheel({
               // Size to the chosen branch; faded neighbours may be smaller.
               const branch = S.tertiaries;
               const font = Math.min(
-                px(17),
+                px(20),
                 ...branch.map(({ t, a0, a1 }) =>
                   fit(t.name, (R3 - R2) * 0.86, ((R2 + R3) / 2) * rad(a1 - a0))
                 )
@@ -514,7 +514,29 @@ function HoverWheel({
       : null;
 
   const W = R3 * 2.04;
+  // Text sizes are set for the whole wheel, so they grow as the wheel zooms in.
   const px = (n: number) => (n * W) / size;
+
+  // Zoom (2026-12-08): the whole wheel at first; click a core feeling and the
+  // view moves in on its branch (room for its outer rings too); click a middle
+  // feeling and it moves in again on that outer ring. Zooming follows clicks,
+  // not hovers, so slices don't slide out from under the mouse.
+  const outFanFor = (m: { s: (typeof LAYOUT)[number]["secondaries"][number]["s"]; a0: number; a1: number }) => {
+    const n = m.s.tertiaries.length;
+    return fan((m.a0 + m.a1) / 2, m.a1 - m.a0, n, sliceDeg(OUT_FONT, (R2 + R3) / 2));
+  };
+  const whole: Box = { x: -W / 2, y: -W / 2, w: W };
+  let target: Box = whole;
+  if (primary && P && midFan) {
+    const lockedMid = secondary ? midFan.find((m) => m.s.slug === secondary) : undefined;
+    const fans = lockedMid ? [outFanFor(lockedMid)] : midFan.map(outFanFor);
+    const a0 = Math.min(...fans.map((f) => f[0].a0), ...(lockedMid ? [] : [P.a0]));
+    const a1 = Math.max(...fans.map((f) => f[f.length - 1].a1), ...(lockedMid ? [] : [P.a1]));
+    const pad = Math.min(8, (a1 - a0) * 0.06);
+    const zoomed = lockedMid ? frame(R1 - 3, R3 + 2, a0 - pad, a1 + pad, 0.06) : frame(0, R3 + 2, a0 - pad, a1 + pad, 0.06);
+    target = zoomed.w < W ? zoomed : whole;
+  }
+  const box = useAnimatedBox(target);
 
   const hover = (fn: () => void) => ({
     onPointerEnter: (event: PointerEvent<SVGGElement>) => {
@@ -529,12 +551,13 @@ function HoverWheel({
 
   return (
     <View style={{ width: size, alignItems: "center" }}>
-      <Svg width={size} height={size} viewBox={`${-W / 2} ${-W / 2} ${W} ${W}`}>
+      <View style={{ width: size, height: size, overflow: "hidden", borderRadius: primary ? 32 : size / 2 }}>
+      <Svg width={size} height={size} viewBox={`${box.x} ${box.y} ${box.w} ${box.w}`}>
         {/* Outer ring: the hovered (or locked) middle feeling's branch */}
         {P &&
           S &&
           (() => {
-            const font = Math.min(px(15), OUT_FONT);
+            const font = Math.min(px(17), OUT_FONT);
             return outFan!.map(({ t, a0, a1 }) => {
               const locked = !!tertiary && t.slug === tertiary && secondary === S.s.slug;
               return (
@@ -651,6 +674,7 @@ function HoverWheel({
           );
         })}
       </Svg>
+      </View>
 
       <View style={{ height: 32, justifyContent: "center" }}>
         {primary && (
