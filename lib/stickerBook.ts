@@ -1,9 +1,43 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
-import type { StickerKind } from "@/lib/stickers";
+/**
+ * A sticker stuck in the book. `id` is a new-style id (daily:…, ms:…, pack:…)
+ * or an older sticker kind; `page` is 0..3; x, y are 0..1 of the page size.
+ */
+export type Placed = { id: string; page: number; x: number; y: number; rot: number };
 
-/** A sticker stuck on the book page. x, y are 0..1 of the page size. */
-export type Placed = { kind: StickerKind; x: number; y: number; rot: number };
+/** Older saves used `kind` and had a single page. */
+export function normalizePlaced(list: unknown): Placed[] {
+  if (!Array.isArray(list)) return [];
+  return list
+    .map((p) => {
+      const o = p as { id?: string; kind?: string; page?: number; x?: number; y?: number; rot?: number };
+      const id = o.id ?? o.kind;
+      if (!id) return null;
+      return { id, page: o.page ?? 0, x: o.x ?? 0.5, y: o.y ?? 0.5, rot: o.rot ?? 0 };
+    })
+    .filter((p): p is Placed => !!p);
+}
+
+/** Book settings kept on this device: title, a background per spread, packs unlocked. */
+export type BookSettings = { title: string; bgs: string[]; unlocked: string[] };
+const settingsKey = (userId: string) => `crystal.bookSettings.${userId}`;
+export async function loadSettings(userId: string): Promise<BookSettings> {
+  const base: BookSettings = { title: "My Sticker Book", bgs: ["grid", "farm"], unlocked: [] };
+  try {
+    const v = await AsyncStorage.getItem(settingsKey(userId));
+    return v ? { ...base, ...(JSON.parse(v) as Partial<BookSettings>) } : base;
+  } catch {
+    return base;
+  }
+}
+export async function saveSettings(userId: string, s: BookSettings): Promise<void> {
+  try {
+    await AsyncStorage.setItem(settingsKey(userId), JSON.stringify(s));
+  } catch {
+    // best effort
+  }
+}
 
 const key = (userId: string) => `crystal.stickerBook.${userId}`;
 const seenKey = (userId: string) => `crystal.stickersSeen.${userId}`;
@@ -11,7 +45,7 @@ const seenKey = (userId: string) => `crystal.stickersSeen.${userId}`;
 export async function loadPage(userId: string): Promise<Placed[]> {
   try {
     const v = await AsyncStorage.getItem(key(userId));
-    return v ? (JSON.parse(v) as Placed[]) : [];
+    return v ? normalizePlaced(JSON.parse(v)) : [];
   } catch {
     return [];
   }

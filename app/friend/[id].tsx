@@ -5,7 +5,7 @@ import { ActivityIndicator, Platform, Pressable, ScrollView, Text, TextInput, us
 import { Envelope } from "@/components/Envelope";
 import { glassSurface } from "@/components/Glass";
 import { Scene } from "@/components/Scene";
-import { Sticker } from "@/components/Sticker";
+import { ArtSticker } from "@/components/ArtSticker";
 import { Popup, PopupText } from "@/components/StickerPopup";
 import { currentScene } from "@/lib/scene";
 import { fetchPage, friendStats, myFriends, sendNote, type Stats, tag } from "@/lib/social";
@@ -125,21 +125,25 @@ export default function FriendPage() {
                   No stickers on the page yet.
                 </Text>
               )}
-              {placed?.map((p) => (
-                <View
-                  key={p.kind}
-                  style={{
-                    position: "absolute",
-                    left: `${p.x * 100}%`,
-                    top: `${p.y * 100}%`,
-                    marginLeft: -38,
-                    marginTop: -38,
-                    transform: [{ rotate: `${p.rot}deg` }],
-                  }}
-                >
-                  <Sticker kind={p.kind} size={76} cutout />
-                </View>
-              ))}
+              {/* Their first two pages, side by side */}
+              <View pointerEvents="none" style={{ position: "absolute", top: 0, bottom: 0, left: "50%", width: 2, backgroundColor: "#EADFCC" }} />
+              {placed
+                ?.filter((p) => p.page <= 1)
+                .map((p) => (
+                  <View
+                    key={p.id}
+                    style={{
+                      position: "absolute",
+                      left: `${(p.page * 0.5 + p.x * 0.5) * 100}%`,
+                      top: `${p.y * 100}%`,
+                      marginLeft: -32,
+                      marginTop: -32,
+                      transform: [{ rotate: `${p.rot}deg` }],
+                    }}
+                  >
+                    <ArtSticker id={p.id} size={64} />
+                  </View>
+                ))}
             </View>
             {sent && (
               <Text className="mt-3 text-center font-body text-sm font-semibold" style={{ color: scene.ink }}>

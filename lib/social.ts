@@ -1,6 +1,6 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
-import type { Placed } from "@/lib/stickerBook";
+import { normalizePlaced, type Placed } from "@/lib/stickerBook";
 import { supabase } from "@/lib/supabase";
 
 /**
@@ -113,10 +113,16 @@ export async function pushPage(me: string, placed: Placed[]): Promise<void> {
 export async function fetchPage(userId: string): Promise<Placed[] | null> {
   const { data, error } = await supabase.from("sticker_pages").select("placed").eq("user_id", userId).maybeSingle();
   if (error || !data) return null;
-  return (data as { placed: Placed[] }).placed ?? [];
+  return normalizePlaced((data as { placed: unknown }).placed);
 }
 
 // ─── Notes ──────────────────────────────────────────────────────────────────
+
+/** How many notes I've sent (for pack challenges). */
+export async function notesSentCount(me: string): Promise<number> {
+  const { count, error } = await supabase.from("notes").select("id", { count: "exact", head: true }).eq("from_user", me);
+  return error ? 0 : (count ?? 0);
+}
 
 export async function sendNote(me: string, to: string, body: string): Promise<boolean> {
   const { error } = await supabase.from("notes").insert({ from_user: me, to_user: to, body: body.trim() });

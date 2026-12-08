@@ -18,14 +18,8 @@ import { Envelope } from "@/components/Envelope";
 import { Sticker } from "@/components/Sticker";
 import { type Celebration, setCelebration, takeCelebration } from "@/lib/celebration";
 import { computeStreak, fetchAllEntries, fetchTodaysEntry } from "@/lib/history";
-import {
-  newSpecials,
-  SPECIALS,
-  type SpecialSticker,
-  type StickerKind,
-  stickerForPrimary,
-  stickerStats,
-} from "@/lib/stickers";
+import { ArtSticker } from "@/components/ArtSticker";
+import { dailyFor, earnedMilestones, stickerById } from "@/lib/book";
 import { supabase } from "@/lib/supabase";
 import { uuid } from "@/lib/uuid";
 import { useAuthStore } from "@/store/useAuthStore";
@@ -64,9 +58,9 @@ export default function Done() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [celebrating]);
   const [earned, setEarned] = useState<{
-    feeling: StickerKind;
+    feeling: string;
     isNew: boolean;
-    specials: SpecialSticker[];
+    specials: string[];
     /** This check-in completed 7 days in a row: a letter is on its way. */
     mail: boolean;
   } | null>(null);
@@ -214,9 +208,13 @@ export default function Done() {
           // only on the day's first save) plus any special it unlocked.
           const today = new Date().toDateString();
           const withoutToday = all.filter((e) => new Date(e.occurred_at).toDateString() !== today);
-          const specials = newSpecials(stickerStats(withoutToday), stickerStats(all));
+          // Today's daily sticker (never tied to the feeling) plus milestones reached today.
+          const had = new Set(earnedMilestones(withoutToday).map((m) => m.id));
+          const specials = earnedMilestones(all)
+            .map((m) => m.id)
+            .filter((id) => !had.has(id));
           celebrationRef.current.earned = {
-            feeling: stickerForPrimary(draft.emotion_primary),
+            feeling: dailyFor(new Date()).id,
             isNew: !existingTodaysEntry,
             specials,
             // Physical stickers come from challenges now; claims show on home.
@@ -363,7 +361,7 @@ export default function Done() {
                     >
                       {/* tilt on an inner view so it doesn't fight the zoom */}
                       <View style={{ transform: [{ rotate: i % 2 ? "6deg" : "-8deg" }] }}>
-                        <Sticker kind={k} size={i === earned.specials.length ? 76 : 64} />
+                        <ArtSticker id={k} size={i === earned.specials.length ? 76 : 64} />
                       </View>
                     </Animated.View>
                   ))}
@@ -381,7 +379,7 @@ export default function Done() {
                   style={{ color: scene.subInk }}
                 >
                   {earned.specials.length
-                    ? `New: ${earned.specials.map((k) => SPECIALS.find((x) => x.kind === k)?.name).join(", ")}`
+                    ? `New: ${earned.specials.map((k) => stickerById(k)?.name).join(", ")}`
                     : earned.isNew
                       ? "+1 sticker"
                       : "Today's sticker"}

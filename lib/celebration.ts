@@ -1,5 +1,3 @@
-import type { SpecialSticker, StickerKind } from "@/lib/stickers";
-
 /**
  * The check-in's celebration (streak count-up + stickers), worked out when
  * the check-in saves and shown after the journal (2026-12-03: the app goes
@@ -8,7 +6,8 @@ import type { SpecialSticker, StickerKind } from "@/lib/stickers";
 export type Celebration = {
   streakFrom: number;
   streakTo: number;
-  earned: { feeling: StickerKind; isNew: boolean; specials: SpecialSticker[]; mail: boolean } | null;
+  /** feeling = today's daily sticker id; specials = milestone ids reached today. */
+  earned: { feeling: string; isNew: boolean; specials: string[]; mail: boolean } | null;
 };
 
 let pending: Celebration | null = null;

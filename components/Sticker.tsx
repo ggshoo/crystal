@@ -326,17 +326,14 @@ export function Sticker({
   locked?: boolean;
   /** Not earned yet: a frosted, see-through hint of a sticker to come. */
   mystery?: boolean;
-  /** Die-cut: just the drawing with a thin white edge, no round backing. */
+  /** On the page: just the drawing, no backing or edge. */
   cutout?: boolean;
 }) {
   return (
     <Svg width={size} height={size} viewBox="0 0 100 100">
       {cutout ? (
         <G>
-          {/* white die-cut edge: the drawing, fattened in white, behind it */}
-          <G opacity={0.95}>
-            <G>{whiteEdge(art(kind))}</G>
-          </G>
+          {/* Just the drawing: no white edge (2026-12-07). */}
           {art(kind)}
           {/* No star once stuck on the page (2026-12-07): the star only marks a
               physical sticker in the tray and challenges. */}

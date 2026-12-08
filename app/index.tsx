@@ -10,7 +10,9 @@ import { Sticker } from "@/components/Sticker";
 import { fetchChallenges, fetchEntries, myMail } from "@/lib/challenges";
 import { notesForMe, publishStats, takePendingInvite } from "@/lib/social";
 import { loadSeen, saveSeen } from "@/lib/stickerBook";
-import { stickerName, stickerReason, stickerStats, stickerTimeline } from "@/lib/stickers";
+import { stickerStats } from "@/lib/stickers";
+import { ArtSticker } from "@/components/ArtSticker";
+import { earnedMilestones, stickerById } from "@/lib/book";
 import { Popup, PopupText } from "@/components/StickerPopup";
 import { GrapeCompanion } from "@/components/GrapeCompanion";
 import { Scene } from "@/components/Scene";
@@ -129,7 +131,13 @@ export default function Home() {
       if (!cancelled) {
         setClaimable(ready?.id ?? null);
         setUnreadNotes(notes.filter((n) => !n.read_at).length);
-        setSeen(seenSet ?? new Set());
+        let seenNow = seenSet ?? new Set<string>();
+        if (![...seenNow].some((k) => k.startsWith("ms:") || k === "ms-migrated")) {
+          // First visit since the new sticker book: don't re-announce old milestones.
+          seenNow = new Set([...seenNow, "ms-migrated", ...earnedMilestones(all).map((m) => m.id)]);
+          void saveSeen(user.id, [...seenNow]);
+        }
+        setSeen(seenNow);
         setEntries(all);
         setDisplayName(profileRes.data?.display_name ?? null);
         setLoading(false);
@@ -154,9 +162,13 @@ export default function Home() {
   const mailWaiting = claimable ? 1 : 0;
   // New-sticker announcement: feeling and special stickers earned but not yet
   // shown (mailed ones announce themselves with the envelope).
-  const stickerDates = entries ? stickerTimeline(entries) : new Map();
-  const earnedKinds = [...stickerDates.keys()].filter((k) => !String(k).startsWith("mail-"));
-  const freshStickers = seen ? earnedKinds.filter((k) => !seen.has(k)) : [];
+  // Milestones only (the daily sticker is shown right after each check-in).
+  // Before the 2026-12-07 sticker book, nothing "ms:" was ever marked seen:
+  // treat everything earned up to now as already announced.
+  const milestoneList = entries ? earnedMilestones(entries) : [];
+  const stickerDates = new Map(milestoneList.map((m) => [m.id, m.date]));
+  const migrated = !!seen && [...seen].some((k) => k.startsWith("ms:") || k === "ms-migrated");
+  const freshStickers = seen && migrated ? milestoneList.map((m) => m.id).filter((k) => !seen.has(k)) : [];
   const ackStickers = () => {
     if (!user) return;
     const all = [...(seen ?? []), ...freshStickers];
@@ -456,7 +468,7 @@ export default function Home() {
                 transform: [{ rotate: `${[-8, 6, -4][i]}deg` }],
               }}
             >
-              <Sticker kind={k} size={freshStickers.length > 1 ? 80 : 120} />
+              <ArtSticker id={k} size={freshStickers.length > 1 ? 80 : 120} />
             </View>
           ))}
           title={freshStickers.length === 1 ? "You earned a sticker!" : `You earned ${freshStickers.length} stickers!`}
@@ -470,7 +482,7 @@ export default function Home() {
         >
           {freshStickers.map((k) => (
             <PopupText key={k}>
-              <Text className="font-bold">{stickerName(k)}</Text> · {stickerReason(k)}
+              <Text className="font-bold">{stickerById(k)?.name}</Text> · {stickerById(k)?.how}
               {stickerDates.get(k) ? ` · ${stickerDates.get(k)!.toLocaleDateString(undefined, { month: "short", day: "numeric" })}` : ""}
             </PopupText>
           ))}

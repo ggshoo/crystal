@@ -8,14 +8,35 @@ import {
   Pressable,
   ScrollView,
   Text,
+  TextInput,
   View,
   useWindowDimensions,
 } from "react-native";
+import { SvgXml } from "react-native-svg";
 
+import { ArtSticker } from "@/components/ArtSticker";
 import { Envelope } from "@/components/Envelope";
 import { glassSurface } from "@/components/Glass";
 import { Scene } from "@/components/Scene";
 import { SHARE_STAR, Sticker } from "@/components/Sticker";
+import { Popup, PopupText } from "@/components/StickerPopup";
+import {
+  type ArtSticker as Art,
+  backgroundArt,
+  BACKGROUNDS,
+  bookStats,
+  challengeValue,
+  earnedDaily,
+  earnedMilestones,
+  fmtDay,
+  isUnlocked,
+  nextMilestone,
+  type Pack,
+  type PackProgress,
+  PACKS,
+  packStickers,
+  stickerById,
+} from "@/lib/book";
 import {
   type Challenge,
   type Entry,
@@ -27,34 +48,45 @@ import {
   myMail,
   progress,
 } from "@/lib/challenges";
-import { fetchPage, markNotesRead, myFriends, type Note, notesForMe, pushPage } from "@/lib/social";
 import { fetchAllEntries, HistoryEntry } from "@/lib/history";
 import { currentScene } from "@/lib/scene";
-import { introSeen, loadPage, markIntroSeen, type Placed, savePage } from "@/lib/stickerBook";
-import { Popup, PopupText } from "@/components/StickerPopup";
 import {
-  ALL_FEELING_STICKERS,
-  SPECIALS,
-  type StickerKind,
-  stickerName,
-  stickerReason,
-  stickerTimeline,
-} from "@/lib/stickers";
+  fetchPage,
+  markNotesRead,
+  myFriends,
+  type Note,
+  notesForMe,
+  notesSentCount,
+  pushPage,
+} from "@/lib/social";
+import {
+  type BookSettings,
+  introSeen,
+  loadPage,
+  loadSettings,
+  markIntroSeen,
+  type Placed,
+  saveSettings,
+  savePage,
+} from "@/lib/stickerBook";
+import { type StickerKind, stickerName } from "@/lib/stickers";
 import { useAuthStore } from "@/store/useAuthStore";
 
-const fmt = (d: Date) => d.toLocaleDateString(undefined, { month: "short", day: "numeric" });
-const PLACED = 76; // sticker size on the page
-const TRAY = 60; // sticker size in the tray
-const SLOT = 84; // tray slot width (room for the reason)
+const SPREADS = 2; // 4 pages
+const TRAY = 46;
+const PURPLE = "#8E5CB8";
+const INK = "#2E2416";
+const SUB = "#6B5B44";
 
-type Drag = { kind: StickerKind; from: "tray" | "page" };
+type Drag = { id: string; from: "tray" | "page" };
+type Sheet = null | { type: "bg" } | { type: "packs" } | { type: "pack"; id: string };
 
 /**
- * Sticker book (2026-12-02): a paper page to decorate. Earned stickers wait
- * in the tray; drag them anywhere on the page, move them around, or drag
- * them back to the tray. Stickers still to come show frosted in the tray,
- * so there's always a reward ahead without spoiling it. The page layout is
- * saved on this device.
+ * Sticker book (2026-12-07): an open book, two facing pages at a time, four
+ * pages in all. Each spread can wear any background; stickers stay where
+ * they were put. The collection under the book holds today's and past daily
+ * stickers, milestones, and the stickers of the background's pack (blurred
+ * until that pack is unlocked by its challenges).
  */
 export default function StickerBook() {
   const router = useRouter();
@@ -64,31 +96,35 @@ export default function StickerBook() {
   const { width: winW, height: winH } = useWindowDimensions();
 
   const [entries, setEntries] = useState<HistoryEntry[] | null>(null);
+  const [placed, setPlaced] = useState<Placed[]>([]);
+  const [settings, setSettings] = useState<BookSettings | null>(null);
+  const [social, setSocial] = useState<{ friends: number; notesSent: number }>({ friends: 0, notesSent: 0 });
+  const [spread, setSpread] = useState(0);
+  const [drag, setDrag] = useState<Drag | null>(null);
+  const [info, setInfo] = useState<string | null>(null);
+  const [sheet, setSheet] = useState<Sheet>(null);
+  const [editingTitle, setEditingTitle] = useState(false);
+  const [showAllDaily, setShowAllDaily] = useState(false);
+  const [justUnlocked, setJustUnlocked] = useState<Pack | null>(null);
+  const [showIntro, setShowIntro] = useState(false);
+
+  // Physical ★ challenges and notes (unchanged from before).
   const [challenges, setChallenges] = useState<Challenge[]>([]);
   const [chEntries, setChEntries] = useState<Entry[]>([]);
   const [mail, setMail] = useState<MailRequest[]>([]);
   const [notes, setNotes] = useState<Note[]>([]);
   const [friendNames, setFriendNames] = useState<Map<string, string>>(new Map());
-  const [placed, setPlaced] = useState<Placed[]>([]);
-  const [drag, setDrag] = useState<Drag | null>(null);
-  const [info, setInfo] = useState<string | null>(null);
-  // First visit: explain the sticker book.
-  const [showIntro, setShowIntro] = useState(false);
+
+  const rootRef = useRef<View>(null);
+  const spreadRef = useRef<View>(null);
+  const rootOrigin = useRef({ x: 0, y: 0 });
+  const spreadRect = useRef({ x: 0, y: 0, w: 1, h: 1 });
+  const ghost = useRef(new Animated.ValueXY({ x: 0, y: 0 })).current;
+
   useEffect(() => {
     if (!user) return;
     introSeen(user.id).then((seen) => setShowIntro(!seen));
   }, [user]);
-  const closeIntro = () => {
-    setShowIntro(false);
-    if (user) void markIntroSeen(user.id);
-  };
-
-  // Where things are on screen, for dropping.
-  const rootRef = useRef<View>(null);
-  const pageRef = useRef<View>(null);
-  const rootOrigin = useRef({ x: 0, y: 0 });
-  const pageRect = useRef({ x: 0, y: 0, w: 1, h: 1 });
-  const ghost = useRef(new Animated.ValueXY({ x: 0, y: 0 })).current;
 
   useEffect(() => {
     if (!authInitialized || !user) return;
@@ -97,32 +133,50 @@ export default function StickerBook() {
       fetchAllEntries(user.id),
       loadPage(user.id),
       fetchPage(user.id),
+      loadSettings(user.id),
+      myFriends(),
+      notesSentCount(user.id),
       fetchChallenges(),
       fetchEntries(user.id),
       myMail(user.id),
       notesForMe(user.id),
-      myFriends(),
-    ]).then(([r, local, remote, cs, es, m, ns, fs]) => {
+    ]).then(([r, local, remote, st, fs, sent, cs, es, m, ns]) => {
       if (cancelled) return;
       setEntries(r);
-      // The server copy wins (it's what friends see); fall back to this device.
       setPlaced(remote && remote.length ? remote : local);
       if ((!remote || !remote.length) && local.length) void pushPage(user.id, local);
+      setSocial({ friends: fs.filter((f) => f.status === "accepted").length, notesSent: sent });
+      setFriendNames(new Map(fs.map((f) => [f.id, f.name])));
       setChallenges(cs);
       setChEntries(es);
       setMail(m);
       setNotes(ns);
-      setFriendNames(new Map(fs.map((f) => [f.id, f.name])));
       void markNotesRead(ns.filter((n) => !n.read_at).map((n) => n.id));
+      // Packs whose challenges are now all done: remember and celebrate.
+      const p: PackProgress = { ...bookStats(r), friends: fs.filter((f) => f.status === "accepted").length, notesSent: sent };
+      const fresh = PACKS.filter((pk) => !pk.starter && !st.unlocked.includes(pk.id) && isUnlocked(pk, p, []));
+      const next = fresh.length ? { ...st, unlocked: [...st.unlocked, ...fresh.map((x) => x.id)] } : st;
+      setSettings(next);
+      if (fresh.length) {
+        void saveSettings(user.id, next);
+        setJustUnlocked(fresh[0]);
+      }
     });
     return () => {
       cancelled = true;
     };
   }, [authInitialized, user]);
 
-  const when = useMemo(() => stickerTimeline(entries ?? []), [entries]);
+  const progressNow: PackProgress | null = useMemo(
+    () => (entries ? { ...bookStats(entries), ...social } : null),
+    [entries, social]
+  );
+  const daily = useMemo(() => earnedDaily(entries ?? []), [entries]);
+  const milestones = useMemo(() => earnedMilestones(entries ?? []), [entries]);
+  const onPage = new Set(placed.map((p) => p.id));
+  const unlocked = (pk: Pack) => isUnlocked(pk, progressNow, settings?.unlocked ?? []);
 
-  // Challenges: progress, and mark newly finished ones complete.
+  // ── Physical ★ challenges (kept as they were) ──────────────────────────
   const entryFor = (id: string) => chEntries.find((e) => e.challenge_id === id);
   const prog = new Map(challenges.map((c) => [c.id, progress(c, entryFor(c.id), entries ?? [])]));
   useEffect(() => {
@@ -132,49 +186,17 @@ export default function StickerBook() {
       return e && !e.completed_at && prog.get(c.id)?.done;
     });
     if (!finished.length) return;
-    Promise.all(finished.map((c) => markCompleted(user.id, c.id))).then(() =>
-      fetchEntries(user.id).then(setChEntries)
-    );
+    Promise.all(finished.map((c) => markCompleted(user.id, c.id))).then(() => fetchEntries(user.id).then(setChEntries));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [challenges, chEntries, entries, user]);
-  const completedOn = (id: string) => {
-    const d = entryFor(id)?.completed_at;
-    return d ? new Date(d) : undefined;
-  };
   const claimed = new Set(mail.map((m) => m.challenge_id));
   const physical = challenges.filter((c) => c.reward !== "digital");
-
   const join = async (c: Challenge) => {
     if (!user) return;
     if (await joinChallenge(user.id, c.id)) setChEntries(await fetchEntries(user.id));
   };
 
-  // Every sticker in the collection, in tray order.
-  const collection: {
-    kind: StickerKind;
-    earned?: Date;
-    hint?: string;
-    letter?: boolean;
-    mail?: boolean;
-    challenge?: Challenge;
-  }[] = [
-    ...ALL_FEELING_STICKERS.map((k) => ({ kind: k as StickerKind, earned: when.get(k) })),
-    ...SPECIALS.map((s) => ({ kind: s.kind as StickerKind, earned: when.get(s.kind), hint: s.how })),
-    ...challenges
-      .filter((c) => c.reward === "digital")
-      .map((c) => ({ kind: c.sticker as StickerKind, earned: completedOn(c.id), hint: c.title, challenge: c })),
-    ...physical.map((c) => ({
-      mail: true,
-      kind: c.sticker as StickerKind,
-      earned: claimed.has(c.id) ? completedOn(c.id) : undefined,
-      letter: !!completedOn(c.id) && !claimed.has(c.id),
-      hint: c.title,
-      challenge: c,
-    })),
-  ];
-  const have = collection.filter((c) => c.earned).length;
-  const onPage = new Set(placed.map((p) => p.kind));
-
+  // ── Saving ──────────────────────────────────────────────────────────────
   const persist = (next: Placed[]) => {
     setPlaced(next);
     if (user) {
@@ -182,103 +204,351 @@ export default function StickerBook() {
       void pushPage(user.id, next);
     }
   };
-
-  const measure = () => {
-    rootRef.current?.measureInWindow((x, y) => (rootOrigin.current = { x, y }));
-    pageRef.current?.measureInWindow((x, y, w, h) => (pageRect.current = { x, y, w, h }));
+  const updateSettings = (s: BookSettings) => {
+    setSettings(s);
+    if (user) void saveSettings(user.id, s);
   };
 
-  const startDrag = (d: Drag, pageX: number, pageY: number) => {
+  // ── Sizes ───────────────────────────────────────────────────────────────
+  const contentW = Math.min(winW, 760) - 40;
+  const pageW = Math.floor((contentW - 14) / 2);
+  const pageH = Math.round(Math.max(260, Math.min(pageW * 1.45, winH * 0.6)));
+  const placedSize = Math.round(Math.max(44, Math.min(96, pageW * 0.3)));
+
+  // ── Dragging ────────────────────────────────────────────────────────────
+  const measure = () => {
+    rootRef.current?.measureInWindow((x, y) => (rootOrigin.current = { x, y }));
+    spreadRef.current?.measureInWindow((x, y, w, h) => (spreadRect.current = { x, y, w, h }));
+  };
+  const at = (px: number, py: number) => ({ x: px - rootOrigin.current.x - placedSize / 2, y: py - rootOrigin.current.y - placedSize / 2 });
+  const startDrag = (d: Drag, px: number, py: number) => {
     measure();
-    ghost.setValue({ x: pageX - rootOrigin.current.x - PLACED / 2, y: pageY - rootOrigin.current.y - PLACED / 2 });
+    ghost.setValue(at(px, py));
     setDrag(d);
     setInfo(null);
   };
-  const moveDrag = (pageX: number, pageY: number) => {
-    ghost.setValue({ x: pageX - rootOrigin.current.x - PLACED / 2, y: pageY - rootOrigin.current.y - PLACED / 2 });
-  };
-  const endDrag = (d: Drag, pageX: number, pageY: number) => {
-    const r = pageRect.current;
-    const inside = pageX >= r.x && pageX <= r.x + r.w && pageY >= r.y && pageY <= r.y + r.h;
-    const rest = placed.filter((p) => p.kind !== d.kind);
+  const moveDrag = (px: number, py: number) => ghost.setValue(at(px, py));
+  const endDrag = (d: Drag, px: number, py: number) => {
+    const r = spreadRect.current;
+    const inside = px >= r.x && px <= r.x + r.w && py >= r.y && py <= r.y + r.h;
+    const rest = placed.filter((p) => p.id !== d.id);
     if (inside) {
-      const x = Math.min(1, Math.max(0, (pageX - r.x) / r.w));
-      const y = Math.min(1, Math.max(0, (pageY - r.y) / r.h));
-      const old = placed.find((p) => p.kind === d.kind);
-      persist([...rest, { kind: d.kind, x, y, rot: old?.rot ?? Math.round(Math.random() * 16 - 8) }]);
+      const half = r.w / 2;
+      const side = px < r.x + half ? 0 : 1;
+      const x = Math.min(0.97, Math.max(0.03, (px - r.x - side * half) / half));
+      const y = Math.min(0.97, Math.max(0.03, (py - r.y) / r.h));
+      const old = placed.find((p) => p.id === d.id);
+      persist([...rest, { id: d.id, page: spread * 2 + side, x, y, rot: old?.rot ?? Math.round(Math.random() * 14 - 7) }]);
     } else if (d.from === "page") {
-      persist(rest); // dragged off the page: back to the tray
+      persist(rest);
     }
     setDrag(null);
   };
 
-  const renderItem = (c: (typeof collection)[number]) => {
-                    if (c.letter) {
-                      return (
-                        <Pressable key={c.kind} onPress={() => router.push(`/mail?c=${c.challenge?.id ?? ""}`)} className="items-center hover:scale-105" style={{ width: SLOT }}>
-                          <View style={{ height: TRAY, justifyContent: "center" }}>
-                            <Envelope size={TRAY - 4} />
-                          </View>
-                          <Text className="font-body text-[10px] font-bold" style={{ color: scene.ink }}>
-                            Open me
-                          </Text>
-                        </Pressable>
-                      );
-                    }
-                    if (!c.earned) {
-                      return (
-                        <Pressable
-                          key={c.kind}
-                          onPress={() => setInfo(c.challenge ? `★ ${c.challenge.title}: ${c.challenge.description}` : howToEarn(c.kind))}
-                          onHoverIn={() => setInfo(c.challenge ? `★ ${c.challenge.title}: ${c.challenge.description}` : howToEarn(c.kind))}
-                          className="items-center"
-                          style={{ width: SLOT }}
-                        >
-                          <Sticker kind={c.kind} size={TRAY} mystery />
-                          {/* the reward: what earns it */}
-                          <Text className="mt-0.5 text-center font-body text-[10px] font-bold leading-tight" style={{ color: scene.ink, opacity: 0.75 }}>
-                            {c.challenge ? c.challenge.title : stickerReason(c.kind)}
-                          </Text>
-                          <Text className="text-center font-body text-[10px]" style={{ color: scene.subInk }}>
-                            not yet
-                          </Text>
-                        </Pressable>
-                      );
-                    }
-                    const used = onPage.has(c.kind);
-                    return (
-                      <View key={c.kind} className="items-center" style={{ width: SLOT }}>
-                        {used ? (
-                          <Pressable onPress={() => setInfo(`${infoFor(c.kind, when)} · on your page`)} style={{ width: TRAY, height: TRAY, alignItems: "center", justifyContent: "center" }}>
-                            {/* placed: an empty sticker outline with a check */}
-                            <View style={{ width: TRAY - 8, height: TRAY - 8, borderRadius: TRAY, borderWidth: 2, borderColor: "rgba(255,255,255,0.75)", backgroundColor: "rgba(255,255,255,0.35)", alignItems: "center", justifyContent: "center" }}>
-                              <Text className="font-body text-lg font-bold" style={{ color: "rgba(74,52,72,0.55)" }}>✓</Text>
-                            </View>
-                          </Pressable>
-                        ) : (
-                          <Draggable
-                            drag={{ kind: c.kind, from: "tray" }}
-                            hidden={drag?.kind === c.kind}
-                            onStart={startDrag}
-                            onMove={moveDrag}
-                            onEnd={endDrag}
-                            onTap={() => setInfo(infoFor(c.kind, when))}
-                          >
-                            <Sticker kind={c.kind} size={TRAY} />
-                          </Draggable>
-                        )}
-                        {/* why it was earned, then when */}
-                        <Text className="mt-0.5 text-center font-body text-[10px] font-bold leading-tight" style={{ color: scene.ink }}>
-                          {c.challenge ? c.challenge.title : stickerReason(c.kind)}
-                        </Text>
-                        <Text className="text-center font-body text-[10px]" style={{ color: scene.subInk }}>
-                          {fmt(c.earned)}
-                        </Text>
-                      </View>
-                    );
-                  };
+  const describe = (id: string) => {
+    const a = stickerById(id);
+    if (a) {
+      const ms = milestones.find((m) => m.id === id);
+      return [a.name, a.how, ms?.date ? fmtDay(ms.date) : null].filter(Boolean).join(" · ");
+    }
+    return stickerName(id as StickerKind);
+  };
 
-  const pageH = Math.max(320, Math.min(520, winH - 380));
+  // ── Background of a page ────────────────────────────────────────────────
+  const bgId = settings?.bgs[spread] ?? "grid";
+  const renderBg = (side: 0 | 1) => {
+    const art = backgroundArt(bgId);
+    if (art)
+      return (
+        <View pointerEvents="none" style={{ position: "absolute", top: 0, bottom: 0, left: side ? -(pageW + 2) : 0, width: pageW * 2 + 2, opacity: 0.5 }}>
+          <SvgXml xml={art} width={pageW * 2 + 2} height={pageH} />
+        </View>
+      );
+    if (bgId === "grid")
+      return (
+        <View
+          pointerEvents="none"
+          style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, ...(Platform.OS === "web" ? ({ backgroundImage: "radial-gradient(#E9DDC8 1px, transparent 1.2px)", backgroundSize: "16px 16px" } as object) : {}) }}
+        />
+      );
+    return null;
+  };
+
+  const renderPage = (side: 0 | 1) => {
+    const n = spread * 2 + side;
+    return (
+      <View
+        style={{
+          width: pageW,
+          height: pageH,
+          overflow: "hidden",
+          backgroundColor: bgId === "blank" ? "#FFFBF4" : "#FFF9EE",
+          borderTopLeftRadius: side ? 3 : 14,
+          borderBottomLeftRadius: side ? 3 : 14,
+          borderTopRightRadius: side ? 14 : 3,
+          borderBottomRightRadius: side ? 14 : 3,
+        }}
+      >
+        {renderBg(side)}
+        {placed
+          .filter((p) => p.page === n)
+          .map((p) => (
+            <Draggable
+              key={p.id}
+              drag={{ id: p.id, from: "page" }}
+              hidden={drag?.id === p.id}
+              onStart={startDrag}
+              onMove={moveDrag}
+              onEnd={endDrag}
+              onTap={() => setInfo(describe(p.id))}
+              style={{
+                position: "absolute",
+                left: `${p.x * 100}%`,
+                top: `${p.y * 100}%`,
+                marginLeft: -placedSize / 2,
+                marginTop: -placedSize / 2,
+                transform: [{ rotate: `${p.rot}deg` }],
+              }}
+            >
+              <ArtSticker id={p.id} size={placedSize} />
+            </Draggable>
+          ))}
+        <Text pointerEvents="none" style={{ position: "absolute", bottom: 6, [side ? "right" : "left"]: 10, fontSize: 10, fontWeight: "600", color: "#9A8B76" }}>
+          {n + 1}
+        </Text>
+      </View>
+    );
+  };
+
+  // ── Tray pieces ─────────────────────────────────────────────────────────
+  const trayItem = (s: Art, locked?: boolean, onLockedPress?: () => void) =>
+    locked ? (
+      <Pressable key={s.id} onPress={onLockedPress} style={{ width: TRAY, height: TRAY }}>
+        <ArtSticker id={s.id} size={TRAY} blurred />
+      </Pressable>
+    ) : (
+      <Draggable key={s.id} drag={{ id: s.id, from: "tray" }} hidden={drag?.id === s.id} onStart={startDrag} onMove={moveDrag} onEnd={endDrag} onTap={() => setInfo(describe(s.id))}>
+        <ArtSticker id={s.id} size={TRAY} />
+      </Draggable>
+    );
+  const row = (label: string, right: React.ReactNode, children: React.ReactNode) => (
+    <View className="mt-3">
+      <View className="mb-1.5 flex-row items-center justify-between">
+        <Text className="font-body text-[10px] font-bold uppercase tracking-widest" style={{ color: SUB }}>
+          {label}
+        </Text>
+        {right}
+      </View>
+      <View className="flex-row flex-wrap items-center" style={{ gap: 8 }}>
+        {children}
+      </View>
+    </View>
+  );
+  const more = (n: number, onPress: () => void) => (
+    <Pressable onPress={onPress} style={{ width: TRAY, height: TRAY, borderRadius: TRAY, backgroundColor: "rgba(142,92,184,0.12)", alignItems: "center", justifyContent: "center" }}>
+      <Text className="font-body text-xs font-bold" style={{ color: PURPLE }}>
+        +{n}
+      </Text>
+    </Pressable>
+  );
+
+  const bgPack = PACKS.find((p) => p.id === BACKGROUNDS.find((b) => b.id === bgId)?.pack);
+  const packTray = bgPack ? packStickers(bgPack.id).filter((s) => !onPage.has(s.id)) : [];
+  const dailyTray = daily.filter((s) => !onPage.has(s.id));
+  const msTray = milestones.filter((s) => !onPage.has(s.id));
+  const nextMs = nextMilestone(milestones);
+  const doneCount = (pk: Pack) => (progressNow ? pk.challenges.filter((c) => challengeValue(c, progressNow) >= c.goal).length : 0);
+
+  // ── Sheets ──────────────────────────────────────────────────────────────
+  const sheetFrame = (title: string, children: React.ReactNode) => (
+    <View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, zIndex: 40 }}>
+      <Pressable onPress={() => setSheet(null)} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: "rgba(30,24,40,0.35)" }} />
+      <View style={{ position: "absolute", left: 0, right: 0, bottom: 0, maxHeight: "86%", backgroundColor: "#FFF9EE", borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingHorizontal: 20, paddingTop: 12, paddingBottom: 28 }}>
+        <View style={{ width: 40, height: 5, borderRadius: 99, backgroundColor: "rgba(107,91,68,0.25)", alignSelf: "center", marginBottom: 12 }} />
+        <View className="mb-3 flex-row items-center justify-between" style={{ maxWidth: 720, alignSelf: "center", width: "100%" }}>
+          <Text className="font-display text-2xl font-medium" style={{ color: INK }}>
+            {title}
+          </Text>
+          <Pressable onPress={() => setSheet(null)} className="px-2 py-1 hover:opacity-70">
+            <Text className="font-body text-sm font-bold" style={{ color: SUB }}>
+              Done
+            </Text>
+          </Pressable>
+        </View>
+        <ScrollView contentContainerStyle={{ maxWidth: 720, alignSelf: "center", width: "100%" }}>{children}</ScrollView>
+      </View>
+    </View>
+  );
+
+  const Cover = ({ id, w, h }: { id: string; w: number; h: number }) => {
+    const art = backgroundArt(id);
+    return (
+      <View style={{ width: w, height: h, borderRadius: 12, overflow: "hidden", backgroundColor: id === "blank" ? "#FFFBF4" : "#FFF9EE" }}>
+        {art ? (
+          <SvgXml xml={art} width={w} height={h} />
+        ) : id === "grid" ? (
+          <View style={{ flex: 1, ...(Platform.OS === "web" ? ({ backgroundImage: "radial-gradient(#E9DDC8 1px, transparent 1.2px)", backgroundSize: "12px 12px" } as object) : {}) }} />
+        ) : null}
+      </View>
+    );
+  };
+
+  const renderSheet = () => {
+    if (!sheet || !settings) return null;
+    if (sheet.type === "bg") {
+      return (
+        sheetFrame(`Pages ${spread * 2 + 1}–${spread * 2 + 2}`, <>
+          <View className="flex-row flex-wrap" style={{ gap: 14 }}>
+            {BACKGROUNDS.map((b) => {
+              const sel = settings.bgs[spread] === b.id;
+              return (
+                <Pressable
+                  key={b.id}
+                  onPress={() => {
+                    const bgs = [...settings.bgs];
+                    bgs[spread] = b.id;
+                    updateSettings({ ...settings, bgs });
+                    setSheet(null);
+                  }}
+                  className="items-center hover:opacity-90"
+                >
+                  <View style={{ borderRadius: 14, borderWidth: 3, borderColor: sel ? PURPLE : "transparent", padding: 2 }}>
+                    <Cover id={b.id} w={92} h={120} />
+                  </View>
+                  <Text className="mt-1 font-body text-xs font-bold" style={{ color: INK }}>
+                    {b.name}
+                    {sel ? " ✓" : ""}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        </>)
+      );
+    }
+    if (sheet.type === "packs") {
+      return (
+        sheetFrame("Sticker packs", <>
+          <View className="flex-row flex-wrap" style={{ gap: 16 }}>
+            {PACKS.map((pk) => {
+              const open = unlocked(pk);
+              return (
+                <Pressable key={pk.id} onPress={() => setSheet({ type: "pack", id: pk.id })} className="hover:opacity-90" style={{ width: 150 }}>
+                  <View style={{ borderRadius: 12, overflow: "hidden", borderWidth: 4, borderColor: pk.color }}>
+                    <Cover id={pk.id} w={142} h={110} />
+                    <View style={{ position: "absolute", top: 6, right: 6, borderRadius: 99, backgroundColor: "rgba(255,255,255,0.92)", paddingHorizontal: 8, paddingVertical: 3 }}>
+                      <Text className="font-body text-[10px] font-bold" style={{ color: open ? "#4E7A3E" : INK }}>
+                        {open ? "Unlocked" : "🔒"}
+                      </Text>
+                    </View>
+                  </View>
+                  <Text className="mt-1.5 font-display text-lg font-medium" style={{ color: INK }}>
+                    {pk.name}
+                  </Text>
+                  <Text className="font-body text-[11px] font-semibold" style={{ color: SUB }}>
+                    {pk.starter ? "Starter pack" : open ? "Unlocked" : `${doneCount(pk)} of ${pk.challenges.length} challenges`}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        </>)
+      );
+    }
+    const pk = PACKS.find((p) => p.id === sheet.id)!;
+    const open = unlocked(pk);
+    return (
+      sheetFrame(pk.name, <>
+        {!pk.starter && (
+          <View className="mb-4 rounded-3xl px-4 py-2" style={{ backgroundColor: "rgba(255,255,255,0.7)" }}>
+            {pk.challenges.map((c) => {
+              const v = progressNow ? challengeValue(c, progressNow) : 0;
+              const done = open || v >= c.goal;
+              return (
+                <View key={c.id} className="flex-row items-center gap-3 py-2.5" style={{ borderTopWidth: c === pk.challenges[0] ? 0 : 1, borderColor: "rgba(107,91,68,0.12)" }}>
+                  <View style={{ width: 24, height: 24, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: done ? PURPLE : "transparent", borderWidth: done ? 0 : 2, borderColor: "rgba(107,91,68,0.35)" }}>
+                    {done && <Text style={{ color: "#fff", fontSize: 12, fontWeight: "800" }}>✓</Text>}
+                  </View>
+                  <View className="flex-1">
+                    <Text className="font-body text-sm font-semibold" style={{ color: done ? "#9A8B76" : INK, textDecorationLine: done ? "line-through" : "none" }}>
+                      {c.label}
+                    </Text>
+                    {!done && c.goal > 1 && (
+                      <View className="mt-1.5 h-1.5 overflow-hidden rounded-full" style={{ width: 150, backgroundColor: "rgba(107,91,68,0.12)" }}>
+                        <View style={{ width: `${(v / c.goal) * 100}%`, height: "100%", backgroundColor: PURPLE }} />
+                      </View>
+                    )}
+                  </View>
+                  {!done && (c.kind === "friends" || c.kind === "notes") && (
+                    <Pressable onPress={() => router.push("/friends")} className="rounded-full px-3 py-1.5 hover:scale-105" style={{ backgroundColor: PURPLE }}>
+                      <Text className="font-body text-xs font-bold text-white">{c.kind === "friends" ? "Find friends" : "Send"}</Text>
+                    </Pressable>
+                  )}
+                </View>
+              );
+            })}
+          </View>
+        )}
+        <View className="mb-4 flex-row flex-wrap justify-center" style={{ gap: 10 }}>
+          {packStickers(pk.id).map((s) => (
+            <ArtSticker key={s.id} id={s.id} size={52} blurred={!open} />
+          ))}
+        </View>
+        <Pressable
+          onPress={() => {
+            const bgs = [...settings.bgs];
+            bgs[spread] = pk.id;
+            updateSettings({ ...settings, bgs });
+            setSheet(null);
+          }}
+          className="self-center rounded-full px-5 py-2.5 hover:scale-105"
+          style={{ backgroundColor: "rgba(255,255,255,0.9)", borderWidth: 1, borderColor: "rgba(107,91,68,0.2)" }}
+        >
+          <Text className="font-body text-sm font-bold" style={{ color: INK }}>
+            🎨 Use the {pk.name} background
+          </Text>
+        </Pressable>
+      </>)
+    );
+  };
+
+  // ── Physical ★ tray items (unchanged behaviour) ─────────────────────────
+  const completedOn = (id: string) => {
+    const d = entryFor(id)?.completed_at;
+    return d ? new Date(d) : undefined;
+  };
+  const physicalItem = (c: Challenge) => {
+    const kind = c.sticker as StickerKind;
+    const done = !!completedOn(c.id);
+    if (done && !claimed.has(c.id)) {
+      return (
+        <Pressable key={c.id} onPress={() => router.push(`/mail?c=${c.id}`)} className="items-center hover:scale-105" style={{ width: 64 }}>
+          <Envelope size={TRAY} />
+          <Text className="font-body text-[10px] font-bold" style={{ color: scene.ink }}>
+            Open me
+          </Text>
+        </Pressable>
+      );
+    }
+    if (!claimed.has(c.id)) {
+      return (
+        <Pressable key={c.id} onPress={() => setInfo(`★ ${c.title}: ${c.description}`)} className="items-center" style={{ width: 64 }}>
+          <Sticker kind={kind} size={TRAY} mystery />
+          <Text className="text-center font-body text-[10px] font-bold leading-tight" style={{ color: scene.ink, opacity: 0.75 }} numberOfLines={2}>
+            {c.title}
+          </Text>
+        </Pressable>
+      );
+    }
+    if (onPage.has(kind)) return null;
+    return (
+      <Draggable key={c.id} drag={{ id: kind, from: "tray" }} hidden={drag?.id === kind} onStart={startDrag} onMove={moveDrag} onEnd={endDrag} onTap={() => setInfo(stickerName(kind))}>
+        <Sticker kind={kind} size={TRAY} />
+      </Draggable>
+    );
+  };
+
+  const shownDaily = showAllDaily ? dailyTray : dailyTray.slice(0, 6);
 
   return (
     <Scene edges={["top", "bottom"]}>
@@ -290,255 +560,298 @@ export default function StickerBook() {
           scrollEventThrottle={64}
           contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 20, paddingBottom: 40, width: "100%", maxWidth: 760, alignSelf: "center" }}
         >
-          <View className="mb-4 flex-row items-center justify-between">
+          <View className="mb-2 flex-row items-center justify-between">
             <Pressable onPress={() => router.push("/")} className="px-2 py-2 hover:opacity-70">
               <Text className="font-body text-sm font-bold" style={{ color: scene.subInk }}>
                 ← Home
               </Text>
             </Pressable>
-            {entries && (
-              <Text className="font-body text-sm font-semibold" style={{ color: scene.subInk }}>
-                {have} of {collection.length} stickers
+            <Pressable onPress={() => setSheet({ type: "packs" })} className="rounded-full px-3 py-1.5 hover:scale-105" style={{ backgroundColor: "rgba(255,255,255,0.7)" }}>
+              <Text className="font-body text-xs font-bold" style={{ color: INK }}>
+                Sticker packs
               </Text>
-            )}
+            </Pressable>
           </View>
 
-          {entries === null ? (
+          {entries === null || !settings ? (
             <View className="items-center py-10">
               <ActivityIndicator color="#E97451" />
             </View>
           ) : (
             <>
-              {/* The book page */}
+              {/* Title: tap to rename */}
+              {editingTitle ? (
+                <TextInput
+                  autoFocus
+                  defaultValue={settings.title}
+                  maxLength={40}
+                  onSubmitEditing={(e) => {
+                    updateSettings({ ...settings, title: e.nativeEvent.text.trim() || "My Sticker Book" });
+                    setEditingTitle(false);
+                  }}
+                  onBlur={(e) => {
+                    const t = (e.nativeEvent as unknown as { text?: string }).text;
+                    if (t !== undefined) updateSettings({ ...settings, title: t.trim() || "My Sticker Book" });
+                    setEditingTitle(false);
+                  }}
+                  className="font-display text-3xl font-medium"
+                  style={{ color: scene.ink, borderBottomWidth: 1, borderColor: "rgba(107,91,68,0.3)", paddingVertical: 2 }}
+                />
+              ) : (
+                <Pressable onPress={() => setEditingTitle(true)} className="flex-row items-center gap-2 self-start">
+                  <Text className="font-display text-3xl font-medium" style={{ color: scene.ink }}>
+                    {settings.title}
+                  </Text>
+                  <View style={{ width: 26, height: 26, borderRadius: 13, backgroundColor: "rgba(255,255,255,0.6)", alignItems: "center", justifyContent: "center" }}>
+                    <Text style={{ fontSize: 12, color: SUB }}>✎</Text>
+                  </View>
+                </Pressable>
+              )}
+
+              <View className="mb-2 mt-3 flex-row items-center justify-between">
+                <Text className="font-body text-xs font-semibold" style={{ color: scene.subInk }}>
+                  Pages {spread * 2 + 1}–{spread * 2 + 2}
+                </Text>
+                <Pressable onPress={() => setSheet({ type: "bg" })} className="rounded-full px-3 py-1.5 hover:scale-105" style={{ backgroundColor: "rgba(255,255,255,0.7)" }}>
+                  <Text className="font-body text-xs font-bold" style={{ color: INK }}>
+                    🎨 Background
+                  </Text>
+                </Pressable>
+              </View>
+
+              {/* The open book: two facing pages */}
               <View
-                ref={pageRef}
-                onLayout={measure}
                 style={{
-                  height: pageH,
-                  borderRadius: 18,
-                  backgroundColor: "#FFF9EE",
-                  borderWidth: 1,
-                  borderColor: "#EADFCC",
-                  overflow: "hidden",
+                  padding: 6,
+                  paddingBottom: 8,
+                  borderRadius: 20,
+                  backgroundColor: "#C9A2D8",
                   shadowColor: "#3C1E32",
-                  shadowOpacity: 0.18,
+                  shadowOpacity: 0.22,
                   shadowRadius: 20,
                   shadowOffset: { width: 0, height: 12 },
                 }}
               >
-                {/* paper: faint dots and a spine */}
-                <View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, ...(Platform.OS === "web" ? ({ backgroundImage: "radial-gradient(#E9DDC8 1px, transparent 1.2px)", backgroundSize: "22px 22px" } as object) : {}) }} />
-                {winW >= 640 && (
-                  <View pointerEvents="none" style={{ position: "absolute", top: 0, bottom: 0, left: "50%", width: 2, backgroundColor: "#EADFCC" }} />
-                )}
-                <Text
-                  pointerEvents="none"
-                  className="font-display text-2xl font-medium"
-                  style={{ position: "absolute", top: 16, left: 20, color: "#6B5B44", opacity: 0.8 }}
-                >
-                  My sticker book
-                </Text>
-                {placed.length === 0 && (
-                  <Text
-                    pointerEvents="none"
-                    className="text-center font-body text-sm font-semibold"
-                    style={{ position: "absolute", top: "46%", left: 0, right: 0, color: "#9A8B76" }}
-                  >
-                    {have ? "Drag a sticker here" : "Check in to earn your first sticker"}
-                  </Text>
-                )}
-                {placed.map((p) => (
-                  <Draggable
-                    key={p.kind}
-                    drag={{ kind: p.kind, from: "page" }}
-                    hidden={drag?.kind === p.kind}
-                    onStart={startDrag}
-                    onMove={moveDrag}
-                    onEnd={endDrag}
-                    onTap={() => setInfo(infoFor(p.kind, when))}
-                    style={{
-                      position: "absolute",
-                      left: `${p.x * 100}%`,
-                      top: `${p.y * 100}%`,
-                      marginLeft: -PLACED / 2,
-                      marginTop: -PLACED / 2,
-                      transform: [{ rotate: `${p.rot}deg` }],
-                    }}
-                  >
-                    <Sticker kind={p.kind} size={PLACED} cutout />
-                  </Draggable>
-                ))}
+                <View ref={spreadRef} onLayout={measure} className="flex-row" style={{ gap: 2 }}>
+                  {renderPage(0)}
+                  {renderPage(1)}
+                  <View pointerEvents="none" style={{ position: "absolute", top: 0, bottom: 0, left: pageW - 1, width: 4, backgroundColor: "rgba(80,50,30,0.18)" }} />
+                </View>
               </View>
 
-              <Text className="mb-2 mt-3 min-h-[18px] text-center font-body text-xs font-semibold" style={{ color: scene.ink }}>
-                {info ?? (have ? "Drag stickers onto the page. Drag one off to put it back." : "")}
+              {/* Page turner */}
+              <View className="mt-2 flex-row items-center justify-between px-1">
+                <Pressable onPress={() => setSpread(Math.max(0, spread - 1))} disabled={spread === 0} className="px-3 py-1 hover:opacity-70" style={{ opacity: spread === 0 ? 0.3 : 1 }}>
+                  <Text className="font-body text-lg font-bold" style={{ color: scene.subInk }}>
+                    ‹
+                  </Text>
+                </Pressable>
+                <View className="flex-row items-center" style={{ gap: 5 }}>
+                  {Array.from({ length: SPREADS }).map((_, i) => (
+                    <View key={i} style={{ width: i === spread ? 18 : 7, height: 7, borderRadius: 99, backgroundColor: i === spread ? PURPLE : "rgba(107,91,68,0.3)" }} />
+                  ))}
+                </View>
+                <Pressable onPress={() => setSpread(Math.min(SPREADS - 1, spread + 1))} disabled={spread === SPREADS - 1} className="px-3 py-1 hover:opacity-70" style={{ opacity: spread === SPREADS - 1 ? 0.3 : 1 }}>
+                  <Text className="font-body text-lg font-bold" style={{ color: scene.subInk }}>
+                    ›
+                  </Text>
+                </Pressable>
+              </View>
+
+              <Text className="mb-1 min-h-[16px] text-center font-body text-xs font-semibold" style={{ color: scene.ink }}>
+                {info ?? ""}
               </Text>
+
+              {/* Sticker Collection */}
+              <View className="rounded-3xl px-4 pb-4 pt-3" style={glassSurface}>
+                <Text className="font-display text-xl font-medium" style={{ color: INK }}>
+                  Sticker Collection
+                </Text>
+
+                {bgPack &&
+                  packTray.length > 0 &&
+                  row(
+                    `${bgPack.name} pack`,
+                    !unlocked(bgPack) ? (
+                      <Pressable onPress={() => setSheet({ type: "pack", id: bgPack.id })} className="hover:opacity-70">
+                        <Text className="font-body text-[11px] font-bold" style={{ color: PURPLE }}>
+                          🔒 {doneCount(bgPack)} of {bgPack.challenges.length} →
+                        </Text>
+                      </Pressable>
+                    ) : null,
+                    packTray.map((s) => trayItem(s, !unlocked(bgPack), () => setSheet({ type: "pack", id: bgPack.id })))
+                  )}
+
+                {row(
+                  "Daily",
+                  null,
+                  <>
+                    {dailyTray.length === 0 && (
+                      <Text className="font-body text-xs" style={{ color: SUB }}>
+                        {daily.length ? "All on your pages" : "Check in to get today's sticker"}
+                      </Text>
+                    )}
+                    {shownDaily.map((s) => trayItem(s))}
+                    {!showAllDaily && dailyTray.length > 6 && more(dailyTray.length - 6, () => setShowAllDaily(true))}
+                  </>
+                )}
+
+                {row(
+                  "Milestones",
+                  null,
+                  <>
+                    {msTray.map((s) => trayItem(s))}
+                    {nextMs && (
+                      <Pressable
+                        onPress={() => setInfo(`Next: ${nextMs.how}`)}
+                        style={{ width: TRAY, height: TRAY, borderRadius: TRAY, borderWidth: 1.5, borderStyle: "dashed", borderColor: "rgba(107,91,68,0.45)", alignItems: "center", justifyContent: "center" }}
+                      >
+                        <Text className="font-display text-sm" style={{ color: "rgba(107,91,68,0.6)" }}>
+                          {nextMs.n}
+                        </Text>
+                      </Pressable>
+                    )}
+                  </>
+                )}
+
+                {physical.length > 0 && row("Physical ★", null, physical.map(physicalItem))}
+              </View>
 
               {/* Notes from friends */}
               {notes.length > 0 && (
-                <View className="mb-5 rounded-3xl px-4 py-4" style={glassSurface}>
+                <View className="mt-5 rounded-3xl px-4 py-4" style={glassSurface}>
                   <Text className="mb-2 font-body text-[11px] font-bold uppercase tracking-widest" style={{ color: scene.subInk }}>
                     ✉ Notes from friends
                   </Text>
                   {notes.slice(0, 6).map((n) => (
                     <View key={n.id} className="mb-2 rounded-2xl px-3 py-2" style={{ backgroundColor: "rgba(255,249,238,0.9)" }}>
-                      <Text className="font-body text-sm" style={{ color: "#2E2416" }}>
+                      <Text className="font-body text-sm" style={{ color: INK }}>
                         {n.body}
                       </Text>
-                      <Text className="mt-0.5 font-body text-[11px] font-semibold" style={{ color: "#6B5B44" }}>
+                      <Text className="mt-0.5 font-body text-[11px] font-semibold" style={{ color: SUB }}>
                         {!n.read_at ? "● " : ""}
-                        {friendNames.get(n.from_user) ?? "A friend"} ·{" "}
-                        {new Date(n.created_at).toLocaleDateString(undefined, { month: "short", day: "numeric" })}
+                        {friendNames.get(n.from_user) ?? "A friend"} · {fmtDay(new Date(n.created_at))}
                       </Text>
                     </View>
                   ))}
                 </View>
               )}
 
-              {/* Your stickers: feelings and specials */}
-              <View className="rounded-3xl px-4 py-4" style={glassSurface}>
-                <Text className="mb-3 font-body text-[11px] font-bold uppercase tracking-widest" style={{ color: scene.subInk }}>
-                  Your stickers
-                </Text>
-                <View className="flex-row flex-wrap gap-3">
-                  {collection.filter((c) => !c.mail).map(renderItem)}
-                </View>
-              </View>
-
-              {/* Divider, then the special mailed stickers in their own section */}
-              <View className="my-5 flex-row items-center gap-3">
-                <View style={{ flex: 1, height: 1, backgroundColor: "rgba(255,255,255,0.45)" }} />
-                <Text className="font-body text-[11px] font-bold uppercase tracking-widest" style={{ color: "#FFD23F" }}>
-                  ★ Special
-                </Text>
-                <View style={{ flex: 1, height: 1, backgroundColor: "rgba(255,255,255,0.45)" }} />
-              </View>
-
-              <View
-                className="rounded-3xl px-4 py-4"
-                style={[glassSurface, { borderColor: "rgba(255,210,63,0.75)", borderWidth: 1.5 }]}
-              >
-                <Text className="font-body text-[11px] font-bold uppercase tracking-widest" style={{ color: scene.ink }}>
-                  Physical stickers ★
-                </Text>
-                <Text className="mb-3 mt-1 font-body text-xs leading-relaxed" style={{ color: scene.subInk }}>
-                  Real stickers we mail out, earned only through challenges.{" "}
-                  <Text style={{ color: "#FFD23F", fontWeight: "700" }}>Yellow ★</Text> are mailed to you.{" "}
-                  <Text style={{ color: SHARE_STAR, fontWeight: "700" }}>Pink ★</Text> go to someone you choose, with a note.
-                </Text>
-                <View className="flex-row flex-wrap gap-3">
-                  {collection.filter((c) => c.mail).map(renderItem)}
-                </View>
-
-                {/* Challenges: join, track, claim */}
-                {challenges.length > 0 && (
-                  <View className="mt-5">
-                    <Text className="mb-2 font-body text-[11px] font-bold uppercase tracking-widest" style={{ color: scene.subInk }}>
-                      Challenges
-                    </Text>
-                    {challenges.map((c) => {
-                      const e = entryFor(c.id);
-                      const p = prog.get(c.id)!;
-                      const done = !!e?.completed_at || (!!e && p.done);
-                      return (
-                        <View
-                          key={c.id}
-                          className="mb-2 flex-row items-center gap-3 rounded-2xl px-3 py-3"
-                          style={{ backgroundColor: "rgba(255,255,255,0.6)" }}
-                        >
-                          <Sticker kind={c.sticker as StickerKind} size={44} mystery={!done} />
-                          <View className="flex-1">
-                            <Text className="font-body text-sm font-bold" style={{ color: "#2E2416" }}>
-                              {c.title}{" "}
-                              <Text style={{ color: c.reward === "shareable" ? SHARE_STAR : c.reward === "physical" ? "#D9A400" : "#6B5B44" }}>
-                                {c.reward === "digital" ? "· digital" : "★"}
-                              </Text>
-                            </Text>
-                            <Text className="font-body text-xs" style={{ color: "#6B5B44" }}>
-                              {c.description}
-                            </Text>
-                            {e && !done && (
-                              <View className="mt-1.5 h-2 overflow-hidden rounded-full" style={{ backgroundColor: "rgba(46,36,22,0.1)" }}>
-                                <View style={{ width: `${(p.value / c.goal) * 100}%`, height: "100%", backgroundColor: "#8E5CB8", borderRadius: 99 }} />
-                              </View>
-                            )}
-                            {e && !done && (
-                              <Text className="mt-0.5 font-body text-[11px] font-semibold" style={{ color: "#6B5B44" }}>
-                                {p.value} of {c.goal} days
-                              </Text>
-                            )}
-                          </View>
-                          {!e ? (
-                            <Pressable onPress={() => join(c)} className="rounded-full px-4 py-2 hover:scale-105" style={{ backgroundColor: "#8E5CB8" }}>
-                              <Text className="font-body text-xs font-bold text-white">Join</Text>
-                            </Pressable>
-                          ) : done && c.reward !== "digital" && !claimed.has(c.id) ? (
-                            <Pressable onPress={() => router.push(`/mail?c=${c.id}`)} className="rounded-full px-4 py-2 hover:scale-105" style={{ backgroundColor: "#E8826F" }}>
-                              <Text className="font-body text-xs font-bold text-white">Claim</Text>
-                            </Pressable>
-                          ) : done ? (
-                            <Text className="font-body text-xs font-bold" style={{ color: "#3E7D3A" }}>
-                              {claimed.has(c.id) ? "Mailing ✓" : "Done ✓"}
-                            </Text>
-                          ) : (
-                            <Text className="font-body text-xs font-bold" style={{ color: "#6B5B44" }}>
-                              Joined
-                            </Text>
+              {/* Physical ★ challenges */}
+              {physical.length > 0 && (
+                <View className="mt-5 rounded-3xl px-4 py-4" style={[glassSurface, { borderColor: "rgba(255,210,63,0.75)", borderWidth: 1.5 }]}>
+                  <Text className="mb-2 font-body text-[11px] font-bold uppercase tracking-widest" style={{ color: scene.ink }}>
+                    Physical sticker challenges ★
+                  </Text>
+                  {physical.map((c) => {
+                    const e = entryFor(c.id);
+                    const p = prog.get(c.id)!;
+                    const done = !!e?.completed_at || (!!e && p.done);
+                    return (
+                      <View key={c.id} className="mb-2 flex-row items-center gap-3 rounded-2xl px-3 py-3" style={{ backgroundColor: "rgba(255,255,255,0.6)" }}>
+                        <Sticker kind={c.sticker as StickerKind} size={44} mystery={!done} />
+                        <View className="flex-1">
+                          <Text className="font-body text-sm font-bold" style={{ color: INK }}>
+                            {c.title} <Text style={{ color: c.reward === "shareable" ? SHARE_STAR : "#D9A400" }}>★</Text>
+                          </Text>
+                          <Text className="font-body text-xs" style={{ color: SUB }}>
+                            {c.description}
+                          </Text>
+                          {e && !done && (
+                            <View className="mt-1.5 h-2 overflow-hidden rounded-full" style={{ backgroundColor: "rgba(46,36,22,0.1)" }}>
+                              <View style={{ width: `${(p.value / c.goal) * 100}%`, height: "100%", backgroundColor: PURPLE, borderRadius: 99 }} />
+                            </View>
                           )}
                         </View>
-                      );
-                    })}
-                  </View>
-                )}
-              </View>
+                        {!e ? (
+                          <Pressable onPress={() => join(c)} className="rounded-full px-4 py-2 hover:scale-105" style={{ backgroundColor: PURPLE }}>
+                            <Text className="font-body text-xs font-bold text-white">Join</Text>
+                          </Pressable>
+                        ) : done && !claimed.has(c.id) ? (
+                          <Pressable onPress={() => router.push(`/mail?c=${c.id}`)} className="rounded-full px-4 py-2 hover:scale-105" style={{ backgroundColor: "#E8826F" }}>
+                            <Text className="font-body text-xs font-bold text-white">Claim</Text>
+                          </Pressable>
+                        ) : (
+                          <Text className="font-body text-xs font-bold" style={{ color: done ? "#3E7D3A" : SUB }}>
+                            {claimed.has(c.id) ? "Mailing ✓" : done ? "Done ✓" : "Joined"}
+                          </Text>
+                        )}
+                      </View>
+                    );
+                  })}
+                </View>
+              )}
             </>
           )}
         </ScrollView>
 
-        {showIntro && entries && (
+        {renderSheet()}
+
+        {justUnlocked && !sheet && (
+          <Popup
+            art={
+              <View className="flex-row flex-wrap justify-center" style={{ gap: 4, maxWidth: 240 }}>
+                {packStickers(justUnlocked.id)
+                  .slice(0, 8)
+                  .map((s) => (
+                    <ArtSticker key={s.id} id={s.id} size={48} />
+                  ))}
+              </View>
+            }
+            title={`${justUnlocked.name} unlocked`}
+            action="Use this background"
+            onAction={() => {
+              if (settings) {
+                const bgs = [...settings.bgs];
+                bgs[spread] = justUnlocked.id;
+                updateSettings({ ...settings, bgs });
+              }
+              setJustUnlocked(null);
+            }}
+            secondary="Later"
+            onSecondary={() => setJustUnlocked(null)}
+          >
+            <PopupText>All its stickers are in your collection now.</PopupText>
+          </Popup>
+        )}
+
+        {showIntro && entries && !justUnlocked && (
           <Popup
             art={
               <>
-                <View style={{ transform: [{ rotate: "-10deg" }] }}><Sticker kind="happy" size={64} /></View>
-                <View style={{ marginHorizontal: -6, zIndex: 1 }}><Sticker kind="first" size={84} /></View>
-                <View style={{ transform: [{ rotate: "10deg" }] }}><Sticker kind="mail-cat" size={64} /></View>
+                <View style={{ transform: [{ rotate: "-10deg" }] }}>
+                  <ArtSticker id={(daily[0] ?? stickerById("ms:first"))?.id ?? "ms:first"} size={64} />
+                </View>
+                <View style={{ marginHorizontal: 4 }}>
+                  <ArtSticker id="pack:farm:barn" size={80} />
+                </View>
+                <View style={{ transform: [{ rotate: "10deg" }] }}>
+                  <ArtSticker id="ms:streak7" size={64} />
+                </View>
               </>
             }
             title="Your sticker book"
             action="Start decorating"
-            onAction={closeIntro}
+            onAction={() => {
+              setShowIntro(false);
+              if (user) void markIntroSeen(user.id);
+            }}
           >
-            <PopupText>Every check-in earns a sticker for the feeling you named. Drag them anywhere on the page.</PopupText>
-            <PopupText>Frosted stickers are still to come. Hover or tap one to see how to earn it.</PopupText>
-            <PopupText>★ Check in 7 days in a row and a real sticker gets mailed to you.</PopupText>
+            <PopupText>Every day you check in, you get a new sticker. Drag it onto any page.</PopupText>
+            <PopupText>Pick a background for each pair of pages. Your stickers stay put.</PopupText>
+            <PopupText>The Farm pack is yours. Finish challenges to unlock more packs.</PopupText>
           </Popup>
         )}
 
         {/* The sticker being dragged follows the pointer */}
         {drag && (
-          <Animated.View
-            pointerEvents="none"
-            style={{ position: "absolute", left: 0, top: 0, transform: [...ghost.getTranslateTransform(), { rotate: "-6deg" }, { scale: 1.08 }] }}
-          >
-            <Sticker kind={drag.kind} size={PLACED} cutout />
+          <Animated.View pointerEvents="none" style={{ position: "absolute", left: 0, top: 0, zIndex: 60, transform: [...ghost.getTranslateTransform(), { rotate: "-6deg" }, { scale: 1.08 }] }}>
+            <ArtSticker id={drag.id} size={placedSize} />
           </Animated.View>
         )}
       </View>
     </Scene>
   );
-}
-
-function howToEarn(kind: StickerKind): string {
-  const r = stickerReason(kind);
-  if (kind.startsWith("mail-")) return `★ Check in ${r} to get this one in the mail`;
-  if (kind === "first" || kind.startsWith("streak")) return `Earned with: ${r}`;
-  if (kind === "checkin") return "Earned with a check-in where you skip naming a feeling";
-  return `Check in feeling ${r.toLowerCase()} to earn this one`;
-}
-
-function infoFor(kind: StickerKind, when: Map<StickerKind, Date>): string {
-  const d = when.get(kind);
-  return `${stickerName(kind)} · ${stickerReason(kind)}${d ? ` · ${fmt(d)}` : ""}`;
 }
 
 /** Something you can press and drag; a tap without moving counts as a tap. */
@@ -562,7 +875,6 @@ function Draggable({
   children: React.ReactNode;
 }) {
   const moved = useRef(false);
-  // Keep the latest callbacks without rebuilding the responder.
   const cb = useRef({ onStart, onMove, onEnd, onTap, drag });
   cb.current = { onStart, onMove, onEnd, onTap, drag };
 
