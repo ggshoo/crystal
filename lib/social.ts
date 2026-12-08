@@ -117,7 +117,7 @@ export async function fetchBook(userId: string): Promise<{ placed: Placed[]; set
   if (error || !data) return null;
   const raw = (data as { placed: unknown }).placed;
   const s = Array.isArray(raw) ? (raw.find((p) => (p as { id?: string } | null)?.id === SETTINGS_ID) as Partial<BookSettings> | undefined) : undefined;
-  return { placed: normalizePlaced(raw), settings: s ? { title: s.title, bgs: s.bgs, unlocked: s.unlocked } : null };
+  return { placed: normalizePlaced(raw), settings: s ? { title: s.title, bgs: s.bgs, earned: s.earned, done: s.done } : null };
 }
 
 export async function fetchPage(userId: string): Promise<Placed[] | null> {
@@ -129,8 +129,10 @@ export async function fetchPage(userId: string): Promise<Placed[] | null> {
 // ─── Notes ──────────────────────────────────────────────────────────────────
 
 /** How many notes I've sent (for pack challenges). */
-export async function notesSentCount(me: string): Promise<number> {
-  const { count, error } = await supabase.from("notes").select("id", { count: "exact", head: true }).eq("from_user", me);
+export async function notesSentCount(me: string, since?: Date): Promise<number> {
+  let q = supabase.from("notes").select("id", { count: "exact", head: true }).eq("from_user", me);
+  if (since) q = q.gte("created_at", since.toISOString());
+  const { count, error } = await q;
   return error ? 0 : (count ?? 0);
 }
 

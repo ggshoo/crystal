@@ -53,6 +53,35 @@ export function earnedDaily(entries: HistoryEntry[]): ArtSticker[] {
 
 export type BookStats = { total: number; longestRun: number };
 
+/**
+ * Pack challenges count only what happens from the day the new sticker book
+ * launched, so every pack is earned through new check-ins, friends and notes.
+ */
+export const PACKS_START = new Date(2026, 11, 7);
+const sinceStart = (entries: HistoryEntry[]) => entries.filter((e) => new Date(e.occurred_at) >= PACKS_START);
+
+/** Check-ins, best streak and current streak since packs started. */
+export function packStats(entries: HistoryEntry[]): { total: number; bestRun: number; runNow: number } {
+  const days = checkinDays(sinceStart(entries));
+  let run = 0;
+  let best = 0;
+  let prev: Date | null = null;
+  for (const d of days) {
+    const next = prev ? new Date(prev) : null;
+    next?.setDate(next.getDate() + 1);
+    run = next && dayId(next) === dayId(d) ? run + 1 : 1;
+    best = Math.max(best, run);
+    prev = d;
+  }
+  // The streak is still going if the last check-in was today or yesterday.
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const yesterday = new Date(today);
+  yesterday.setDate(today.getDate() - 1);
+  const alive = !!prev && (dayId(prev) === dayId(today) || dayId(prev) === dayId(yesterday));
+  return { total: days.length, bestRun: best, runNow: alive ? run : 0 };
+}
+
 /** Milestones earned, with the day each was reached. */
 export function earnedMilestones(entries: HistoryEntry[]): ArtSticker[] {
   const days = checkinDays(entries);
@@ -137,17 +166,28 @@ export const PACKS: Pack[] = [
   },
 ];
 
-export type PackProgress = BookStats & { friends: number; notesSent: number };
+export type PackProgress = { total: number; bestRun: number; runNow: number; friends: number; notesSent: number };
 
-export function challengeValue(c: PackChallenge, p: PackProgress): number {
-  const v = c.kind === "streak" ? p.longestRun : c.kind === "total" ? p.total : c.kind === "friends" ? p.friends : p.notesSent;
+/** Progress on one challenge (0..goal). A streak shows the run going now. */
+export function challengeValue(c: PackChallenge, p: PackProgress, done: string[] = []): number {
+  if (done.includes(c.id)) return c.goal;
+  const v =
+    c.kind === "streak"
+      ? p.bestRun >= c.goal
+        ? c.goal
+        : p.runNow
+      : c.kind === "total"
+        ? p.total
+        : c.kind === "friends"
+          ? p.friends
+          : p.notesSent;
   return Math.min(v, c.goal);
 }
 
-/** Unlocked: the starter pack, a pack whose challenges are all done, or one unlocked before. */
-export function isUnlocked(pack: Pack, p: PackProgress | null, saved: string[]): boolean {
-  if (pack.starter || saved.includes(pack.id)) return true;
-  return !!p && pack.challenges.every((c) => challengeValue(c, p) >= c.goal);
+/** Unlocked: the starter pack, a pack earned before, or one whose challenges are all done. */
+export function isUnlocked(pack: Pack, p: PackProgress | null, earned: string[], done: string[] = []): boolean {
+  if (pack.starter || earned.includes(pack.id)) return true;
+  return !!p && pack.challenges.every((c) => challengeValue(c, p, done) >= c.goal);
 }
 
 export function packStickers(packId: string): ArtSticker[] {
@@ -165,6 +205,9 @@ export const BACKGROUNDS: Background[] = [
   { id: "southisland", name: "South Island", pack: "southisland" },
   { id: "kitchen", name: "Kitchen", pack: "kitchen" },
 ];
+/** Ids that belong to the current sticker book (old feeling stickers don't). */
+export const isCurrentSticker = (id: string) => /^(daily:|ms:|pack:|mail-)/.test(id);
+
 export const backgroundArt = (id: string): string | null => BACKGROUND_ART[id] ?? null;
 
 // ─── Lookup ─────────────────────────────────────────────────────────────────

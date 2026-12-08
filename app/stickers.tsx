@@ -24,7 +24,9 @@ import {
   type ArtSticker as Art,
   backgroundArt,
   BACKGROUNDS,
-  bookStats,
+  isCurrentSticker,
+  packStats,
+  PACKS_START,
   challengeValue,
   earnedDaily,
   earnedMilestones,
@@ -74,6 +76,13 @@ import { type StickerKind, stickerName } from "@/lib/stickers";
 import { useAuthStore } from "@/store/useAuthStore";
 
 const SPREADS = 2; // 4 pages
+
+/** "3 more days", "1 more friend"… for a challenge that's partly done. */
+function moreText(c: { kind: string }, n: number) {
+  const unit =
+    c.kind === "streak" ? (n === 1 ? "day" : "days") : c.kind === "total" ? (n === 1 ? "check-in" : "check-ins") : c.kind === "friends" ? (n === 1 ? "friend" : "friends") : n === 1 ? "note" : "notes";
+  return `${n} more ${unit}`;
+}
 const TRAY = 46;
 const PURPLE = "#8E5CB8";
 const INK = "#2E2416";
@@ -109,6 +118,7 @@ export default function StickerBook() {
   const [showAllDaily, setShowAllDaily] = useState(false);
   const [justUnlocked, setJustUnlocked] = useState<Pack | null>(null);
   const [showIntro, setShowIntro] = useState(false);
+  const [confirmClear, setConfirmClear] = useState(false);
 
   // Physical ★ challenges and notes (unchanged from before).
   const [challenges, setChallenges] = useState<Challenge[]>([]);
@@ -137,7 +147,7 @@ export default function StickerBook() {
       fetchBook(user.id),
       loadSettings(user.id),
       myFriends(),
-      notesSentCount(user.id),
+      notesSentCount(user.id, PACKS_START),
       fetchChallenges(),
       fetchEntries(user.id),
       myMail(user.id),
@@ -147,48 +157,57 @@ export default function StickerBook() {
       if (cancelled) return;
       setEntries(r);
       const remotePlaced = remote?.placed ?? [];
-      const placedNow = remotePlaced.length ? remotePlaced : local;
+      // Old feeling stickers aren't part of the sticker book any more: take them off.
+      const rawPlaced = remotePlaced.length ? remotePlaced : local;
+      const placedNow = rawPlaced.filter((x) => isCurrentSticker(x.id));
+      const cleaned = placedNow.length !== rawPlaced.length;
       setPlaced(placedNow);
       // Settings synced from another device win over this device's copy.
       if (remote?.settings) {
         const rs = remote.settings;
-        st = { title: rs.title ?? st.title, bgs: rs.bgs ?? st.bgs, unlocked: [...new Set([...(rs.unlocked ?? []), ...st.unlocked])] };
+        st = {
+          ...st,
+          title: rs.title ?? st.title,
+          bgs: rs.bgs ?? st.bgs,
+          earned: [...new Set([...(rs.earned ?? []), ...st.earned])],
+          done: [...new Set([...(rs.done ?? []), ...st.done])],
+        };
         void saveSettings(user.id, st);
       }
-      setSocial({ friends: fs.filter((f) => f.status === "accepted").length, notesSent: sent });
+      const friends = fs.filter((f) => f.status === "accepted").length;
+      setSocial({ friends, notesSent: sent });
       setFriendNames(new Map(fs.map((f) => [f.id, f.name])));
       setChallenges(cs);
       setChEntries(es);
       setMail(m);
       setNotes(ns);
       void markNotesRead(ns.filter((n) => !n.read_at).map((n) => n.id));
-      // Packs whose challenges are now all done: remember and celebrate.
-      const p: PackProgress = { ...bookStats(r), friends: fs.filter((f) => f.status === "accepted").length, notesSent: sent };
-      const fresh = PACKS.filter((pk) => !pk.starter && !st.unlocked.includes(pk.id) && isUnlocked(pk, p, []));
-      const next = fresh.length ? { ...st, unlocked: [...st.unlocked, ...fresh.map((x) => x.id)] } : st;
+      // Remember challenges finished so far, and packs whose challenges are all done.
+      const p: PackProgress = { ...packStats(r), friends, notesSent: sent };
+      const nowDone = PACKS.flatMap((pk) => pk.challenges).filter((c) => !st.done.includes(c.id) && challengeValue(c, p, st.done) >= c.goal);
+      const done = [...st.done, ...nowDone.map((c) => c.id)];
+      const fresh = PACKS.filter((pk) => !pk.starter && !st.earned.includes(pk.id) && isUnlocked(pk, p, [], done));
+      const next = { ...st, done, earned: [...st.earned, ...fresh.map((x) => x.id)] };
+      const changed = nowDone.length > 0 || fresh.length > 0;
       setSettings(next);
-      if (fresh.length) {
-        void saveSettings(user.id, next);
-        setJustUnlocked(fresh[0]);
-      }
+      if (changed) void saveSettings(user.id, next);
+      if (fresh.length) setJustUnlocked(fresh[0]);
+      if (cleaned) void savePage(user.id, placedNow);
       // Keep the server copy current (layout + settings).
       // (Skip when the server couldn't be read and there's nothing local, so a
       // failed fetch never wipes the saved layout.)
-      if ((remote !== null || local.length > 0) && (fresh.length || !remote?.settings || (!remotePlaced.length && local.length))) void pushPage(user.id, placedNow, next);
+      if ((remote !== null || local.length > 0) && (changed || cleaned || !remote?.settings || (!remotePlaced.length && local.length))) void pushPage(user.id, placedNow, next);
     });
     return () => {
       cancelled = true;
     };
   }, [authInitialized, user]);
 
-  const progressNow: PackProgress | null = useMemo(
-    () => (entries ? { ...bookStats(entries), ...social } : null),
-    [entries, social]
-  );
+  const progressNow: PackProgress | null = useMemo(() => (entries ? { ...packStats(entries), ...social } : null), [entries, social]);
   const daily = useMemo(() => earnedDaily(entries ?? []), [entries]);
   const milestones = useMemo(() => earnedMilestones(entries ?? []), [entries]);
   const onPage = new Set(placed.map((p) => p.id));
-  const unlocked = (pk: Pack) => isUnlocked(pk, progressNow, settings?.unlocked ?? []);
+  const unlocked = (pk: Pack) => isUnlocked(pk, progressNow, settings?.earned ?? [], settings?.done ?? []);
 
   // ── Physical ★ challenges (kept as they were) ──────────────────────────
   const entryFor = (id: string) => chEntries.find((e) => e.challenge_id === id);
@@ -426,11 +445,14 @@ export default function StickerBook() {
   );
 
   const bgPack = PACKS.find((p) => p.id === BACKGROUNDS.find((b) => b.id === bgId)?.pack);
-  const packTray = bgPack ? packStickers(bgPack.id).filter((s) => !onPage.has(s.id)) : [];
+  // Every unlocked pack's stickers are always in the collection (any page,
+  // any background). A locked pack shows, blurred, only while its background is up.
+  const openPacks = PACKS.filter((pk) => unlocked(pk));
+  const lockedBgPack = bgPack && !unlocked(bgPack) ? bgPack : null;
   const dailyTray = daily.filter((s) => !onPage.has(s.id));
   const msTray = milestones.filter((s) => !onPage.has(s.id));
   const nextMs = nextMilestone(milestones);
-  const doneCount = (pk: Pack) => (progressNow ? pk.challenges.filter((c) => challengeValue(c, progressNow) >= c.goal).length : 0);
+  const doneCount = (pk: Pack) => (progressNow ? pk.challenges.filter((c) => challengeValue(c, progressNow, settings?.done) >= c.goal).length : 0);
 
   // ── Sheets ──────────────────────────────────────────────────────────────
   const sheetFrame = (title: string, children: React.ReactNode) => (
@@ -535,7 +557,7 @@ export default function StickerBook() {
         {!pk.starter && (
           <View className="mb-4 rounded-3xl px-4 py-2" style={{ backgroundColor: "rgba(255,255,255,0.7)" }}>
             {pk.challenges.map((c) => {
-              const v = progressNow ? challengeValue(c, progressNow) : 0;
+              const v = progressNow ? challengeValue(c, progressNow, settings?.done) : 0;
               const done = open || v >= c.goal;
               return (
                 <View key={c.id} className="flex-row items-center gap-3 py-2.5" style={{ borderTopWidth: c === pk.challenges[0] ? 0 : 1, borderColor: "rgba(107,91,68,0.12)" }}>
@@ -547,8 +569,15 @@ export default function StickerBook() {
                       {c.label}
                     </Text>
                     {!done && c.goal > 1 && (
-                      <View className="mt-1.5 h-1.5 overflow-hidden rounded-full" style={{ width: 150, backgroundColor: "rgba(107,91,68,0.12)" }}>
-                        <View style={{ width: `${(v / c.goal) * 100}%`, height: "100%", backgroundColor: PURPLE }} />
+                      <View className="mt-1.5 flex-row items-center" style={{ gap: 8 }}>
+                        <View className="h-1.5 overflow-hidden rounded-full" style={{ width: 150, backgroundColor: "rgba(107,91,68,0.12)" }}>
+                          <View style={{ width: `${(v / c.goal) * 100}%`, height: "100%", backgroundColor: PURPLE }} />
+                        </View>
+                        {v > 0 && (
+                          <Text className="font-body text-xs font-bold" style={{ color: PURPLE }}>
+                            {moreText(c, c.goal - v)}
+                          </Text>
+                        )}
                       </View>
                     )}
                   </View>
@@ -682,9 +711,31 @@ export default function StickerBook() {
               )}
 
               <View className="mb-2 mt-3 flex-row items-center justify-between">
-                <Text className="font-body text-xs font-semibold" style={{ color: scene.subInk }}>
-                  Pages {spread * 2 + 1}–{spread * 2 + 2}
-                </Text>
+                <View className="flex-row items-center" style={{ gap: 8 }}>
+                  <Text className="font-body text-xs font-semibold" style={{ color: scene.subInk }}>
+                    Pages {spread * 2 + 1}–{spread * 2 + 2}
+                  </Text>
+                  {placed.some((p) => Math.floor(p.page / 2) === spread) && (
+                    <Pressable
+                      onPress={() => {
+                        if (!confirmClear) {
+                          setConfirmClear(true);
+                          setTimeout(() => setConfirmClear(false), 4000);
+                          return;
+                        }
+                        persist(placed.filter((p) => Math.floor(p.page / 2) !== spread));
+                        setSelected(null);
+                        setConfirmClear(false);
+                      }}
+                      className="rounded-full px-3 py-1.5 hover:scale-105"
+                      style={{ backgroundColor: confirmClear ? "#E8826F" : "rgba(255,255,255,0.7)" }}
+                    >
+                      <Text className="font-body text-xs font-bold" style={{ color: confirmClear ? "#fff" : INK }}>
+                        {confirmClear ? "Tap again to clear" : "↺ Reset pages"}
+                      </Text>
+                    </Pressable>
+                  )}
+                </View>
                 <Pressable onPress={() => setSheet({ type: "bg" })} className="rounded-full px-3 py-1.5 hover:scale-105" style={{ backgroundColor: "rgba(255,255,255,0.7)" }}>
                   <Text className="font-body text-xs font-bold" style={{ color: INK }}>
                     🎨 Background
@@ -721,19 +772,19 @@ export default function StickerBook() {
                   accessibilityLabel="Previous pages"
                   className="hover:scale-105"
                   style={{
-                    width: 48,
-                    height: 48,
-                    borderRadius: 24,
+                    width: 60,
+                    height: 60,
+                    borderRadius: 30,
                     alignItems: "center",
                     justifyContent: "center",
-                    backgroundColor: spread === 0 ? "rgba(255,255,255,0.35)" : "rgba(255,255,255,0.92)",
+                    backgroundColor: spread === 0 ? "rgba(255,255,255,0.35)" : PURPLE,
                     shadowColor: "#3C1E32",
                     shadowOpacity: spread === 0 ? 0 : 0.18,
                     shadowRadius: 8,
                     shadowOffset: { width: 0, height: 3 },
                   }}
                 >
-                  <Text style={{ fontSize: 30, lineHeight: 32, fontWeight: "700", color: spread === 0 ? "rgba(46,36,22,0.3)" : PURPLE, marginTop: -3 }}>‹</Text>
+                  <Text style={{ fontSize: 40, lineHeight: 42, fontWeight: "700", color: spread === 0 ? "rgba(46,36,22,0.3)" : "#fff", marginTop: -3 }}>‹</Text>
                 </Pressable>
                 <View className="flex-row items-center" style={{ gap: 5 }}>
                   {Array.from({ length: SPREADS }).map((_, i) => (
@@ -746,19 +797,19 @@ export default function StickerBook() {
                   accessibilityLabel="Next pages"
                   className="hover:scale-105"
                   style={{
-                    width: 48,
-                    height: 48,
-                    borderRadius: 24,
+                    width: 60,
+                    height: 60,
+                    borderRadius: 30,
                     alignItems: "center",
                     justifyContent: "center",
-                    backgroundColor: spread === SPREADS - 1 ? "rgba(255,255,255,0.35)" : "rgba(255,255,255,0.92)",
+                    backgroundColor: spread === SPREADS - 1 ? "rgba(255,255,255,0.35)" : PURPLE,
                     shadowColor: "#3C1E32",
                     shadowOpacity: spread === SPREADS - 1 ? 0 : 0.18,
                     shadowRadius: 8,
                     shadowOffset: { width: 0, height: 3 },
                   }}
                 >
-                  <Text style={{ fontSize: 30, lineHeight: 32, fontWeight: "700", color: spread === SPREADS - 1 ? "rgba(46,36,22,0.3)" : PURPLE, marginTop: -3 }}>›</Text>
+                  <Text style={{ fontSize: 40, lineHeight: 42, fontWeight: "700", color: spread === SPREADS - 1 ? "rgba(46,36,22,0.3)" : "#fff", marginTop: -3 }}>›</Text>
                 </Pressable>
               </View>
 
@@ -799,19 +850,21 @@ export default function StickerBook() {
                   Sticker Collection
                 </Text>
 
-                {bgPack &&
-                  packTray.length > 0 &&
+                {lockedBgPack &&
                   row(
-                    `${bgPack.name} pack`,
-                    !unlocked(bgPack) ? (
-                      <Pressable onPress={() => setSheet({ type: "pack", id: bgPack.id })} className="hover:opacity-70">
-                        <Text className="font-body text-[11px] font-bold" style={{ color: PURPLE }}>
-                          🔒 {doneCount(bgPack)} of {bgPack.challenges.length} →
-                        </Text>
-                      </Pressable>
-                    ) : null,
-                    packTray.map((s) => trayItem(s, !unlocked(bgPack), () => setSheet({ type: "pack", id: bgPack.id })))
+                    `${lockedBgPack.name} pack`,
+                    <Pressable onPress={() => setSheet({ type: "pack", id: lockedBgPack.id })} className="hover:opacity-70">
+                      <Text className="font-body text-[11px] font-bold" style={{ color: PURPLE }}>
+                        🔒 {doneCount(lockedBgPack)} of {lockedBgPack.challenges.length} →
+                      </Text>
+                    </Pressable>,
+                    packStickers(lockedBgPack.id).map((s) => trayItem(s, true, () => setSheet({ type: "pack", id: lockedBgPack.id })))
                   )}
+
+                {openPacks.map((pk) => {
+                  const left = packStickers(pk.id).filter((s) => !onPage.has(s.id));
+                  return left.length > 0 ? <View key={pk.id}>{row(`${pk.name} pack`, null, left.map((s) => trayItem(s)))}</View> : null;
+                })}
 
                 {row(
                   "Daily",
