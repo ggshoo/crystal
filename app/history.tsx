@@ -9,7 +9,7 @@ import {
 } from "react-native";
 
 import { FadeIn } from "@/components/FadeIn";
-import { Insights } from "@/components/Insights";
+import { DayLines, Patterns, Summary, WeekMix, wordOf } from "@/components/Analytics";
 import { Scene } from "@/components/Scene";
 import { shadeHex, tintOnWhite } from "@/lib/color";
 import { findPrimary } from "@/lib/emotions";
@@ -174,23 +174,11 @@ export default function HistoryScreen() {
           </View>
         </FadeIn>
 
-        {/* Analytics first (2026-12-03): feelings overall, then
-            mind/body/heart for the period vs the one before */}
-        {entries !== null && entries.length > 0 && !pickedDay && (
+        {/* Analytics (2026-12-08): a few words, then the calendar,
+            Mind/Body/Heart by day, week by week (month), and patterns */}
+        {entries !== null && entries.length > 0 && !pickedDay && shown.length > 0 && (
           <FadeIn delay={120}>
-            <Insights
-              current={shown}
-              previous={previousShown}
-              period={view}
-              label={
-                view === "week"
-                  ? "this week"
-                  : monthOffset === 0
-                    ? "this month"
-                    : rangeStart.toLocaleDateString(undefined, { month: "long" })
-              }
-              scene={scene}
-            />
+            <Summary entries={shown} period={view} scene={scene} />
           </FadeIn>
         )}
 
@@ -213,6 +201,14 @@ export default function HistoryScreen() {
             {hoverEntry && hoverEntry.id !== expanded && (
               <DayPeek entry={hoverEntry} scene={scene} />
             )}
+          </FadeIn>
+        )}
+
+        {entries !== null && entries.length > 0 && !pickedDay && shown.length > 0 && (
+          <FadeIn delay={200}>
+            <DayLines days={periodDays(rangeStart, rangeEnd)} entries={shown} scene={scene} onPickDay={dayHandlers.onPickDay} />
+            {view === "month" && <WeekMix first={rangeStart} entries={shown} scene={scene} />}
+            <Patterns entries={entries} scene={scene} />
           </FadeIn>
         )}
 
@@ -342,6 +338,20 @@ export default function HistoryScreen() {
 }
 
 // ── Calendar views ────────────────────────────────────────────────────────
+
+/** Each day from start up to today (or the period end). */
+function periodDays(start: Date, end: Date): Date[] {
+  const out: Date[] = [];
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const d = new Date(start);
+  while (d < end && d <= today) {
+    out.push(new Date(d));
+    d.setDate(d.getDate() + 1);
+  }
+  // A week always shows all 7 days so the line keeps its place.
+  return end.getTime() - start.getTime() <= 8 * 86_400_000 ? Array.from({ length: 7 }, (_, i) => new Date(start.getFullYear(), start.getMonth(), start.getDate() + i)) : out;
+}
 
 /** Sunday 00:00 of this week, and the Sunday after. */
 function weekRange(): [Date, Date] {
@@ -533,9 +543,10 @@ function WeekStrip({
   ...handlers
 }: { entries: HistoryEntry[]; scene: SceneData } & DayHandlers) {
   const colors = colorsByDay(entries);
+  const words = new Map(entries.map((e) => [dayKey(new Date(e.occurred_at)), wordOf(e) ?? ""] as [string, string]));
   const [start] = weekRange();
   return (
-    <View className="mb-6 flex-row justify-between">
+    <View className="mb-5 flex-row justify-between">
       {Array.from({ length: 7 }, (_, i) => {
         const d = new Date(start);
         d.setDate(start.getDate() + i);
@@ -548,6 +559,13 @@ function WeekStrip({
               {WEEKDAYS[i]}
             </Text>
             <DayCell date={d} colors={colors} scene={scene} size={40} showNumber {...handlers} />
+            <Text
+              className="mt-1 text-center font-body text-[9.5px] font-semibold"
+              style={{ color: scene.ink, width: 46 }}
+              numberOfLines={1}
+            >
+              {words.get(dayKey(d)) ?? ""}
+            </Text>
           </View>
         );
       })}
