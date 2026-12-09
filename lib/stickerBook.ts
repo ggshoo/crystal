@@ -31,7 +31,7 @@ export function normalizePlaced(list: unknown): Placed[] {
 export type BookSettings = { title: string; bgs: string[]; unlocked: string[]; earned: string[]; done: string[] };
 const settingsKey = (userId: string) => `crystal.bookSettings.${userId}`;
 export async function loadSettings(userId: string): Promise<BookSettings> {
-  const base: BookSettings = { title: "My Sticker Book", bgs: ["grid", "farm"], unlocked: [], earned: [], done: [] };
+  const base: BookSettings = { title: "My Sticker Book", bgs: ["grid", "blank"], unlocked: [], earned: [], done: [] };
   try {
     const v = await AsyncStorage.getItem(settingsKey(userId));
     return v ? { ...base, ...(JSON.parse(v) as Partial<BookSettings>) } : base;
