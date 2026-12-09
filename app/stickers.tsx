@@ -143,8 +143,8 @@ export default function StickerBook() {
   const [notes, setNotes] = useState<Note[]>([]);
   const [friendNames, setFriendNames] = useState<Map<string, string>>(new Map());
 
-  const rootRef = useRef<View>(null);
-  const spreadRef = useRef<View>(null);
+  const rootRef = useRef<any>(null);
+  const spreadRef = useRef<any>(null);
   const rootOrigin = useRef({ x: 0, y: 0 });
   const spreadRect = useRef({ x: 0, y: 0, w: 1, h: 1 });
   const ghost = useRef(new Animated.ValueXY({ x: 0, y: 0 })).current;
@@ -283,8 +283,8 @@ export default function StickerBook() {
       }
       return;
     }
-    rootRef.current?.measureInWindow((x, y) => (rootOrigin.current = { x, y }));
-    spreadRef.current?.measureInWindow((x, y, w, h) => (spreadRect.current = { x, y, w, h }));
+    rootRef.current?.measureInWindow((x: number, y: number) => (rootOrigin.current = { x, y }));
+    spreadRef.current?.measureInWindow((x: number, y: number, w: number, h: number) => (spreadRect.current = { x, y, w, h }));
   };
   const at = (px: number, py: number) => ({ x: px - rootOrigin.current.x - placedSize / 2, y: py - rootOrigin.current.y - placedSize / 2 });
   const startDrag = (d: Drag, px: number, py: number) => {
@@ -1222,7 +1222,7 @@ function RotateHandle({
   onTurn: (rot: number) => void;
   onDone: (rot: number) => void;
 }) {
-  const ref = useRef<View>(null);
+  const ref = useRef<any>(null);
   const cb = useRef({ center, startRot, onTurn, onDone });
   cb.current = { center, startRot, onTurn, onDone };
   const g = useRef<{ c: { x: number; y: number }; a0: number; r0: number; last: number } | null>(null);
@@ -1345,7 +1345,7 @@ function Draggable({
   const moved = useRef(false);
   const cb = useRef({ onStart, onMove, onEnd, onTap, drag });
   cb.current = { onStart, onMove, onEnd, onTap, drag };
-  const ref = useRef<View>(null);
+  const ref = useRef<any>(null);
 
   useEffect(() => {
     if (Platform.OS !== "web") return;
