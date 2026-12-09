@@ -53,6 +53,10 @@ function HistoryScreen() {
   // Hovering a day previews it; clicking opens that day's entry below.
   const [hoverDay, setHoverDay] = useState<string | null>(null);
   const [pickedDay, setPickedDay] = useState<string | null>(null);
+  // The list of check-ins stays tucked away until asked for, or until a
+  // day is picked (2026-12-09).
+  const [showList, setShowList] = useState(false);
+  const listOpen = showList || !!pickedDay;
   // Clear history (2026-11-29): a quiet link at the bottom, confirmed inline.
   const [confirmClear, setConfirmClear] = useState(false);
   const [clearing, setClearing] = useState(false);
@@ -263,6 +267,23 @@ function HistoryScreen() {
           </Pressable>
         )}
 
+        {entries !== null && shown.length > 0 && !pickedDay && (
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => {
+              setShowList((v) => !v);
+              setExpanded(null);
+            }}
+            hitSlop={6}
+            className="mb-4 mt-2 self-center rounded-full px-5 py-2.5 hover:opacity-80"
+            style={{ backgroundColor: "rgba(255,255,255,0.3)", borderWidth: 1, borderColor: "rgba(255,255,255,0.6)" }}
+          >
+            <Text className="font-body text-sm font-bold" style={{ color: scene.ink }}>
+              {showList ? "Hide check-ins" : `See check-ins (${shown.length})`}
+            </Text>
+          </Pressable>
+        )}
+
         {entries !== null && entries.length > 0 && shown.length === 0 && (
           <Text
             className="py-6 text-center font-body text-sm font-semibold"
@@ -273,6 +294,7 @@ function HistoryScreen() {
         )}
 
         {entries !== null &&
+          listOpen &&
           shown.map((e, i) => (
             <FadeIn key={e.id} delay={200 + i * 40}>
               <EntryCard
