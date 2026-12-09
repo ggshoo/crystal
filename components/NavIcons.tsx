@@ -83,3 +83,24 @@ export function StickerBookIcon({ size = 26 }: { size?: number }) {
     </Svg>
   );
 }
+
+/** A cute mailbox with its red flag up, for unread notes. */
+export function MailboxIcon({ size = 42 }: { size?: number }) {
+  const ink = "#4A3448";
+  return (
+    <Svg width={size} height={size} viewBox="0 0 48 48">
+      {/* post */}
+      <Path d="M22 30 V45 M17 45 H27" stroke={ink} strokeWidth={2.4} strokeLinecap="round" />
+      {/* box */}
+      <Path d="M8 30 V19 C8 13 12 9 18 9 H34 C39 9 42 13 42 18 V30 Z" fill="#CDB6EA" stroke={ink} strokeWidth={2.4} strokeLinejoin="round" />
+      {/* door */}
+      <Path d="M8 19 C8 13 12 9 18 9 C24 9 28 13 28 19 V30 H8 Z" fill="#B79BE0" stroke={ink} strokeWidth={2.4} strokeLinejoin="round" />
+      {/* a letter peeking out */}
+      <Path d="M12 25 L13 17 L25 18.5 L24 26.5 Z" fill="#FFFDF6" stroke={ink} strokeWidth={1.6} strokeLinejoin="round" />
+      <Path d="M17 21.5 c-1 -1.4 -3 -0.4 -2 1.2 l2 2 l2 -2 c1 -1.6 -1 -2.6 -2 -1.2 z" fill="#F5A7B8" />
+      {/* flag up */}
+      <Path d="M36 22 V6" stroke={ink} strokeWidth={2.2} strokeLinecap="round" />
+      <Path d="M36 6 H44 V12 H36 Z" fill="#E8826F" stroke={ink} strokeWidth={2} strokeLinejoin="round" />
+    </Svg>
+  );
+}

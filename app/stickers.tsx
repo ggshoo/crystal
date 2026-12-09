@@ -18,6 +18,7 @@ import { usePullRefresh, withPullRefresh } from "@/lib/pullRefresh";
 import { ArtSticker } from "@/components/ArtSticker";
 import { Envelope } from "@/components/Envelope";
 import { noteInfo, registerNote } from "@/lib/noteStickers";
+import { MailboxIcon } from "@/components/NavIcons";
 import { NoteCard } from "@/components/NoteCard";
 import Reanimated, { Easing, SlideInDown } from "react-native-reanimated";
 import { glassSurface } from "@/components/Glass";
@@ -109,7 +110,7 @@ const INK = "#2E2416";
 const SUB = "#6B5B44";
 
 type Drag = { id: string; from: "tray" | "page" };
-type Sheet = null | { type: "bg" } | { type: "packs" } | { type: "pack"; id: string } | { type: "all" };
+type Sheet = null | { type: "bg" } | { type: "packs" } | { type: "pack"; id: string } | { type: "all" } | { type: "mail" } | { type: "menu" };
 
 /**
  * Sticker book (2026-12-07): an open book, two facing pages at a time, four
@@ -130,6 +131,7 @@ function StickerBook() {
   const [placed, setPlaced] = useState<Placed[]>([]);
   const [settings, setSettings] = useState<BookSettings | null>(null);
   const [full, setFull] = useState(false);
+  const [drawerOpen, setDrawerOpen] = useState(false);
   const scrollRef = useRef<any>(null);
   const [held, setHeld] = useState(false);
   useEffect(() => {
@@ -306,7 +308,11 @@ function StickerBook() {
   // Full screen (phones, 2026-12-09): the book takes the whole screen.
   const contentW = full ? winW - 16 : Math.min(winW, 760) - 40;
   const pageW = Math.floor((contentW - 14) / 2);
-  const pageH = full ? Math.round(Math.max(260, winH - 260)) : Math.round(Math.max(260, Math.min(pageW * 1.45, winH * 0.6)));
+  const pageH = full
+    ? Math.round(Math.max(260, winH - 260))
+    : IS_PHONE
+      ? Math.round(Math.max(280, Math.min(pageW * 2.1, winH * 0.5)))
+      : Math.round(Math.max(260, Math.min(pageW * 1.45, winH * 0.6)));
   const placedSize = Math.round(Math.max(44, Math.min(96, pageW * 0.3)));
 
   // ── Dragging ────────────────────────────────────────────────────────────
@@ -574,9 +580,19 @@ function StickerBook() {
   const lockedBgPack = bgPack && !unlocked(bgPack) ? bgPack : null;
   const dailyTray = daily.filter((s) => !onPage.has(s.id));
   // Notes from friends can be stuck in the book too (2026-12-09).
+  const unread = notes.filter((n) => !n.read_at).length;
+  // Everything waiting to go on a page, for the phone drawer.
+  const waitingTray: Art[] = [];
   const noteArts: Art[] = notes.filter((n) => n.read_at).map((n) => stickerById(`note:${n.id}`)!);
   const noteTray = noteArts.filter((s) => !onPage.has(s.id));
+
   const msTray = milestones.filter((s) => !onPage.has(s.id));
+  waitingTray.push(
+    ...openPacks.flatMap((pk) => packStickers(pk.id)).filter((x) => !onPage.has(x.id)),
+    ...dailyTray,
+    ...msTray,
+    ...noteTray
+  );
   const nextMs = nextMilestone(milestones);
   const doneCount = (pk: Pack) => (progressNow ? pk.challenges.filter((c) => challengeValue(c, progressNow, settings?.done) >= c.goal).length : 0);
 
@@ -834,7 +850,133 @@ function StickerBook() {
         </>)
       );
     }
-    const pk = PACKS.find((p) => p.id === sheet.id)!;
+    if (sheet.type === "mail") {
+      // The mailbox (2026-12-09): sealed notes first, then opened ones as cards.
+      const sealed = notes.filter((n) => !n.read_at);
+      const opened = notes.filter((n) => n.read_at);
+      return sheetFrame("Your mailbox", <>
+        {notes.length === 0 && (
+          <Text className="py-6 text-center font-body text-sm font-semibold" style={{ color: SUB }}>
+            No notes yet. When a friend leaves you one, it lands here.
+          </Text>
+        )}
+        {sealed.length > 0 && (
+          <Text className="mb-2 font-body text-xs font-bold uppercase tracking-widest" style={{ color: SUB }}>
+            New
+          </Text>
+        )}
+        {sealed.map((n) => (
+          <Pressable
+            key={n.id}
+            onPress={() => {
+              setSheet(null);
+              openNote(n.id);
+            }}
+            className="mb-2 flex-row items-center rounded-2xl px-3 py-3 hover:opacity-90"
+            style={{ backgroundColor: "#FFF9EE", borderWidth: 1.5, borderColor: "#F5A7B8", gap: 12 }}
+          >
+            <Envelope size={36} />
+            <View className="flex-1">
+              <Text className="font-body text-sm font-bold" style={{ color: INK }}>
+                A note from {friendNames.get(n.from_user) ?? "a friend"}
+              </Text>
+              <Text className="font-body text-xs font-semibold" style={{ color: SUB }}>
+                Tap to open · {fmtDay(new Date(n.created_at))}
+              </Text>
+            </View>
+          </Pressable>
+        ))}
+        {opened.length > 0 && (
+          <Text className="mb-3 mt-3 font-body text-xs font-bold uppercase tracking-widest" style={{ color: SUB }}>
+            Opened
+          </Text>
+        )}
+        <View className="flex-row flex-wrap" style={{ gap: 14 }}>
+          {opened.map((n) => {
+            const id = `note:${n.id}`;
+            const on = placed.find((x) => x.id === id);
+            return (
+              <View key={n.id} style={{ alignItems: "flex-start", gap: 6 }}>
+                <Pressable onPress={() => setOpenedNote(id)}>
+                  <NoteCard info={noteInfo(id)} size={110} />
+                </Pressable>
+                {on ? (
+                  <Text className="font-body text-xs font-bold" style={{ color: "#6B8F5A" }}>
+                    ✓ On page {on.page + 1}
+                  </Text>
+                ) : (
+                  <Pressable
+                    onPress={() => {
+                      haptic.press();
+                      persist([...placed, { id, page: spread * 2, x: 0.5, y: 0.45, rot: -3 }]);
+                      setSheet(null);
+                    }}
+                    className="rounded-full px-3 py-1.5"
+                    style={{ backgroundColor: PURPLE }}
+                  >
+                    <Text className="font-body text-xs font-bold text-white">Stick it in</Text>
+                  </Pressable>
+                )}
+              </View>
+            );
+          })}
+        </View>
+      </>);
+    }
+    if (sheet.type === "menu") {
+      const item = (icon: string, label: string, onPress: () => void, hint?: string) => (
+        <Pressable
+          key={label}
+          onPress={() => {
+            haptic.tap();
+            onPress();
+          }}
+          className="mb-2 flex-row items-center rounded-2xl px-4"
+          style={{ height: 56, backgroundColor: "rgba(142,92,184,0.08)", gap: 14 }}
+        >
+          <Text style={{ fontSize: 20, width: 26, textAlign: "center" }}>{icon}</Text>
+          <Text className="flex-1 font-body text-base font-bold" style={{ color: INK }}>
+            {label}
+          </Text>
+          {hint && (
+            <Text className="font-body text-xs font-semibold" style={{ color: SUB }}>
+              {hint}
+            </Text>
+          )}
+        </Pressable>
+      );
+      return sheetFrame("Sticker book", <>
+        {item("🎨", "Background", () => setSheet({ type: "bg" }), `Pages ${spread * 2 + 1}–${spread * 2 + 2}`)}
+        {pageCount < MAX_PAGES &&
+          item("＋", "Add pages", () => {
+            const bgs = [...settings.bgs];
+            while (bgs.length < SPREADS + 1) bgs.push("grid");
+            updateSettings({ ...settings, pages: pageCount + 2, bgs });
+            setSpread(SPREADS);
+            setSheet(null);
+          }, `${pageCount} of ${MAX_PAGES}`)}
+        {item("⤢", "Full screen", () => {
+          setSheet(null);
+          setSelected(null);
+          setFull(true);
+        })}
+        {item("✦", "All stickers", () => setSheet({ type: "all" }))}
+        {item("🎁", "Sticker packs", () => setSheet({ type: "packs" }))}
+        {placed.some((p) => Math.floor(p.page / 2) === spread) &&
+          item(confirmClear ? "⚠️" : "↺", confirmClear ? "Tap again to clear these pages" : "Reset these pages", () => {
+            if (!confirmClear) {
+              setConfirmClear(true);
+              setTimeout(() => setConfirmClear(false), 4000);
+              return;
+            }
+            persist(placed.filter((p) => Math.floor(p.page / 2) !== spread));
+            setSelected(null);
+            setConfirmClear(false);
+            setSheet(null);
+          })}
+      </>);
+    }
+    const pk = PACKS.find((p) => p.id === (sheet as { id: string }).id)!;
     const open = unlocked(pk);
     return (
       sheetFrame(pk.name, <>
@@ -951,7 +1093,7 @@ function StickerBook() {
           className="flex-1"
           onScroll={measure}
           scrollEventThrottle={64}
-          contentContainerStyle={{ paddingHorizontal: full ? 8 : 20, paddingTop: full ? 8 : 20, paddingBottom: 40, width: "100%", maxWidth: full ? undefined : 760, alignSelf: "center" }}
+          contentContainerStyle={{ paddingHorizontal: full ? 8 : 20, paddingTop: full ? 8 : 20, paddingBottom: IS_PHONE && !full ? 200 : 40, width: "100%", maxWidth: full ? undefined : 760, alignSelf: "center" }}
         >
           {full && (
             <View className="mb-2 flex-row items-center justify-between px-1">
@@ -972,7 +1114,36 @@ function StickerBook() {
               </Pressable>
             </View>
           )}
-          {!full && (
+          {!full && IS_PHONE && settings && (
+            // Phone layout B (2026-12-09): ⋯ for everything else, the title, the mailbox.
+            <View className="mb-3 flex-row items-center justify-between">
+              <RoundButton label="More" onPress={() => setSheet({ type: "menu" })}>
+                <Text style={{ fontSize: 20, fontWeight: "800", color: INK, marginTop: -6 }}>⋯</Text>
+              </RoundButton>
+              {editingTitle ? (
+                <TextInput
+                  autoFocus
+                  defaultValue={settings.title}
+                  maxLength={40}
+                  onSubmitEditing={(e) => {
+                    updateSettings({ ...settings, title: e.nativeEvent.text.trim() || "My Sticker Book" });
+                    setEditingTitle(false);
+                  }}
+                  onBlur={() => setEditingTitle(false)}
+                  className="mx-2 flex-1 text-center font-display text-2xl font-medium"
+                  style={{ color: scene.ink }}
+                />
+              ) : (
+                <Pressable onPress={() => setEditingTitle(true)} className="mx-2 flex-1 items-center">
+                  <Text numberOfLines={1} className="font-display text-2xl font-medium" style={{ color: scene.ink }}>
+                    {settings.title}
+                  </Text>
+                </Pressable>
+              )}
+              <MailboxButton count={unread} onPress={() => setSheet({ type: "mail" })} />
+            </View>
+          )}
+          {!full && !IS_PHONE && (
           <View className="mb-2 flex-row items-center justify-between">
             <Pressable onPress={() => router.push("/")} className="px-2 py-2 hover:opacity-70">
               <Text className="font-body text-sm font-bold" style={{ color: scene.subInk }}>
@@ -990,6 +1161,7 @@ function StickerBook() {
                   Sticker packs
                 </Text>
               </Pressable>
+              <MailboxButton count={unread} small onPress={() => setSheet({ type: "mail" })} />
             </View>
           </View>
           )}
@@ -1001,7 +1173,7 @@ function StickerBook() {
           ) : (
             <>
               {/* Title: tap to rename */}
-              {full ? null : editingTitle ? (
+              {full || IS_PHONE ? null : editingTitle ? (
                 <TextInput
                   autoFocus
                   defaultValue={settings.title}
@@ -1029,7 +1201,7 @@ function StickerBook() {
                 </Pressable>
               )}
 
-              <View className="mb-2 mt-3 flex-row flex-wrap items-center justify-between" style={full ? { display: "none" } : { rowGap: 8 }}>
+              <View className="mb-2 mt-3 flex-row flex-wrap items-center justify-between" style={full || IS_PHONE ? { display: "none" } : { rowGap: 8 }}>
                 <View className="flex-row flex-wrap items-center" style={{ gap: 8 }}>
                   {Platform.OS !== "web" && (
                     <Pressable
@@ -1116,7 +1288,21 @@ function StickerBook() {
                 </View>
               </View>
 
-              {/* Page turner */}
+              {/* Page turner (phones: swipe, with dots) */}
+              {IS_PHONE && !full ? (
+                <View className="mt-3 items-center">
+                  <View className="flex-row items-center" style={{ gap: 5 }}>
+                    {Array.from({ length: SPREADS }).map((_, i) => (
+                      <View key={i} style={{ width: i === spread ? 18 : 7, height: 7, borderRadius: 99, backgroundColor: i === spread ? PURPLE : "rgba(255,255,255,0.6)" }} />
+                    ))}
+                  </View>
+                  {!selected && (
+                    <Text className="mt-1.5 font-body text-xs font-semibold" style={{ color: scene.subInk }}>
+                      Swipe to turn · tap a sticker to resize or turn it
+                    </Text>
+                  )}
+                </View>
+              ) : (
               <View className="mt-3 flex-row items-center justify-between px-1">
                 <Pressable
                   onPress={() => setSpread(Math.max(0, spread - 1))}
@@ -1164,6 +1350,7 @@ function StickerBook() {
                   <Chevron dir="right" color={spread === SPREADS - 1 ? "rgba(46,36,22,0.3)" : "#fff"} />
                 </Pressable>
               </View>
+              )}
 
               {selected && placed.some((p) => p.id === selected) ? (
                 <View className="mb-1 flex-row items-center justify-center" style={{ gap: 8 }}>
@@ -1182,7 +1369,7 @@ function StickerBook() {
                         if (selected) setSize(selected, b.size);
                       }}
                       className="hover:scale-105"
-                      style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: "rgba(255,255,255,0.85)", alignItems: "center", justifyContent: "center" }}
+                      style={{ width: IS_PHONE ? 42 : 32, height: IS_PHONE ? 42 : 32, borderRadius: 21, backgroundColor: "rgba(255,255,255,0.9)", alignItems: "center", justifyContent: "center" }}
                     >
                       <Text style={{ fontSize: 18, fontWeight: "700", color: INK, marginTop: -2 }}>{b.label}</Text>
                     </Pressable>
@@ -1198,7 +1385,7 @@ function StickerBook() {
                         if (p) setRot(p.id, p.rot + b.by, true);
                       }}
                       className="hover:scale-105"
-                      style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: "rgba(255,255,255,0.85)", alignItems: "center", justifyContent: "center" }}
+                      style={{ width: IS_PHONE ? 42 : 32, height: IS_PHONE ? 42 : 32, borderRadius: 21, backgroundColor: "rgba(255,255,255,0.9)", alignItems: "center", justifyContent: "center" }}
                     >
                       <Text style={{ fontSize: 16, color: INK }}>{b.label}</Text>
                     </Pressable>
@@ -1213,7 +1400,7 @@ function StickerBook() {
                 </Text>
               )}
 
-              {!full && (<>
+              {!full && !IS_PHONE && (<>
               {/* Sticker Collection */}
               <View className="rounded-3xl px-4 pb-4 pt-3" style={glassSurface}>
                 <View className="flex-row items-center justify-between">
@@ -1279,47 +1466,6 @@ function StickerBook() {
 
                 {physical.length > 0 && row("Physical ★", null, physical.map(physicalItem))}
               </View>
-
-              {/* Notes from friends */}
-              {notes.length > 0 && (
-                <View className="mt-5 rounded-3xl px-4 py-4" style={glassSurface}>
-                  <Text className="mb-2 font-body text-xs font-bold uppercase tracking-widest" style={{ color: scene.subInk }}>
-                    ✉ Notes from friends
-                  </Text>
-                  {notes.slice(0, 6).map((n) =>
-                    n.read_at ? (
-                      <View key={n.id} className="mb-2 rounded-2xl px-3 py-2" style={{ backgroundColor: "rgba(255,249,238,0.9)" }}>
-                        <Text className="font-body text-sm" style={{ color: INK }}>
-                          {n.body}
-                        </Text>
-                        <Text className="mt-0.5 font-body text-xs font-semibold" style={{ color: SUB }}>
-                          {friendNames.get(n.from_user) ?? "A friend"} · {fmtDay(new Date(n.created_at))}
-                        </Text>
-                      </View>
-                    ) : (
-                      // Sealed: tap to open and read it.
-                      <Pressable
-                        key={n.id}
-                        onPress={() => openNote(n.id)}
-                        accessibilityRole="button"
-                        accessibilityLabel={`Open the note from ${friendNames.get(n.from_user) ?? "a friend"}`}
-                        className="mb-2 flex-row items-center rounded-2xl px-3 py-2.5 hover:opacity-90"
-                        style={{ backgroundColor: "#FFF9EE", borderWidth: 1.5, borderColor: "#F5A7B8", gap: 10 }}
-                      >
-                        <Envelope size={34} />
-                        <View className="flex-1">
-                          <Text className="font-body text-sm font-bold" style={{ color: INK }}>
-                            A note from {friendNames.get(n.from_user) ?? "a friend"}
-                          </Text>
-                          <Text className="font-body text-xs font-semibold" style={{ color: SUB }}>
-                            Tap to open · {fmtDay(new Date(n.created_at))}
-                          </Text>
-                        </View>
-                      </Pressable>
-                    )
-                  )}
-                </View>
-              )}
 
               {/* Physical ★ challenges */}
               {physical.length > 0 && (
@@ -1735,3 +1881,56 @@ function noteInfoFor(n: Note, from?: string) {
 
 /** Page-turn arrows: a bit smaller on phones, where swiping also works (2026-12-09). */
 const ARROW = (Platform.OS as string) === "web" ? 64 : 46;
+
+const IS_PHONE = (Platform.OS as string) !== "web";
+
+function RoundButton({ label, onPress, children }: { label: string; onPress: () => void; children: React.ReactNode }) {
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      hitSlop={6}
+      style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: "rgba(255,250,242,0.92)", alignItems: "center", justifyContent: "center" }}
+    >
+      {children}
+    </Pressable>
+  );
+}
+
+/** The mailbox: friends' notes live here, with a count of new ones. */
+function MailboxButton({ count, onPress, small }: { count: number; onPress: () => void; small?: boolean }) {
+  const s = small ? 34 : 46;
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={count ? `Mailbox, ${count} new` : "Mailbox"}
+      hitSlop={6}
+      className="hover:scale-105"
+      style={{ width: s, height: s, borderRadius: s / 2, backgroundColor: "rgba(255,250,242,0.92)", alignItems: "center", justifyContent: "center" }}
+    >
+      <MailboxIcon size={Math.round(s * 0.7)} />
+      {count > 0 && (
+        <View
+          style={{
+            position: "absolute",
+            top: -4,
+            right: -4,
+            minWidth: 20,
+            height: 20,
+            paddingHorizontal: 4,
+            borderRadius: 10,
+            backgroundColor: "#E8826F",
+            borderWidth: 2,
+            borderColor: "#FFFAF2",
+            alignItems: "center",
+            justifyContent: "center",
+          }}
+        >
+          <Text style={{ color: "#fff", fontSize: 11, fontWeight: "800" }}>{count}</Text>
+        </View>
+      )}
+    </Pressable>
+  );
+}
