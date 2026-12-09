@@ -17,6 +17,8 @@ import { usePullRefresh, withPullRefresh } from "@/lib/pullRefresh";
 
 import { ArtSticker } from "@/components/ArtSticker";
 import { Envelope } from "@/components/Envelope";
+import { noteInfo, registerNote } from "@/lib/noteStickers";
+import { NoteCard } from "@/components/NoteCard";
 import Reanimated, { Easing, SlideInDown } from "react-native-reanimated";
 import { glassSurface } from "@/components/Glass";
 import { Scene } from "@/components/Scene";
@@ -134,6 +136,8 @@ function StickerBook() {
   const [spread, setSpread] = useState(0);
   const [drag, setDrag] = useState<Drag | null>(null);
   const [info, setInfo] = useState<string | null>(null);
+  // A note just opened: shown big, ready to stick in the book.
+  const [openedNote, setOpenedNote] = useState<string | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
   const [sheet, setSheet] = useState<Sheet>(null);
   const [editingTitle, setEditingTitle] = useState(false);
@@ -183,6 +187,7 @@ function StickerBook() {
       // Old feeling stickers aren't part of the sticker book any more: take them off.
       const rawPlaced = remotePlaced.length ? remotePlaced : local;
       const placedNow = rawPlaced.filter((x) => isCurrentSticker(x.id));
+      for (const x of placedNow) if (x.note) registerNote(x.id, x.note);
       let cleaned = placedNow.length !== rawPlaced.length;
       setPlaced(placedNow);
       // Settings synced from another device win over this device's copy.
@@ -204,6 +209,8 @@ function StickerBook() {
       setChallenges(cs);
       setChEntries(es);
       setMail(m);
+      // Each note becomes a card sticker with its words, sender and date.
+      for (const n of ns) registerNote(`note:${n.id}`, noteInfoFor(n, fs.find((f) => f.id === n.from_user)?.name));
       setNotes(ns);
       // Notes stay sealed until tapped open (2026-12-09).
       // Remember challenges finished so far, and packs whose challenges are all done.
@@ -266,7 +273,9 @@ function StickerBook() {
   };
 
   // ── Saving ──────────────────────────────────────────────────────────────
-  const persist = (next: Placed[]) => {
+  const persist = (raw: Placed[]) => {
+    // Note stickers carry their words, so friends see the message too.
+    const next = raw.map((p) => (p.id.startsWith("note:") && !p.note && noteInfo(p.id) ? { ...p, note: noteInfo(p.id) } : p));
     setPlaced(next);
     if (user) {
       void savePage(user.id, next);
@@ -340,7 +349,7 @@ function StickerBook() {
       ...PACKS.filter((pk) => unlocked(pk)).flatMap((pk) => packStickers(pk.id)),
       ...daily,
       ...milestones,
-      ...notes.map((n) => ({ id: `note:${n.id}` })),
+      ...notes.filter((n) => n.read_at).map((n) => ({ id: `note:${n.id}` })),
     ]
       .map((a) => a.id)
       .filter((id, i, arr) => !onPage.has(id) && arr.indexOf(id) === i);
@@ -380,6 +389,8 @@ function StickerBook() {
   };
 
   const openNote = (id: string) => {
+    haptic.win();
+    setOpenedNote(`note:${id}`);
     const now = new Date().toISOString();
     setNotes((all) => all.map((n) => (n.id === id && !n.read_at ? { ...n, read_at: now } : n)));
     void markNotesRead([id]);
@@ -538,7 +549,7 @@ function StickerBook() {
   const lockedBgPack = bgPack && !unlocked(bgPack) ? bgPack : null;
   const dailyTray = daily.filter((s) => !onPage.has(s.id));
   // Notes from friends can be stuck in the book too (2026-12-09).
-  const noteArts: Art[] = notes.map((n) => stickerById(`note:${n.id}`)!);
+  const noteArts: Art[] = notes.filter((n) => n.read_at).map((n) => stickerById(`note:${n.id}`)!);
   const noteTray = noteArts.filter((s) => !onPage.has(s.id));
   const msTray = milestones.filter((s) => !onPage.has(s.id));
   const nextMs = nextMilestone(milestones);
@@ -1306,6 +1317,25 @@ function StickerBook() {
           </Popup>
         )}
 
+        {openedNote && (
+          <Popup
+            art={<NoteCard info={noteInfo(openedNote)} size={150} />}
+            title={`A note from ${noteInfo(openedNote)?.from ?? "a friend"}`}
+            action={onPage.has(openedNote) ? "Done" : "Stick it in my book"}
+            onAction={() => {
+              if (!onPage.has(openedNote)) {
+                haptic.press();
+                persist([...placed, { id: openedNote, page: spread * 2, x: 0.5, y: 0.45, rot: -3 }]);
+              }
+              setOpenedNote(null);
+            }}
+            secondary="Later"
+            onSecondary={() => setOpenedNote(null)}
+          >
+            <PopupText>It's a sticker now. You'll find it in your collection.</PopupText>
+          </Popup>
+        )}
+
         {showIntro && entries && !justUnlocked && (
           <Popup
             art={
@@ -1605,3 +1635,9 @@ export function ErrorBoundary({ error, retry }: { error: Error; retry: () => Pro
 }
 
 export default withPullRefresh(StickerBook);
+
+/** What a note sticker shows: the words, who sent it, and the day. */
+function noteInfoFor(n: Note, from?: string) {
+  const d = new Date(n.created_at);
+  return { body: n.body, from: from ?? "A friend", date: d.toLocaleDateString(undefined, { month: "short", day: "numeric" }) };
+}

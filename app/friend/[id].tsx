@@ -8,6 +8,7 @@ import { Scene } from "@/components/Scene";
 import { SvgXml } from "react-native-svg";
 
 import { ArtSticker } from "@/components/ArtSticker";
+import { registerNote } from "@/lib/noteStickers";
 import { backgroundArt } from "@/lib/book";
 import { Popup, PopupText } from "@/components/StickerPopup";
 import { currentScene } from "@/lib/scene";
@@ -46,6 +47,7 @@ export default function FriendPage() {
     let cancelled = false;
     Promise.all([myFriends(), fetchBook(id), friendStats()]).then(([fs, book, st]) => {
       const page = book?.placed ?? null;
+      for (const x of page ?? []) if (x.note) registerNote(x.id, x.note);
       setBgs(book?.settings?.bgs ?? ["grid"]);
       if (cancelled) return;
       const f = fs.find((x) => x.id === id && x.status === "accepted");
