@@ -291,3 +291,28 @@ export function formatEntryDate(iso: string): string {
     day: "numeric",
   });
 }
+
+/**
+ * A saved entry as a check-in draft, for editing it from History
+ * (2026-12-09). Emotion slugs are the lowercased names, as elsewhere.
+ */
+export function entryToDraft(entry: HistoryEntry, withCheckinId: boolean) {
+  const j = entry.journal;
+  return {
+    edit_id: entry.id,
+    daily_checkin_id: withCheckinId ? entry.id : undefined,
+    mind_score: entry.mind_score ?? undefined,
+    body_score: entry.body_score ?? undefined,
+    heart_score: entry.heart_score ?? undefined,
+    emotion_primary: entry.emotion?.primary_name.toLowerCase(),
+    emotion_secondary: entry.emotion?.secondary_name.toLowerCase(),
+    emotion_specific: entry.emotion?.specific_name.toLowerCase(),
+    plutchik_emotion: entry.plutchik_emotion ?? undefined,
+    journal_reflection: j?.reflection ?? undefined,
+    journal_why_feeling: j?.why_feeling ?? undefined,
+    journal_body_sensations: j?.body_sensations ?? undefined,
+    journal_what_is_hard: j?.what_is_hard ?? undefined,
+    journal_what_is_life_giving: j?.what_is_life_giving ?? undefined,
+    journal_what_do_you_need: j?.what_do_you_need ?? undefined,
+  };
+}
