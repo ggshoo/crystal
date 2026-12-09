@@ -106,7 +106,7 @@ export default function PickIntensity() {
                 accessibilityLabel={`${l.name}, ${intensityLabel(l.level)}`}
                 accessibilityState={{ selected }}
                 onPress={() => pick(l.slug)}
-                className="mb-4 h-28 items-center justify-center rounded-tile transition-all duration-300 hover:scale-[1.03] active:scale-[0.98]"
+                className="mb-4 h-28 items-center justify-center rounded-tile web:transition-all web:duration-300 hover:scale-[1.03] active:scale-[0.98]"
                 style={{
                   backgroundColor: primary.color + (selected ? "FF" : "D0"),
                   borderWidth: 2,

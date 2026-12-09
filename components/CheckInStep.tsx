@@ -144,7 +144,7 @@ export function CheckInStep({
                       accessibilityState={{ selected }}
                       onPress={() => handleSelect(n)}
                       onHoverIn={() => setHover(n)}
-                      className="items-center justify-center transition-all duration-150 active:scale-95"
+                      className="items-center justify-center web:transition-all web:duration-150 active:scale-95"
                       style={{
                         flex: 1,
                         height: wide ? 60 : 52,

@@ -195,7 +195,7 @@ export default function SignIn() {
           <View className="px-6 pt-6">
             <Pressable
               onPress={() => router.replace("/")}
-              className="px-2 py-2 transition-all duration-300 hover:opacity-70"
+              className="px-2 py-2 web:transition-all web:duration-300 hover:opacity-70"
             >
               <Text
                 className="font-body text-sm font-bold"
@@ -391,7 +391,7 @@ export default function SignIn() {
                   <Pressable
                     onPress={tryAsGuest}
                     disabled={busy}
-                    className="mt-10 px-2 py-2 transition-all duration-300 hover:opacity-70"
+                    className="mt-10 px-2 py-2 web:transition-all web:duration-300 hover:opacity-70"
                   >
                     <Text
                       className="font-body text-xs font-semibold underline"

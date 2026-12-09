@@ -51,7 +51,7 @@ export function GlassButton({
     <Pressable
       accessibilityRole="button"
       onPress={onPress}
-      className="h-13 items-center justify-center rounded-full px-9 transition-all duration-200 hover:opacity-90 active:scale-95"
+      className="h-13 items-center justify-center rounded-full px-9 web:transition-all web:duration-200 hover:opacity-90 active:scale-95"
       style={
         {
           height: 52,

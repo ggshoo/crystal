@@ -60,7 +60,7 @@ export default function Reminders() {
       <View className="flex-1 px-6 pt-6">
         <Pressable
           onPress={() => router.push("/")}
-          className="mb-8 self-start px-2 py-2 transition-all duration-300 hover:opacity-70"
+          className="mb-8 self-start px-2 py-2 web:transition-all web:duration-300 hover:opacity-70"
         >
           <Text
             className="font-body text-sm font-bold"
@@ -150,7 +150,7 @@ export default function Reminders() {
                       accessibilityRole="button"
                       accessibilityState={{ selected }}
                       onPress={() => setTime(t.hour, t.minute)}
-                      className="rounded-chip px-4 py-3 transition-all duration-300 active:scale-95"
+                      className="rounded-chip px-4 py-3 web:transition-all web:duration-300 active:scale-95"
                       style={{
                         backgroundColor: selected ? "#E97451" : "#FFFDF6",
                         borderWidth: 2,
