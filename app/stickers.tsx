@@ -1,4 +1,4 @@
-import { useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
@@ -132,6 +132,7 @@ function StickerBook() {
   const [settings, setSettings] = useState<BookSettings | null>(null);
   const [full, setFull] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const pinchBase = useRef<number | null>(null);
   const scrollRef = useRef<any>(null);
   const [held, setHeld] = useState(false);
   useEffect(() => {
@@ -153,7 +154,9 @@ function StickerBook() {
   // A note just opened: shown big, ready to stick in the book.
   const [openedNote, setOpenedNote] = useState<string | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
-  const [sheet, setSheet] = useState<Sheet>(null);
+  const params = useLocalSearchParams<{ pack?: string }>();
+  // Opened from home's "N more days to unlock …": show that pack's challenges.
+  const [sheet, setSheet] = useState<Sheet>(params.pack ? { type: "pack", id: params.pack } : null);
   const [editingTitle, setEditingTitle] = useState(false);
   const [showAllDaily, setShowAllDaily] = useState(false);
   const [justUnlocked, setJustUnlocked] = useState<Pack | null>(null);
@@ -355,7 +358,8 @@ function StickerBook() {
       const y = Math.min(0.97, Math.max(0.03, (py - r.y) / r.h));
       const old = placed.find((p) => p.id === d.id);
       haptic.press();
-      persist([...rest, { id: d.id, page: spread * 2 + side, x, y, rot: old?.rot ?? Math.round(Math.random() * 14 - 7) }]);
+      // Keep its size and note words when it's moved (2026-12-09 fix).
+      persist([...rest, { ...(old ?? {}), id: d.id, page: spread * 2 + side, x, y, rot: old?.rot ?? Math.round(Math.random() * 14 - 7) }]);
     } else if (d.from === "page") {
       persist(rest);
     }
@@ -402,6 +406,12 @@ function StickerBook() {
     else setPlaced(next);
   };
   // Making a placed sticker bigger or smaller (2026-12-09).
+  const setSizeTo = (id: string, k: number, save: boolean) => {
+    const size = Math.round(Math.min(2.5, Math.max(0.5, k)) * 100) / 100;
+    const next = placed.map((p) => (p.id === id ? { ...p, size } : p));
+    if (save) persist(next);
+    else setPlaced(next);
+  };
   const setSize = (id: string, by: number) => {
     const next = placed.map((p) => {
       if (p.id !== id) return p;
@@ -505,6 +515,11 @@ function StickerBook() {
               onStart={startDrag}
               onMove={moveDrag}
               onEnd={endDrag}
+              onPinch={(ratio, done) => {
+                if (pinchBase.current === null) pinchBase.current = p.size ?? 1;
+                setSizeTo(p.id, pinchBase.current * ratio, done);
+                if (done) pinchBase.current = null;
+              }}
               onTap={() => {
                 setSelected(selected === p.id ? null : p.id);
                 setInfo(describe(p.id));
@@ -530,6 +545,14 @@ function StickerBook() {
                     startRot={p.rot}
                     onTurn={(r) => setRot(p.id, r, false)}
                     onDone={(r) => setRot(p.id, r, true)}
+                  />
+                  {/* Drag this corner to make it bigger or smaller. */}
+                  <RotateHandle
+                    resize
+                    center={() => centerOf(p)}
+                    startRot={p.size ?? 1}
+                    onTurn={(k) => setSizeTo(p.id, k, false)}
+                    onDone={(k) => setSizeTo(p.id, k, true)}
                   />
                 </>
               )}
@@ -988,7 +1011,8 @@ function StickerBook() {
           })}
       </>);
     }
-    const pk = PACKS.find((p) => p.id === (sheet as { id: string }).id)!;
+    const pk = PACKS.find((p) => p.id === (sheet as { id: string }).id);
+    if (!pk) return null;
     const open = unlocked(pk);
     return (
       sheetFrame(pk.name, <>
@@ -1305,7 +1329,7 @@ function StickerBook() {
                   </View>
                   {!selected && (
                     <Text className="mt-1.5 font-body text-xs font-semibold" style={{ color: scene.subInk }}>
-                      Swipe to turn · tap a sticker to resize or turn it
+                      Swipe to turn · pinch a sticker to resize it
                     </Text>
                   )}
                 </View>
@@ -1620,24 +1644,31 @@ function RotateHandle({
   startRot,
   onTurn,
   onDone,
+  resize,
 }: {
   center: () => { x: number; y: number };
   startRot: number;
   onTurn: (rot: number) => void;
   onDone: (rot: number) => void;
+  /** Drag to resize instead of turn: startRot is the size, and the value
+   *  follows how far the finger is from the sticker's middle (2026-12-09). */
+  resize?: boolean;
 }) {
   const ref = useRef<View>(null);
   const cb = useRef({ center, startRot, onTurn, onDone });
   cb.current = { center, startRot, onTurn, onDone };
-  const g = useRef<{ c: { x: number; y: number }; a0: number; r0: number; last: number } | null>(null);
+  const g = useRef<{ c: { x: number; y: number }; a0: number; d0: number; r0: number; last: number } | null>(null);
   const angle = (c: { x: number; y: number }, x: number, y: number) => (Math.atan2(y - c.y, x - c.x) * 180) / Math.PI;
+  const dist = (c: { x: number; y: number }, x: number, y: number) => Math.max(8, Math.hypot(x - c.x, y - c.y));
   const begin = (x: number, y: number) => {
     const c = cb.current.center();
-    g.current = { c, a0: angle(c, x, y), r0: cb.current.startRot, last: cb.current.startRot };
+    g.current = { c, a0: angle(c, x, y), d0: dist(c, x, y), r0: cb.current.startRot, last: cb.current.startRot };
   };
   const turn = (x: number, y: number) => {
     if (!g.current) return;
-    const r = g.current.r0 + angle(g.current.c, x, y) - g.current.a0;
+    const r = resize
+      ? Math.min(2.5, Math.max(0.5, g.current.r0 * (dist(g.current.c, x, y) / g.current.d0)))
+      : g.current.r0 + angle(g.current.c, x, y) - g.current.a0;
     g.current.last = r;
     cb.current.onTurn(r);
   };
@@ -1712,11 +1743,23 @@ function RotateHandle({
       ref={ref}
       {...(Platform.OS === "web" ? {} : responder.panHandlers)}
       style={[
-        { position: "absolute", top: -18, right: -18, width: 30, height: 30, borderRadius: 15, backgroundColor: "#8E5CB8", borderWidth: 2, borderColor: "#fff", alignItems: "center", justifyContent: "center" },
-        Platform.OS === "web" ? ({ cursor: "grab", touchAction: "none" } as object) : null,
+        {
+          position: "absolute",
+          ...(resize ? { bottom: -18 } : { top: -18 }),
+          right: -18,
+          width: IS_PHONE ? 36 : 30,
+          height: IS_PHONE ? 36 : 30,
+          borderRadius: 18,
+          backgroundColor: resize ? "#E97451" : "#8E5CB8",
+          borderWidth: 2,
+          borderColor: "#fff",
+          alignItems: "center",
+          justifyContent: "center",
+        },
+        Platform.OS === "web" ? ({ cursor: resize ? "nwse-resize" : "grab", touchAction: "none" } as object) : null,
       ]}
     >
-      <Text style={{ color: "#fff", fontSize: 14, fontWeight: "800", marginTop: -1 }}>⟳</Text>
+      <Text style={{ color: "#fff", fontSize: 14, fontWeight: "800", marginTop: -1 }}>{resize ? "⤡" : "⟳"}</Text>
     </View>
   );
 }
@@ -1737,6 +1780,7 @@ function Draggable({
   onMove,
   onEnd,
   onTap,
+  onPinch,
   style,
   children,
 }: {
@@ -1746,13 +1790,16 @@ function Draggable({
   onMove: (x: number, y: number) => void;
   onEnd: (d: Drag, x: number, y: number) => void;
   onTap?: () => void;
+  /** Phones: two fingers pinch to resize. ratio is distance now / at start. */
+  onPinch?: (ratio: number, done: boolean) => void;
   style?: object;
   children: React.ReactNode;
 }) {
   const moved = useRef(false);
-  const cb = useRef({ onStart, onMove, onEnd, onTap, drag });
-  cb.current = { onStart, onMove, onEnd, onTap, drag };
-  const ref = useRef<View>(null);
+  const cb = useRef({ onStart, onMove, onEnd, onTap, onPinch, drag });
+  cb.current = { onStart, onMove, onEnd, onTap, onPinch, drag };
+  const pinch = useRef<{ d0: number; last: number } | null>(null);
+  const ref = useRef<any>(null);
 
   useEffect(() => {
     if (Platform.OS !== "web") return;
@@ -1822,7 +1869,16 @@ function Draggable({
           // Hold the page still while a sticker is held (2026-12-09).
           lockScroll(true);
         },
-        onPanResponderMove: (_e, g) => {
+        onPanResponderMove: (e, g) => {
+          const t = e.nativeEvent.touches;
+          if (cb.current.onPinch && t && t.length >= 2) {
+            const d = Math.hypot(t[0].pageX - t[1].pageX, t[0].pageY - t[1].pageY);
+            if (!pinch.current) pinch.current = { d0: Math.max(10, d), last: 1 };
+            pinch.current.last = d / pinch.current.d0;
+            cb.current.onPinch(pinch.current.last, false);
+            return;
+          }
+          if (pinch.current) return;
           if (!moved.current && Math.hypot(g.dx, g.dy) > 4) {
             moved.current = true;
             cb.current.onStart(cb.current.drag, g.moveX, g.moveY);
@@ -1831,6 +1887,12 @@ function Draggable({
         },
         onPanResponderRelease: (_e, g) => {
           lockScroll(false);
+          if (pinch.current) {
+            cb.current.onPinch?.(pinch.current.last, true);
+            pinch.current = null;
+            if (moved.current) cb.current.onEnd(cb.current.drag, g.moveX, g.moveY);
+            return;
+          }
           if (moved.current) cb.current.onEnd(cb.current.drag, g.moveX, g.moveY);
           else cb.current.onTap?.();
         },

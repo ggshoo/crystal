@@ -249,6 +249,12 @@ function Home() {
   const winWidth = Dimensions.get("window").width;
   const onPhone = Platform.OS !== "web";
   const goal = doneToday && entries && bookSettings ? closeGoal(entries, bookSettings.earned, bookSettings.done) : null;
+  // When today's (first) check-in happened, shown under "All done".
+  const todaysFirst = (entries ?? [])
+    .filter((e) => new Date(e.occurred_at).toDateString() === new Date().toDateString())
+    .map((e) => new Date(e.occurred_at))
+    .sort((a, b) => a.getTime() - b.getTime())[0];
+  const checkinTime = todaysFirst ? todaysFirst.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" }) : null;
 
   const avatarLetter =
     displayName?.trim()[0]?.toUpperCase() ??
@@ -466,7 +472,18 @@ function Home() {
                     </View>
                     {/* The streak lives in the corner; this line gives a reason to
                         come back: the nearest goal, or tomorrow's sticker (2026-12-09). */}
-                    <View className="mt-3 flex-row items-center justify-center" style={{ gap: 8 }}>
+                    {checkinTime && (
+                      <Text className="mt-2 font-body text-xs font-semibold" style={{ color: scene.subInk }}>
+                        Checked in at {checkinTime}
+                      </Text>
+                    )}
+                    {/* Tap a pack goal to see its challenges (2026-12-09). */}
+                    <Pressable
+                      disabled={!goal?.pack}
+                      onPress={() => goal?.pack && router.push(`/stickers?pack=${goal.pack}`)}
+                      className="mt-3 flex-row items-center justify-center hover:opacity-80"
+                      style={{ gap: 8 }}
+                    >
                       {!goal && (
                         <View
                           style={{ width: 28, height: 28, borderRadius: 14, borderWidth: 1.5, borderStyle: "dashed", borderColor: scene.subInk, alignItems: "center", justifyContent: "center" }}
@@ -476,10 +493,14 @@ function Home() {
                           </Text>
                         </View>
                       )}
-                      <Text className="shrink text-center font-body text-sm font-semibold" style={{ color: scene.subInk }}>
-                        {goal ?? "Tomorrow's sticker is a surprise. See you then."}
+                      <Text
+                        className="shrink text-center font-body text-sm font-semibold"
+                        style={{ color: scene.subInk, textDecorationLine: goal?.pack ? "underline" : "none" }}
+                      >
+                        {goal?.text ?? "Tomorrow's sticker is a surprise. See you then."}
+                        {goal?.pack ? " →" : ""}
                       </Text>
-                    </View>
+                    </Pressable>
                     <Pressable
                       accessibilityRole="button"
                       accessibilityLabel="Check in again today"

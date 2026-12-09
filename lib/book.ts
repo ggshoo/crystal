@@ -273,9 +273,9 @@ export function stickerById(id: string): ArtSticker | null {
  * (2026-12-09): a pack whose remaining challenges are all about checking in,
  * or a streak sticker, if it's at most two days away. Null otherwise.
  */
-export function closeGoal(entries: HistoryEntry[], earned: string[], done: string[]): string | null {
+export function closeGoal(entries: HistoryEntry[], earned: string[], done: string[]): { text: string; pack?: string } | null {
   const days = (n: number) => (n === 1 ? "Check in tomorrow" : `${n} more days`);
-  const options: { days: number; text: string }[] = [];
+  const options: { days: number; text: string; pack?: string }[] = [];
 
   // Packs: only when nothing but check-ins stands in the way.
   const p: PackProgress = { ...packStats(entries), friends: 0, notesSent: 0 };
@@ -284,7 +284,7 @@ export function closeGoal(entries: HistoryEntry[], earned: string[], done: strin
     const left = pk.challenges.filter((c) => challengeValue(c, p, done) < c.goal);
     if (!left.length || left.some((c) => c.kind !== "streak" && c.kind !== "total")) continue;
     const need = Math.max(...left.map((c) => c.goal - challengeValue(c, p, done)));
-    if (need <= 2) options.push({ days: need, text: `${days(need)} to unlock the ${pk.name} pack.` });
+    if (need <= 2) options.push({ days: need, text: `${days(need)} to unlock the ${pk.name} pack.`, pack: pk.id });
   }
 
   // Streak stickers.
@@ -302,5 +302,5 @@ export function closeGoal(entries: HistoryEntry[], earned: string[], done: strin
   if (nextMs && nextMs.n - run <= 2) options.push({ days: nextMs.n - run, text: `${days(nextMs.n - run)} for your ${nextMs.name} sticker.` });
 
   options.sort((a, b) => a.days - b.days);
-  return options[0]?.text ?? null;
+  return options[0] ? { text: options[0].text, pack: options[0].pack } : null;
 }
