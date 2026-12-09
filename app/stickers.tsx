@@ -877,11 +877,6 @@ export default function StickerBook() {
                   <Text className="font-body text-xs font-semibold" style={{ color: scene.subInk }}>
                     Pages {spread * 2 + 1}–{spread * 2 + 2}
                   </Text>
-                  <Pressable onPress={placeAll} className="rounded-full px-3 py-1.5 hover:scale-105" style={{ backgroundColor: "rgba(255,255,255,0.7)" }}>
-                    <Text className="font-body text-xs font-bold" style={{ color: INK }}>
-                      ✦ Place all
-                    </Text>
-                  </Pressable>
                   {placed.some((p) => Math.floor(p.page / 2) === spread) && (
                     <Pressable
                       onPress={() => {
@@ -1013,9 +1008,16 @@ export default function StickerBook() {
 
               {/* Sticker Collection */}
               <View className="rounded-3xl px-4 pb-4 pt-3" style={glassSurface}>
-                <Text className="font-display text-xl font-medium" style={{ color: scene.ink }}>
-                  Sticker Collection
-                </Text>
+                <View className="flex-row items-center justify-between">
+                  <Text className="font-display text-xl font-medium" style={{ color: scene.ink }}>
+                    Sticker Collection
+                  </Text>
+                  <Pressable onPress={placeAll} className="rounded-full px-3 py-1.5 hover:scale-105" style={{ backgroundColor: "rgba(255,255,255,0.8)" }}>
+                    <Text className="font-body text-xs font-bold" style={{ color: INK }}>
+                      ✦ Place all
+                    </Text>
+                  </Pressable>
+                </View>
 
                 {lockedBgPack &&
                   row(
