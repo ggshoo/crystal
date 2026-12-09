@@ -1,3 +1,4 @@
+import { Path, Svg } from "react-native-svg";
 import { useEffect, useState, type ReactNode } from "react";
 import { Pressable, Text, View } from "react-native";
 import Animated, { Easing, FadeIn as FadeInOpacity, useReducedMotion } from "react-native-reanimated";
@@ -130,12 +131,29 @@ export function JournalIntro({ scenes, onDone }: Props) {
       <View className="absolute bottom-16 h-12 items-center justify-center">
         {ready && (
           <FadeIn delay={0} duration={500}>
-            <Text
-              className="font-display text-3xl font-extrabold"
-              style={{ color: scene.subInk }}
+            {/* A solid button with a thick arrow, so it never blends into the
+                sky (2026-12-09). */}
+            <View
+              accessibilityLabel="Next"
+              style={{
+                width: 56,
+                height: 56,
+                borderRadius: 28,
+                alignItems: "center",
+                justifyContent: "center",
+                backgroundColor: "#8E5CB8",
+                borderWidth: 2,
+                borderColor: "rgba(255,255,255,0.85)",
+                shadowColor: "#2D1E32",
+                shadowOpacity: 0.25,
+                shadowRadius: 10,
+                shadowOffset: { width: 0, height: 4 },
+              }}
             >
-              →
-            </Text>
+              <Svg width={26} height={26} viewBox="0 0 24 24">
+                <Path d="M4 12 H19 M13 6 L19 12 L13 18" stroke="#FFFFFF" strokeWidth={3.2} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+              </Svg>
+            </View>
           </FadeIn>
         )}
       </View>

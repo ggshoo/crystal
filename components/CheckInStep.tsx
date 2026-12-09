@@ -75,11 +75,13 @@ export function CheckInStep({
   // Phones (idea D): slide a finger along the row to pick; the big number
   // and word above follow it. Lifting keeps the last number.
   const rowRef = useRef<any>(null);
-  const rowBox = useRef({ x: 0, w: 1 });
+  const rowBox = useRef({ x: 0, y: 0, w: 1, h: 1 });
   const lastPick = useRef<number | undefined>(undefined);
-  const pickAt = (pageX: number) => {
-    const { x, w } = rowBox.current;
-    const n = Math.min(10, Math.max(1, Math.floor(((pageX - x) / w) * 10) + 1));
+  const pickAt = (pageX: number, pageY: number) => {
+    const { x, y, w, h } = rowBox.current;
+    const col = Math.min(4, Math.max(0, Math.floor(((pageX - x) / w) * 5)));
+    const row = pageY - y > h / 2 ? 1 : 0;
+    const n = row * 5 + col + 1;
     if (n !== lastPick.current) {
       lastPick.current = n;
       haptic.tap();
@@ -93,13 +95,13 @@ export function CheckInStep({
       onMoveShouldSetPanResponder: () => true,
       onPanResponderTerminationRequest: () => false,
       onPanResponderGrant: (e) => {
-        const pageX = e.nativeEvent.pageX;
-        rowRef.current?.measureInWindow((x: number, _y: number, w: number) => {
-          rowBox.current = { x, w: Math.max(1, w) };
-          pickAt(pageX);
+        const { pageX, pageY } = e.nativeEvent;
+        rowRef.current?.measureInWindow((x: number, y: number, w: number, h: number) => {
+          rowBox.current = { x, y, w: Math.max(1, w), h: Math.max(1, h) };
+          pickAt(pageX, pageY);
         });
       },
-      onPanResponderMove: (e) => pickAt(e.nativeEvent.pageX),
+      onPanResponderMove: (e) => pickAt(e.nativeEvent.pageX, e.nativeEvent.pageY),
     })
   ).current;
   const word = (n: number) =>
@@ -130,7 +132,7 @@ export function CheckInStep({
                 width: "100%",
                 maxWidth: wide ? 720 : 400,
                 borderRadius: 28,
-                paddingHorizontal: wide ? 56 : 22,
+                paddingHorizontal: wide ? 56 : IS_PHONE ? 16 : 22,
                 paddingTop: wide ? 44 : 32,
                 paddingBottom: wide ? 48 : 28,
               },
@@ -184,10 +186,11 @@ export function CheckInStep({
                   number fills the row up to it, so it reads as a scale.
                   Same glass color at both ends, so neither end looks
                   like the "good" answer (2026-12-09). */}
+              {/* Phones: two rows (1–5 over 6–10) of big tiles (2026-12-09). */}
               <View
                 ref={rowRef}
                 className="flex-row"
-                style={{ gap: wide ? 8 : 5 }}
+                style={IS_PHONE ? { flexWrap: "wrap", rowGap: 12, justifyContent: "space-between" } : { gap: wide ? 8 : 5 }}
                 {...({ onMouseLeave: () => setHover(undefined) } as object)}
                 {...(IS_PHONE ? scrub.panHandlers : {})}
               >
@@ -206,9 +209,8 @@ export function CheckInStep({
                       onHoverIn={() => setHover(n)}
                       className="items-center justify-center web:transition-all web:duration-150 active:scale-95"
                       style={{
-                        flex: 1,
-                        height: wide ? 60 : 52,
-                        borderRadius: wide ? 14 : 10,
+                        ...(IS_PHONE ? { width: "18%", height: 76 } : { flex: 1, height: wide ? 60 : 52 }),
+                        borderRadius: IS_PHONE ? 18 : wide ? 14 : 10,
                         backgroundColor: tip
                           ? "rgba(255,255,255,0.62)"
                           : lit
@@ -226,7 +228,7 @@ export function CheckInStep({
                         className="font-display font-bold"
                         style={{
                           color: scene.ink,
-                          fontSize: wide ? 18 : 15,
+                          fontSize: IS_PHONE ? 28 : wide ? 18 : 15,
                           fontWeight: tip ? "800" : "500",
                         }}
                       >
@@ -244,7 +246,7 @@ export function CheckInStep({
             </FadeIn>
           </View>
           {IS_PHONE && (
-            <View style={{ width: "100%", maxWidth: 400, marginTop: 24 }}>
+            <View style={{ position: "absolute", left: 0, right: 0, bottom: 16 }}>
               <ChunkyButton
                 label="Next"
                 variant="primary"
