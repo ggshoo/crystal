@@ -1,7 +1,9 @@
 import { View } from "react-native";
 import { SvgXml } from "react-native-svg";
 
+import { NoteCard } from "@/components/NoteCard";
 import { Sticker } from "@/components/Sticker";
+import { noteInfo } from "@/lib/noteStickers";
 import { stickerById } from "@/lib/book";
 import type { StickerKind } from "@/lib/stickers";
 
@@ -10,6 +12,14 @@ import type { StickerKind } from "@/lib/stickers";
  * their SVG art (each at its own size), and the older kinds (physical ★ etc.) with <Sticker>.
  */
 export function ArtSticker({ id, size: base, blurred, plain, silhouette }: { id: string; size: number; blurred?: boolean; plain?: boolean; silhouette?: boolean }) {
+  // A friend's note: the message itself on a card (2026-12-09).
+  if (id.startsWith("note:") && !silhouette) {
+    return (
+      <View style={{ opacity: blurred ? 0.4 : 1 }}>
+        <NoteCard info={noteInfo(id)} size={Math.round(base * 1.1)} />
+      </View>
+    );
+  }
   const art = stickerById(id);
   // Scenes and big things are drawn larger, small things smaller (unless `plain`).
   const size = Math.round(base * (plain ? 1 : (art?.scale ?? 1)));
