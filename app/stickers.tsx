@@ -203,7 +203,7 @@ function StickerBook() {
       setChEntries(es);
       setMail(m);
       setNotes(ns);
-      void markNotesRead(ns.filter((n) => !n.read_at).map((n) => n.id));
+      // Notes stay sealed until tapped open (2026-12-09).
       // Remember challenges finished so far, and packs whose challenges are all done.
       const p: PackProgress = { ...packStats(r), friends, notesSent: sent };
       const nowDone = PACKS.flatMap((pk) => pk.challenges).filter((c) => !st.done.includes(c.id) && challengeValue(c, p, st.done) >= c.goal);
@@ -373,9 +373,16 @@ function StickerBook() {
     return { x: r.x + (p.page % 2) * (pageW + 2) + p.x * pageW, y: r.y + p.y * pageH };
   };
 
+  const openNote = (id: string) => {
+    const now = new Date().toISOString();
+    setNotes((all) => all.map((n) => (n.id === id && !n.read_at ? { ...n, read_at: now } : n)));
+    void markNotesRead([id]);
+  };
+
   const describe = (id: string) => {
     if (id.startsWith("note:")) {
       const n = notes.find((x) => `note:${x.id}` === id);
+      if (n && !n.read_at) openNote(n.id);
       return n ? `"${n.body}" · from ${friendNames.get(n.from_user) ?? "a friend"} · ${fmtDay(new Date(n.created_at))}` : "A note from a friend";
     }
     const a = stickerById(id);
@@ -1143,17 +1150,38 @@ function StickerBook() {
                   <Text className="mb-2 font-body text-xs font-bold uppercase tracking-widest" style={{ color: scene.subInk }}>
                     ✉ Notes from friends
                   </Text>
-                  {notes.slice(0, 6).map((n) => (
-                    <View key={n.id} className="mb-2 rounded-2xl px-3 py-2" style={{ backgroundColor: "rgba(255,249,238,0.9)" }}>
-                      <Text className="font-body text-sm" style={{ color: INK }}>
-                        {n.body}
-                      </Text>
-                      <Text className="mt-0.5 font-body text-xs font-semibold" style={{ color: SUB }}>
-                        {!n.read_at ? "● " : ""}
-                        {friendNames.get(n.from_user) ?? "A friend"} · {fmtDay(new Date(n.created_at))}
-                      </Text>
-                    </View>
-                  ))}
+                  {notes.slice(0, 6).map((n) =>
+                    n.read_at ? (
+                      <View key={n.id} className="mb-2 rounded-2xl px-3 py-2" style={{ backgroundColor: "rgba(255,249,238,0.9)" }}>
+                        <Text className="font-body text-sm" style={{ color: INK }}>
+                          {n.body}
+                        </Text>
+                        <Text className="mt-0.5 font-body text-xs font-semibold" style={{ color: SUB }}>
+                          {friendNames.get(n.from_user) ?? "A friend"} · {fmtDay(new Date(n.created_at))}
+                        </Text>
+                      </View>
+                    ) : (
+                      // Sealed: tap to open and read it.
+                      <Pressable
+                        key={n.id}
+                        onPress={() => openNote(n.id)}
+                        accessibilityRole="button"
+                        accessibilityLabel={`Open the note from ${friendNames.get(n.from_user) ?? "a friend"}`}
+                        className="mb-2 flex-row items-center rounded-2xl px-3 py-2.5 hover:opacity-90"
+                        style={{ backgroundColor: "#FFF9EE", borderWidth: 1.5, borderColor: "#F5A7B8", gap: 10 }}
+                      >
+                        <Envelope size={34} />
+                        <View className="flex-1">
+                          <Text className="font-body text-sm font-bold" style={{ color: INK }}>
+                            A note from {friendNames.get(n.from_user) ?? "a friend"}
+                          </Text>
+                          <Text className="font-body text-xs font-semibold" style={{ color: SUB }}>
+                            Tap to open · {fmtDay(new Date(n.created_at))}
+                          </Text>
+                        </View>
+                      </Pressable>
+                    )
+                  )}
                 </View>
               )}
 

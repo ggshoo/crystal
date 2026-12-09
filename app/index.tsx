@@ -381,6 +381,30 @@ function Home() {
               </FadeIn>
             )}
 
+            {/* Unread notes from friends: a little mailbox with its flag up
+                (2026-12-09). Opens the sticker book, where notes are opened. */}
+            {unreadNotes > 0 && (
+              <FadeIn delay={150} duration={500}>
+                <Pressable
+                  onPress={() => router.push("/stickers")}
+                  accessibilityRole="button"
+                  accessibilityLabel={`You got mail: ${unreadNotes} new ${unreadNotes === 1 ? "note" : "notes"}`}
+                  className="mb-4 flex-row items-center rounded-full py-2 pl-2 pr-5 hover:scale-105"
+                  style={{ backgroundColor: "rgba(255,249,238,0.92)", borderWidth: 1.5, borderColor: "#F5A7B8", gap: 10, shadowColor: "#2D1E32", shadowOpacity: 0.12, shadowRadius: 10, shadowOffset: { width: 0, height: 4 } }}
+                >
+                  <Mailbox />
+                  <View>
+                    <Text className="font-body text-base font-bold" style={{ color: "#2E2416" }}>
+                      You got mail!
+                    </Text>
+                    <Text className="font-body text-xs font-semibold" style={{ color: "#6B5B44" }}>
+                      {unreadNotes === 1 ? "A friend left you a note" : `${unreadNotes} notes from friends`}
+                    </Text>
+                  </View>
+                </Pressable>
+              </FadeIn>
+            )}
+
             {/* Greeting card (look "I"): day + time, greeting, Begin */}
             <FadeIn delay={250} duration={700}>
               <GlassCard
@@ -521,6 +545,27 @@ function CornerButton({
         glyph
       )}
     </Pressable>
+  );
+}
+
+/** A cute mailbox with its red flag up, for unread notes. */
+function Mailbox() {
+  const ink = "#4A3448";
+  return (
+    <Svg width={42} height={42} viewBox="0 0 48 48">
+      {/* post */}
+      <Path d="M22 30 V45 M17 45 H27" stroke={ink} strokeWidth={2.4} strokeLinecap="round" />
+      {/* box */}
+      <Path d="M8 30 V19 C8 13 12 9 18 9 H34 C39 9 42 13 42 18 V30 Z" fill="#CDB6EA" stroke={ink} strokeWidth={2.4} strokeLinejoin="round" />
+      {/* door */}
+      <Path d="M8 19 C8 13 12 9 18 9 C24 9 28 13 28 19 V30 H8 Z" fill="#B79BE0" stroke={ink} strokeWidth={2.4} strokeLinejoin="round" />
+      {/* a letter peeking out */}
+      <Path d="M12 25 L13 17 L25 18.5 L24 26.5 Z" fill="#FFFDF6" stroke={ink} strokeWidth={1.6} strokeLinejoin="round" />
+      <Path d="M17 21.5 c-1 -1.4 -3 -0.4 -2 1.2 l2 2 l2 -2 c1 -1.6 -1 -2.6 -2 -1.2 z" fill="#F5A7B8" />
+      {/* flag up */}
+      <Path d="M36 22 V6" stroke={ink} strokeWidth={2.2} strokeLinecap="round" />
+      <Path d="M36 6 H44 V12 H36 Z" fill="#E8826F" stroke={ink} strokeWidth={2} strokeLinejoin="round" />
+    </Svg>
   );
 }
 
