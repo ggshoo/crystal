@@ -178,7 +178,7 @@ function StickerBook() {
       // Old feeling stickers aren't part of the sticker book any more: take them off.
       const rawPlaced = remotePlaced.length ? remotePlaced : local;
       const placedNow = rawPlaced.filter((x) => isCurrentSticker(x.id));
-      const cleaned = placedNow.length !== rawPlaced.length;
+      let cleaned = placedNow.length !== rawPlaced.length;
       setPlaced(placedNow);
       // Settings synced from another device win over this device's copy.
       if (remote?.settings) {
@@ -204,12 +204,21 @@ function StickerBook() {
       const p: PackProgress = { ...packStats(r), friends, notesSent: sent };
       const nowDone = PACKS.flatMap((pk) => pk.challenges).filter((c) => !st.done.includes(c.id) && challengeValue(c, p, st.done) >= c.goal);
       const done = [...st.done, ...nowDone.map((c) => c.id)];
-      const fresh = PACKS.filter((pk) => !pk.starter && !st.earned.includes(pk.id) && isUnlocked(pk, p, [], done));
+      const fresh = PACKS.filter((pk) => !st.earned.includes(pk.id) && isUnlocked(pk, p, [], done));
       const next = { ...st, done, earned: [...st.earned, ...fresh.map((x) => x.id)] };
       const changed = nowDone.length > 0 || fresh.length > 0;
       setSettings(next);
       if (changed) void saveSettings(user.id, next);
       if (fresh.length) setJustUnlocked(fresh[0]);
+      // Stickers from a pack that isn't earned come off the pages (Farm used
+      // to be free; now it's earned like the rest, 2026-12-09).
+      const lockedPacks = PACKS.filter((pk) => !isUnlocked(pk, p, next.earned, next.done)).map((pk) => `pack:${pk.id}:`);
+      const kept = placedNow.filter((x) => !lockedPacks.some((pre) => x.id.startsWith(pre)));
+      if (kept.length !== placedNow.length) {
+        placedNow.splice(0, placedNow.length, ...kept);
+        setPlaced(kept);
+        cleaned = true;
+      }
       if (cleaned) void savePage(user.id, placedNow);
       // Keep the server copy current (layout + settings).
       // (Skip when the server couldn't be read and there's nothing local, so a
@@ -698,7 +707,7 @@ function StickerBook() {
                     {pk.name}
                   </Text>
                   <Text className="font-body text-xs font-semibold" style={{ color: SUB }}>
-                    {pk.starter ? "Starter pack" : open ? "Unlocked" : `${doneCount(pk)} of ${pk.challenges.length} challenges`}
+                    {open ? "Unlocked" : `${doneCount(pk)} of ${pk.challenges.length} challenges`}
                   </Text>
                 </Pressable>
               );
@@ -711,7 +720,7 @@ function StickerBook() {
     const open = unlocked(pk);
     return (
       sheetFrame(pk.name, <>
-        {!pk.starter && (
+        {(
           <View className="mb-4 rounded-3xl px-4 py-2" style={{ backgroundColor: "rgba(255,255,255,0.7)" }}>
             {pk.challenges.map((c) => {
               const v = progressNow ? challengeValue(c, progressNow, settings?.done) : 0;
