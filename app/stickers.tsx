@@ -784,19 +784,32 @@ function StickerBook() {
           </View>
         ))}
 
-        {PACKS.map((pk) => {
-          const open = unlocked(pk);
-          const list = packStickers(pk.id);
-          return (
-            <View key={pk.id}>
-              {section(`${pk.name} pack`, open ? `${list.length} of ${list.length}` : `🔒 ${doneCount(pk)} of ${pk.challenges.length} challenges`, (
-                <Pressable onPress={() => !open && setSheet({ type: "pack", id: pk.id })} className="flex-row flex-wrap">
-                  {list.map((a) => cell(a, open, a.name))}
+        {/* Sticker packs live here too now; one button for everything (2026-12-09). */}
+        {section("Sticker packs", `${PACKS.filter((pk) => unlocked(pk)).length} of ${PACKS.length} unlocked`, (
+          <View className="flex-row flex-wrap" style={{ gap: 14 }}>
+            {PACKS.map((pk) => {
+              const open = unlocked(pk);
+              return (
+                <Pressable key={pk.id} onPress={() => setSheet({ type: "pack", id: pk.id })} className="hover:opacity-90" style={{ width: 150 }}>
+                  <View style={{ borderRadius: 12, overflow: "hidden", borderWidth: 4, borderColor: pk.color }}>
+                    <Cover id={pk.id} w={142} h={100} />
+                    <View style={{ position: "absolute", top: 6, right: 6, borderRadius: 99, backgroundColor: "rgba(255,255,255,0.92)", paddingHorizontal: 8, paddingVertical: 3 }}>
+                      <Text className="font-body text-xs font-bold" style={{ color: open ? "#4E7A3E" : INK }}>
+                        {open ? "Unlocked" : "🔒"}
+                      </Text>
+                    </View>
+                  </View>
+                  <Text className="mt-1.5 font-display text-lg font-medium" style={{ color: INK }}>
+                    {pk.name}
+                  </Text>
+                  <Text className="font-body text-xs font-semibold" style={{ color: SUB }}>
+                    {open ? `${packStickers(pk.id).length} stickers` : `${doneCount(pk)} of ${pk.challenges.length} challenges →`}
+                  </Text>
                 </Pressable>
-              ))}
-            </View>
-          );
-        })}
+              );
+            })}
+          </View>
+        ))}
 
         {section("The rest of the year", `${dayHave} of ${dayTotal} days`, (
           <View>
@@ -960,8 +973,7 @@ function StickerBook() {
           setSelected(null);
           setFull(true);
         })}
-        {item("✦", "All stickers", () => setSheet({ type: "all" }))}
-        {item("🎁", "Sticker packs", () => setSheet({ type: "packs" }))}
+        {item("✦", "All stickers & packs", () => setSheet({ type: "all" }))}
         {placed.some((p) => Math.floor(p.page / 2) === spread) &&
           item(confirmClear ? "⚠️" : "↺", confirmClear ? "Tap again to clear these pages" : "Reset these pages", () => {
             if (!confirmClear) {
@@ -1154,11 +1166,6 @@ function StickerBook() {
               <Pressable onPress={() => setSheet({ type: "all" })} className="rounded-full px-3 py-1.5 hover:scale-105" style={{ backgroundColor: "rgba(255,255,255,0.7)" }}>
                 <Text className="font-body text-xs font-bold" style={{ color: INK }}>
                   All stickers
-                </Text>
-              </Pressable>
-              <Pressable onPress={() => setSheet({ type: "packs" })} className="rounded-full px-3 py-1.5 hover:scale-105" style={{ backgroundColor: "rgba(255,255,255,0.7)" }}>
-                <Text className="font-body text-xs font-bold" style={{ color: INK }}>
-                  Sticker packs
                 </Text>
               </Pressable>
               <MailboxButton count={unread} small onPress={() => setSheet({ type: "mail" })} />
