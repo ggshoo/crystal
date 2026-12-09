@@ -435,7 +435,7 @@ export default function StickerBook() {
   const row = (label: string, right: React.ReactNode, children: React.ReactNode) => (
     <View className="mt-3">
       <View className="mb-1.5 flex-row items-center justify-between">
-        <Text className="font-body text-[10px] font-bold uppercase tracking-widest" style={{ color: SUB }}>
+        <Text className="font-body text-[10px] font-bold uppercase tracking-widest" style={{ color: scene.subInk }}>
           {label}
         </Text>
         {right}
@@ -456,7 +456,7 @@ export default function StickerBook() {
   const bgPack = PACKS.find((p) => p.id === BACKGROUNDS.find((b) => b.id === bgId)?.pack);
   // Every unlocked pack's stickers are always in the collection (any page,
   // any background). A locked pack shows, blurred, only while its background is up.
-  const openPacks = PACKS.filter((pk) => unlocked(pk));
+  const openPacks = PACKS.filter((pk) => unlocked(pk)).sort((a, b) => (a.id === bgPack?.id ? -1 : b.id === bgPack?.id ? 1 : 0));
   const lockedBgPack = bgPack && !unlocked(bgPack) ? bgPack : null;
   const dailyTray = daily.filter((s) => !onPage.has(s.id));
   const msTray = milestones.filter((s) => !onPage.has(s.id));
@@ -855,7 +855,7 @@ export default function StickerBook() {
 
               {/* Sticker Collection */}
               <View className="rounded-3xl px-4 pb-4 pt-3" style={glassSurface}>
-                <Text className="font-display text-xl font-medium" style={{ color: INK }}>
+                <Text className="font-display text-xl font-medium" style={{ color: scene.ink }}>
                   Sticker Collection
                 </Text>
 
@@ -863,7 +863,7 @@ export default function StickerBook() {
                   row(
                     `${lockedBgPack.name} pack`,
                     <Pressable onPress={() => setSheet({ type: "pack", id: lockedBgPack.id })} className="hover:opacity-70">
-                      <Text className="font-body text-[11px] font-bold" style={{ color: PURPLE }}>
+                      <Text className="font-body text-[11px] font-bold" style={{ color: scene.isDark ? "#E2CCF7" : PURPLE }}>
                         🔒 {doneCount(lockedBgPack)} of {lockedBgPack.challenges.length} →
                       </Text>
                     </Pressable>,
@@ -880,7 +880,7 @@ export default function StickerBook() {
                   null,
                   <>
                     {dailyTray.length === 0 && (
-                      <Text className="font-body text-xs" style={{ color: SUB }}>
+                      <Text className="font-body text-xs" style={{ color: scene.subInk }}>
                         {daily.length ? "All on your pages" : "Check in to get today's sticker"}
                       </Text>
                     )}
@@ -897,9 +897,9 @@ export default function StickerBook() {
                     {nextMs && (
                       <Pressable
                         onPress={() => setInfo(`Next: ${nextMs.how}`)}
-                        style={{ width: TRAY, height: TRAY, borderRadius: TRAY, borderWidth: 1.5, borderStyle: "dashed", borderColor: "rgba(107,91,68,0.45)", alignItems: "center", justifyContent: "center" }}
+                        style={{ width: TRAY, height: TRAY, borderRadius: TRAY, borderWidth: 1.5, borderStyle: "dashed", borderColor: scene.subInk, alignItems: "center", justifyContent: "center" }}
                       >
-                        <Text className="font-display text-sm" style={{ color: "rgba(107,91,68,0.6)" }}>
+                        <Text className="font-display text-sm" style={{ color: scene.subInk }}>
                           {nextMs.n}
                         </Text>
                       </Pressable>
