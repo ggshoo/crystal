@@ -149,7 +149,7 @@ export default function Done() {
 
         let dailyCheckinId: string;
 
-        if (existingTodaysEntry) {
+        if (existingTodaysEntry && !draft.another) {
           const { error: updateError } = await supabase
             .from("daily_checkins")
             .update({
@@ -416,7 +416,7 @@ export default function Done() {
             <FadeIn delay={800} duration={500}>
               <Pressable
                 accessibilityRole="button"
-                className="px-4 py-2 transition-all duration-300 hover:opacity-70"
+                className="px-4 py-2 web:transition-all web:duration-300 hover:opacity-70"
                 onPress={handleReturnHome}
               >
                 <Text

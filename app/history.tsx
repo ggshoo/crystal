@@ -144,7 +144,7 @@ function HistoryScreen() {
           <View className="mb-6 flex-row items-center justify-between">
             <Pressable
               onPress={() => router.push("/")}
-              className="px-2 py-2 transition-all duration-300 hover:opacity-70"
+              className="px-2 py-2 web:transition-all web:duration-300 hover:opacity-70"
             >
               <Text
                 className="font-body text-sm font-bold"
@@ -282,7 +282,7 @@ function HistoryScreen() {
             {!confirmClear ? (
               <Pressable
                 onPress={() => setConfirmClear(true)}
-                className="px-3 py-2 transition-all duration-300 hover:opacity-70"
+                className="px-3 py-2 web:transition-all web:duration-300 hover:opacity-70"
               >
                 <Text
                   className="font-body text-xs font-semibold underline"
@@ -424,7 +424,7 @@ function DayCell({
       onHoverIn={() => has && onHoverDay(k)}
       onHoverOut={() => onHoverDay(null)}
       accessibilityLabel={date.toDateString()}
-      className="transition-all duration-200 hover:scale-110"
+      className="web:transition-all web:duration-200 hover:scale-110"
       style={{
         width: size,
         height: size,
@@ -610,7 +610,7 @@ function MonthGrid({
       hitSlop={8}
       accessibilityRole="button"
       accessibilityLabel={a11y}
-      className="h-9 w-9 items-center justify-center rounded-full transition-all duration-200 hover:scale-110"
+      className="h-9 w-9 items-center justify-center rounded-full web:transition-all web:duration-200 hover:scale-110"
       style={{
         backgroundColor: "rgba(255,255,255,0.72)",
         borderWidth: 1,
@@ -682,7 +682,7 @@ function EntryCard({
   return (
     <Pressable
       onPress={onToggle}
-      className="mb-3 rounded-tile p-5 transition-all duration-300 hover:scale-[1.01] hover:shadow-2xl"
+      className="mb-3 rounded-tile p-5 web:transition-all web:duration-300 hover:scale-[1.01] hover:shadow-2xl"
       style={{
         backgroundColor: cardBg,
         borderWidth: 1,

@@ -67,7 +67,7 @@ export function Popup({
         <Pressable
           onPress={onAction}
           accessibilityRole="button"
-          className="mt-5 rounded-full px-7 py-3 transition-all duration-200 hover:scale-105"
+          className="mt-5 rounded-full px-7 py-3 web:transition-all web:duration-200 hover:scale-105"
           style={{ backgroundColor: "#8E5CB8" }}
         >
           <Text className="font-body text-base font-bold" style={{ color: "#FFFFFF" }}>

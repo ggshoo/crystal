@@ -30,6 +30,7 @@ import { GRAPE_UNLOCK_STREAK } from "@/lib/inventory";
 import { useEquippedSlugs, useInventoryStore } from "@/store/useInventoryStore";
 import { supabase } from "@/lib/supabase";
 import { dayAndTime, TAGLINE, timeOfDay } from "@/lib/copy";
+import { useReflectionStore } from "@/store/useReflectionStore";
 import { useAuthStore } from "@/store/useAuthStore";
 
 /**
@@ -180,7 +181,10 @@ function Home() {
     void saveSeen(user.id, all);
   };
   // One daily_checkin per day, so this is the number of days checked in.
-  const totalDays = entries?.length ?? 0;
+  // Days, not entries: a second check-in today doesn't add a day.
+  const totalDays = entries
+    ? new Set(entries.map((e) => new Date(e.occurred_at).toDateString())).size
+    : 0;
   // When a streak has lapsed, say why, quietly: when the last check-in was.
   const lapsedNote =
     isReturning && streak === 0 && entries?.[0]
@@ -238,32 +242,19 @@ function Home() {
   const startCheckIn = () =>
     router.push(displayName ? "/check-in/mind" : "/welcome");
 
-  let primaryLabel: string;
-  let primaryOnPress: () => void;
-  let secondaryLabel: string | null;
-  let secondaryOnPress: (() => void) | null;
-
-  if (!hasCheckinToday) {
-    primaryLabel = "Begin";
-    primaryOnPress = startCheckIn;
-    secondaryLabel = null;
-    secondaryOnPress = null;
-  } else if (todaysMode === "quick") {
-    primaryLabel = "Finish today's check-in";
-    primaryOnPress = startCheckIn;
-    secondaryLabel = null;
-    secondaryOnPress = null;
-  } else if (hasJournaledToday) {
-    primaryLabel = "Edit today's journal";
-    primaryOnPress = () => router.push("/journal");
-    secondaryLabel = "Change today's feelings";
-    secondaryOnPress = startCheckIn;
-  } else {
-    primaryLabel = "Continue today's journal";
-    primaryOnPress = () => router.push("/journal");
-    secondaryLabel = "Change today's feelings";
-    secondaryOnPress = startCheckIn;
-  }
+  // After today's check-in, home says so instead of offering edits. A
+  // small link starts another check-in, saved as its own entry (2026-12-09).
+  const unfinishedQuick = hasCheckinToday && todaysMode === "quick";
+  const doneToday = hasCheckinToday && !unfinishedQuick;
+  const reset = useReflectionStore((s) => s.reset);
+  const setField = useReflectionStore((s) => s.setField);
+  const startAnother = () => {
+    reset();
+    setField("another", true);
+    router.push("/check-in/mind");
+  };
+  const primaryLabel = unfinishedQuick ? "Finish today's check-in" : "Begin";
+  const primaryOnPress = startCheckIn;
 
   const winWidth = Dimensions.get("window").width;
 
@@ -361,7 +352,7 @@ function Home() {
               accessibilityRole="button"
               accessibilityLabel={isAnonymous ? "Sign in" : "Account"}
               onPress={() => router.push("/sign-in")}
-              className={`h-11 items-center justify-center rounded-full transition-all duration-300 hover:scale-105 ${
+              className={`h-11 items-center justify-center rounded-full web:transition-all web:duration-300 hover:scale-105 ${
                 isAnonymous ? "px-4" : "w-11"
               }`}
               style={{
@@ -446,22 +437,39 @@ function Home() {
                     {TAGLINE}
                   </Text>
                 )}
-                <View className="mt-9">
-                  <GlassButton label={primaryLabel} onPress={primaryOnPress} />
-                </View>
-                {secondaryLabel && secondaryOnPress && (
-                  <Pressable
-                    accessibilityRole="button"
-                    className="mt-4 px-4 py-2 transition-all duration-300 hover:opacity-70"
-                    onPress={secondaryOnPress}
-                  >
+                {doneToday ? (
+                  <View className="mt-7 items-center">
+                    <View
+                      className="flex-row items-center rounded-full px-5 py-2.5"
+                      style={{ backgroundColor: "rgba(255,255,255,0.3)", borderWidth: 1, borderColor: "rgba(255,255,255,0.6)", gap: 8 }}
+                    >
+                      <Text style={{ fontSize: 18, color: scene.ink }}>✓</Text>
+                      <Text className="font-body text-base font-bold" style={{ color: scene.ink }}>
+                        All done for today
+                      </Text>
+                    </View>
                     <Text
-                      className="font-body text-sm font-semibold underline"
+                      className="mt-3 text-center font-body text-sm font-semibold"
                       style={{ color: scene.subInk }}
                     >
-                      {secondaryLabel}
+                      {streak > 1 ? `${streak} days in a row. ` : ""}See you tomorrow.
                     </Text>
-                  </Pressable>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel="Check in again today"
+                      className="mt-5 px-4 py-2 web:transition-all web:duration-300 hover:opacity-70"
+                      onPress={startAnother}
+                      hitSlop={8}
+                    >
+                      <Text className="font-body text-sm font-semibold" style={{ color: scene.subInk }}>
+                        + Check in again
+                      </Text>
+                    </Pressable>
+                  </View>
+                ) : (
+                  <View className="mt-9">
+                    <GlassButton label={primaryLabel} onPress={primaryOnPress} />
+                  </View>
                 )}
               </GlassCard>
             </FadeIn>
@@ -519,7 +527,7 @@ function CornerButton({
       accessibilityRole="button"
       accessibilityLabel={label}
       onPress={onPress}
-      className="h-11 w-11 items-center justify-center rounded-full transition-all duration-300 hover:scale-110"
+      className="h-11 w-11 items-center justify-center rounded-full web:transition-all web:duration-300 hover:scale-110"
       style={{
         backgroundColor: "#FFF6E3",
         borderWidth: 2,

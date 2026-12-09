@@ -24,6 +24,9 @@ export type ReflectionDraft = {
   // Set after the daily_checkins row is inserted on the Done screen.
   // Used by the Journal screen to link the journal_entries row.
   daily_checkin_id?: string;
+  /** True when this is an extra check-in on a day that already has one:
+   *  save it as a new entry instead of replacing today's (2026-12-09). */
+  another?: boolean;
   // Journal prompts (filled on the Journal screen)
   journal_reflection?: string;
   journal_why_feeling?: string;
