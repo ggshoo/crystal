@@ -2,8 +2,7 @@ import { usePathname, useRouter } from "expo-router";
 import { Pressable, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { FriendsIcon, HomeIcon, WineGlassIcon } from "@/components/NavIcons";
-import { Sticker } from "@/components/Sticker";
+import { FriendsIcon, HomeIcon, StickerBookIcon, WineGlassIcon } from "@/components/NavIcons";
 import { haptic } from "@/lib/haptics";
 
 /**
@@ -15,7 +14,7 @@ export const TAB_ROUTES = ["/", "/history", "/stickers", "/friends"];
 const TABS = [
   { path: "/", label: "Home", icon: <HomeIcon /> },
   { path: "/history", label: "History", icon: <WineGlassIcon /> },
-  { path: "/stickers", label: "Stickers", icon: <Sticker kind="first" size={26} /> },
+  { path: "/stickers", label: "Stickers", icon: <StickerBookIcon size={27} /> },
   { path: "/friends", label: "Friends", icon: <FriendsIcon /> },
 ] as const;
 

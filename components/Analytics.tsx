@@ -162,7 +162,9 @@ export function DayLines({
         if (!pts.length) return null;
         const path = pts.map((p, j) => `${j ? "L" : "M"}${x(p.i).toFixed(1)} ${y(p.v).toFixed(1)}`).join(" ");
         const low = pts.reduce((a, b) => (b.v < a.v ? b : a));
-        const last = pts[pts.length - 1];
+        // The number on the right is the average for the period (2026-12-09).
+        const avg = pts.reduce((sum, p) => sum + p.v, 0) / pts.length;
+        const avgText = Number.isInteger(Math.round(avg * 10) / 10) ? String(Math.round(avg)) : avg.toFixed(1);
         return (
           <View key={d.key} className="flex-row items-center" style={{ gap: 8 }}>
             <Text className="w-12 font-body text-xs font-bold" style={{ color: scene.ink }}>
@@ -191,9 +193,14 @@ export function DayLines({
                 )}
               </Svg>
             </View>
-            <Text className="w-6 text-right font-body text-base font-bold" style={{ color: scene.ink }}>
-              {last.v}
-            </Text>
+            <View className="items-end" style={{ width: 34 }}>
+              <Text className="font-body text-base font-bold" style={{ color: scene.ink }}>
+                {avgText}
+              </Text>
+              <Text className="font-body font-semibold" style={{ color: scene.subInk, fontSize: 9, marginTop: -2 }}>
+                avg
+              </Text>
+            </View>
           </View>
         );
       })}

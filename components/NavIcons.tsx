@@ -47,3 +47,39 @@ export function HomeIcon() {
     </Svg>
   );
 }
+
+/**
+ * Sticker book icon (2026-12-09): a lilac binder seen from the front, with
+ * its rings down the left edge and the grape stuck on the cover.
+ */
+export function StickerBookIcon({ size = 26 }: { size?: number }) {
+  const ink = "#4A3448";
+  return (
+    <Svg width={size} height={size} viewBox="0 0 32 32">
+      {/* pages peeking out */}
+      <Path d="M8 4.5 H26.5 C27.6 4.5 28.5 5.4 28.5 6.5 V26.5 C28.5 27.6 27.6 28.5 26.5 28.5 H8" fill="#FFFDF6" stroke={ink} strokeWidth={1.4} />
+      {/* cover */}
+      <Path d="M6 3 H24.5 C25.6 3 26.5 3.9 26.5 5 V27 C26.5 28.1 25.6 29 24.5 29 H6 Z" fill="#B79BE0" stroke={ink} strokeWidth={1.8} strokeLinejoin="round" />
+      {/* spine */}
+      <Path d="M6 3 V29" stroke={ink} strokeWidth={1.8} />
+      <Path d="M3.5 3 H6 V29 H3.5 C2.7 29 2 28.3 2 27.5 V4.5 C2 3.7 2.7 3 3.5 3 Z" fill="#8E5CB8" stroke={ink} strokeWidth={1.6} strokeLinejoin="round" />
+      {/* binder rings */}
+      {[8, 16, 24].map((y) => (
+        <Path key={y} d={`M3.2 ${y} C3.2 ${y - 2.2} 8.8 ${y - 2.2} 8.8 ${y}`} fill="none" stroke="#E9E2D6" strokeWidth={2.2} strokeLinecap="round" />
+      ))}
+      {[8, 16, 24].map((y) => (
+        <Path key={`o${y}`} d={`M3.2 ${y} C3.2 ${y - 2.2} 8.8 ${y - 2.2} 8.8 ${y}`} fill="none" stroke={ink} strokeWidth={0.9} strokeLinecap="round" />
+      ))}
+      {/* grape sticker on the cover: white sticker edge, then the grape */}
+      <Circle cx="17.5" cy="17" r="6.6" fill="#FFFFFF" stroke="#EADFD0" strokeWidth={0.8} />
+      <Path d="M17.5 11.4 c0 -1.4 0.4 -2.3 1.1 -2.9" stroke={ink} strokeWidth={1.1} strokeLinecap="round" fill="none" />
+      <Path d="M18.4 9 c1.3 -1.2 3 -1 3.7 -0.2 c-1 1 -2.7 1.2 -3.7 0.2 z" fill="#8DBB78" stroke={ink} strokeWidth={0.8} />
+      <Circle cx="17.5" cy="17.4" r="4.8" fill="#CDB6EA" stroke={ink} strokeWidth={1.2} />
+      <Circle cx="15.9" cy="17.6" r="0.65" fill={ink} />
+      <Circle cx="19.1" cy="17.6" r="0.65" fill={ink} />
+      <Path d="M16.9 19 q0.6 0.6 1.2 0" stroke={ink} strokeWidth={0.7} fill="none" strokeLinecap="round" />
+      <Circle cx="15" cy="18.9" r="0.7" fill="#F5A7B8" />
+      <Circle cx="20" cy="18.9" r="0.7" fill="#F5A7B8" />
+    </Svg>
+  );
+}
