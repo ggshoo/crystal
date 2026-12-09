@@ -438,7 +438,7 @@ function DayCell({
         width: size,
         height: size,
         borderRadius: Math.round(size * 0.28),
-        transform: active ? [{ scale: 1.1 }] : undefined,
+        transform: [{ scale: active ? 1.1 : 1 }],
         backgroundColor: fill,
         borderWidth: isToday ? 2 : 1,
         borderColor: isToday
