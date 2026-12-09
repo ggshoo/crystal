@@ -19,6 +19,9 @@ import { Popup, PopupText } from "@/components/StickerPopup";
 import { GrapeCompanion } from "@/components/GrapeCompanion";
 import { Scene } from "@/components/Scene";
 import { FriendsIcon, WineGlassIcon } from "@/components/NavIcons";
+import { closeGoal } from "@/lib/book";
+import { loadSettings } from "@/lib/stickerBook";
+
 import { currentScene } from "@/lib/scene";
 import { trackStreakSnapshot } from "@/lib/analytics";
 import {
@@ -69,6 +72,10 @@ function Home() {
   const [refreshTick, setRefreshTick] = useState(0);
   const [claimable, setClaimable] = useState<string | null>(null);
   const [unreadNotes, setUnreadNotes] = useState(0);
+  const [bookSettings, setBookSettings] = useState<{ earned: string[]; done: string[] } | null>(null);
+  useEffect(() => {
+    if (user) void loadSettings(user.id).then((st) => setBookSettings({ earned: st.earned, done: st.done }));
+  }, [user]);
   // Stickers already announced; null until loaded.
   const [seen, setSeen] = useState<Set<string> | null>(null);
   useFocusEffect(
@@ -241,6 +248,7 @@ function Home() {
 
   const winWidth = Dimensions.get("window").width;
   const onPhone = Platform.OS !== "web";
+  const goal = doneToday && entries && bookSettings ? closeGoal(entries, bookSettings.earned, bookSettings.done) : null;
 
   const avatarLetter =
     displayName?.trim()[0]?.toUpperCase() ??
@@ -456,12 +464,22 @@ function Home() {
                         All done for today
                       </Text>
                     </View>
-                    <Text
-                      className="mt-3 text-center font-body text-sm font-semibold"
-                      style={{ color: scene.subInk }}
-                    >
-                      {streak > 1 ? `${streak} days in a row. ` : ""}See you tomorrow.
-                    </Text>
+                    {/* The streak lives in the corner; this line gives a reason to
+                        come back: the nearest goal, or tomorrow's sticker (2026-12-09). */}
+                    <View className="mt-3 flex-row items-center justify-center" style={{ gap: 8 }}>
+                      {!goal && (
+                        <View
+                          style={{ width: 28, height: 28, borderRadius: 14, borderWidth: 1.5, borderStyle: "dashed", borderColor: scene.subInk, alignItems: "center", justifyContent: "center" }}
+                        >
+                          <Text className="font-body text-xs font-bold" style={{ color: scene.subInk }}>
+                            ?
+                          </Text>
+                        </View>
+                      )}
+                      <Text className="shrink text-center font-body text-sm font-semibold" style={{ color: scene.subInk }}>
+                        {goal ?? "Tomorrow's sticker is a surprise. See you then."}
+                      </Text>
+                    </View>
                     <Pressable
                       accessibilityRole="button"
                       accessibilityLabel="Check in again today"
