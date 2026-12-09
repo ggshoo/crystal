@@ -25,6 +25,10 @@ import {
   backgroundArt,
   BACKGROUNDS,
   isCurrentSticker,
+  dailyDesigns,
+  dailyFor,
+  earnedDays,
+  MILESTONE_LIST,
   packStats,
   PACKS_START,
   challengeValue,
@@ -77,6 +81,8 @@ import { useAuthStore } from "@/store/useAuthStore";
 
 const SPREADS = 2; // 4 pages
 
+const dayKeyLocal = (d: Date) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+
 /** A thick arrow for the page-turn buttons. */
 function Chevron({ dir, color }: { dir: "left" | "right"; color: string }) {
   return (
@@ -98,7 +104,7 @@ const INK = "#2E2416";
 const SUB = "#6B5B44";
 
 type Drag = { id: string; from: "tray" | "page" };
-type Sheet = null | { type: "bg" } | { type: "packs" } | { type: "pack"; id: string };
+type Sheet = null | { type: "bg" } | { type: "packs" } | { type: "pack"; id: string } | { type: "all" };
 
 /**
  * Sticker book (2026-12-07): an open book, two facing pages at a time, four
@@ -128,6 +134,7 @@ export default function StickerBook() {
   const [justUnlocked, setJustUnlocked] = useState<Pack | null>(null);
   const [showIntro, setShowIntro] = useState(false);
   const [confirmClear, setConfirmClear] = useState(false);
+  const [openMonth, setOpenMonth] = useState<number | null>(null);
 
   // Physical ★ challenges and notes (unchanged from before).
   const [challenges, setChallenges] = useState<Challenge[]>([]);
@@ -530,6 +537,114 @@ export default function StickerBook() {
         </>)
       );
     }
+    if (sheet.type === "all") {
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const year = today.getFullYear();
+      const have = earnedDays(entries ?? []);
+      const designs = dailyDesigns(year);
+      const msHave = new Set(milestones.map((m) => m.id));
+      const packCount = PACKS.reduce((n, pk) => n + packStickers(pk.id).length, 0);
+      const packHave = PACKS.filter((pk) => unlocked(pk)).reduce((n, pk) => n + packStickers(pk.id).length, 0);
+      const dayTotal = designs.reduce((n, m) => n + m.days.length, 0);
+      const dayHave = designs.reduce((n, m, mi) => n + m.days.filter((_, di) => have.has(`${mi}-${di + 1}`)).length, 0);
+      const totalAll = dayTotal + MILESTONE_LIST.length + packCount;
+      const haveAll = dayHave + msHave.size + packHave;
+      const checkedToday = have.has(`${today.getMonth()}-${today.getDate()}`) && (entries ?? []).some((e) => dayKeyLocal(new Date(e.occurred_at)) === dayKeyLocal(today));
+      const todays = dailyFor(today);
+      const cell = (a: Art, got: boolean, label: string, ring?: boolean) => (
+        <Pressable key={a.id + label} onPress={() => setInfo(got ? describe(a.id) : null)} style={{ width: 58, alignItems: "center", marginBottom: 6 }}>
+          <View style={{ width: 50, height: 50, alignItems: "center", justifyContent: "center", borderRadius: 14, borderWidth: ring ? 2 : 0, borderStyle: "dashed", borderColor: PURPLE }}>
+            <ArtSticker id={a.id} size={40} plain silhouette={!got} />
+          </View>
+          <Text className="mt-0.5 text-center font-body text-[10px] font-semibold" style={{ color: got ? INK : "#A89A86" }} numberOfLines={1}>
+            {label}
+          </Text>
+        </Pressable>
+      );
+      const monthGrid = (mi: number) => (
+        <View className="flex-row flex-wrap">
+          {designs[mi].days.map((a, di) => {
+            const d = new Date(year, mi, di + 1);
+            const got = have.has(`${mi}-${di + 1}`);
+            const isToday = d.getTime() === today.getTime();
+            return cell(a, got, isToday && !got ? "Today" : String(di + 1), isToday && !got);
+          })}
+        </View>
+      );
+      const section = (title: string, right: string, children: React.ReactNode) => (
+        <View className="mb-5">
+          <View className="mb-2 flex-row items-baseline justify-between">
+            <Text className="font-display text-lg font-medium" style={{ color: INK }}>
+              {title}
+            </Text>
+            <Text className="font-body text-xs font-bold" style={{ color: SUB }}>
+              {right}
+            </Text>
+          </View>
+          {children}
+        </View>
+      );
+      const thisM = today.getMonth();
+      const others = Array.from({ length: 11 }, (_, i) => (thisM + 1 + i) % 12);
+      return sheetFrame(`All stickers · ${haveAll} of ${totalAll}`, <>
+        <View className="mb-5 flex-row items-center rounded-3xl px-4 py-3" style={{ backgroundColor: "rgba(142,92,184,0.1)", gap: 12 }}>
+          <ArtSticker id={todays.id} size={52} />
+          <View className="flex-1">
+            <Text className="font-body text-sm font-bold" style={{ color: INK }}>
+              {checkedToday ? `Today: ${todays.name} ✓` : `Check in today for ${todays.name}`}
+            </Text>
+            <Text className="font-body text-xs" style={{ color: SUB }}>
+              {checkedToday ? "Come back tomorrow for a new one." : "A new sticker every day you check in."}
+            </Text>
+          </View>
+        </View>
+
+        {section(`${designs[thisM].month} · ${designs[thisM].theme}`, `${designs[thisM].days.filter((_, di) => have.has(`${thisM}-${di + 1}`)).length} of ${designs[thisM].days.length}`, monthGrid(thisM))}
+
+        {section("Milestones", `${msHave.size} of ${MILESTONE_LIST.length}`, (
+          <View className="flex-row flex-wrap">
+            {MILESTONE_LIST.map((m) => cell({ id: m.id, name: m.name, svg: m.svg }, msHave.has(m.id), m.kind === "streak" ? `${m.n} in a row` : m.n === 1 ? "First" : `${m.n} total`))}
+          </View>
+        ))}
+
+        {PACKS.map((pk) => {
+          const open = unlocked(pk);
+          const list = packStickers(pk.id);
+          return (
+            <View key={pk.id}>
+              {section(`${pk.name} pack`, open ? `${list.length} of ${list.length}` : `🔒 ${doneCount(pk)} of ${pk.challenges.length} challenges`, (
+                <Pressable onPress={() => !open && setSheet({ type: "pack", id: pk.id })} className="flex-row flex-wrap">
+                  {list.map((a) => cell(a, open, a.name))}
+                </Pressable>
+              ))}
+            </View>
+          );
+        })}
+
+        {section("The rest of the year", `${dayHave} of ${dayTotal} days`, (
+          <View>
+            {others.map((mi) => {
+              const got = designs[mi].days.filter((_, di) => have.has(`${mi}-${di + 1}`)).length;
+              const isOpen = openMonth === mi;
+              return (
+                <View key={mi} className="mb-2">
+                  <Pressable onPress={() => setOpenMonth(isOpen ? null : mi)} className="flex-row items-center justify-between rounded-2xl px-3 py-2.5" style={{ backgroundColor: "rgba(255,255,255,0.7)" }}>
+                    <Text className="font-body text-sm font-bold" style={{ color: INK }}>
+                      {designs[mi].month} · <Text style={{ fontWeight: "500" }}>{designs[mi].theme}</Text>
+                    </Text>
+                    <Text className="font-body text-xs font-bold" style={{ color: SUB }}>
+                      {got} of {designs[mi].days.length} {isOpen ? "▴" : "▾"}
+                    </Text>
+                  </Pressable>
+                  {isOpen && <View className="mt-2">{monthGrid(mi)}</View>}
+                </View>
+              );
+            })}
+          </View>
+        ))}
+      </>);
+    }
     if (sheet.type === "packs") {
       return (
         sheetFrame("Sticker packs", <>
@@ -677,11 +792,18 @@ export default function StickerBook() {
                 ← Home
               </Text>
             </Pressable>
-            <Pressable onPress={() => setSheet({ type: "packs" })} className="rounded-full px-3 py-1.5 hover:scale-105" style={{ backgroundColor: "rgba(255,255,255,0.7)" }}>
-              <Text className="font-body text-xs font-bold" style={{ color: INK }}>
-                Sticker packs
-              </Text>
-            </Pressable>
+            <View className="flex-row" style={{ gap: 8 }}>
+              <Pressable onPress={() => setSheet({ type: "all" })} className="rounded-full px-3 py-1.5 hover:scale-105" style={{ backgroundColor: "rgba(255,255,255,0.7)" }}>
+                <Text className="font-body text-xs font-bold" style={{ color: INK }}>
+                  All stickers
+                </Text>
+              </Pressable>
+              <Pressable onPress={() => setSheet({ type: "packs" })} className="rounded-full px-3 py-1.5 hover:scale-105" style={{ backgroundColor: "rgba(255,255,255,0.7)" }}>
+                <Text className="font-body text-xs font-bold" style={{ color: INK }}>
+                  Sticker packs
+                </Text>
+              </Pressable>
+            </View>
           </View>
 
           {entries === null || !settings ? (

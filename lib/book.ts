@@ -123,6 +123,22 @@ export function bookStats(entries: HistoryEntry[]): BookStats {
   return { total: days.length, longestRun: longest };
 }
 
+/** Every daily design, month by month (index 0 = January), for the full list. */
+export function dailyDesigns(year: number): { month: string; theme: string; days: ArtSticker[] }[] {
+  return DAILY.map((set, m) => {
+    const n = new Date(year, m + 1, 0).getDate();
+    return { month: set.month, theme: set.theme, days: Array.from({ length: n }, (_, i) => dailyFor(new Date(year, m, i + 1))) };
+  });
+}
+/** "M-D" for every calendar day the user has checked in (any year). */
+export function earnedDays(entries: HistoryEntry[]): Set<string> {
+  return new Set(entries.map((e) => {
+    const d = new Date(e.occurred_at);
+    return `${d.getMonth()}-${d.getDate()}`;
+  }));
+}
+export const MILESTONE_LIST = MILESTONES;
+
 // ─── Packs ──────────────────────────────────────────────────────────────────
 
 export type PackChallenge = { id: string; label: string; kind: "streak" | "total" | "friends" | "notes"; goal: number };
