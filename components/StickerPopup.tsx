@@ -1,5 +1,5 @@
 import { ReactNode } from "react";
-import { Pressable, Text, View } from "react-native";
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from "react-native";
 import Animated, { Easing, FadeIn, ZoomIn } from "react-native-reanimated";
 
 
@@ -35,11 +35,15 @@ export function Popup({
         bottom: 0,
         zIndex: 50,
         backgroundColor: "rgba(30,24,40,0.45)",
-        alignItems: "center",
-        justifyContent: "center",
-        padding: 24,
       }}
     >
+      {/* Moves up with the phone keyboard and scrolls, so a note's Send
+          button never hides behind it (2026-12-09). */}
+      <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1 }}>
+      <ScrollView
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={{ flexGrow: 1, alignItems: "center", justifyContent: "center", padding: 24 }}
+      >
       <Animated.View
         entering={ZoomIn.duration(420).easing(Easing.out(Easing.cubic))}
         accessibilityViewIsModal
@@ -82,6 +86,8 @@ export function Popup({
           </Pressable>
         )}
       </Animated.View>
+      </ScrollView>
+      </KeyboardAvoidingView>
     </Animated.View>
   );
 }
