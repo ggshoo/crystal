@@ -1,7 +1,7 @@
 import { useFocusEffect, useRouter } from "expo-router";
 import { Circle, Path, Svg } from "react-native-svg";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
-import { ActivityIndicator, Dimensions, Pressable, ScrollView, Text, View } from "react-native";
+import { ActivityIndicator, Dimensions, Platform, Pressable, ScrollView, Text, View } from "react-native";
 import { usePullRefresh, withPullRefresh } from "@/lib/pullRefresh";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -18,6 +18,7 @@ import { earnedMilestones, stickerById } from "@/lib/book";
 import { Popup, PopupText } from "@/components/StickerPopup";
 import { GrapeCompanion } from "@/components/GrapeCompanion";
 import { Scene } from "@/components/Scene";
+import { FriendsIcon, WineGlassIcon } from "@/components/NavIcons";
 import { currentScene } from "@/lib/scene";
 import { trackStreakSnapshot } from "@/lib/analytics";
 import {
@@ -239,6 +240,7 @@ function Home() {
   const primaryOnPress = startCheckIn;
 
   const winWidth = Dimensions.get("window").width;
+  const onPhone = Platform.OS !== "web";
 
   const avatarLetter =
     displayName?.trim()[0]?.toUpperCase() ??
@@ -256,7 +258,8 @@ function Home() {
         <View className="flex-row gap-2">
           {/* Bell (reminders) removed from home 2026-11-29; /reminders
               still exists for a later settings spot. */}
-          {hasJournaledToday && (
+          {/* On phones these live in the tab bar instead (2026-12-09). */}
+          {hasJournaledToday && !onPhone && (
             <FadeIn delay={600} duration={500}>
               <CornerButton
                 label="View history"
@@ -266,7 +269,7 @@ function Home() {
             </FadeIn>
           )}
           {/* Friends */}
-          {isReturning && (
+          {isReturning && !onPhone && (
             <FadeIn delay={620} duration={500}>
               <CornerButton
                 label="Friends"
@@ -294,7 +297,7 @@ function Home() {
           )}
           {/* Sticker book (replaced the backpack 2026-12-02): there from the
               first check-in, since that check-in earns the first sticker. */}
-          {isReturning && (
+          {isReturning && !onPhone && (
             <FadeIn delay={700} duration={500}>
               <View>
                 <CornerButton
@@ -565,40 +568,6 @@ function Mailbox() {
       {/* flag up */}
       <Path d="M36 22 V6" stroke={ink} strokeWidth={2.2} strokeLinecap="round" />
       <Path d="M36 6 H44 V12 H36 Z" fill="#E8826F" stroke={ink} strokeWidth={2} strokeLinejoin="round" />
-    </Svg>
-  );
-}
-
-/** Friends icon: two little grapes side by side. */
-function FriendsIcon() {
-  const ink = "#4A3448";
-  return (
-    <Svg width={24} height={22} viewBox="0 0 24 22">
-      <Circle cx="8" cy="12" r="6" fill="#CDB6EA" stroke={ink} strokeWidth={1.6} />
-      <Circle cx="16.5" cy="13" r="5.2" fill="#F7A8B8" stroke={ink} strokeWidth={1.6} />
-      <Path d="M8 6 c0 -2 1 -3 2 -4 M16.5 7.8 c0 -1.6 0.6 -2.6 1.6 -3.4" stroke={ink} strokeWidth={1.4} strokeLinecap="round" fill="none" />
-    </Svg>
-  );
-}
-
-/** History icon: a glass of grape wine, outlined like the grape. */
-function WineGlassIcon() {
-  const ink = "#4A3448";
-  return (
-    <Svg width={22} height={22} viewBox="0 0 24 24">
-      {/* wine */}
-      <Path d="M6.6 8.4 H17.4 C17.2 11.6 15 13.6 12 13.6 C9 13.6 6.8 11.6 6.6 8.4 Z" fill="#8E5CB8" />
-      {/* bowl, stem and foot */}
-      <Path
-        d="M6.2 3 H17.8 C18 4.5 18 6 17.6 8.4 C17 11.8 14.8 14 12 14 C9.2 14 7 11.8 6.4 8.4 C6 6 6 4.5 6.2 3 Z"
-        stroke={ink}
-        strokeWidth={1.8}
-        fill="none"
-        strokeLinejoin="round"
-      />
-      <Path d="M12 14 V20 M8 21 H16" stroke={ink} strokeWidth={1.8} strokeLinecap="round" />
-      {/* little shine */}
-      <Path d="M8.6 5 C8.4 6.2 8.5 7.2 8.8 8" stroke="#FFFFFF" strokeWidth={1.2} strokeLinecap="round" opacity={0.8} />
     </Svg>
   );
 }

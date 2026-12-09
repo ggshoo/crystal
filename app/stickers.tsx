@@ -17,6 +17,7 @@ import { usePullRefresh, withPullRefresh } from "@/lib/pullRefresh";
 
 import { ArtSticker } from "@/components/ArtSticker";
 import { Envelope } from "@/components/Envelope";
+import Reanimated, { Easing, SlideInDown } from "react-native-reanimated";
 import { glassSurface } from "@/components/Glass";
 import { Scene } from "@/components/Scene";
 import { SHARE_STAR, Sticker } from "@/components/Sticker";
@@ -80,6 +81,7 @@ import {
 } from "@/lib/stickerBook";
 import { type StickerKind, stickerName } from "@/lib/stickers";
 import { useAuthStore } from "@/store/useAuthStore";
+import { haptic } from "@/lib/haptics";
 
 
 const dayKeyLocal = (d: Date) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
@@ -213,7 +215,10 @@ function StickerBook() {
       const changed = nowDone.length > 0 || fresh.length > 0;
       setSettings(next);
       if (changed) void saveSettings(user.id, next);
-      if (fresh.length) setJustUnlocked(fresh[0]);
+      if (fresh.length) {
+        haptic.win();
+        setJustUnlocked(fresh[0]);
+      }
       // Stickers from a pack that isn't earned come off the pages (Farm used
       // to be free; now it's earned like the rest, 2026-12-09).
       const lockedPacks = PACKS.filter((pk) => !isUnlocked(pk, p, next.earned, next.done)).map((pk) => `pack:${pk.id}:`);
@@ -321,6 +326,7 @@ function StickerBook() {
       const x = Math.min(0.97, Math.max(0.03, (px - r.x - side * half) / half));
       const y = Math.min(0.97, Math.max(0.03, (py - r.y) / r.h));
       const old = placed.find((p) => p.id === d.id);
+      haptic.press();
       persist([...rest, { id: d.id, page: spread * 2 + side, x, y, rot: old?.rot ?? Math.round(Math.random() * 14 - 7) }]);
     } else if (d.from === "page") {
       persist(rest);
@@ -539,11 +545,48 @@ function StickerBook() {
   const doneCount = (pk: Pack) => (progressNow ? pk.challenges.filter((c) => challengeValue(c, progressNow, settings?.done) >= c.goal).length : 0);
 
   // ── Sheets ──────────────────────────────────────────────────────────────
+  // Phones: swipe across the book to turn pages (2026-12-09). Stickers being
+  // dragged keep the touch; this only takes clear sideways swipes.
+  const swipeRef = useRef({ spread: 0, spreads: 1 });
+  swipeRef.current = { spread, spreads: SPREADS };
+  const swipe = useRef(
+    PanResponder.create({
+      onMoveShouldSetPanResponder: (_e, g) => Platform.OS !== "web" && Math.abs(g.dx) > 24 && Math.abs(g.dx) > Math.abs(g.dy) * 1.6,
+      onPanResponderRelease: (_e, g) => {
+        const { spread: at, spreads } = swipeRef.current;
+        if (g.dx < -50 && at < spreads - 1) {
+          haptic.tap();
+          setSelected(null);
+          setSpread(at + 1);
+        } else if (g.dx > 50 && at > 0) {
+          haptic.tap();
+          setSelected(null);
+          setSpread(at - 1);
+        }
+      },
+    })
+  ).current;
+
+  // Sheets slide up, and on phones close when the handle is pulled down.
+  const sheetPull = useRef(
+    PanResponder.create({
+      onStartShouldSetPanResponder: () => Platform.OS !== "web",
+      onPanResponderRelease: (_e, g) => {
+        if (g.dy > 60) setSheet(null);
+      },
+    })
+  ).current;
+
   const sheetFrame = (title: string, children: React.ReactNode) => (
     <View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, zIndex: 40 }}>
       <Pressable onPress={() => setSheet(null)} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: "rgba(30,24,40,0.35)" }} />
-      <View style={{ position: "absolute", left: 0, right: 0, bottom: 0, maxHeight: "86%", backgroundColor: "#FFF9EE", borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingHorizontal: 20, paddingTop: 12, paddingBottom: 28 }}>
-        <View style={{ width: 40, height: 5, borderRadius: 99, backgroundColor: "rgba(107,91,68,0.25)", alignSelf: "center", marginBottom: 12 }} />
+      <Reanimated.View
+        entering={SlideInDown.duration(280).easing(Easing.out(Easing.cubic))}
+        style={{ position: "absolute", left: 0, right: 0, bottom: 0, maxHeight: "86%", backgroundColor: "#FFF9EE", borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingHorizontal: 20, paddingTop: 12, paddingBottom: 28 }}
+      >
+        <View {...sheetPull.panHandlers} style={{ paddingVertical: 6, marginTop: -6, alignSelf: "stretch", alignItems: "center", marginBottom: 6 }}>
+          <View style={{ width: 40, height: 5, borderRadius: 99, backgroundColor: "rgba(107,91,68,0.25)" }} />
+        </View>
         <View className="mb-3 flex-row items-center justify-between" style={{ maxWidth: 720, alignSelf: "center", width: "100%" }}>
           <Text className="font-display text-2xl font-medium" style={{ color: INK }}>
             {title}
@@ -555,7 +598,7 @@ function StickerBook() {
           </Pressable>
         </View>
         <ScrollView contentContainerStyle={{ maxWidth: 720, alignSelf: "center", width: "100%" }}>{children}</ScrollView>
-      </View>
+      </Reanimated.View>
     </View>
   );
 
@@ -990,7 +1033,7 @@ function StickerBook() {
                   shadowOffset: { width: 0, height: 12 },
                 }}
               >
-                <View ref={spreadRef} onLayout={measure} className="flex-row" style={{ gap: 2 }}>
+                <View ref={spreadRef} onLayout={measure} className="flex-row" style={{ gap: 2 }} {...swipe.panHandlers}>
                   {renderPage(0)}
                   {renderPage(1)}
                   <View pointerEvents="none" style={{ position: "absolute", top: 0, bottom: 0, left: pageW - 1, width: 4, backgroundColor: "rgba(80,50,30,0.18)" }} />

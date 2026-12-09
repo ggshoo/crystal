@@ -7,6 +7,7 @@ import { glassSurface } from "@/components/Glass";
 import { Scene } from "@/components/Scene";
 import { currentScene } from "@/lib/scene";
 import { useReflectionStore } from "@/store/useReflectionStore";
+import { haptic } from "@/lib/haptics";
 
 type DimensionKey = "mind_score" | "body_score" | "heart_score";
 
@@ -60,6 +61,7 @@ export function CheckInStep({
   }, [value]);
 
   const handleSelect = (n: number) => {
+    haptic.tap();
     setField(dimensionKey, n);
     setPending(n);
     const t = setTimeout(() => router.push(nextRoute), 500);

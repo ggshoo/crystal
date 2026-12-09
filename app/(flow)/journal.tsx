@@ -29,6 +29,7 @@ import { supabase } from "@/lib/supabase";
 import { useAuthStore } from "@/store/useAuthStore";
 import { useEquippedSlugs } from "@/store/useInventoryStore";
 import { useReflectionStore } from "@/store/useReflectionStore";
+import { haptic } from "@/lib/haptics";
 
 type SaveState = "editing" | "saving" | "saved" | "error";
 
@@ -50,6 +51,8 @@ export default function JournalScreen() {
   const user = useAuthStore((s) => s.user);
 
   const [state, setState] = useState<SaveState>("editing");
+  // Phone: which question is showing.
+  const [step, setStep] = useState(0);
   // Set while heading home: the draft is cleared on the way out, and that
   // must not trigger the "no check-in" redirect too (two navigations at once
   // left a blank white screen).
@@ -176,6 +179,7 @@ export default function JournalScreen() {
   const themeColor = primary?.color ?? "#E97451";
 
   const handleSave = async () => {
+    haptic.save();
     if (!user) {
       setState("error");
       setErrorMsg("Not signed in.");
@@ -407,6 +411,95 @@ export default function JournalScreen() {
     return (
       <Scene edges={["top", "bottom"]}>
         <JournalIntro scenes={scenes} onDone={finishIntro} />
+      </Scene>
+    );
+  }
+
+  // ── Phone: one question per screen (2026-12-09) ─────────────────────────
+  if (IS_PHONE) {
+    const qs: { key: JournalKey; text: string }[] = [
+      { key: "journal_reflection", text: content?.reflection_prompt ?? "What's coming up?" },
+      ...(!content || content.why_prompt
+        ? [{ key: "journal_why_feeling" as JournalKey, text: content?.why_prompt ?? "Why are you feeling this way?" }]
+        : []),
+      { key: "journal_what_is_hard", text: "Are you struggling with anything?" },
+      { key: "journal_what_is_life_giving", text: "What is life-giving?" },
+      { key: "journal_what_do_you_need", text: "What can you do, in your control, to provide what you need?" },
+    ];
+    const i = Math.min(step, qs.length - 1);
+    const q = qs[i];
+    const last = i === qs.length - 1;
+    const next = () => {
+      haptic.press();
+      if (last) void handleSave();
+      else setStep(i + 1);
+    };
+    return (
+      <Scene edges={["top", "bottom"]}>
+        <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1 }}>
+          <View style={{ flex: 1, paddingHorizontal: 22, paddingTop: 12 }}>
+            <View className="flex-row items-center justify-between">
+              <Pressable
+                hitSlop={10}
+                onPress={() => (i === 0 ? router.back() : setStep(i - 1))}
+                accessibilityRole="button"
+                accessibilityLabel="Back"
+              >
+                <Text className="font-body text-base font-bold" style={{ color: scene.subInk }}>
+                  ‹ Back
+                </Text>
+              </Pressable>
+              <View className="flex-row" style={{ gap: 6 }}>
+                {qs.map((x, k) => (
+                  <View
+                    key={x.key}
+                    style={{ width: k === i ? 18 : 8, height: 8, borderRadius: 4, backgroundColor: k <= i ? themeColor : "rgba(255,255,255,0.6)" }}
+                  />
+                ))}
+              </View>
+              <Pressable hitSlop={10} onPress={next} accessibilityRole="button" accessibilityLabel="Skip this question">
+                <Text className="font-body text-base font-bold" style={{ color: scene.subInk }}>
+                  Skip
+                </Text>
+              </Pressable>
+            </View>
+
+            {i === 0 && (primary || aboutLabel) && (
+              <Text className="mt-5 font-body text-sm font-semibold" style={{ color: scene.subInk }}>
+                {[primary?.name, secondary?.name, tertiary?.name].filter(Boolean).join(" → ")}
+                {aboutLabel ? `  →  ${aboutLabel}` : ""}
+              </Text>
+            )}
+            <Text className="mt-4 font-body text-xs font-bold uppercase tracking-widest" style={{ color: scene.subInk }}>
+              Question {i + 1} of {qs.length}
+            </Text>
+            <Text className="mt-2 font-display text-3xl font-medium leading-snug" style={{ color: scene.ink }}>
+              {q.text}
+            </Text>
+
+            <TextInput
+              key={q.key}
+              multiline
+              autoFocus
+              textAlignVertical="top"
+              placeholder="Write here"
+              placeholderTextColor={scene.subInk}
+              value={draft[q.key] ?? ""}
+              onChangeText={(v) => setField(q.key, v)}
+              className="mt-5 rounded-3xl px-4 py-3 font-body text-lg leading-relaxed"
+              style={[glassSurface, { flex: 1, maxHeight: 260, minHeight: 140, color: scene.ink, backgroundColor: "rgba(255,255,255,0.3)" }]}
+            />
+
+            {state === "error" && (
+              <Text className="mt-2 text-center font-body text-xs font-semibold" style={{ color: scene.subInk }}>
+                {errorMsg}
+              </Text>
+            )}
+            <View className="mb-3 mt-4">
+              <ChunkyButton label={last ? "Save journal" : "Next"} variant="primary" full loading={state === "saving"} onPress={next} />
+            </View>
+          </View>
+        </KeyboardAvoidingView>
       </Scene>
     );
   }
@@ -644,6 +737,15 @@ function Prompt({
     </FadeIn>
   );
 }
+
+const IS_PHONE = (Platform.OS as string) !== "web";
+
+type JournalKey =
+  | "journal_reflection"
+  | "journal_why_feeling"
+  | "journal_what_is_hard"
+  | "journal_what_is_life_giving"
+  | "journal_what_do_you_need";
 
 function RecapLine({ label, value }: { label: string; value: string }) {
   const scene = currentScene();
