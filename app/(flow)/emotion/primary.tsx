@@ -10,6 +10,7 @@ import { Scene } from "@/components/Scene";
 import { findPrimary, findSecondary, findTertiary } from "@/lib/emotions";
 import { currentScene } from "@/lib/scene";
 import { useReflectionStore } from "@/store/useReflectionStore";
+import { haptic } from "@/lib/haptics";
 
 const wheelEntrance = FadeInOpacity.duration(850).delay(100).easing(Easing.out(Easing.cubic));
 
@@ -101,7 +102,10 @@ export default function PickFeeling() {
             primary={sel.primary}
             secondary={sel.secondary}
             tertiary={sel.tertiary}
-            onChange={setSel}
+            onChange={(v) => {
+              haptic.tap();
+              setSel(v);
+            }}
             onPreview={setPreview}
           />
         </Animated.View>

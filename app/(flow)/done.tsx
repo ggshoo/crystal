@@ -25,6 +25,7 @@ import { uuid } from "@/lib/uuid";
 import { useAuthStore } from "@/store/useAuthStore";
 import { useEquippedSlugs } from "@/store/useInventoryStore";
 import { useReflectionStore } from "@/store/useReflectionStore";
+import { haptic } from "@/lib/haptics";
 
 type SaveState = "saving" | "saved" | "error";
 
@@ -50,6 +51,7 @@ export default function Done() {
     if (!celebrating) return;
     const c = takeCelebration();
     if (c) {
+      haptic.win();
       setStreakFrom(c.streakFrom);
       setStreakTo(c.streakTo);
       setEarned(c.earned);

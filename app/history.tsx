@@ -2,6 +2,9 @@ import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import {
   ActivityIndicator,
+  Modal,
+  PanResponder,
+  Platform,
   Pressable,
   ScrollView,
   Text,
@@ -56,7 +59,8 @@ function HistoryScreen() {
   // The list of check-ins stays tucked away until asked for, or until a
   // day is picked (2026-12-09).
   const [showList, setShowList] = useState(false);
-  const listOpen = showList || !!pickedDay;
+  // On phones a picked day opens in a sheet instead (2026-12-09).
+  const listOpen = showList || (!!pickedDay && !IS_PHONE);
   // Clear history (2026-11-29): a quiet link at the bottom, confirmed inline.
   const [confirmClear, setConfirmClear] = useState(false);
   const [clearing, setClearing] = useState(false);
@@ -253,7 +257,7 @@ function HistoryScreen() {
           </FadeIn>
         )}
 
-        {pickedDay && (
+        {pickedDay && !IS_PHONE && (
           <Pressable
             onPress={() => {
               setPickedDay(null);
@@ -366,6 +370,23 @@ function HistoryScreen() {
           </View>
         )}
       </ScrollView>
+
+      {/* Phone: tap a day and its check-ins slide up in a sheet. */}
+      {IS_PHONE && (
+        <DaySheet
+          open={!!pickedDay}
+          entries={pickedDay ? shown : []}
+          onClose={() => {
+            setPickedDay(null);
+            setExpanded(null);
+          }}
+          onEdit={(e, part) => {
+            setPickedDay(null);
+            setExpanded(null);
+            editEntry(e, part);
+          }}
+        />
+      )}
     </Scene>
   );
 }
@@ -857,6 +878,44 @@ function EntryCard({
         </View>
       )}
     </Pressable>
+  );
+}
+
+const IS_PHONE = (Platform.OS as string) !== "web";
+
+function DaySheet({
+  open,
+  entries,
+  onClose,
+  onEdit,
+}: {
+  open: boolean;
+  entries: HistoryEntry[];
+  onClose: () => void;
+  onEdit: (e: HistoryEntry, part: "feelings" | "journal") => void;
+}) {
+  const pull = useState(() =>
+    PanResponder.create({
+      onStartShouldSetPanResponder: () => true,
+      onPanResponderRelease: (_e, g) => {
+        if (g.dy > 60) onClose();
+      },
+    })
+  )[0];
+  return (
+    <Modal visible={open} transparent animationType="slide" onRequestClose={onClose}>
+      <Pressable onPress={onClose} style={{ flex: 1, backgroundColor: "rgba(30,24,40,0.3)" }} />
+      <View style={{ maxHeight: "82%", backgroundColor: "#FFF9EE", borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingHorizontal: 18, paddingBottom: 34 }}>
+        <View {...pull.panHandlers} style={{ alignItems: "center", paddingVertical: 12 }}>
+          <View style={{ width: 44, height: 5, borderRadius: 3, backgroundColor: "rgba(107,91,68,0.25)" }} />
+        </View>
+        <ScrollView>
+          {entries.map((e) => (
+            <EntryCard key={e.id} entry={e} expanded onToggle={() => {}} onEdit={(part) => onEdit(e, part)} />
+          ))}
+        </ScrollView>
+      </View>
+    </Modal>
   );
 }
 

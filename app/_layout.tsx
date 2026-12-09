@@ -20,6 +20,7 @@ import {
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useState } from "react";
 import { AppState, Platform, useColorScheme, View } from "react-native";
+import { TAB_ROUTES, TabBar } from "@/components/TabBar";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { identifyUser, initAnalytics } from "@/lib/analytics";
@@ -163,6 +164,7 @@ export default function RootLayout() {
   return (
     <SafeAreaProvider>
       <StatusBar style={scene.isDark ? "light" : "dark"} />
+      <View style={{ flex: 1 }}>
       <Stack
         key={`scene-${sceneVersion}`}
         screenOptions={{
@@ -172,6 +174,9 @@ export default function RootLayout() {
           },
         }}
       />
+      </View>
+      {/* Phone app: tabs along the bottom of the four main screens. */}
+      {Platform.OS !== "web" && signedIn && TAB_ROUTES.includes(pathname) && <TabBar />}
       {/* Cover whatever screen mounted first while a signed-out visitor is
           being sent to /sign-in. The Stack must stay mounted for that. */}
       {!signedIn && !onAuthScreen && (
