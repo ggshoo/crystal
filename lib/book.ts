@@ -145,7 +145,18 @@ export type PackChallenge = { id: string; label: string; kind: "streak" | "total
 export type Pack = { id: string; name: string; color: string; starter?: boolean; challenges: PackChallenge[] };
 
 export const PACKS: Pack[] = [
-  { id: "farm", name: "Farm", color: "#D9676A", starter: true, challenges: [] },
+  // Every pack is earned, Farm included (2026-12-09). Farm's challenges are
+  // the easy first ones, so a new person gets it in their first few days.
+  {
+    id: "farm",
+    name: "Farm",
+    color: "#D9676A",
+    challenges: [
+      { id: "f1", label: "Check in 2 days in a row", kind: "streak", goal: 2 },
+      { id: "f2", label: "Check in 3 times", kind: "total", goal: 3 },
+      { id: "f3", label: "Check in 5 times", kind: "total", goal: 5 },
+    ],
+  },
   {
     id: "vineyard",
     name: "Vineyard",
@@ -200,7 +211,7 @@ export function challengeValue(c: PackChallenge, p: PackProgress, done: string[]
   return Math.min(v, c.goal);
 }
 
-/** Unlocked: the starter pack, a pack earned before, or one whose challenges are all done. */
+/** Unlocked: a pack earned before, or one whose challenges are all done. */
 export function isUnlocked(pack: Pack, p: PackProgress | null, earned: string[], done: string[] = []): boolean {
   if (pack.starter || earned.includes(pack.id)) return true;
   return !!p && pack.challenges.every((c) => challengeValue(c, p, done) >= c.goal);
