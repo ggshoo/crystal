@@ -2,6 +2,7 @@ import * as Clipboard from "expo-clipboard";
 import { useRouter } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, Switch, Text, TextInput, View } from "react-native";
+import { usePullRefresh, withPullRefresh } from "@/lib/pullRefresh";
 
 import { FadeIn } from "@/components/FadeIn";
 import { glassSurface } from "@/components/Glass";
@@ -30,7 +31,8 @@ import { useAuthStore } from "@/store/useAuthStore";
  * a leaderboard (all-time check-ins / longest streak) and your friends.
  * Tap a friend to see their sticker book page and leave a note.
  */
-export default function Friends() {
+function Friends() {
+  const pull = usePullRefresh();
   const router = useRouter();
   const user = useAuthStore((s) => s.user);
   const scene = currentScene();
@@ -123,7 +125,7 @@ export default function Friends() {
 
   return (
     <Scene edges={["top", "bottom"]}>
-      <ScrollView contentContainerStyle={{ paddingHorizontal: 24, paddingTop: 24, paddingBottom: 56, width: "100%", maxWidth: 640, alignSelf: "center" }}>
+      <ScrollView refreshControl={pull} contentContainerStyle={{ paddingHorizontal: 24, paddingTop: 24, paddingBottom: 56, width: "100%", maxWidth: 640, alignSelf: "center" }}>
         <Pressable onPress={() => router.push("/")} className="mb-6 self-start px-2 py-2 hover:opacity-70">
           <Text className="font-body text-sm font-bold" style={{ color: scene.subInk }}>
             ← Home
@@ -306,3 +308,5 @@ export default function Friends() {
     </Scene>
   );
 }
+
+export default withPullRefresh(Friends);

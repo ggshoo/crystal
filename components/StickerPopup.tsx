@@ -1,6 +1,6 @@
 import { ReactNode } from "react";
 import { Pressable, Text, View } from "react-native";
-import Animated, { FadeIn, ZoomIn } from "react-native-reanimated";
+import Animated, { Easing, FadeIn, ZoomIn } from "react-native-reanimated";
 
 
 /**
@@ -41,7 +41,7 @@ export function Popup({
       }}
     >
       <Animated.View
-        entering={ZoomIn.springify().damping(14)}
+        entering={ZoomIn.duration(420).easing(Easing.out(Easing.cubic))}
         accessibilityViewIsModal
         style={{
           width: "100%",

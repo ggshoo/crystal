@@ -40,6 +40,16 @@ const FADED_INK = "#8A7D6B";
 const EDGE = "#FFF8EB";
 const visualEdges = { strokeLinejoin: "round", strokeOpacity: 0.8 } as const;
 const FONT = "Roboto, system-ui, sans-serif";
+
+/**
+ * On phones, SVG text needs the exact loaded face ("Roboto_Bold"). A font
+ * list like FONT makes iOS fall back and space letters badly, e.g. the
+ * "st" in Disgusted overlapping (2026-12-09).
+ */
+const wheelFont = (bold?: boolean) =>
+  Platform.OS === "web"
+    ? { fontFamily: FONT, fontWeight: bold ? "700" : "500" }
+    : { fontFamily: bold ? "Roboto_Bold" : "Roboto_Medium" };
 const CHAR_W = 0.56; // average Roboto glyph width as a share of font size
 
 // World coordinates: wheel centred at (0, 0), outer radius 100. Ring radii
@@ -162,8 +172,7 @@ function RadialLabel(props: {
       dy={font * 0.35}
       fill={fill}
       fontSize={font}
-      fontWeight={bold ? "700" : "500"}
-      fontFamily={FONT}
+      {...wheelFont(bold)}
       textAnchor="middle"
       transform={`rotate(${rot} ${x} ${y})`}
       pointerEvents="none"
