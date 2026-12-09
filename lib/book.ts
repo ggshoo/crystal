@@ -233,7 +233,7 @@ export const BACKGROUNDS: Background[] = [
   { id: "kitchen", name: "Kitchen", pack: "kitchen" },
 ];
 /** Ids that belong to the current sticker book (old feeling stickers don't). */
-export const isCurrentSticker = (id: string) => /^(daily:|ms:|pack:|mail-)/.test(id);
+export const isCurrentSticker = (id: string) => /^(daily:|ms:|pack:|mail-|note:)/.test(id);
 
 export const backgroundArt = (id: string): string | null => BACKGROUND_ART[id] ?? null;
 
@@ -243,7 +243,15 @@ export const backgroundArt = (id: string): string | null => BACKGROUND_ART[id] ?
 export const stickerScale = (id: string) => stickerById(id)?.scale ?? 1;
 
 /** Art for any new-style sticker id, or null for the older kinds. */
+/**
+ * A note from a friend, as a sticker (2026-12-09): a little folded card with
+ * washi tape and a heart. The words show when you tap it, never in the art,
+ * so a friend looking at your book can't read your notes.
+ */
+export const NOTE_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><g transform="rotate(-4 50 52)"><rect x="14" y="22" width="72" height="60" rx="6" fill="#FFFDF6" stroke="#4A3448" stroke-width="2.6"/><path d="M14 30 L50 56 L86 30" fill="none" stroke="#E4D6BC" stroke-width="2.2" stroke-linejoin="round"/><path d="M24 64 H60 M24 72 H50" stroke="#CDB6EA" stroke-width="3" stroke-linecap="round"/><path d="M70 66 c-4 -5 -11 -1 -7 5 l7 7 l7 -7 c4 -6 -3 -10 -7 -5 z" fill="#F5A7B8" stroke="#4A3448" stroke-width="1.8" stroke-linejoin="round"/></g><rect x="36" y="12" width="28" height="13" rx="2" fill="#CDB6EA" opacity="0.85" transform="rotate(6 50 18)"/></svg>`;
+
 export function stickerById(id: string): ArtSticker | null {
+  if (id.startsWith("note:")) return { id, name: "A note from a friend", svg: NOTE_SVG, scale: 1.1 };
   if (id.startsWith("daily:")) {
     const [y, m, d] = id.slice(6).split("-").map(Number);
     if (!y || !m || !d) return null;

@@ -70,6 +70,7 @@ import {
 import {
   type BookSettings,
   introSeen,
+  MAX_PAGES,
   loadPage,
   loadSettings,
   markIntroSeen,
@@ -80,7 +81,6 @@ import {
 import { type StickerKind, stickerName } from "@/lib/stickers";
 import { useAuthStore } from "@/store/useAuthStore";
 
-const SPREADS = 2; // 4 pages
 
 const dayKeyLocal = (d: Date) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
 
@@ -125,6 +125,9 @@ function StickerBook() {
   const [entries, setEntries] = useState<HistoryEntry[] | null>(null);
   const [placed, setPlaced] = useState<Placed[]>([]);
   const [settings, setSettings] = useState<BookSettings | null>(null);
+  // 4 pages to start; "+ Add pages" adds two at a time, up to 10 (2026-12-09).
+  const pageCount = Math.min(MAX_PAGES, Math.max(4, settings?.pages ?? 4));
+  const SPREADS = pageCount / 2;
   const [social, setSocial] = useState<{ friends: number; notesSent: number }>({ friends: 0, notesSent: 0 });
   const [spread, setSpread] = useState(0);
   const [drag, setDrag] = useState<Drag | null>(null);
@@ -187,6 +190,7 @@ function StickerBook() {
           ...st,
           title: rs.title ?? st.title,
           bgs: rs.bgs ?? st.bgs,
+          pages: Math.max(rs.pages ?? 4, st.pages ?? 4),
           earned: [...new Set([...(rs.earned ?? []), ...st.earned])],
           done: [...new Set([...(rs.done ?? []), ...st.done])],
         };
@@ -330,6 +334,7 @@ function StickerBook() {
       ...PACKS.filter((pk) => unlocked(pk)).flatMap((pk) => packStickers(pk.id)),
       ...daily,
       ...milestones,
+      ...notes.map((n) => ({ id: `note:${n.id}` })),
     ]
       .map((a) => a.id)
       .filter((id, i, arr) => !onPage.has(id) && arr.indexOf(id) === i);
@@ -369,6 +374,10 @@ function StickerBook() {
   };
 
   const describe = (id: string) => {
+    if (id.startsWith("note:")) {
+      const n = notes.find((x) => `note:${x.id}` === id);
+      return n ? `"${n.body}" · from ${friendNames.get(n.from_user) ?? "a friend"} · ${fmtDay(new Date(n.created_at))}` : "A note from a friend";
+    }
     const a = stickerById(id);
     if (a) {
       const ms = milestones.find((m) => m.id === id);
@@ -515,6 +524,9 @@ function StickerBook() {
   const openPacks = PACKS.filter((pk) => unlocked(pk)).sort((a, b) => (a.id === bgPack?.id ? -1 : b.id === bgPack?.id ? 1 : 0));
   const lockedBgPack = bgPack && !unlocked(bgPack) ? bgPack : null;
   const dailyTray = daily.filter((s) => !onPage.has(s.id));
+  // Notes from friends can be stuck in the book too (2026-12-09).
+  const noteArts: Art[] = notes.map((n) => stickerById(`note:${n.id}`)!);
+  const noteTray = noteArts.filter((s) => !onPage.has(s.id));
   const msTray = milestones.filter((s) => !onPage.has(s.id));
   const nextMs = nextMilestone(milestones);
   const doneCount = (pk: Pack) => (progressNow ? pk.challenges.filter((c) => challengeValue(c, progressNow, settings?.done) >= c.goal).length : 0);
@@ -912,8 +924,24 @@ function StickerBook() {
               <View className="mb-2 mt-3 flex-row items-center justify-between">
                 <View className="flex-row items-center" style={{ gap: 8 }}>
                   <Text className="font-body text-xs font-semibold" style={{ color: scene.subInk }}>
-                    Pages {spread * 2 + 1}–{spread * 2 + 2}
+                    Pages {spread * 2 + 1}–{spread * 2 + 2} of {pageCount}
                   </Text>
+                  {pageCount < MAX_PAGES && spread === SPREADS - 1 && settings && (
+                    <Pressable
+                      onPress={() => {
+                        const bgs = [...settings.bgs];
+                        while (bgs.length < SPREADS + 1) bgs.push("grid");
+                        updateSettings({ ...settings, pages: pageCount + 2, bgs });
+                        setSpread(SPREADS);
+                      }}
+                      className="rounded-full px-3 py-1.5 hover:scale-105"
+                      style={{ backgroundColor: "rgba(255,255,255,0.7)" }}
+                    >
+                      <Text className="font-body text-xs font-bold" style={{ color: INK }}>
+                        + Add pages
+                      </Text>
+                    </Pressable>
+                  )}
                   {placed.some((p) => Math.floor(p.page / 2) === spread) && (
                     <Pressable
                       onPress={() => {
@@ -1103,6 +1131,8 @@ function StickerBook() {
                     )}
                   </>
                 )}
+
+                {noteTray.length > 0 && row("✉ Notes from friends", null, noteTray.map((s) => trayItem(s)))}
 
                 {physical.length > 0 && row("Physical ★", null, physical.map(physicalItem))}
               </View>

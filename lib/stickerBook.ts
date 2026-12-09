@@ -2,7 +2,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 
 /**
  * A sticker stuck in the book. `id` is a new-style id (daily:…, ms:…, pack:…)
- * or an older sticker kind; `page` is 0..3; x, y are 0..1 of the page size.
+ * or an older sticker kind; `page` is 0..pages-1; x, y are 0..1 of the page size.
  */
 export type Placed = { id: string; page: number; x: number; y: number; rot: number };
 
@@ -28,7 +28,9 @@ export function normalizePlaced(list: unknown): Placed[] {
 
 /** Book settings kept on this device: title, a background per spread, packs unlocked. */
 /** earned: packs unlocked through challenges; done: challenge ids finished. (`unlocked` is from the first version and no longer used.) */
-export type BookSettings = { title: string; bgs: string[]; unlocked: string[]; earned: string[]; done: string[] };
+/** pages: how many pages the book has, 4 to 10, added two at a time (2026-12-09). */
+export type BookSettings = { title: string; bgs: string[]; unlocked: string[]; earned: string[]; done: string[]; pages?: number };
+export const MAX_PAGES = 10;
 const settingsKey = (userId: string) => `crystal.bookSettings.${userId}`;
 export async function loadSettings(userId: string): Promise<BookSettings> {
   const base: BookSettings = { title: "My Sticker Book", bgs: ["grid", "blank"], unlocked: [], earned: [], done: [] };
