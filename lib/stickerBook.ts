@@ -5,9 +5,10 @@ import type { NoteInfo } from "@/lib/noteStickers";
 /**
  * A sticker stuck in the book. `id` is a new-style id (daily:…, ms:…, pack:…)
  * or an older sticker kind; `page` is 0..pages-1; x, y are 0..1 of the page size.
+ * size: how much bigger or smaller it was made (1 = normal, 0.5 to 2.5).
  * note: what a friend's note says, kept with it so it shows wherever the book is seen.
  */
-export type Placed = { id: string; page: number; x: number; y: number; rot: number; note?: NoteInfo };
+export type Placed = { id: string; page: number; x: number; y: number; rot: number; size?: number; note?: NoteInfo };
 
 /**
  * Book settings ride along in the synced page list as one extra entry with
@@ -21,10 +22,11 @@ export function normalizePlaced(list: unknown): Placed[] {
   return list
     .filter((p) => (p as { id?: string } | null)?.id !== SETTINGS_ID)
     .map((p) => {
-      const o = p as { id?: string; kind?: string; page?: number; x?: number; y?: number; rot?: number; note?: NoteInfo };
+      const o = p as { id?: string; kind?: string; page?: number; x?: number; y?: number; rot?: number; size?: number; note?: NoteInfo };
       const id = o.id ?? o.kind;
       if (!id) return null;
       const placed: Placed = { id, page: o.page ?? 0, x: o.x ?? 0.5, y: o.y ?? 0.5, rot: o.rot ?? 0 };
+      if (typeof o.size === "number" && o.size !== 1) placed.size = Math.min(2.5, Math.max(0.5, o.size));
       if (o.note && typeof o.note.body === "string") placed.note = { body: o.note.body, from: String(o.note.from ?? ""), date: String(o.note.date ?? "") };
       return placed;
     })

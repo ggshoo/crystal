@@ -91,7 +91,7 @@ const dayKeyLocal = (d: Date) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate
 /** A thick arrow for the page-turn buttons. */
 function Chevron({ dir, color }: { dir: "left" | "right"; color: string }) {
   return (
-    <Svg width={30} height={30} viewBox="0 0 40 40">
+    <Svg width={ARROW * 0.47} height={ARROW * 0.47} viewBox="0 0 40 40">
       <Path d={dir === "left" ? "M25 8 L13 20 L25 32" : "M15 8 L27 20 L15 32"} stroke={color} strokeWidth={6} strokeLinecap="round" strokeLinejoin="round" fill="none" />
     </Svg>
   );
@@ -129,6 +129,7 @@ function StickerBook() {
   const [entries, setEntries] = useState<HistoryEntry[] | null>(null);
   const [placed, setPlaced] = useState<Placed[]>([]);
   const [settings, setSettings] = useState<BookSettings | null>(null);
+  const [full, setFull] = useState(false);
   // 4 pages to start; "+ Add pages" adds two at a time, up to 10 (2026-12-09).
   const pageCount = Math.min(MAX_PAGES, Math.max(4, settings?.pages ?? 4));
   const SPREADS = pageCount / 2;
@@ -291,9 +292,10 @@ function StickerBook() {
   };
 
   // ── Sizes ───────────────────────────────────────────────────────────────
-  const contentW = Math.min(winW, 760) - 40;
+  // Full screen (phones, 2026-12-09): the book takes the whole screen.
+  const contentW = full ? winW - 16 : Math.min(winW, 760) - 40;
   const pageW = Math.floor((contentW - 14) / 2);
-  const pageH = Math.round(Math.max(260, Math.min(pageW * 1.45, winH * 0.6)));
+  const pageH = full ? Math.round(Math.max(260, winH - 260)) : Math.round(Math.max(260, Math.min(pageW * 1.45, winH * 0.6)));
   const placedSize = Math.round(Math.max(44, Math.min(96, pageW * 0.3)));
 
   // ── Dragging ────────────────────────────────────────────────────────────
@@ -382,6 +384,15 @@ function StickerBook() {
     if (save) persist(next);
     else setPlaced(next);
   };
+  // Making a placed sticker bigger or smaller (2026-12-09).
+  const setSize = (id: string, by: number) => {
+    const next = placed.map((p) => {
+      if (p.id !== id) return p;
+      const size = Math.round(Math.min(2.5, Math.max(0.5, (p.size ?? 1) + by)) * 100) / 100;
+      return { ...p, size };
+    });
+    persist(next);
+  };
   const centerOf = (p: Placed) => {
     measure();
     const r = spreadRect.current;
@@ -467,7 +478,8 @@ function StickerBook() {
       {placed
         .filter((p) => Math.floor(p.page / 2) === spread)
         .map((p) => {
-          const sz = placedSize * stickerScale(p.id);
+          const k = p.size ?? 1;
+          const sz = placedSize * stickerScale(p.id) * k;
           return (
             <Draggable
               key={p.id}
@@ -479,6 +491,8 @@ function StickerBook() {
               onTap={() => {
                 setSelected(selected === p.id ? null : p.id);
                 setInfo(describe(p.id));
+                // A note opens in full, so a long one can be read (2026-12-09).
+                if (p.id.startsWith("note:") && selected !== p.id) setOpenedNote(p.id);
               }}
               style={{
                 position: "absolute",
@@ -487,7 +501,7 @@ function StickerBook() {
                 transform: [{ rotate: `${p.rot}deg` }],
               }}
             >
-              <ArtSticker id={p.id} size={placedSize} />
+              <ArtSticker id={p.id} size={Math.round(placedSize * k)} />
               {selected === p.id && !drag && (
                 <>
                   <View
@@ -925,8 +939,28 @@ function StickerBook() {
           className="flex-1"
           onScroll={measure}
           scrollEventThrottle={64}
-          contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 20, paddingBottom: 40, width: "100%", maxWidth: 760, alignSelf: "center" }}
+          contentContainerStyle={{ paddingHorizontal: full ? 8 : 20, paddingTop: full ? 8 : 20, paddingBottom: 40, width: "100%", maxWidth: full ? undefined : 760, alignSelf: "center" }}
         >
+          {full && (
+            <View className="mb-2 flex-row items-center justify-between px-1">
+              <Text className="font-body text-sm font-bold" style={{ color: scene.ink }}>
+                Pages {spread * 2 + 1}–{spread * 2 + 2} of {pageCount}
+              </Text>
+              <Pressable
+                onPress={() => setFull(false)}
+                accessibilityRole="button"
+                accessibilityLabel="Leave full screen"
+                hitSlop={8}
+                className="rounded-full px-4 py-2"
+                style={{ backgroundColor: "rgba(255,255,255,0.85)" }}
+              >
+                <Text className="font-body text-sm font-bold" style={{ color: INK }}>
+                  ✕ Close
+                </Text>
+              </Pressable>
+            </View>
+          )}
+          {!full && (
           <View className="mb-2 flex-row items-center justify-between">
             <Pressable onPress={() => router.push("/")} className="px-2 py-2 hover:opacity-70">
               <Text className="font-body text-sm font-bold" style={{ color: scene.subInk }}>
@@ -946,6 +980,7 @@ function StickerBook() {
               </Pressable>
             </View>
           </View>
+          )}
 
           {entries === null || !settings ? (
             <View className="items-center py-10">
@@ -954,7 +989,7 @@ function StickerBook() {
           ) : (
             <>
               {/* Title: tap to rename */}
-              {editingTitle ? (
+              {full ? null : editingTitle ? (
                 <TextInput
                   autoFocus
                   defaultValue={settings.title}
@@ -982,8 +1017,25 @@ function StickerBook() {
                 </Pressable>
               )}
 
-              <View className="mb-2 mt-3 flex-row items-center justify-between">
-                <View className="flex-row items-center" style={{ gap: 8 }}>
+              <View className="mb-2 mt-3 flex-row flex-wrap items-center justify-between" style={full ? { display: "none" } : { rowGap: 8 }}>
+                <View className="flex-row flex-wrap items-center" style={{ gap: 8 }}>
+                  {Platform.OS !== "web" && (
+                    <Pressable
+                      onPress={() => {
+                        haptic.tap();
+                        setSelected(null);
+                        setFull(true);
+                      }}
+                      accessibilityRole="button"
+                      accessibilityLabel="Full screen"
+                      className="rounded-full px-3 py-1.5"
+                      style={{ backgroundColor: "rgba(255,255,255,0.7)" }}
+                    >
+                      <Text className="font-body text-xs font-bold" style={{ color: INK }}>
+                        ⤢ Full screen
+                      </Text>
+                    </Pressable>
+                  )}
                   <Text className="font-body text-xs font-semibold" style={{ color: scene.subInk }}>
                     Pages {spread * 2 + 1}–{spread * 2 + 2} of {pageCount}
                   </Text>
@@ -1060,9 +1112,9 @@ function StickerBook() {
                   accessibilityLabel="Previous pages"
                   className="hover:scale-105"
                   style={{
-                    width: 64,
-                    height: 64,
-                    borderRadius: 32,
+                    width: ARROW,
+                    height: ARROW,
+                    borderRadius: ARROW / 2,
                     alignItems: "center",
                     justifyContent: "center",
                     backgroundColor: spread === 0 ? "rgba(255,255,255,0.35)" : PURPLE,
@@ -1085,9 +1137,9 @@ function StickerBook() {
                   accessibilityLabel="Next pages"
                   className="hover:scale-105"
                   style={{
-                    width: 64,
-                    height: 64,
-                    borderRadius: 32,
+                    width: ARROW,
+                    height: ARROW,
+                    borderRadius: ARROW / 2,
                     alignItems: "center",
                     justifyContent: "center",
                     backgroundColor: spread === SPREADS - 1 ? "rgba(255,255,255,0.35)" : PURPLE,
@@ -1106,6 +1158,23 @@ function StickerBook() {
                   <Text className="font-body text-xs font-semibold" style={{ color: scene.ink }} numberOfLines={1}>
                     {stickerById(selected)?.name ?? stickerName(selected as StickerKind)}
                   </Text>
+                  {[
+                    { label: "−", size: -0.15 },
+                    { label: "+", size: 0.15 },
+                  ].map((b) => (
+                    <Pressable
+                      key={b.label}
+                      accessibilityLabel={b.size < 0 ? "Make smaller" : "Make bigger"}
+                      onPress={() => {
+                        haptic.tap();
+                        if (selected) setSize(selected, b.size);
+                      }}
+                      className="hover:scale-105"
+                      style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: "rgba(255,255,255,0.85)", alignItems: "center", justifyContent: "center" }}
+                    >
+                      <Text style={{ fontSize: 18, fontWeight: "700", color: INK, marginTop: -2 }}>{b.label}</Text>
+                    </Pressable>
+                  ))}
                   {[
                     { label: "↺", by: -15 },
                     { label: "↻", by: 15 },
@@ -1132,6 +1201,7 @@ function StickerBook() {
                 </Text>
               )}
 
+              {!full && (<>
               {/* Sticker Collection */}
               <View className="rounded-3xl px-4 pb-4 pt-3" style={glassSurface}>
                 <View className="flex-row items-center justify-between">
@@ -1283,6 +1353,7 @@ function StickerBook() {
                   })}
                 </View>
               )}
+              </>)}
             </>
           )}
         </ScrollView>
@@ -1319,7 +1390,7 @@ function StickerBook() {
 
         {openedNote && (
           <Popup
-            art={<NoteCard info={noteInfo(openedNote)} size={150} />}
+            art={<NoteCard info={noteInfo(openedNote)} size={150} full />}
             title={`A note from ${noteInfo(openedNote)?.from ?? "a friend"}`}
             action={onPage.has(openedNote) ? "Done" : "Stick it in my book"}
             onAction={() => {
@@ -1332,7 +1403,7 @@ function StickerBook() {
             secondary="Later"
             onSecondary={() => setOpenedNote(null)}
           >
-            <PopupText>It's a sticker now. You'll find it in your collection.</PopupText>
+            {!onPage.has(openedNote) && <PopupText>It's a sticker now. You'll find it in your collection.</PopupText>}
           </Popup>
         )}
 
@@ -1641,3 +1712,6 @@ function noteInfoFor(n: Note, from?: string) {
   const d = new Date(n.created_at);
   return { body: n.body, from: from ?? "A friend", date: d.toLocaleDateString(undefined, { month: "short", day: "numeric" }) };
 }
+
+/** Page-turn arrows: a bit smaller on phones, where swiping also works (2026-12-09). */
+const ARROW = (Platform.OS as string) === "web" ? 64 : 46;
