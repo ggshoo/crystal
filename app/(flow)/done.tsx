@@ -143,6 +143,26 @@ export default function Done() {
         const emotionId = rows?.[0]?.id;
         if (!emotionId) throw new Error("Emotion not found in database.");
 
+        // Editing a past entry from History: save over that row, keep its
+        // date, no celebration, then on to its journal (2026-12-09).
+        if (draft.edit_id) {
+          const { error: editError } = await supabase
+            .from("daily_checkins")
+            .update({
+              mind_score: draft.mind_score!,
+              body_score: draft.body_score!,
+              heart_score: draft.heart_score!,
+              emotion_id: emotionId,
+              plutchik_emotion: draft.plutchik_emotion ?? null,
+              capture_mode: "deep",
+            })
+            .eq("id", draft.edit_id);
+          if (editError) throw new Error(editError.message);
+          useReflectionStore.getState().setField("daily_checkin_id", draft.edit_id);
+          router.replace("/journal");
+          return;
+        }
+
         // One reflection per day per user. If today's row already exists,
         // UPDATE it; otherwise INSERT a new one.
         const existingTodaysEntry = await fetchTodaysEntry(user!.id);

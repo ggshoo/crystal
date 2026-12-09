@@ -14,10 +14,11 @@ import { DayLines, Patterns, Summary, WeekMix, wordOf } from "@/components/Analy
 import { Scene } from "@/components/Scene";
 import { shadeHex, tintOnWhite } from "@/lib/color";
 import { findPrimary } from "@/lib/emotions";
-import { fetchAllEntries, formatEntryDate, HistoryEntry } from "@/lib/history";
+import { entryToDraft, fetchAllEntries, formatEntryDate, HistoryEntry } from "@/lib/history";
 import { currentScene, Scene as SceneData } from "@/lib/scene";
 import { supabase } from "@/lib/supabase";
 import { useAuthStore } from "@/store/useAuthStore";
+import { useReflectionStore } from "@/store/useReflectionStore";
 
 /** The mood color for an entry (deep uses its emotion color; quick maps its
  *  primary; "just checking in" quicks have no color). */
@@ -75,6 +76,13 @@ function HistoryScreen() {
     setEntries([]);
   };
   const scene = currentScene();
+
+  // Edit any entry (2026-12-09): "feelings" reruns the check-in with this
+  // entry's answers filled in; "journal" opens just its journal.
+  const editEntry = (e: HistoryEntry, part: "feelings" | "journal") => {
+    useReflectionStore.setState({ draft: entryToDraft(e, part === "journal") });
+    router.push(part === "journal" ? "/journal" : "/check-in/mind");
+  };
 
   useEffect(() => {
     if (!authInitialized || !user) return;
@@ -270,6 +278,7 @@ function HistoryScreen() {
               <EntryCard
                 entry={e}
                 expanded={expanded === e.id}
+                onEdit={(part) => editEntry(e, part)}
                 onToggle={() =>
                   setExpanded((prev) => (prev === e.id ? null : e.id))
                 }
@@ -661,10 +670,12 @@ function EntryCard({
   entry,
   expanded,
   onToggle,
+  onEdit,
 }: {
   entry: HistoryEntry;
   expanded: boolean;
   onToggle: () => void;
+  onEdit: (part: "feelings" | "journal") => void;
 }) {
   const isQuick = entry.capture_mode === "quick";
   const quickEmotion = isQuick
@@ -810,6 +821,35 @@ function EntryCard({
           </Text>
         </View>
       )}
+
+      {expanded && (
+        <View className="mt-4 flex-row flex-wrap" style={{ gap: 8 }}>
+          <EditChip label="Edit feelings" color={themeColor} onPress={() => onEdit("feelings")} />
+          {!isQuick && (
+            <EditChip
+              label={entry.journal ? "Edit journal" : "Add journal"}
+              color={themeColor}
+              onPress={() => onEdit("journal")}
+            />
+          )}
+        </View>
+      )}
+    </Pressable>
+  );
+}
+
+function EditChip({ label, color, onPress }: { label: string; color: string; onPress: () => void }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={onPress}
+      hitSlop={6}
+      className="rounded-full px-4 py-2 hover:opacity-80"
+      style={{ borderWidth: 1.5, borderColor: color, backgroundColor: "rgba(255,255,255,0.6)" }}
+    >
+      <Text className="font-body text-sm font-bold" style={{ color: "#2E2416" }}>
+        ✎ {label}
+      </Text>
     </Pressable>
   );
 }

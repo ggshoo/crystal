@@ -232,6 +232,13 @@ export default function JournalScreen() {
       is_edit: !!existing,
     });
 
+    // Edited from History: straight back there.
+    if (draft.edit_id) {
+      setLeaving(true);
+      router.dismissTo("/history");
+      setTimeout(reset, 400);
+      return;
+    }
     // Fresh check-in: the streak + sticker celebration comes now.
     if (hasCelebration()) router.replace("/done?celebrate=1");
     else setState("saved");

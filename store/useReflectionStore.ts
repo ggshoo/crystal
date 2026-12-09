@@ -27,6 +27,9 @@ export type ReflectionDraft = {
   /** True when this is an extra check-in on a day that already has one:
    *  save it as a new entry instead of replacing today's (2026-12-09). */
   another?: boolean;
+  /** Set when editing a past entry from History: save over that row, keep
+   *  its date, and go back to History afterwards (2026-12-09). */
+  edit_id?: string;
   // Journal prompts (filled on the Journal screen)
   journal_reflection?: string;
   journal_why_feeling?: string;
