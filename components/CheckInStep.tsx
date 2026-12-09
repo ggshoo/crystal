@@ -1,6 +1,8 @@
 import { useRouter } from "expo-router";
-import { ReactNode, useEffect, useState } from "react";
-import { Pressable, Text, View, useWindowDimensions } from "react-native";
+import { ReactNode, useEffect, useRef, useState } from "react";
+import { PanResponder, Platform, Pressable, Text, View, useWindowDimensions } from "react-native";
+
+import { ChunkyButton } from "@/components/ChunkyButton";
 
 import { FadeIn } from "@/components/FadeIn";
 import { glassSurface } from "@/components/Glass";
@@ -64,9 +66,44 @@ export function CheckInStep({
     haptic.tap();
     setField(dimensionKey, n);
     setPending(n);
+    // Phones wait for Next, so a slip of the thumb is easy to fix (2026-12-09).
+    if (IS_PHONE) return;
     const t = setTimeout(() => router.push(nextRoute), 500);
     return () => clearTimeout(t);
   };
+
+  // Phones (idea D): slide a finger along the row to pick; the big number
+  // and word above follow it. Lifting keeps the last number.
+  const rowRef = useRef<any>(null);
+  const rowBox = useRef({ x: 0, w: 1 });
+  const lastPick = useRef<number | undefined>(undefined);
+  const pickAt = (pageX: number) => {
+    const { x, w } = rowBox.current;
+    const n = Math.min(10, Math.max(1, Math.floor(((pageX - x) / w) * 10) + 1));
+    if (n !== lastPick.current) {
+      lastPick.current = n;
+      haptic.tap();
+      setPending(n);
+      setField(dimensionKey, n);
+    }
+  };
+  const scrub = useRef(
+    PanResponder.create({
+      onStartShouldSetPanResponder: () => true,
+      onMoveShouldSetPanResponder: () => true,
+      onPanResponderTerminationRequest: () => false,
+      onPanResponderGrant: (e) => {
+        const pageX = e.nativeEvent.pageX;
+        rowRef.current?.measureInWindow((x: number, _y: number, w: number) => {
+          rowBox.current = { x, w: Math.max(1, w) };
+          pickAt(pageX);
+        });
+      },
+      onPanResponderMove: (e) => pickAt(e.nativeEvent.pageX),
+    })
+  ).current;
+  const word = (n: number) =>
+    n <= 2 ? lowWord : n <= 4 ? `A bit ${lowWord.toLowerCase()}` : n <= 6 ? "In between" : n <= 8 ? `Mostly ${highWord.toLowerCase()}` : highWord;
 
   return (
     <Scene edges={["top", "bottom"]}>
@@ -123,15 +160,36 @@ export function CheckInStep({
               </Text>
             </FadeIn>
 
+            {IS_PHONE && (
+              <View className="mb-5 items-center" style={{ minHeight: 96 }}>
+                {pending !== undefined ? (
+                  <>
+                    <Text className="font-body" style={{ color: scene.ink, fontSize: 64, lineHeight: 70, fontFamily: "Roboto_Bold" }}>
+                      {pending}
+                    </Text>
+                    <Text className="font-display text-2xl font-medium" style={{ color: scene.subInk }}>
+                      {word(pending)}
+                    </Text>
+                  </>
+                ) : (
+                  <Text className="mt-8 font-body text-base font-semibold" style={{ color: scene.subInk }}>
+                    Tap or slide along the row
+                  </Text>
+                )}
+              </View>
+            )}
+
             <FadeIn delay={450}>
               {/* One row of ten on every screen. Picking (or hovering) a
                   number fills the row up to it, so it reads as a scale.
                   Same glass color at both ends, so neither end looks
                   like the "good" answer (2026-12-09). */}
               <View
+                ref={rowRef}
                 className="flex-row"
                 style={{ gap: wide ? 8 : 5 }}
                 {...({ onMouseLeave: () => setHover(undefined) } as object)}
+                {...(IS_PHONE ? scrub.panHandlers : {})}
               >
                 {Array.from({ length: 10 }, (_, i) => i + 1).map((n) => {
                   const shown = hover ?? pending;
@@ -185,6 +243,20 @@ export function CheckInStep({
               </View>
             </FadeIn>
           </View>
+          {IS_PHONE && (
+            <View style={{ width: "100%", maxWidth: 400, marginTop: 24 }}>
+              <ChunkyButton
+                label="Next"
+                variant="primary"
+                full
+                disabled={pending === undefined}
+                onPress={() => {
+                  haptic.press();
+                  router.push(nextRoute);
+                }}
+              />
+            </View>
+          )}
         </View>
       </View>
     </Scene>
@@ -264,3 +336,5 @@ function ScaleEnd({
     </Pressable>
   );
 }
+
+const IS_PHONE = (Platform.OS as string) !== "web";
