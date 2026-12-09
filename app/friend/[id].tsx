@@ -32,7 +32,9 @@ export default function FriendPage() {
   const [placed, setPlaced] = useState<Placed[] | null>(null);
   const [stats, setStats] = useState<Stats | null>(null);
   const [code, setCode] = useState<string | null>(null);
-  const [bg, setBg] = useState("grid");
+  const [bgs, setBgs] = useState<string[]>(["grid"]);
+  // Every spread of their book, not just the first (2026-12-09).
+  const [spread, setSpread] = useState(0);
   const [boxW, setBoxW] = useState(0);
   const [writing, setWriting] = useState(false);
   const [note, setNote] = useState("");
@@ -44,7 +46,7 @@ export default function FriendPage() {
     let cancelled = false;
     Promise.all([myFriends(), fetchBook(id), friendStats()]).then(([fs, book, st]) => {
       const page = book?.placed ?? null;
-      setBg(book?.settings?.bgs?.[0] ?? "grid");
+      setBgs(book?.settings?.bgs ?? ["grid"]);
       if (cancelled) return;
       const f = fs.find((x) => x.id === id && x.status === "accepted");
       setIsFriend(!!f);
@@ -69,6 +71,11 @@ export default function FriendPage() {
   };
 
   const pageH = Math.max(320, Math.min(560, winH - 260));
+  const maxPage = Math.max(3, ...(placed ?? []).map((p) => p.page));
+  const spreads = Math.ceil((maxPage + 1) / 2);
+  const bg = bgs[spread] ?? "grid";
+  const first = spread * 2;
+  const onSpread = (placed ?? []).filter((p) => p.page === first || p.page === first + 1);
 
   return (
     <Scene edges={["top", "bottom"]}>
@@ -134,21 +141,19 @@ export default function FriendPage() {
                   <SvgXml xml={backgroundArt(bg)!} width={boxW} height={pageH} />
                 </View>
               )}
-              {placed && placed.length === 0 && (
+              {placed && onSpread.length === 0 && (
                 <Text className="text-center font-body text-sm font-semibold" style={{ position: "absolute", top: "46%", left: 0, right: 0, color: "#9A8B76" }}>
-                  No stickers on the page yet.
+                  {placed.length === 0 ? "No stickers on the page yet." : "Nothing on these pages yet."}
                 </Text>
               )}
-              {/* Their first two pages, side by side */}
+              {/* Two facing pages, side by side */}
               <View pointerEvents="none" style={{ position: "absolute", top: 0, bottom: 0, left: "50%", width: 2, backgroundColor: "#EADFCC" }} />
-              {placed
-                ?.filter((p) => p.page >= 0 && p.page <= 1)
-                .map((p) => (
+              {onSpread.map((p) => (
                   <View
                     key={p.id}
                     style={{
                       position: "absolute",
-                      left: `${(p.page * 0.5 + p.x * 0.5) * 100}%`,
+                      left: `${((p.page - first) * 0.5 + p.x * 0.5) * 100}%`,
                       top: `${p.y * 100}%`,
                       marginLeft: -32,
                       marginTop: -32,
@@ -158,6 +163,13 @@ export default function FriendPage() {
                     <ArtSticker id={p.id} size={64} />
                   </View>
                 ))}
+            </View>
+            <View className="mt-3 flex-row items-center justify-between">
+              <PageArrow dir="left" disabled={spread === 0} onPress={() => setSpread((x) => Math.max(0, x - 1))} />
+              <Text className="font-body text-sm font-bold" style={{ color: scene.subInk }}>
+                Pages {first + 1}–{first + 2} of {spreads * 2}
+              </Text>
+              <PageArrow dir="right" disabled={spread >= spreads - 1} onPress={() => setSpread((x) => Math.min(spreads - 1, x + 1))} />
             </View>
             {sent && (
               <Text className="mt-3 text-center font-body text-sm font-semibold" style={{ color: scene.ink }}>
@@ -192,5 +204,29 @@ export default function FriendPage() {
         </Popup>
       )}
     </Scene>
+  );
+}
+
+function PageArrow({ dir, disabled, onPress }: { dir: "left" | "right"; disabled: boolean; onPress: () => void }) {
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={disabled}
+      accessibilityRole="button"
+      accessibilityLabel={dir === "left" ? "Previous pages" : "Next pages"}
+      hitSlop={8}
+      style={{
+        width: 52,
+        height: 52,
+        borderRadius: 26,
+        alignItems: "center",
+        justifyContent: "center",
+        backgroundColor: disabled ? "rgba(255,255,255,0.35)" : "#8E5CB8",
+      }}
+    >
+      <Text style={{ color: disabled ? "rgba(46,36,22,0.3)" : "#fff", fontSize: 26, fontWeight: "800", marginTop: -3 }}>
+        {dir === "left" ? "‹" : "›"}
+      </Text>
+    </Pressable>
   );
 }
