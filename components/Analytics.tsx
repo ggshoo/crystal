@@ -81,7 +81,7 @@ export function summaryLine(entries: HistoryEntry[], period: "week" | "month"): 
   const top = [...counts.entries()].sort((a, b) => b[1] - a[1])[0];
   if (!top) return entries.length === 1 ? "One check-in so far." : `${entries.length} check-ins so far.`;
   if (entries.length >= 3 && top[1] / entries.length > 0.5) return `Mostly ${top[0].toLowerCase()}.`;
-  if (entries.length < 3) return entries.length === 1 ? `One check-in: ${top[0].toLowerCase()}.` : "Two check-ins so far.";
+  if (entries.length < 3) return entries.length === 1 ? "One check-in so far." : "Two check-ins so far.";
   return period === "week" ? "A mixed week." : "A mixed month.";
 }
 
@@ -101,9 +101,11 @@ export function Summary({ entries, period, scene }: { entries: HistoryEntry[]; p
       <Text className="font-display text-2xl font-medium" style={{ color: scene.ink }}>
         {summaryLine(entries, period)}
       </Text>
-      <Text className="mt-1 font-body text-xs font-semibold" style={{ color: scene.subInk }}>
-        {entries.length} check-in{entries.length === 1 ? "" : "s"}
-      </Text>
+      {!/check-in/.test(summaryLine(entries, period)) && (
+        <Text className="mt-1 font-body text-xs font-semibold" style={{ color: scene.subInk }}>
+          {entries.length} check-in{entries.length === 1 ? "" : "s"}
+        </Text>
+      )}
       {chips.length > 0 && (
         <View className="mt-3 flex-row flex-wrap" style={{ gap: 6 }}>
           {chips.map((c) => (
