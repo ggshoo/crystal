@@ -130,6 +130,17 @@ function StickerBook() {
   const [placed, setPlaced] = useState<Placed[]>([]);
   const [settings, setSettings] = useState<BookSettings | null>(null);
   const [full, setFull] = useState(false);
+  const scrollRef = useRef<any>(null);
+  const [held, setHeld] = useState(false);
+  useEffect(() => {
+    lockScroll = (on) => {
+      scrollRef.current?.setNativeProps?.({ scrollEnabled: !on });
+      setHeld(on);
+    };
+    return () => {
+      lockScroll = () => {};
+    };
+  }, []);
   // 4 pages to start; "+ Add pages" adds two at a time, up to 10 (2026-12-09).
   const pageCount = Math.min(MAX_PAGES, Math.max(4, settings?.pages ?? 4));
   const SPREADS = pageCount / 2;
@@ -934,8 +945,9 @@ function StickerBook() {
   return (
     <Scene edges={["top", "bottom"]}>
       <View ref={rootRef} className="flex-1" onLayout={measure}>
-        <ScrollView refreshControl={pull}
-          scrollEnabled={!drag}
+        <ScrollView refreshControl={held ? undefined : pull}
+          ref={scrollRef}
+          scrollEnabled={!drag && !held}
           className="flex-1"
           onScroll={measure}
           scrollEventThrottle={64}
@@ -1562,6 +1574,9 @@ function RotateHandle({
  * alike) with touch-action off, so a phone browser drags the sticker
  * instead of scrolling the page. In the native app it uses PanResponder.
  */
+/** Set by the screen: stops its scroll view from moving while a sticker is held. */
+let lockScroll: (on: boolean) => void = () => {};
+
 function Draggable({
   drag,
   hidden,
@@ -1648,8 +1663,11 @@ function Draggable({
         onStartShouldSetPanResponder: () => true,
         onMoveShouldSetPanResponder: () => true,
         onPanResponderTerminationRequest: () => false,
+        onStartShouldSetPanResponderCapture: () => true,
         onPanResponderGrant: () => {
           moved.current = false;
+          // Hold the page still while a sticker is held (2026-12-09).
+          lockScroll(true);
         },
         onPanResponderMove: (_e, g) => {
           if (!moved.current && Math.hypot(g.dx, g.dy) > 4) {
@@ -1659,10 +1677,12 @@ function Draggable({
           if (moved.current) cb.current.onMove(g.moveX, g.moveY);
         },
         onPanResponderRelease: (_e, g) => {
+          lockScroll(false);
           if (moved.current) cb.current.onEnd(cb.current.drag, g.moveX, g.moveY);
           else cb.current.onTap?.();
         },
         onPanResponderTerminate: (_e, g) => {
+          lockScroll(false);
           if (moved.current) cb.current.onEnd(cb.current.drag, g.moveX, g.moveY);
         },
       }),
