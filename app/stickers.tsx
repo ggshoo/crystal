@@ -313,6 +313,37 @@ export default function StickerBook() {
     setDrag(null);
   };
 
+  // ── Place everything from the collection onto the pages ────────────────
+  const placeAll = () => {
+    const waiting = [
+      ...PACKS.filter((pk) => unlocked(pk)).flatMap((pk) => packStickers(pk.id)),
+      ...daily,
+      ...milestones,
+    ]
+      .map((a) => a.id)
+      .filter((id, i, arr) => !onPage.has(id) && arr.indexOf(id) === i);
+    if (!waiting.length) return;
+    // Pages in order starting with the two on screen.
+    const order = Array.from({ length: SPREADS * 2 }, (_, i) => (spread * 2 + i) % (SPREADS * 2));
+    const next = [...placed];
+    const cols = 3;
+    const rows = 4;
+    let w = 0;
+    for (const page of order) {
+      for (let r = 0; r < rows && w < waiting.length; r++) {
+        for (let c = 0; c < cols && w < waiting.length; c++) {
+          const x = (c + 0.5) / cols + (Math.random() - 0.5) * 0.08;
+          const y = (r + 0.5) / rows + (Math.random() - 0.5) * 0.06;
+          // Leave room around stickers already on this page.
+          if (next.some((p) => p.page === page && Math.hypot(p.x - x, (p.y - y) * 1.4) < 0.2)) continue;
+          next.push({ id: waiting[w++], page, x, y, rot: Math.round(Math.random() * 16 - 8) });
+        }
+      }
+    }
+    persist(next);
+    setSelected(null);
+  };
+
   // ── Turning a placed sticker ────────────────────────────────────────────
   const setRot = (id: string, rot: number, save: boolean) => {
     const norm = Math.round(((rot % 360) + 540) % 360) - 180; // keep within -180..180
@@ -846,6 +877,11 @@ export default function StickerBook() {
                   <Text className="font-body text-xs font-semibold" style={{ color: scene.subInk }}>
                     Pages {spread * 2 + 1}–{spread * 2 + 2}
                   </Text>
+                  <Pressable onPress={placeAll} className="rounded-full px-3 py-1.5 hover:scale-105" style={{ backgroundColor: "rgba(255,255,255,0.7)" }}>
+                    <Text className="font-body text-xs font-bold" style={{ color: INK }}>
+                      ✦ Place all
+                    </Text>
+                  </Pressable>
                   {placed.some((p) => Math.floor(p.page / 2) === spread) && (
                     <Pressable
                       onPress={() => {
