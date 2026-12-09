@@ -378,7 +378,14 @@ function StickerBook() {
   };
 
   // ── Background of a page ────────────────────────────────────────────────
-  const bgId = settings?.bgs[spread] ?? "grid";
+  // A pack's background is earned with the pack (2026-12-09). Until then a
+  // page set to it shows Grid.
+  const bgOpen = (id: string) => {
+    const pk = PACKS.find((x) => x.id === BACKGROUNDS.find((b) => b.id === id)?.pack);
+    return !pk || unlocked(pk);
+  };
+  const chosenBg = settings?.bgs[spread] ?? "grid";
+  const bgId = bgOpen(chosenBg) ? chosenBg : "grid";
   const renderBg = (side: 0 | 1) => {
     const art = backgroundArt(bgId);
     if (art)
@@ -553,11 +560,17 @@ function StickerBook() {
         sheetFrame(`Pages ${spread * 2 + 1}–${spread * 2 + 2}`, <>
           <View className="flex-row flex-wrap" style={{ gap: 14 }}>
             {BACKGROUNDS.map((b) => {
-              const sel = settings.bgs[spread] === b.id;
+              const sel = bgId === b.id;
+              const open = bgOpen(b.id);
               return (
                 <Pressable
                   key={b.id}
                   onPress={() => {
+                    // A locked background opens its pack's challenges instead.
+                    if (!open && b.pack) {
+                      setSheet({ type: "pack", id: b.pack });
+                      return;
+                    }
                     const bgs = [...settings.bgs];
                     bgs[spread] = b.id;
                     updateSettings({ ...settings, bgs });
@@ -566,9 +579,16 @@ function StickerBook() {
                   className="items-center hover:opacity-90"
                 >
                   <View style={{ borderRadius: 14, borderWidth: 3, borderColor: sel ? PURPLE : "transparent", padding: 2 }}>
-                    <Cover id={b.id} w={92} h={120} />
+                    <View style={{ opacity: open ? 1 : 0.45 }}>
+                      <Cover id={b.id} w={92} h={120} />
+                    </View>
+                    {!open && (
+                      <View pointerEvents="none" style={{ position: "absolute", top: 0, bottom: 0, left: 0, right: 0, alignItems: "center", justifyContent: "center" }}>
+                        <Text style={{ fontSize: 26 }}>🔒</Text>
+                      </View>
+                    )}
                   </View>
-                  <Text className="mt-1 font-body text-xs font-bold" style={{ color: INK }}>
+                  <Text className="mt-1 font-body text-xs font-bold" style={{ color: open ? INK : SUB }}>
                     {b.name}
                     {sel ? " ✓" : ""}
                   </Text>
@@ -762,6 +782,7 @@ function StickerBook() {
             <ArtSticker key={s.id} id={s.id} size={52} blurred={!open} />
           ))}
         </View>
+{open ? (
         <Pressable
           onPress={() => {
             const bgs = [...settings.bgs];
@@ -776,6 +797,11 @@ function StickerBook() {
             🎨 Use the {pk.name} background
           </Text>
         </Pressable>
+        ) : (
+          <Text className="text-center font-body text-sm font-semibold" style={{ color: SUB }}>
+            🔒 The {pk.name} background comes with the pack.
+          </Text>
+        )}
       </>)
     );
   };
