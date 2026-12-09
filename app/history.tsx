@@ -7,6 +7,7 @@ import {
   Text,
   View,
 } from "react-native";
+import { usePullRefresh, withPullRefresh } from "@/lib/pullRefresh";
 
 import { FadeIn } from "@/components/FadeIn";
 import { DayLines, Patterns, Summary, WeekMix, wordOf } from "@/components/Analytics";
@@ -36,7 +37,8 @@ const dayKey = (d: Date) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
  * Tap a row to expand inline and see the journal answers (if any).
  * Today's entry sits at top.
  */
-export default function HistoryScreen() {
+function HistoryScreen() {
+  const pull = usePullRefresh();
   const router = useRouter();
   const user = useAuthStore((s) => s.user);
   const authInitialized = useAuthStore((s) => s.initialized);
@@ -127,7 +129,7 @@ export default function HistoryScreen() {
 
   return (
     <Scene edges={["top", "bottom"]}>
-      <ScrollView
+      <ScrollView refreshControl={pull}
         className="flex-1"
         contentContainerStyle={{
           paddingHorizontal: 24,
@@ -829,3 +831,5 @@ function JournalRow({
     </View>
   );
 }
+
+export default withPullRefresh(HistoryScreen);

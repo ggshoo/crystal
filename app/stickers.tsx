@@ -13,6 +13,7 @@ import {
   useWindowDimensions,
 } from "react-native";
 import Svg, { Path, SvgXml } from "react-native-svg";
+import { usePullRefresh, withPullRefresh } from "@/lib/pullRefresh";
 
 import { ArtSticker } from "@/components/ArtSticker";
 import { Envelope } from "@/components/Envelope";
@@ -86,7 +87,7 @@ const dayKeyLocal = (d: Date) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate
 /** A thick arrow for the page-turn buttons. */
 function Chevron({ dir, color }: { dir: "left" | "right"; color: string }) {
   return (
-    <Svg width={40} height={40} viewBox="0 0 40 40">
+    <Svg width={30} height={30} viewBox="0 0 40 40">
       <Path d={dir === "left" ? "M25 8 L13 20 L25 32" : "M15 8 L27 20 L15 32"} stroke={color} strokeWidth={6} strokeLinecap="round" strokeLinejoin="round" fill="none" />
     </Svg>
   );
@@ -113,7 +114,8 @@ type Sheet = null | { type: "bg" } | { type: "packs" } | { type: "pack"; id: str
  * stickers, milestones, and the stickers of the background's pack (blurred
  * until that pack is unlocked by its challenges).
  */
-export default function StickerBook() {
+function StickerBook() {
+  const pull = usePullRefresh();
   const router = useRouter();
   const user = useAuthStore((s) => s.user);
   const authInitialized = useAuthStore((s) => s.initialized);
@@ -473,7 +475,7 @@ export default function StickerBook() {
   const row = (label: string, right: React.ReactNode, children: React.ReactNode) => (
     <View className="mt-3">
       <View className="mb-1.5 flex-row items-center justify-between">
-        <Text className="font-body text-[10px] font-bold uppercase tracking-widest" style={{ color: scene.subInk }}>
+        <Text className="font-body text-xs font-bold uppercase tracking-widest" style={{ color: scene.subInk }}>
           {label}
         </Text>
         {right}
@@ -588,7 +590,7 @@ export default function StickerBook() {
           <View style={{ width: 50, height: 50, alignItems: "center", justifyContent: "center", borderRadius: 14, borderWidth: ring ? 2 : 0, borderStyle: "dashed", borderColor: PURPLE }}>
             <ArtSticker id={a.id} size={40} plain silhouette={!got} />
           </View>
-          <Text className="mt-0.5 text-center font-body text-[10px] font-semibold" style={{ color: got ? INK : "#A89A86" }} numberOfLines={1}>
+          <Text className="mt-0.5 text-center font-body text-xs font-semibold" style={{ color: got ? INK : "#A89A86" }} numberOfLines={1}>
             {label}
           </Text>
         </Pressable>
@@ -687,7 +689,7 @@ export default function StickerBook() {
                   <View style={{ borderRadius: 12, overflow: "hidden", borderWidth: 4, borderColor: pk.color }}>
                     <Cover id={pk.id} w={142} h={110} />
                     <View style={{ position: "absolute", top: 6, right: 6, borderRadius: 99, backgroundColor: "rgba(255,255,255,0.92)", paddingHorizontal: 8, paddingVertical: 3 }}>
-                      <Text className="font-body text-[10px] font-bold" style={{ color: open ? "#4E7A3E" : INK }}>
+                      <Text className="font-body text-xs font-bold" style={{ color: open ? "#4E7A3E" : INK }}>
                         {open ? "Unlocked" : "🔒"}
                       </Text>
                     </View>
@@ -695,7 +697,7 @@ export default function StickerBook() {
                   <Text className="mt-1.5 font-display text-lg font-medium" style={{ color: INK }}>
                     {pk.name}
                   </Text>
-                  <Text className="font-body text-[11px] font-semibold" style={{ color: SUB }}>
+                  <Text className="font-body text-xs font-semibold" style={{ color: SUB }}>
                     {pk.starter ? "Starter pack" : open ? "Unlocked" : `${doneCount(pk)} of ${pk.challenges.length} challenges`}
                   </Text>
                 </Pressable>
@@ -781,7 +783,7 @@ export default function StickerBook() {
       return (
         <Pressable key={c.id} onPress={() => router.push(`/mail?c=${c.id}`)} className="items-center hover:scale-105" style={{ width: 64 }}>
           <Envelope size={TRAY} />
-          <Text className="font-body text-[10px] font-bold" style={{ color: scene.ink }}>
+          <Text className="font-body text-xs font-bold" style={{ color: scene.ink }}>
             Open me
           </Text>
         </Pressable>
@@ -791,7 +793,7 @@ export default function StickerBook() {
       return (
         <Pressable key={c.id} onPress={() => setInfo(`★ ${c.title}: ${c.description}`)} className="items-center" style={{ width: 64 }}>
           <Sticker kind={kind} size={TRAY} mystery />
-          <Text className="text-center font-body text-[10px] font-bold leading-tight" style={{ color: scene.ink, opacity: 0.75 }} numberOfLines={2}>
+          <Text className="text-center font-body text-xs font-bold leading-tight" style={{ color: scene.ink, opacity: 0.75 }} numberOfLines={2}>
             {c.title}
           </Text>
         </Pressable>
@@ -810,7 +812,7 @@ export default function StickerBook() {
   return (
     <Scene edges={["top", "bottom"]}>
       <View ref={rootRef} className="flex-1" onLayout={measure}>
-        <ScrollView
+        <ScrollView refreshControl={pull}
           scrollEnabled={!drag}
           className="flex-1"
           onScroll={measure}
@@ -934,9 +936,9 @@ export default function StickerBook() {
                   accessibilityLabel="Previous pages"
                   className="hover:scale-105"
                   style={{
-                    width: 84,
-                    height: 84,
-                    borderRadius: 42,
+                    width: 64,
+                    height: 64,
+                    borderRadius: 32,
                     alignItems: "center",
                     justifyContent: "center",
                     backgroundColor: spread === 0 ? "rgba(255,255,255,0.35)" : PURPLE,
@@ -959,9 +961,9 @@ export default function StickerBook() {
                   accessibilityLabel="Next pages"
                   className="hover:scale-105"
                   style={{
-                    width: 84,
-                    height: 84,
-                    borderRadius: 42,
+                    width: 64,
+                    height: 64,
+                    borderRadius: 32,
                     alignItems: "center",
                     justifyContent: "center",
                     backgroundColor: spread === SPREADS - 1 ? "rgba(255,255,255,0.35)" : PURPLE,
@@ -1023,7 +1025,7 @@ export default function StickerBook() {
                   row(
                     `${lockedBgPack.name} pack`,
                     <Pressable onPress={() => setSheet({ type: "pack", id: lockedBgPack.id })} className="hover:opacity-70">
-                      <Text className="font-body text-[11px] font-bold" style={{ color: scene.isDark ? "#E2CCF7" : PURPLE }}>
+                      <Text className="font-body text-xs font-bold" style={{ color: scene.isDark ? "#E2CCF7" : PURPLE }}>
                         🔒 {doneCount(lockedBgPack)} of {lockedBgPack.challenges.length} →
                       </Text>
                     </Pressable>,
@@ -1073,7 +1075,7 @@ export default function StickerBook() {
               {/* Notes from friends */}
               {notes.length > 0 && (
                 <View className="mt-5 rounded-3xl px-4 py-4" style={glassSurface}>
-                  <Text className="mb-2 font-body text-[11px] font-bold uppercase tracking-widest" style={{ color: scene.subInk }}>
+                  <Text className="mb-2 font-body text-xs font-bold uppercase tracking-widest" style={{ color: scene.subInk }}>
                     ✉ Notes from friends
                   </Text>
                   {notes.slice(0, 6).map((n) => (
@@ -1081,7 +1083,7 @@ export default function StickerBook() {
                       <Text className="font-body text-sm" style={{ color: INK }}>
                         {n.body}
                       </Text>
-                      <Text className="mt-0.5 font-body text-[11px] font-semibold" style={{ color: SUB }}>
+                      <Text className="mt-0.5 font-body text-xs font-semibold" style={{ color: SUB }}>
                         {!n.read_at ? "● " : ""}
                         {friendNames.get(n.from_user) ?? "A friend"} · {fmtDay(new Date(n.created_at))}
                       </Text>
@@ -1093,7 +1095,7 @@ export default function StickerBook() {
               {/* Physical ★ challenges */}
               {physical.length > 0 && (
                 <View className="mt-5 rounded-3xl px-4 py-4" style={[glassSurface, { borderColor: "rgba(255,210,63,0.75)", borderWidth: 1.5 }]}>
-                  <Text className="mb-2 font-body text-[11px] font-bold uppercase tracking-widest" style={{ color: scene.ink }}>
+                  <Text className="mb-2 font-body text-xs font-bold uppercase tracking-widest" style={{ color: scene.ink }}>
                     Physical sticker challenges ★
                   </Text>
                   {physical.map((c) => {
@@ -1465,3 +1467,5 @@ export function ErrorBoundary({ error, retry }: { error: Error; retry: () => Pro
     </Scene>
   );
 }
+
+export default withPullRefresh(StickerBook);

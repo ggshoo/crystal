@@ -1,7 +1,7 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, Text, TextInput, View } from "react-native";
-import Animated, { FadeIn, ZoomIn } from "react-native-reanimated";
+import Animated, { Easing, FadeIn, ZoomIn } from "react-native-reanimated";
 
 import { Envelope } from "@/components/Envelope";
 import { glassSurface } from "@/components/Glass";
@@ -115,7 +115,7 @@ export default function Mail() {
             <Animated.View entering={FadeIn.duration(300)}>
               <Envelope size={180} open />
             </Animated.View>
-            <Animated.View entering={ZoomIn.delay(250).springify().damping(9)} style={{ marginTop: -120 }}>
+            <Animated.View entering={ZoomIn.delay(250).duration(420).easing(Easing.out(Easing.cubic))} style={{ marginTop: -120 }}>
               <View style={{ transform: [{ rotate: "-6deg" }] }}>
                 <Sticker kind={kind} size={180} />
               </View>

@@ -1,7 +1,9 @@
 import { useFocusEffect, useRouter } from "expo-router";
 import { Circle, Path, Svg } from "react-native-svg";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
-import { ActivityIndicator, Pressable, Text, View, Dimensions } from "react-native";
+import { ActivityIndicator, Dimensions, Pressable, ScrollView, Text, View } from "react-native";
+import { usePullRefresh, withPullRefresh } from "@/lib/pullRefresh";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { FadeIn } from "@/components/FadeIn";
 import { GlassButton, GlassCard } from "@/components/Glass";
@@ -56,7 +58,9 @@ function specialGrapeMessage(streak: number): string | undefined {
  *
  * Top corners hold navigation (history left, account right).
  */
-export default function Home() {
+function Home() {
+  const pull = usePullRefresh();
+  const insets = useSafeAreaInsets();
   const router = useRouter();
   const user = useAuthStore((s) => s.user);
   const authInitialized = useAuthStore((s) => s.initialized);
@@ -271,7 +275,11 @@ export default function Home() {
   return (
     <Scene>
       {/* ── Top corners ── */}
-      <View className="absolute left-0 right-0 top-0 z-10 flex-row justify-between px-5 pt-3">
+      {/* Pinned under the phone's clock and notch, not behind them (2026-12-09). */}
+      <View
+        className="absolute left-0 right-0 top-0 z-10 flex-row justify-between px-5"
+        style={{ paddingTop: insets.top + 10 }}
+      >
         <View className="flex-row gap-2">
           {/* Bell (reminders) removed from home 2026-11-29; /reminders
               still exists for a later settings spot. */}
@@ -374,7 +382,11 @@ export default function Home() {
       </View>
 
       {/* ── Center column ── */}
-      <View className="flex-1 items-center justify-center px-6">
+      <ScrollView
+        refreshControl={pull}
+        contentContainerStyle={{ flexGrow: 1, alignItems: "center", justifyContent: "center", paddingHorizontal: 24, paddingTop: 56 }}
+        showsVerticalScrollIndicator={false}
+      >
         {loading ? (
           <ActivityIndicator color="#E97451" />
         ) : (
@@ -455,7 +467,7 @@ export default function Home() {
             </FadeIn>
           </>
         )}
-      </View>
+      </ScrollView>
       {/* New sticker popup: shown the first time a sticker is earned */}
       {freshStickers.length > 0 && (
         <Popup
@@ -599,3 +611,5 @@ function lastCheckInLabel(d: Date): string {
   if (days < 7) return d.toLocaleDateString(undefined, { weekday: "long" });
   return d.toLocaleDateString(undefined, { month: "short", day: "numeric" });
 }
+
+export default withPullRefresh(Home);

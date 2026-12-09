@@ -1,5 +1,6 @@
 import { ReactNode } from "react";
-import Animated, { FadeInDown } from "react-native-reanimated";
+import { Platform } from "react-native";
+import Animated, { Easing, FadeIn as Fade, FadeInDown } from "react-native-reanimated";
 
 type Props = {
   children: ReactNode;
@@ -7,27 +8,28 @@ type Props = {
   delay?: number;
   /** ms the entrance takes */
   duration?: number;
-  /** disable the soft spring overshoot */
+  /** kept for older callers; there's no spring any more */
   noSpring?: boolean;
   /** any pass-through className from NativeWind */
   className?: string;
 };
 
 /**
- * Soft entering motion — fade up from a few pixels below, with a gentle
- * spring overshoot on settle. Use staggered `delay` values across siblings
+ * Soft entering motion: a gentle fade (with a small lift on web). Use staggered `delay` values across siblings
  * to make a screen "breathe in" rather than appear at once.
  */
 export function FadeIn({
   children,
   delay = 0,
   duration = 800,
-  noSpring = false,
   className,
 }: Props) {
-  const enter = noSpring
-    ? FadeInDown.duration(duration).delay(delay)
-    : FadeInDown.duration(duration).delay(delay).springify().damping(14);
+  // A calm fade with no spring. The old spring looked fine on web but
+  // bounced on phones, where Reanimated runs it for real (2026-12-09).
+  const enter = (Platform.OS === "web" ? FadeInDown : Fade)
+    .duration(Math.min(duration, 600))
+    .delay(delay)
+    .easing(Easing.out(Easing.cubic));
 
   return (
     <Animated.View entering={enter} className={className}>

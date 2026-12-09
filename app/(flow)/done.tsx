@@ -1,7 +1,7 @@
 import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, Text, View } from "react-native";
-import Animated, { FadeIn as FadeInView, ZoomIn } from "react-native-reanimated";
+import Animated, { Easing, FadeIn as FadeInView, ZoomIn } from "react-native-reanimated";
 
 import { ChunkyButton } from "@/components/ChunkyButton";
 import { FadeIn } from "@/components/FadeIn";
@@ -320,7 +320,7 @@ export default function Done() {
                     key={streakShown}
                     entering={
                       streakShown === streakTo && streakTo !== streakFrom
-                        ? ZoomIn.springify().damping(9)
+                        ? ZoomIn.duration(420).easing(Easing.out(Easing.cubic))
                         : undefined
                     }
                     className="font-display font-extrabold"
@@ -357,7 +357,7 @@ export default function Done() {
                   {[...earned.specials, earned.feeling].map((k, i) => (
                     <Animated.View
                       key={k}
-                      entering={ZoomIn.delay(1400 + i * 350).springify().damping(10)}
+                      entering={ZoomIn.delay(1400 + i * 350).duration(420).easing(Easing.out(Easing.cubic))}
                     >
                       {/* tilt on an inner view so it doesn't fight the zoom */}
                       <View style={{ transform: [{ rotate: i % 2 ? "6deg" : "-8deg" }] }}>

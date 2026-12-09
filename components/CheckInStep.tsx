@@ -43,8 +43,8 @@ export function CheckInStep({
   high,
   nextRoute,
 }: Props) {
-  // Wide screens get the scale in a card, one row of ten; phones get two
-  // rows of five, full-bleed (mockup E, 2026-11-30).
+  // The scale is one row of ten everywhere; wide screens just get
+  // roomier tiles (2026-12-09).
   const { width } = useWindowDimensions();
   const wide = width >= 760;
   const router = useRouter();
@@ -53,6 +53,7 @@ export function CheckInStep({
   const scene = currentScene();
 
   const [pending, setPending] = useState<number | undefined>(value);
+  const [hover, setHover] = useState<number | undefined>(undefined);
 
   useEffect(() => {
     setPending(value);
@@ -121,17 +122,20 @@ export function CheckInStep({
             </FadeIn>
 
             <FadeIn delay={450}>
-              {!wide && (
-                <View className="mb-2 items-start">
-                  <ScaleEnd word={lowWord} hint={low} align="left" color={scene.subInk} />
-                </View>
-              )}
-
-              {/* Neutral tiles: every number looks the same until picked,
-                  so the scale doesn't hint which end is "good". */}
-              <View className="flex-row flex-wrap" style={{ gap: wide ? 8 : 9 }}>
+              {/* One row of ten on every screen. Picking (or hovering) a
+                  number fills the row up to it, so it reads as a scale.
+                  Same glass color at both ends, so neither end looks
+                  like the "good" answer (2026-12-09). */}
+              <View
+                className="flex-row"
+                style={{ gap: wide ? 8 : 5 }}
+                {...({ onMouseLeave: () => setHover(undefined) } as object)}
+              >
                 {Array.from({ length: 10 }, (_, i) => i + 1).map((n) => {
+                  const shown = hover ?? pending;
                   const selected = pending === n;
+                  const lit = shown !== undefined && n <= shown;
+                  const tip = shown === n;
                   return (
                     <Pressable
                       key={n}
@@ -139,22 +143,32 @@ export function CheckInStep({
                       accessibilityLabel={`${label} ${n} of 10`}
                       accessibilityState={{ selected }}
                       onPress={() => handleSelect(n)}
-                      className="items-center justify-center transition-all duration-200 hover:scale-105 active:scale-95"
+                      onHoverIn={() => setHover(n)}
+                      className="items-center justify-center transition-all duration-150 active:scale-95"
                       style={{
-                        width: wide ? `${(100 - 9 * 1.35) / 10}%` : `${(100 - 4 * 3) / 5}%`,
-                        height: 56,
-                        borderRadius: wide ? 14 : 16,
-                        backgroundColor: selected ? "rgba(255,255,255,0.42)" : "rgba(255,255,255,0.14)",
-                        borderWidth: selected ? 1.5 : 1,
-                        borderColor: selected ? "rgba(255,255,255,0.95)" : "rgba(255,255,255,0.4)",
-                        boxShadow: selected
-                          ? "inset 0 1px 0 rgba(255,255,255,0.6), 0 0 18px rgba(255,255,255,0.35)"
-                          : "inset 0 1px 0 rgba(255,255,255,0.35)",
+                        flex: 1,
+                        height: wide ? 60 : 52,
+                        borderRadius: wide ? 14 : 10,
+                        backgroundColor: tip
+                          ? "rgba(255,255,255,0.62)"
+                          : lit
+                            ? "rgba(255,255,255,0.36)"
+                            : "rgba(255,255,255,0.12)",
+                        borderWidth: tip ? 1.5 : 1,
+                        borderColor: tip ? "rgba(255,255,255,0.95)" : "rgba(255,255,255,0.4)",
+                        transform: [{ scale: tip ? 1.06 : 1 }],
+                        boxShadow: tip
+                          ? "inset 0 1px 0 rgba(255,255,255,0.7), 0 0 16px rgba(255,255,255,0.4)"
+                          : "inset 0 1px 0 rgba(255,255,255,0.3)",
                       } as object}
                     >
                       <Text
-                        className="font-display text-lg font-bold"
-                        style={{ color: scene.ink, fontWeight: selected ? "700" : "500" }}
+                        className="font-display font-bold"
+                        style={{
+                          color: scene.ink,
+                          fontSize: wide ? 18 : 15,
+                          fontWeight: tip ? "800" : "500",
+                        }}
                       >
                         {n}
                       </Text>
@@ -163,16 +177,10 @@ export function CheckInStep({
                 })}
               </View>
 
-              {wide ? (
-                <View className="mt-3 flex-row justify-between" style={{ zIndex: 10 }}>
-                  <ScaleEnd word={lowWord} hint={low} align="left" color={scene.subInk} />
-                  <ScaleEnd word={highWord} hint={high} align="right" color={scene.subInk} />
-                </View>
-              ) : (
-                <View className="mt-2 items-end" style={{ zIndex: 10 }}>
-                  <ScaleEnd word={highWord} hint={high} align="right" color={scene.subInk} />
-                </View>
-              )}
+              <View className="mt-3 flex-row justify-between" style={{ zIndex: 10 }}>
+                <ScaleEnd word={lowWord} hint={low} align="left" color={scene.subInk} />
+                <ScaleEnd word={highWord} hint={high} align="right" color={scene.subInk} />
+              </View>
             </FadeIn>
           </View>
         </View>
