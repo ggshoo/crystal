@@ -18,7 +18,7 @@ import { earnedMilestones, stickerById } from "@/lib/book";
 import { Popup, PopupText } from "@/components/StickerPopup";
 import { GrapeCompanion } from "@/components/GrapeCompanion";
 import { Scene } from "@/components/Scene";
-import { FriendsIcon, WineGlassIcon } from "@/components/NavIcons";
+import { FriendsIcon, StickerBookIcon, WineGlassIcon } from "@/components/NavIcons";
 import { closeGoal } from "@/lib/book";
 import { loadSettings } from "@/lib/stickerBook";
 
@@ -310,7 +310,7 @@ function Home() {
               <View>
                 <CornerButton
                   label={unreadNotes ? `Open sticker book, ${unreadNotes} new notes` : "Open sticker book"}
-                  glyph={<Sticker kind="first" size={30} />}
+                  glyph={<StickerBookIcon size={28} />}
                   onPress={() => router.push("/stickers")}
                 />
                 {unreadNotes > 0 && (
