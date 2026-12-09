@@ -13,7 +13,7 @@ import {
 import { usePullRefresh, withPullRefresh } from "@/lib/pullRefresh";
 
 import { FadeIn } from "@/components/FadeIn";
-import { DayLines, Patterns, Summary, WeekMix, wordOf } from "@/components/Analytics";
+import { DayLines, Patterns, Summary, FeelingBar, wordOf } from "@/components/Analytics";
 import { Scene } from "@/components/Scene";
 import { shadeHex, tintOnWhite } from "@/lib/color";
 import { findPrimary } from "@/lib/emotions";
@@ -224,9 +224,10 @@ function HistoryScreen() {
 
         {entries !== null && entries.length > 0 && !pickedDay && shown.length > 0 && (
           <FadeIn delay={200}>
+            {/* Order (2026-12-09): summary, days, Mind/Body/Heart, patterns, feelings. */}
             <DayLines days={periodDays(rangeStart, rangeEnd)} entries={shown} scene={scene} onPickDay={dayHandlers.onPickDay} />
-            {view === "month" && <WeekMix first={rangeStart} entries={shown} scene={scene} />}
             <Patterns entries={entries} scene={scene} />
+            <FeelingBar entries={shown} scene={scene} />
           </FadeIn>
         )}
 

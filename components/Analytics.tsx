@@ -86,6 +86,21 @@ export function summaryLine(entries: HistoryEntry[], period: "week" | "month"): 
 }
 
 export function Summary({ entries, period, scene }: { entries: HistoryEntry[]; period: "week" | "month"; scene: Scene }) {
+  // Just the one line; the counts live in the feelings bar below (2026-12-09).
+  return (
+    <Card>
+      <Text className="font-display text-2xl font-medium" style={{ color: scene.ink }}>
+        {summaryLine(entries, period)}
+      </Text>
+    </Card>
+  );
+}
+
+/**
+ * Feelings as one 100% bar (2026-12-09): how the period's check-ins split
+ * across the core feelings, with the number of check-ins above it.
+ */
+export function FeelingBar({ entries, scene }: { entries: HistoryEntry[]; scene: Scene }) {
   const router = useRouter();
   const counts = new Map<string, { name: string; color: string; slug: string; n: number }>();
   for (const e of entries) {
@@ -95,34 +110,40 @@ export function Summary({ entries, period, scene }: { entries: HistoryEntry[]; p
     cur.n += 1;
     counts.set(c.slug, cur);
   }
-  const chips = [...counts.values()].sort((a, b) => b.n - a.n);
+  const parts = [...counts.values()].sort((a, b) => b.n - a.n);
+  const total = parts.reduce((n, p) => n + p.n, 0);
+  if (!total) return null;
+  const pct = (n: number) => Math.round((n / total) * 100);
   return (
     <Card>
-      <Text className="font-display text-2xl font-medium" style={{ color: scene.ink }}>
-        {summaryLine(entries, period)}
-      </Text>
-      {!/check-in/.test(summaryLine(entries, period)) && (
-        <Text className="mt-1 font-body text-xs font-semibold" style={{ color: scene.subInk }}>
+      <View className="flex-row items-baseline justify-between">
+        <Text className="font-body text-xs font-bold uppercase tracking-widest" style={{ color: scene.subInk }}>
+          Feelings
+        </Text>
+        <Text className="font-body text-sm font-bold" style={{ color: scene.ink }}>
           {entries.length} check-in{entries.length === 1 ? "" : "s"}
         </Text>
-      )}
-      {chips.length > 0 && (
-        <View className="mt-3 flex-row flex-wrap" style={{ gap: 6 }}>
-          {chips.map((c) => (
-            <Pressable
-              key={c.slug}
-              onPress={() => router.push(`/feeling/${c.slug}`)}
-              className="flex-row items-center rounded-full px-3 py-1.5 hover:scale-105"
-              style={{ backgroundColor: "rgba(255,255,255,0.75)", gap: 6 }}
-            >
-              <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: c.color }} />
-              <Text className="font-body text-xs font-semibold" style={{ color: INK }}>
-                {c.name} {c.n}
-              </Text>
-            </Pressable>
-          ))}
-        </View>
-      )}
+      </View>
+      <View className="mt-3 flex-row overflow-hidden" style={{ height: 22, borderRadius: 11, gap: 2 }}>
+        {parts.map((p) => (
+          <Pressable
+            key={p.slug}
+            accessibilityLabel={`${p.name} ${pct(p.n)} percent`}
+            onPress={() => router.push(`/feeling/${p.slug}`)}
+            style={{ flex: p.n, backgroundColor: p.color }}
+          />
+        ))}
+      </View>
+      <View className="mt-3 flex-row flex-wrap" style={{ columnGap: 14, rowGap: 6 }}>
+        {parts.map((p) => (
+          <Pressable key={p.slug} onPress={() => router.push(`/feeling/${p.slug}`)} className="flex-row items-center hover:opacity-70" style={{ gap: 6 }}>
+            <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: p.color }} />
+            <Text className="font-body text-xs font-semibold" style={{ color: scene.ink }}>
+              {p.name} {pct(p.n)}%
+            </Text>
+          </Pressable>
+        ))}
+      </View>
     </Card>
   );
 }
