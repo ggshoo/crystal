@@ -34,24 +34,6 @@ import { useReflectionStore } from "@/store/useReflectionStore";
 import { useAuthStore } from "@/store/useAuthStore";
 
 /**
- * Returns a one-time message bubble for the grape on the home page.
- *
- * Tied to journal streak milestones. Day 2 is the grape's debut — first time
- * the user has ever seen it on the home page, so it introduces itself.
- * Day 5 is the hat unlock — points the user to the backpack.
- */
-function specialGrapeMessage(streak: number): string | undefined {
-  if (streak === 2) return "hi! i'm crystal.";
-  if (streak === 3) return "three days. nice.";
-  if (streak === 5) return "five days! a new sticker for you.";
-  if (streak === 7) return "a whole week!";
-  if (streak === 14) return "two weeks in.";
-  if (streak === 30) return "a month. wow.";
-  if (streak === 100) return "100 days.";
-  return undefined;
-}
-
-/**
  * Home screen.
  *
  * Grape sits ABOVE the title, centered. First-time users see the crystal
@@ -393,7 +375,6 @@ function Home() {
                 <View className="mb-6">
                   <GrapeCompanion
                     size={isReturning ? 82 : 104}
-                    message={specialGrapeMessage(streak)}
                     equipped={equippedSlugs}
                   />
                 </View>
