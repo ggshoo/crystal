@@ -267,3 +267,40 @@ export function stickerById(id: string): ArtSticker | null {
   }
   return null;
 }
+
+/**
+ * The goal closest to done, for the home screen after a check-in
+ * (2026-12-09): a pack whose remaining challenges are all about checking in,
+ * or a streak sticker, if it's at most two days away. Null otherwise.
+ */
+export function closeGoal(entries: HistoryEntry[], earned: string[], done: string[]): string | null {
+  const days = (n: number) => (n === 1 ? "Check in tomorrow" : `${n} more days`);
+  const options: { days: number; text: string }[] = [];
+
+  // Packs: only when nothing but check-ins stands in the way.
+  const p: PackProgress = { ...packStats(entries), friends: 0, notesSent: 0 };
+  for (const pk of PACKS) {
+    if (earned.includes(pk.id)) continue;
+    const left = pk.challenges.filter((c) => challengeValue(c, p, done) < c.goal);
+    if (!left.length || left.some((c) => c.kind !== "streak" && c.kind !== "total")) continue;
+    const need = Math.max(...left.map((c) => c.goal - challengeValue(c, p, done)));
+    if (need <= 2) options.push({ days: need, text: `${days(need)} to unlock the ${pk.name} pack.` });
+  }
+
+  // Streak stickers.
+  const all = checkinDays(entries);
+  let run = 0;
+  for (let i = all.length - 1; i >= 0; i--) {
+    const want = new Date();
+    want.setHours(0, 0, 0, 0);
+    want.setDate(want.getDate() - run);
+    if (dayId(all[i]) !== dayId(want)) break;
+    run++;
+  }
+  const have = new Set(earnedMilestones(entries).map((m) => m.id));
+  const nextMs = MILESTONES.find((m) => m.kind === "streak" && !have.has(m.id) && m.n > run);
+  if (nextMs && nextMs.n - run <= 2) options.push({ days: nextMs.n - run, text: `${days(nextMs.n - run)} for your ${nextMs.name} sticker.` });
+
+  options.sort((a, b) => a.days - b.days);
+  return options[0]?.text ?? null;
+}
