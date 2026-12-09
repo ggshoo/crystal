@@ -80,7 +80,8 @@ export function summaryLine(entries: HistoryEntry[], period: "week" | "month"): 
   }
   const top = [...counts.entries()].sort((a, b) => b[1] - a[1])[0];
   if (!top) return entries.length === 1 ? "One check-in so far." : `${entries.length} check-ins so far.`;
-  if (top[1] / entries.length >= 0.5) return `Mostly ${top[0].toLowerCase()}.`;
+  if (entries.length >= 3 && top[1] / entries.length > 0.5) return `Mostly ${top[0].toLowerCase()}.`;
+  if (entries.length < 3) return entries.length === 1 ? `One check-in: ${top[0].toLowerCase()}.` : "Two check-ins so far.";
   return period === "week" ? "A mixed week." : "A mixed month.";
 }
 
@@ -97,10 +98,10 @@ export function Summary({ entries, period, scene }: { entries: HistoryEntry[]; p
   const chips = [...counts.values()].sort((a, b) => b.n - a.n);
   return (
     <Card>
-      <Text className="font-display text-2xl font-medium" style={{ color: INK }}>
+      <Text className="font-display text-2xl font-medium" style={{ color: scene.ink }}>
         {summaryLine(entries, period)}
       </Text>
-      <Text className="mt-1 font-body text-xs font-semibold" style={{ color: SUB }}>
+      <Text className="mt-1 font-body text-xs font-semibold" style={{ color: scene.subInk }}>
         {entries.length} check-in{entries.length === 1 ? "" : "s"}
       </Text>
       {chips.length > 0 && (
@@ -162,7 +163,7 @@ export function DayLines({
         const last = pts[pts.length - 1];
         return (
           <View key={d.key} className="flex-row items-center" style={{ gap: 8 }}>
-            <Text className="w-12 font-body text-xs font-bold" style={{ color: INK }}>
+            <Text className="w-12 font-body text-xs font-bold" style={{ color: scene.ink }}>
               {d.label}
             </Text>
             <View style={{ flex: 1 }}>
@@ -182,13 +183,13 @@ export function DayLines({
                   />
                 ))}
                 {pts.length > 2 && (
-                  <SvgText x={x(low.i)} y={Math.min(H + 4, y(low.v) + 13)} fontSize={9.5} fontWeight="700" fill={SUB} textAnchor="middle">
+                  <SvgText x={x(low.i)} y={Math.min(H + 4, y(low.v) + 13)} fontSize={9.5} fontWeight="700" fill={scene.subInk} textAnchor="middle">
                     {low.v}
                   </SvgText>
                 )}
               </Svg>
             </View>
-            <Text className="w-6 text-right font-body text-base font-bold" style={{ color: INK }}>
+            <Text className="w-6 text-right font-body text-base font-bold" style={{ color: scene.ink }}>
               {last.v}
             </Text>
           </View>
@@ -219,7 +220,7 @@ export function WeekMix({ first, entries, scene }: { first: Date; entries: Histo
       <Heading scene={scene}>Week by week</Heading>
       {rows.map(({ i, m }) => (
         <View key={i} className="mb-2 flex-row items-center" style={{ gap: 10 }}>
-          <Text className="w-14 font-body text-xs font-semibold" style={{ color: INK }}>
+          <Text className="w-14 font-body text-xs font-semibold" style={{ color: scene.ink }}>
             Week {i + 1}
           </Text>
           <View className="flex-1 flex-row overflow-hidden rounded-full" style={{ height: 12, gap: 2 }}>
@@ -281,7 +282,7 @@ export function Patterns({ entries, scene }: { entries: HistoryEntry[]; scene: S
     return (
       <Card>
         <Heading scene={scene}>Patterns</Heading>
-        <Text className="font-body text-sm" style={{ color: SUB }}>
+        <Text className="font-body text-sm" style={{ color: scene.subInk }}>
           Shows up after {PATTERN_MIN} check-ins. {recent.length} so far.
         </Text>
       </Card>
@@ -328,13 +329,13 @@ export function Patterns({ entries, scene }: { entries: HistoryEntry[]; scene: S
     <Card>
       <Heading scene={scene}>Patterns · last 60 days</Heading>
       {nothing && (
-        <Text className="font-body text-sm" style={{ color: SUB }}>
+        <Text className="font-body text-sm" style={{ color: scene.subInk }}>
           Nothing stands out yet.
         </Text>
       )}
       {helped.length > 0 && (
         <View className="mb-2">
-          <Text className="mb-1.5 font-body text-xs font-bold" style={{ color: INK }}>
+          <Text className="mb-1.5 font-body text-xs font-bold" style={{ color: scene.ink }}>
             Gave you life
           </Text>
           <View className="flex-row flex-wrap">{helped.map((h) => chip(h.label, h.n, "#E4F0D8"))}</View>
@@ -342,7 +343,7 @@ export function Patterns({ entries, scene }: { entries: HistoryEntry[]; scene: S
       )}
       {weighed.length > 0 && (
         <View className="mb-2">
-          <Text className="mb-1.5 font-body text-xs font-bold" style={{ color: INK }}>
+          <Text className="mb-1.5 font-body text-xs font-bold" style={{ color: scene.ink }}>
             Weighed on you
           </Text>
           <View className="flex-row flex-wrap">{weighed.map((h) => chip(h.label, h.n, "#F6E0D8"))}</View>
@@ -351,7 +352,7 @@ export function Patterns({ entries, scene }: { entries: HistoryEntry[]; scene: S
       {lowTop.length > 0 && (
         <View className="mt-1 flex-row items-start" style={{ gap: 8 }}>
           <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: DIMS[1].color, marginTop: 5 }} />
-          <Text className="flex-1 font-body text-sm" style={{ color: INK }}>
+          <Text className="flex-1 font-body text-sm" style={{ color: scene.ink }}>
             Low body days: often {lowTop.join(" or ").toLowerCase()}.
           </Text>
         </View>
@@ -359,7 +360,7 @@ export function Patterns({ entries, scene }: { entries: HistoryEntry[]; scene: S
       {heartLine && (
         <View className="mt-1.5 flex-row items-start" style={{ gap: 8 }}>
           <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: DIMS[2].color, marginTop: 5 }} />
-          <Text className="flex-1 font-body text-sm" style={{ color: INK }}>
+          <Text className="flex-1 font-body text-sm" style={{ color: scene.ink }}>
             Heart {heartLine.on} on days with {heartLine.word}, {heartLine.off} otherwise.
           </Text>
         </View>

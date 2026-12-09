@@ -80,10 +80,10 @@ export default function FeelingPage() {
             <View className="mb-4 flex-row items-center rounded-3xl px-4 py-4" style={[glassSurface, { gap: 12 }]}>
               <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: color }} />
               <View className="flex-1">
-                <Text className="font-display text-3xl font-medium" style={{ color: INK }}>
+                <Text className="font-display text-3xl font-medium" style={{ color: scene.ink }}>
                   {primary?.name ?? slug}
                 </Text>
-                <Text className="font-body text-xs font-semibold" style={{ color: SUB }}>
+                <Text className="font-body text-xs font-semibold" style={{ color: scene.subInk }}>
                   {last30.length} time{last30.length === 1 ? "" : "s"} in 30 days{change}
                 </Text>
               </View>
@@ -91,18 +91,18 @@ export default function FeelingPage() {
 
             {wordList.length > 0 && (
               <View className="mb-4 rounded-3xl px-4 py-4" style={glassSurface}>
-                <Text className="mb-2 font-body text-[10.5px] font-bold uppercase" style={{ color: SUB, letterSpacing: 1 }}>
+                <Text className="mb-2 font-body text-[10.5px] font-bold uppercase" style={{ color: scene.subInk, letterSpacing: 1 }}>
                   The words
                 </Text>
                 {wordList.map(([w, n]) => (
                   <View key={w} className="mb-2 flex-row items-center">
-                    <Text className="w-28 font-body text-sm font-semibold" style={{ color: INK }} numberOfLines={1}>
+                    <Text className="w-28 font-body text-sm font-semibold" style={{ color: scene.ink }} numberOfLines={1}>
                       {w}
                     </Text>
                     <View className="mx-2 h-2 flex-1 overflow-hidden rounded-full" style={{ backgroundColor: "rgba(107,91,68,0.12)" }}>
                       <View style={{ width: `${(n / maxN) * 100}%`, height: "100%", backgroundColor: color }} />
                     </View>
-                    <Text className="w-5 text-right font-body text-xs font-bold" style={{ color: SUB }}>
+                    <Text className="w-5 text-right font-body text-xs font-bold" style={{ color: scene.subInk }}>
                       {n}
                     </Text>
                   </View>
@@ -112,7 +112,7 @@ export default function FeelingPage() {
 
             {written.length > 0 && (
               <View className="mb-4 rounded-3xl px-4 py-4" style={glassSurface}>
-                <Text className="mb-2 font-body text-[10.5px] font-bold uppercase" style={{ color: SUB, letterSpacing: 1 }}>
+                <Text className="mb-2 font-body text-[10.5px] font-bold uppercase" style={{ color: scene.subInk, letterSpacing: 1 }}>
                   What you wrote
                 </Text>
                 {written.map(({ e, text }) => (
