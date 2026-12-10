@@ -10,6 +10,7 @@ import { Scene } from "@/components/Scene";
 import { currentScene } from "@/lib/scene";
 import { useReflectionStore } from "@/store/useReflectionStore";
 import { haptic } from "@/lib/haptics";
+import { trackCheckinStep } from "@/lib/analytics";
 
 type DimensionKey = "mind_score" | "body_score" | "heart_score";
 
@@ -68,6 +69,7 @@ export function CheckInStep({
     setPending(n);
     // Phones wait for Next, so a slip of the thumb is easy to fix (2026-12-09).
     if (IS_PHONE) return;
+    trackCheckinStep(dimensionKey.replace("_score", ""));
     const t = setTimeout(() => router.push(nextRoute), 500);
     return () => clearTimeout(t);
   };
@@ -254,6 +256,7 @@ export function CheckInStep({
                 disabled={pending === undefined}
                 onPress={() => {
                   haptic.press();
+                  trackCheckinStep(dimensionKey.replace("_score", ""));
                   router.push(nextRoute);
                 }}
               />

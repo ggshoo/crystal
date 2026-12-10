@@ -86,12 +86,10 @@ export function resetAnalytics(): void {
  */
 export function trackCheckinSaved(props: {
   capture_mode: "quick" | "deep";
-  mind?: number | null;
-  body?: number | null;
-  heart?: number | null;
-  emotion_primary?: string | null;
   has_note?: boolean;
   is_edit: boolean;
+  /** A second check-in on the same day. */
+  another?: boolean;
 }): void {
   if (!initialized) return;
   client!.capture("checkin_saved", props);
@@ -144,4 +142,65 @@ export function trackItemToggled(props: {
 }): void {
   if (!initialized) return;
   client!.capture("item_toggled", props);
+}
+
+
+// ─── Funnel and feature events (2026-12-09) ─────────────────────────────────
+//
+// Privacy rule for everything below: send what people DO, never what they
+// feel or write. No journal text, no feeling names, no Mind/Body/Heart
+// scores, no note text. Steps, counts, and which button.
+
+function send(event: string, props?: Record<string, unknown>): void {
+  if (!initialized) return;
+  client!.capture(event, props);
+}
+
+/** Check-in funnel: Begin tapped (or "Check in again"). */
+export const trackCheckinStarted = (props: { another: boolean }) => send("checkin_started", props);
+
+/**
+ * One event per step finished, so PostHog can show where people stop:
+ * mind → body → heart → feeling → journal_1 … journal_5 → saved.
+ */
+export const trackCheckinStep = (step: string, props?: { skipped?: boolean; edit?: boolean }) =>
+  send("checkin_step", { step, ...props });
+
+export const trackCelebrationSeen = (props: { new_milestones: number; pack_unlocked: boolean }) =>
+  send("celebration_seen", props);
+
+// Sticker book
+export const trackStickerPlaced = (props: { kind: string; from: "drag" | "place_all" | "note" }) => send("sticker_placed", props);
+export const trackStickerResized = (props: { how: "buttons" | "handle" | "pinch" }) => send("sticker_resized", props);
+export const trackPagesAdded = (props: { pages: number }) => send("pages_added", props);
+export const trackBackgroundChanged = (props: { background: string }) => send("background_changed", props);
+export const trackPackViewed = (props: { pack: string; unlocked: boolean; from: string }) => send("pack_viewed", props);
+export const trackPackUnlocked = (props: { pack: string }) => send("pack_unlocked", props);
+
+// Friends and notes
+export const trackFriendAdded = () => send("friend_added");
+export const trackNoteSent = (props: { length_bucket: "short" | "medium" | "long" }) => send("note_sent", props);
+export const trackMailboxOpened = (props: { unread: number }) => send("mailbox_opened", props);
+export const trackNoteOpened = () => send("note_opened");
+
+/** Which screen someone is on, for paths and drop-off between screens. */
+export const trackScreen = (path: string) => send("screen_viewed", { path });
+
+/** Phone app tab bar. */
+export const trackTab = (tab: string) => send("tab_tapped", { tab });
+
+/** Bucket note length so nothing about the words themselves is sent. */
+export const lengthBucket = (text: string): "short" | "medium" | "long" => {
+  const n = text.trim().split(/\s+/).length;
+  return n <= 10 ? "short" : n <= 40 ? "medium" : "long";
+};
+
+/**
+ * A/B tests: which version of an experiment this person is in. Returns
+ * undefined until PostHog has loaded flags, or with no key, so callers
+ * should fall back to the current design.
+ */
+export function experimentVariant(flag: string): string | undefined {
+  if (!initialized) return undefined;
+  return client!.variant?.(flag);
 }

@@ -25,6 +25,7 @@ import {
   type Stats,
 } from "@/lib/social";
 import { useAuthStore } from "@/store/useAuthStore";
+import { trackFriendAdded } from "@/lib/analytics";
 
 /**
  * Friends (2026-12-03): invite link, find people who opted in, requests,
@@ -154,7 +155,10 @@ function Friends() {
                     code={f.code}
                     right={
                       <View className="flex-row gap-2">
-                        <Btn label="Accept" onPress={() => acceptFriend(user.id, f.id).then(load)} />
+                        <Btn label="Accept" onPress={() => {
+                            trackFriendAdded();
+                            void acceptFriend(user.id, f.id).then(load);
+                          }} />
                         <Btn quiet label="Decline" onPress={() => removeFriend(user.id, f.id).then(load)} />
                       </View>
                     }

@@ -85,6 +85,7 @@ import {
 import { type StickerKind, stickerName } from "@/lib/stickers";
 import { useAuthStore } from "@/store/useAuthStore";
 import { haptic } from "@/lib/haptics";
+import { trackBackgroundChanged, trackMailboxOpened, trackNoteOpened, trackPackUnlocked, trackPackViewed, trackPagesAdded, trackStickerPlaced, trackStickerResized } from "@/lib/analytics";
 
 
 const dayKeyLocal = (d: Date) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
@@ -241,6 +242,7 @@ function StickerBook() {
       if (changed) void saveSettings(user.id, next);
       if (fresh.length) {
         haptic.win();
+        for (const f of fresh) trackPackUnlocked({ pack: f.id });
         setJustUnlocked(fresh[0]);
       }
       // Stickers from a pack that isn't earned come off the pages (Farm used
@@ -358,6 +360,7 @@ function StickerBook() {
       const y = Math.min(0.97, Math.max(0.03, (py - r.y) / r.h));
       const old = placed.find((p) => p.id === d.id);
       haptic.press();
+      if (!old) trackStickerPlaced({ kind: d.id.split(":")[0], from: "drag" });
       // Keep its size and note words when it's moved (2026-12-09 fix).
       persist([...rest, { ...(old ?? {}), id: d.id, page: spread * 2 + side, x, y, rot: old?.rot ?? Math.round(Math.random() * 14 - 7) }]);
     } else if (d.from === "page") {
@@ -368,6 +371,7 @@ function StickerBook() {
 
   // ── Place everything from the collection onto the pages ────────────────
   const placeAll = () => {
+    trackStickerPlaced({ kind: "all", from: "place_all" });
     const waiting = [
       ...PACKS.filter((pk) => unlocked(pk)).flatMap((pk) => packStickers(pk.id)),
       ...daily,
@@ -407,12 +411,14 @@ function StickerBook() {
   };
   // Making a placed sticker bigger or smaller (2026-12-09).
   const setSizeTo = (id: string, k: number, save: boolean) => {
+    if (save) trackStickerResized({ how: pinchBase.current !== null ? "pinch" : "handle" });
     const size = Math.round(Math.min(2.5, Math.max(0.5, k)) * 100) / 100;
     const next = placed.map((p) => (p.id === id ? { ...p, size } : p));
     if (save) persist(next);
     else setPlaced(next);
   };
   const setSize = (id: string, by: number) => {
+    trackStickerResized({ how: "buttons" });
     const next = placed.map((p) => {
       if (p.id !== id) return p;
       const size = Math.round(Math.min(2.5, Math.max(0.5, (p.size ?? 1) + by)) * 100) / 100;
@@ -427,6 +433,7 @@ function StickerBook() {
   };
 
   const openNote = (id: string) => {
+    trackNoteOpened();
     haptic.win();
     setOpenedNote(`note:${id}`);
     const now = new Date().toISOString();
@@ -705,11 +712,13 @@ function StickerBook() {
                   onPress={() => {
                     // A locked background opens its pack's challenges instead.
                     if (!open && b.pack) {
+                      trackPackViewed({ pack: b.pack, unlocked: false, from: "background" });
                       setSheet({ type: "pack", id: b.pack });
                       return;
                     }
                     const bgs = [...settings.bgs];
                     bgs[spread] = b.id;
+                    trackBackgroundChanged({ background: b.id });
                     updateSettings({ ...settings, bgs });
                     setSheet(null);
                   }}
@@ -813,7 +822,7 @@ function StickerBook() {
             {PACKS.map((pk) => {
               const open = unlocked(pk);
               return (
-                <Pressable key={pk.id} onPress={() => setSheet({ type: "pack", id: pk.id })} className="hover:opacity-90" style={{ width: 150 }}>
+                <Pressable key={pk.id} onPress={() => (trackPackViewed({ pack: pk.id, unlocked: unlocked(pk), from: "all_stickers" }), setSheet({ type: "pack", id: pk.id }))} className="hover:opacity-90" style={{ width: 150 }}>
                   <View style={{ borderRadius: 12, overflow: "hidden", borderWidth: 4, borderColor: pk.color }}>
                     <Cover id={pk.id} w={142} h={100} />
                     <View style={{ position: "absolute", top: 6, right: 6, borderRadius: 99, backgroundColor: "rgba(255,255,255,0.92)", paddingHorizontal: 8, paddingVertical: 3 }}>
@@ -864,7 +873,7 @@ function StickerBook() {
             {PACKS.map((pk) => {
               const open = unlocked(pk);
               return (
-                <Pressable key={pk.id} onPress={() => setSheet({ type: "pack", id: pk.id })} className="hover:opacity-90" style={{ width: 150 }}>
+                <Pressable key={pk.id} onPress={() => (trackPackViewed({ pack: pk.id, unlocked: unlocked(pk), from: "all_stickers" }), setSheet({ type: "pack", id: pk.id }))} className="hover:opacity-90" style={{ width: 150 }}>
                   <View style={{ borderRadius: 12, overflow: "hidden", borderWidth: 4, borderColor: pk.color }}>
                     <Cover id={pk.id} w={142} h={110} />
                     <View style={{ position: "absolute", top: 6, right: 6, borderRadius: 99, backgroundColor: "rgba(255,255,255,0.92)", paddingHorizontal: 8, paddingVertical: 3 }}>
@@ -944,6 +953,7 @@ function StickerBook() {
                   <Pressable
                     onPress={() => {
                       haptic.press();
+                      trackStickerPlaced({ kind: "note", from: "note" });
                       persist([...placed, { id, page: spread * 2, x: 0.5, y: 0.45, rot: -3 }]);
                       setSheet(null);
                     }}
@@ -987,6 +997,7 @@ function StickerBook() {
           item("＋", "Add pages", () => {
             const bgs = [...settings.bgs];
             while (bgs.length < SPREADS + 1) bgs.push("grid");
+            trackPagesAdded({ pages: pageCount + 2 });
             updateSettings({ ...settings, pages: pageCount + 2, bgs });
             setSpread(SPREADS);
             setSheet(null);
@@ -1176,7 +1187,10 @@ function StickerBook() {
                   </Text>
                 </Pressable>
               )}
-              <MailboxButton count={unread} onPress={() => setSheet({ type: "mail" })} />
+              <MailboxButton count={unread} onPress={() => {
+                trackMailboxOpened({ unread });
+                setSheet({ type: "mail" });
+              }} />
             </View>
           )}
           {!full && !IS_PHONE && (
@@ -1192,7 +1206,10 @@ function StickerBook() {
                   All stickers
                 </Text>
               </Pressable>
-              <MailboxButton count={unread} small onPress={() => setSheet({ type: "mail" })} />
+              <MailboxButton count={unread} small onPress={() => {
+                trackMailboxOpened({ unread });
+                setSheet({ type: "mail" });
+              }} />
             </View>
           </View>
           )}
@@ -1259,7 +1276,8 @@ function StickerBook() {
                       onPress={() => {
                         const bgs = [...settings.bgs];
                         while (bgs.length < SPREADS + 1) bgs.push("grid");
-                        updateSettings({ ...settings, pages: pageCount + 2, bgs });
+                        trackPagesAdded({ pages: pageCount + 2 });
+            updateSettings({ ...settings, pages: pageCount + 2, bgs });
                         setSpread(SPREADS);
                       }}
                       className="rounded-full px-3 py-1.5 hover:scale-105"
@@ -1585,6 +1603,7 @@ function StickerBook() {
             onAction={() => {
               if (!onPage.has(openedNote)) {
                 haptic.press();
+                trackStickerPlaced({ kind: "note", from: "note" });
                 persist([...placed, { id: openedNote, page: spread * 2, x: 0.5, y: 0.45, rot: -3 }]);
               }
               setOpenedNote(null);

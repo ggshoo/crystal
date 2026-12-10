@@ -8,7 +8,7 @@ import { FadeIn } from "@/components/FadeIn";
 import { GrapeCompanion } from "@/components/GrapeCompanion";
 import { Scene } from "@/components/Scene";
 import { currentScene } from "@/lib/scene";
-import { trackCheckinSaved } from "@/lib/analytics";
+import { trackCelebrationSeen, trackCheckinSaved, trackCheckinStep } from "@/lib/analytics";
 import {
   findPrimary,
   findSecondary,
@@ -52,6 +52,7 @@ export default function Done() {
     const c = takeCelebration();
     if (c) {
       haptic.win();
+      trackCelebrationSeen({ new_milestones: c.earned?.specials.length ?? 0, pack_unlocked: false });
       setStreakFrom(c.streakFrom);
       setStreakTo(c.streakTo);
       setEarned(c.earned);
@@ -213,12 +214,10 @@ export default function Done() {
         // Fire analytics after successful save (fire-and-forget)
         trackCheckinSaved({
           capture_mode: "deep",
-          mind: draft.mind_score!,
-          body: draft.body_score!,
-          heart: draft.heart_score!,
-          emotion_primary: draft.emotion_primary!,
-          is_edit: !!existingTodaysEntry,
+          is_edit: !!existingTodaysEntry && !draft.another,
+          another: !!draft.another,
         });
+        trackCheckinStep("saved", { edit: !!draft.edit_id });
 
         try {
           const all = await fetchAllEntries(user!.id);
