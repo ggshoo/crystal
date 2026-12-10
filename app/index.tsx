@@ -23,7 +23,7 @@ import { closeGoal } from "@/lib/book";
 import { loadSettings } from "@/lib/stickerBook";
 
 import { currentScene } from "@/lib/scene";
-import { trackStreakSnapshot } from "@/lib/analytics";
+import { trackCheckinStarted, trackStreakSnapshot } from "@/lib/analytics";
 import {
   computeJournalStreak,
   computeStreak,
@@ -229,8 +229,10 @@ function Home() {
   // entry already saved today can be finished through the full journey.
   // Home IS the greeting now (2026-11-30): Begin goes straight to the first
   // check-in step. /welcome is only for asking a new person's name.
-  const startCheckIn = () =>
+  const startCheckIn = () => {
+    trackCheckinStarted({ another: false });
     router.push(displayName ? "/check-in/mind" : "/welcome");
+  };
 
   // After today's check-in, home says so instead of offering edits. A
   // small link starts another check-in, saved as its own entry (2026-12-09).
@@ -240,6 +242,7 @@ function Home() {
   const setField = useReflectionStore((s) => s.setField);
   const startAnother = () => {
     reset();
+    trackCheckinStarted({ another: true });
     setField("another", true);
     router.push("/check-in/mind");
   };

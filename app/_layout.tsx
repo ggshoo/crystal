@@ -23,7 +23,7 @@ import { AppState, Platform, useColorScheme, View } from "react-native";
 import { TAB_ROUTES, TabBar } from "@/components/TabBar";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
-import { identifyUser, initAnalytics } from "@/lib/analytics";
+import { identifyUser, initAnalytics, trackScreen } from "@/lib/analytics";
 import { useRefreshPendingEmail } from "@/lib/authLinking";
 import { currentScene, refreshScene, sceneIsStale } from "@/lib/scene";
 import { savePendingInvite } from "@/lib/social";
@@ -119,6 +119,10 @@ export default function RootLayout() {
   // open), switch over on the home screen only, so nobody's mid-check-in
   // screen changes under them. Remounting the stack repaints every color.
   const pathname = usePathname();
+  // Which screen people are on, for paths and drop-off (2026-12-09).
+  useEffect(() => {
+    if (pathname) trackScreen(pathname);
+  }, [pathname]);
   const [sceneVersion, setSceneVersion] = useState(0);
   useEffect(() => {
     const check = () => {

@@ -11,6 +11,7 @@ import { findPrimary, findSecondary, findTertiary } from "@/lib/emotions";
 import { currentScene } from "@/lib/scene";
 import { useReflectionStore } from "@/store/useReflectionStore";
 import { haptic } from "@/lib/haptics";
+import { trackCheckinStep } from "@/lib/analytics";
 
 const wheelEntrance = FadeInOpacity.duration(850).delay(100).easing(Easing.out(Easing.cubic));
 
@@ -75,6 +76,7 @@ export default function PickFeeling() {
     setEmotionPrimary(P.slug);
     setEmotionSecondary(S.slug);
     setEmotionSpecific(T.slug);
+    trackCheckinStep("feeling");
     router.push("/emotion/intensity");
   };
 

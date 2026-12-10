@@ -20,7 +20,7 @@ import { GrapeCompanion } from "@/components/GrapeCompanion";
 import { JournalIntro, type IntroScene } from "@/components/JournalIntro";
 import { Scene } from "@/components/Scene";
 import { currentScene } from "@/lib/scene";
-import { trackJournalSaved } from "@/lib/analytics";
+import { trackCheckinStep, trackJournalSaved } from "@/lib/analytics";
 import { findPrimary, findSecondary, findTertiary } from "@/lib/emotions";
 import { fetchTodaysEntry } from "@/lib/history";
 import { getPlutchikLadder } from "@/lib/plutchik";
@@ -431,6 +431,7 @@ export default function JournalScreen() {
     const last = i === qs.length - 1;
     const next = () => {
       haptic.press();
+      trackCheckinStep(`journal_${i + 1}`, { skipped: !(draft[q.key] ?? "").trim() });
       if (last) void handleSave();
       else setStep(i + 1);
     };

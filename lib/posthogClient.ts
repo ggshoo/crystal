@@ -12,6 +12,8 @@ export type AnalyticsClient = {
   identify: (id: string, props?: Record<string, unknown>) => void;
   reset: () => void;
   capture: (event: string, props?: Record<string, unknown>) => void;
+  /** Feature flag / experiment variant, if loaded. */
+  variant?: (flag: string) => string | undefined;
 };
 
 export function startPostHog(key: string, host: string): AnalyticsClient | null {
@@ -28,5 +30,9 @@ export function startPostHog(key: string, host: string): AnalyticsClient | null 
     identify: (id, props) => posthog.identify(id, props),
     reset: () => posthog.reset(),
     capture: (event, props) => posthog.capture(event, props),
+    variant: (flag) => {
+      const v = posthog.getFeatureFlag(flag);
+      return typeof v === "string" ? v : v === true ? "true" : undefined;
+    },
   };
 }

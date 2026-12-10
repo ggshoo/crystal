@@ -16,5 +16,9 @@ export function startPostHog(key: string, host: string): AnalyticsClient | null 
     identify: (id, props) => posthog.identify(id, props as never),
     reset: () => posthog.reset(),
     capture: (event, props) => posthog.capture(event, props as never),
+    variant: (flag) => {
+      const v = posthog.getFeatureFlag(flag);
+      return typeof v === "string" ? v : v === true ? "true" : undefined;
+    },
   };
 }

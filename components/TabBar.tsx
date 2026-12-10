@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { FriendsIcon, HomeIcon, StickerBookIcon, WineGlassIcon } from "@/components/NavIcons";
 import { haptic } from "@/lib/haptics";
+import { trackTab } from "@/lib/analytics";
 
 /**
  * Bottom tab bar for the phone app (2026-12-09): the four main places,
@@ -45,6 +46,7 @@ export function TabBar({ badge }: { badge?: string }) {
             onPress={() => {
               if (active) return;
               haptic.tap();
+              trackTab(t.label);
               router.navigate(t.path);
             }}
             style={{ flex: 1, alignItems: "center", gap: 3 }}

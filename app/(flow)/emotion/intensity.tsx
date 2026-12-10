@@ -8,6 +8,7 @@ import { findPrimary, findSecondary, findTertiary } from "@/lib/emotions";
 import { getPlutchikLadder, plutchikLevels } from "@/lib/plutchik";
 import { currentScene } from "@/lib/scene";
 import { useReflectionStore } from "@/store/useReflectionStore";
+import { trackCheckinStep } from "@/lib/analytics";
 
 /**
  * Plutchik intensity picker. Shown after the user picks a Roberts tertiary.
@@ -39,6 +40,7 @@ export default function PickIntensity() {
 
   const pick = (slug: string) => {
     setField("plutchik_emotion", slug);
+    trackCheckinStep("feeling_detail");
     router.push("/done");
   };
 

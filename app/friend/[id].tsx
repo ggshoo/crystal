@@ -15,6 +15,7 @@ import { currentScene } from "@/lib/scene";
 import { fetchBook, friendStats, myFriends, sendNote, type Stats, tag } from "@/lib/social";
 import type { Placed } from "@/lib/stickerBook";
 import { useAuthStore } from "@/store/useAuthStore";
+import { lengthBucket, trackNoteSent } from "@/lib/analytics";
 
 /**
  * A friend's sticker book page (read-only): how they've laid out their
@@ -66,6 +67,7 @@ export default function FriendPage() {
     if (!user || !id || !note.trim()) return;
     setError(null);
     if (await sendNote(user.id, id, note)) {
+      trackNoteSent({ length_bucket: lengthBucket(note) });
       setSent(true);
       setWriting(false);
       setNote("");
