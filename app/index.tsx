@@ -10,7 +10,6 @@ import { GlassButton, GlassCard } from "@/components/Glass";
 import { Envelope } from "@/components/Envelope";
 import { Sticker } from "@/components/Sticker";
 import { fetchChallenges, fetchEntries, myMail } from "@/lib/challenges";
-import { notesForMe, publishStats, takePendingInvite } from "@/lib/social";
 import { loadSeen, saveSeen } from "@/lib/stickerBook";
 import { stickerStats } from "@/lib/stickers";
 import { ArtSticker } from "@/components/ArtSticker";
@@ -18,7 +17,8 @@ import { earnedMilestones, stickerById } from "@/lib/book";
 import { Popup, PopupText } from "@/components/StickerPopup";
 import { GrapeCompanion } from "@/components/GrapeCompanion";
 import { Scene } from "@/components/Scene";
-import { FriendsIcon, MailboxIcon, StickerBookIcon, WineGlassIcon } from "@/components/NavIcons";
+import { CountBadge, FriendsIcon, MailboxIcon, StickerBookIcon, WineGlassIcon } from "@/components/NavIcons";
+import { type Friend, mailSeenAt, myFriends, notesForMe, publishStats, takePendingInvite } from "@/lib/social";
 import { closeGoal } from "@/lib/book";
 import { loadSettings } from "@/lib/stickerBook";
 
@@ -72,6 +72,8 @@ function Home() {
   const [refreshTick, setRefreshTick] = useState(0);
   const [claimable, setClaimable] = useState<string | null>(null);
   const [unreadNotes, setUnreadNotes] = useState(0);
+  // Friend requests waiting for me (2026-12-10).
+  const [requests, setRequests] = useState<Friend[]>([]);
   const [bookSettings, setBookSettings] = useState<{ earned: string[]; done: string[] } | null>(null);
   useEffect(() => {
     if (user) void loadSettings(user.id).then((st) => setBookSettings({ earned: st.earned, done: st.done }));
@@ -100,12 +102,14 @@ function Home() {
           .eq("id", user.id)
           .single(),
       ]);
-      const [seenSet, cs, es, mail, notes] = await Promise.all([
+      const [seenSet, cs, es, mail, notes, friendList, mailSeen] = await Promise.all([
         loadSeen(user.id),
         fetchChallenges(),
         fetchEntries(user.id),
         myMail(user.id),
         notesForMe(user.id),
+        myFriends(),
+        mailSeenAt(user.id),
       ]);
       // Rewards ready to claim: finished challenges with a physical sticker
       // that hasn't been mailed yet.
@@ -125,7 +129,10 @@ function Home() {
       if (invite && !cancelled) router.push(invite as never);
       if (!cancelled) {
         setClaimable(ready?.id ?? null);
-        setUnreadNotes(notes.filter((n) => !n.read_at).length);
+        // "You got mail" shows for notes that came after the mailbox was
+        // last opened (2026-12-10).
+        setUnreadNotes(notes.filter((n) => !n.read_at && new Date(n.created_at).getTime() > mailSeen).length);
+        setRequests(friendList.filter((f) => f.status === "pending" && f.incoming));
         let seenNow = seenSet ?? new Set<string>();
         if (![...seenNow].some((k) => k.startsWith("ms:") || k === "ms-migrated")) {
           // First visit since the new sticker book: don't re-announce old milestones.
@@ -164,6 +171,13 @@ function Home() {
   const stickerDates = new Map(milestoneList.map((m) => [m.id, m.date]));
   const migrated = !!seen && [...seen].some((k) => k.startsWith("ms:") || k === "ms-migrated");
   const freshStickers = seen && migrated ? milestoneList.map((m) => m.id).filter((k) => !seen.has(k)) : [];
+  const freshRequests = seen ? requests.filter((f) => !seen.has(`fr:${f.id}`)) : [];
+  const ackRequests = () => {
+    if (!user) return;
+    const all = [...(seen ?? []), ...freshRequests.map((f) => `fr:${f.id}`)];
+    setSeen(new Set(all));
+    void saveSeen(user.id, all);
+  };
   const ackStickers = () => {
     if (!user) return;
     const all = [...(seen ?? []), ...freshStickers];
@@ -288,11 +302,14 @@ function Home() {
           {/* Friends */}
           {isReturning && !onPhone && (
             <FadeIn delay={620} duration={500}>
-              <CornerButton
-                label="Friends"
-                glyph={<FriendsIcon />}
-                onPress={() => router.push("/friends")}
-              />
+              <View>
+                <CornerButton
+                  label={requests.length ? `Friends, ${requests.length} requests` : "Friends"}
+                  glyph={<FriendsIcon />}
+                  onPress={() => router.push("/friends")}
+                />
+                <CountBadge n={requests.length} />
+              </View>
             </FadeIn>
           )}
           {/* Mail: a reward waiting to be claimed */}
@@ -526,6 +543,23 @@ function Home() {
           </>
         )}
       </ScrollView>
+      {/* A new friend request: a popup once, then a count on Friends. */}
+      {freshRequests.length > 0 && freshStickers.length === 0 && (
+        <Popup
+          art={<FriendsIcon size={90} />}
+          title={freshRequests.length === 1 ? `${freshRequests[0].name} wants to be friends` : `${freshRequests.length} friend requests`}
+          action="See request"
+          onAction={() => {
+            ackRequests();
+            router.push("/friends");
+          }}
+          secondary="Later"
+          onSecondary={ackRequests}
+        >
+          <PopupText>Friends can see your sticker book and leave you notes. You choose which pages are private.</PopupText>
+        </Popup>
+      )}
+
       {/* New sticker popup: shown the first time a sticker is earned */}
       {freshStickers.length > 0 && (
         <Popup

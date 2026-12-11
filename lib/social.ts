@@ -117,7 +117,7 @@ export async function fetchBook(userId: string): Promise<{ placed: Placed[]; set
   if (error || !data) return null;
   const raw = (data as { placed: unknown }).placed;
   const s = Array.isArray(raw) ? (raw.find((p) => (p as { id?: string } | null)?.id === SETTINGS_ID) as Partial<BookSettings> | undefined) : undefined;
-  return { placed: normalizePlaced(raw), settings: s ? { title: s.title, bgs: s.bgs, earned: s.earned, done: s.done, pages: s.pages } : null };
+  return { placed: normalizePlaced(raw), settings: s ? { title: s.title, bgs: s.bgs, earned: s.earned, done: s.done, pages: s.pages, privatePages: s.privatePages } : null };
 }
 
 export async function fetchPage(userId: string): Promise<Placed[] | null> {
@@ -187,4 +187,24 @@ export function inviteLink(me: string): string {
   const origin =
     typeof window !== "undefined" && window.location?.origin ? window.location.origin : "https://crystal.gigihsu.com";
   return `${origin}/invite/${me}`;
+}
+
+
+// ─── "You got mail" goes away once the mailbox is checked ──────────────────
+
+const mailSeenKey = (me: string) => `crystal.mailSeenAt.${me}`;
+export async function markMailSeen(me: string): Promise<void> {
+  try {
+    await AsyncStorage.setItem(mailSeenKey(me), new Date().toISOString());
+  } catch {
+    // best effort
+  }
+}
+export async function mailSeenAt(me: string): Promise<number> {
+  try {
+    const v = await AsyncStorage.getItem(mailSeenKey(me));
+    return v ? new Date(v).getTime() : 0;
+  } catch {
+    return 0;
+  }
 }

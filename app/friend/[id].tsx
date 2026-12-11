@@ -37,6 +37,8 @@ export default function FriendPage() {
   const [bgs, setBgs] = useState<string[]>(["grid"]);
   // Every spread of their book, not just the first (2026-12-09).
   const [spread, setSpread] = useState(0);
+  // Pages they've marked private: shown locked, without their stickers.
+  const [hidden, setHidden] = useState<number[]>([]);
   const [boxW, setBoxW] = useState(0);
   const [writing, setWriting] = useState(false);
   const [note, setNote] = useState("");
@@ -50,6 +52,7 @@ export default function FriendPage() {
       const page = book?.placed ?? null;
       for (const x of page ?? []) if (x.note) registerNote(x.id, x.note);
       setBgs(book?.settings?.bgs ?? ["grid"]);
+      setHidden(book?.settings?.privatePages ?? []);
       if (cancelled) return;
       const f = fs.find((x) => x.id === id && x.status === "accepted");
       setIsFriend(!!f);
@@ -79,7 +82,7 @@ export default function FriendPage() {
   const spreads = Math.ceil((maxPage + 1) / 2);
   const bg = bgs[spread] ?? "grid";
   const first = spread * 2;
-  const onSpread = (placed ?? []).filter((p) => p.page === first || p.page === first + 1);
+  const onSpread = (placed ?? []).filter((p) => (p.page === first || p.page === first + 1) && !hidden.includes(p.page));
 
   return (
     <Scene edges={["top", "bottom"]}>
@@ -145,13 +148,33 @@ export default function FriendPage() {
                   <SvgXml xml={backgroundArt(bg)!} width={boxW} height={pageH} />
                 </View>
               )}
-              {placed && onSpread.length === 0 && (
+              {placed && onSpread.length === 0 && hidden.filter((n) => n === first || n === first + 1).length < 2 && (
                 <Text className="text-center font-body text-sm font-semibold" style={{ position: "absolute", top: "46%", left: 0, right: 0, color: "#9A8B76" }}>
                   {placed.length === 0 ? "No stickers on the page yet." : "Nothing on these pages yet."}
                 </Text>
               )}
               {/* Two facing pages, side by side */}
               <View pointerEvents="none" style={{ position: "absolute", top: 0, bottom: 0, left: "50%", width: 2, backgroundColor: "#EADFCC" }} />
+              {[first, first + 1].filter((n) => hidden.includes(n)).map((n) => (
+                <View
+                  key={`lock${n}`}
+                  style={{
+                    position: "absolute",
+                    top: 0,
+                    bottom: 0,
+                    left: n === first ? 0 : "50%",
+                    width: "50%",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    backgroundColor: "rgba(255,249,238,0.92)",
+                  }}
+                >
+                  <Text style={{ fontSize: 26 }}>🔒</Text>
+                  <Text className="mt-1 font-body text-sm font-bold" style={{ color: "#6B5B44" }}>
+                    Private page
+                  </Text>
+                </View>
+              ))}
               {onSpread.map((p) => (
                   <View
                     key={p.id}

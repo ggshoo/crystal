@@ -36,7 +36,19 @@ export function normalizePlaced(list: unknown): Placed[] {
 /** Book settings kept on this device: title, a background per spread, packs unlocked. */
 /** earned: packs unlocked through challenges; done: challenge ids finished. (`unlocked` is from the first version and no longer used.) */
 /** pages: how many pages the book has, 4 to 10, added two at a time (2026-12-09). */
-export type BookSettings = { title: string; bgs: string[]; unlocked: string[]; earned: string[]; done: string[]; pages?: number };
+/**
+ * privatePages: page indexes (from 0) friends can't see; the rest are
+ * public (2026-12-10).
+ */
+export type BookSettings = {
+  title: string;
+  bgs: string[];
+  unlocked: string[];
+  earned: string[];
+  done: string[];
+  pages?: number;
+  privatePages?: number[];
+};
 export const MAX_PAGES = 10;
 const settingsKey = (userId: string) => `crystal.bookSettings.${userId}`;
 export async function loadSettings(userId: string): Promise<BookSettings> {
