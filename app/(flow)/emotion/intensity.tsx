@@ -3,7 +3,7 @@ import { Pressable, ScrollView, Text, View } from "react-native";
 
 import { FadeIn } from "@/components/FadeIn";
 import { Scene } from "@/components/Scene";
-import { shadeHex } from "@/lib/color";
+import { shadeHex, tintOnWhite } from "@/lib/color";
 import { findPrimary, findSecondary, findTertiary } from "@/lib/emotions";
 import { getPlutchikLadder, plutchikLevels } from "@/lib/plutchik";
 import { currentScene } from "@/lib/scene";
@@ -90,38 +90,37 @@ export default function PickIntensity() {
             How intense?
           </Text>
         </FadeIn>
-        <FadeIn delay={160}>
-          <Text
-            className="mb-8 font-body text-base font-semibold"
-            style={{ color: scene.subInk }}
-          >
-            Which feels closest?
-          </Text>
-        </FadeIn>
-
-                {levels.map((l, i) => {
+        {/* Cleaner (2026-12-11): no "Which feels closest?" and no level
+            words on the tiles. Shade shows strength: darkest is the most
+            intense, lightest the least. */}
+        <View className="mb-6" />
+        {levels.map((l, i) => {
           const selected = l.slug === draft.plutchik_emotion;
+          const fill =
+            l.level === "high"
+              ? shadeHex(primary.color, 28)
+              : l.level === "low"
+                ? tintOnWhite(primary.color, 0.5)
+                : primary.color;
+          const ink = l.level === "low" ? "#2E2416" : "#FFFFFF";
           return (
-            <FadeIn key={l.slug} delay={240 + i * 90}>
+            <FadeIn key={l.slug} delay={200 + i * 90}>
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={`${l.name}, ${intensityLabel(l.level)}`}
                 accessibilityState={{ selected }}
                 onPress={() => pick(l.slug)}
-                className="mb-4 h-28 items-center justify-center rounded-tile web:transition-all web:duration-300 hover:scale-[1.03] active:scale-[0.98]"
+                className="mb-4 h-24 items-center justify-center rounded-tile web:transition-all web:duration-300 hover:scale-[1.03] active:scale-[0.98]"
                 style={{
-                  backgroundColor: primary.color + (selected ? "FF" : "D0"),
-                  borderWidth: 2,
-                  borderColor: primary.color,
-                  borderBottomWidth: selected ? 4 : 6,
-                  borderBottomColor: shadeHex(primary.color),
+                  backgroundColor: fill,
+                  borderWidth: selected ? 3 : 0,
+                  borderColor: "#2E2416",
+                  borderBottomWidth: selected ? 3 : 5,
+                  borderBottomColor: selected ? "#2E2416" : shadeHex(fill, 30),
                 }}
               >
-                <Text className="font-display text-2xl font-extrabold capitalize text-white">
+                <Text className="font-display text-2xl font-extrabold capitalize" style={{ color: ink }}>
                   {l.name}
-                </Text>
-                <Text className="mt-1 font-body text-xs font-bold uppercase tracking-widest text-white/85">
-                  {intensityLabel(l.level)}
                 </Text>
               </Pressable>
             </FadeIn>
