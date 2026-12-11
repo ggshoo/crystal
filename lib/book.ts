@@ -26,6 +26,35 @@ function dailySvg(motif: string, color: string | null, sparkly: number) {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">${body}${sparkly ? SPARKLE : ""}</svg>`;
 }
 
+/** Birthday sticker (2026-12-11): earned by checking in on your birthday,
+ *  one per year. A little cake with a candle and the grape's face. */
+const BDAY_SVG =
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">' +
+  '<path d="M50 14 c-4 6 -4 10 0 12 c4 -2 4 -6 0 -12z" fill="#FFB547" stroke="#4A3448" stroke-width="2" stroke-linejoin="round"/>' +
+  '<rect x="47" y="26" width="6" height="14" rx="2" fill="#F7A8B8" stroke="#4A3448" stroke-width="2"/>' +
+  '<path d="M24 46 h52 v12 c0 3 -2 5 -5 5 h-42 c-3 0 -5 -2 -5 -5z" fill="#CDB6EA" stroke="#4A3448" stroke-width="2.6" stroke-linejoin="round"/>' +
+  '<path d="M24 50 c6 6 10 6 13 0 c3 6 10 6 13 0 c3 6 10 6 13 0 c3 6 10 6 13 0" fill="none" stroke="#FFF6E3" stroke-width="3" stroke-linecap="round"/>' +
+  '<path d="M18 63 h64 v14 c0 3 -2 5 -5 5 h-54 c-3 0 -5 -2 -5 -5z" fill="#F7A8B8" stroke="#4A3448" stroke-width="2.6" stroke-linejoin="round"/>' +
+  '<circle cx="44" cy="71" r="1.9" fill="#4A3448"/><circle cx="56" cy="71" r="1.9" fill="#4A3448"/>' +
+  '<path d="M47 75 q3 3 6 0" fill="none" stroke="#4A3448" stroke-width="2" stroke-linecap="round"/>' +
+  '<ellipse cx="39" cy="74" rx="2.6" ry="1.5" fill="#E77B95"/><ellipse cx="61" cy="74" rx="2.6" ry="1.5" fill="#E77B95"/>' +
+  '<path d="M14 36 l3 3 M86 34 l-3 3 M20 24 l2 0 M80 22 l2 0" stroke="#D9A93A" stroke-width="2.4" stroke-linecap="round"/>' +
+  "</svg>";
+export function birthdaySticker(year: number): ArtSticker {
+  return { id: `bday:${year}`, name: `Birthday ${year}`, svg: BDAY_SVG, how: "Checked in on your birthday", scale: 1.1 };
+}
+/** Birthday stickers earned: a check-in on that day, each year. */
+export function earnedBirthdays(entries: HistoryEntry[], birthday?: string | null): ArtSticker[] {
+  if (!birthday) return [];
+  const years = new Set<number>();
+  for (const e of entries) {
+    const d = new Date(e.occurred_at);
+    const md = `${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    if (md === birthday) years.add(d.getFullYear());
+  }
+  return [...years].sort().map(birthdaySticker);
+}
+
 /** The sticker for a calendar day. */
 export function dailyFor(d: Date): ArtSticker {
   const set = DAILY[d.getMonth()];
@@ -261,6 +290,7 @@ export function stickerById(id: string): ArtSticker | null {
     const m = MILESTONES.find((x) => x.id === id);
     return m ? { id, name: m.name, svg: m.svg, how: m.how } : null;
   }
+  if (id.startsWith("bday:")) return birthdaySticker(Number(id.slice(5)));
   if (id.startsWith("pack:")) {
     const [, pack] = id.split(":");
     return packStickers(pack).find((s) => s.id === id) ?? null;

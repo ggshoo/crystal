@@ -26,6 +26,9 @@ import {
   type Stats,
 } from "@/lib/social";
 import { useAuthStore } from "@/store/useAuthStore";
+import { myBirthday, setMyBirthday } from "@/lib/social";
+
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 import { trackFriendAdded } from "@/lib/analytics";
 
 /**
@@ -48,6 +51,12 @@ function Friends() {
   const [copied, setCopied] = useState(false);
   const [code, setCode] = useState<string | null>(null);
   const [board, setBoard] = useState<"total" | "streak">("total");
+  const [bday, setBday] = useState<string | null>(null);
+  const [editBday, setEditBday] = useState(false);
+  const [bMonth, setBMonth] = useState(0);
+  useEffect(() => {
+    if (user) void myBirthday(user.id).then(setBday);
+  }, [user]);
 
   const load = useCallback(async () => {
     if (!user) return;
@@ -147,6 +156,74 @@ function Friends() {
           <ActivityIndicator color="#E97451" />
         ) : (
           <FadeIn delay={60}>
+            {/* Your birthday (2026-12-11): friends get a nudge to send a note. */}
+            {!isGuest && (
+              <Card title="Your birthday">
+                {bday && !editBday ? (
+                  <View className="flex-row items-center justify-between">
+                    <Text className="font-body text-sm font-bold" style={{ color: "#2E2416" }}>
+                      🎂 {MONTHS[Number(bday.slice(0, 2)) - 1]} {Number(bday.slice(3))}
+                    </Text>
+                    <Btn quiet label="Change" onPress={() => setEditBday(true)} />
+                  </View>
+                ) : (
+                  <>
+                    <Text className="mb-2 font-body text-xs font-semibold" style={{ color: scene.subInk }}>
+                      Friends get a reminder to send you a note on the day. No year needed.
+                    </Text>
+                    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
+                      {MONTHS.map((m, i) => (
+                        <Pressable
+                          key={m}
+                          onPress={() => setBMonth(i + 1)}
+                          className="rounded-full px-3 py-1.5"
+                          style={{ backgroundColor: bMonth === i + 1 ? "#8E5CB8" : "rgba(255,255,255,0.7)" }}
+                        >
+                          <Text className="font-body text-xs font-bold" style={{ color: bMonth === i + 1 ? "#fff" : "#2E2416" }}>
+                            {m.slice(0, 3)}
+                          </Text>
+                        </Pressable>
+                      ))}
+                    </ScrollView>
+                    {bMonth > 0 && (
+                      <View className="mt-2 flex-row flex-wrap" style={{ gap: 5 }}>
+                        {Array.from({ length: new Date(2024, bMonth, 0).getDate() }, (_, i) => i + 1).map((d) => (
+                          <Pressable
+                            key={d}
+                            onPress={() => {
+                              const md = `${String(bMonth).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+                              setBday(md);
+                              setEditBday(false);
+                              void setMyBirthday(user.id, md);
+                            }}
+                            className="items-center justify-center rounded-full"
+                            style={{ width: 34, height: 34, backgroundColor: "rgba(255,255,255,0.7)" }}
+                          >
+                            <Text className="font-body text-xs font-bold" style={{ color: "#2E2416" }}>
+                              {d}
+                            </Text>
+                          </Pressable>
+                        ))}
+                      </View>
+                    )}
+                    {bday && (
+                      <Pressable
+                        onPress={() => {
+                          setBday(null);
+                          setEditBday(false);
+                          void setMyBirthday(user.id, null);
+                        }}
+                        className="mt-2 self-start"
+                      >
+                        <Text className="font-body text-xs font-bold underline" style={{ color: scene.subInk }}>
+                          Remove my birthday
+                        </Text>
+                      </Pressable>
+                    )}
+                  </>
+                )}
+              </Card>
+            )}
             {incoming.length > 0 && (
               <Card title="Requests">
                 <Text className="mb-2 font-body text-xs font-semibold" style={{ color: scene.subInk }}>

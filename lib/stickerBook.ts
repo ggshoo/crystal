@@ -51,6 +51,9 @@ export type BookSettings = {
   pages?: number;
   privatePages?: number[];
   share?: Record<string, number[]>;
+  /** "MM-DD", no year (2026-12-11). Friends see it so they can send a note
+   *  on the day; it also earns a birthday sticker. */
+  birthday?: string;
 };
 export const MAX_PAGES = 10;
 const settingsKey = (userId: string) => `crystal.bookSettings.${userId}`;
