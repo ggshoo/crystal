@@ -59,14 +59,15 @@ export async function joinChallenge(me: string, id: string): Promise<boolean> {
   return !error;
 }
 
-export async function markCompleted(me: string, id: string): Promise<void> {
-  await supabase
-    .from("challenge_entries")
-    .update({ completed_at: new Date().toISOString() })
-    .eq("user_id", me)
-    .eq("challenge_id", id)
-    .is("completed_at", null)
-    .then(() => undefined, () => undefined);
+/** Asks the server to mark a challenge done; it checks the real check-ins (migration 014). */
+export async function markCompleted(_me: string, id: string): Promise<void> {
+  let tz = "UTC";
+  try {
+    tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+  } catch {
+    // keep UTC
+  }
+  await supabase.rpc("complete_challenge", { cid: id, tz }).then(() => undefined, () => undefined);
 }
 
 export async function myMail(me: string): Promise<MailRequest[]> {

@@ -24,6 +24,11 @@ export function startPostHog(key: string, host: string): AnalyticsClient | null 
     api_host: host,
     capture_pageview: true,
     persistence: "localStorage",
+    // Only the events we send ourselves: no tracking of what's on screen
+    // (feeling names, journal words) and no screen recording.
+    autocapture: false,
+    capture_dead_clicks: false,
+    disable_session_recording: true,
   });
 
   return {

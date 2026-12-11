@@ -13,7 +13,7 @@ import { pagesForFriend, setPagesForFriend, visiblePages } from "@/lib/social";
 import { backgroundArt } from "@/lib/book";
 import { Popup, PopupText } from "@/components/StickerPopup";
 import { currentScene } from "@/lib/scene";
-import { fetchBook, friendStats, myFriends, sendNote, type Stats, tag } from "@/lib/social";
+import { fetchFriendBook, friendStats, myFriends, removeFriend, sendNote, type Stats, tag } from "@/lib/social";
 import type { Placed } from "@/lib/stickerBook";
 import { useAuthStore } from "@/store/useAuthStore";
 import { lengthBucket, trackNoteSent } from "@/lib/analytics";
@@ -60,12 +60,18 @@ export default function FriendPage() {
   const [note, setNote] = useState("");
   const [sent, setSent] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [unfriending, setUnfriending] = useState(false);
+  const unfriend = async () => {
+    if (!user || !id) return;
+    if (await removeFriend(user.id, id)) router.replace("/friends");
+    else setError("That didn't work. Please try again.");
+  };
 
   useEffect(() => {
     if (!user || !id) return;
     let cancelled = false;
     void pagesForFriend(user.id, id).then((m) => !cancelled && setMine(m));
-    Promise.all([myFriends(), fetchBook(id), friendStats()]).then(([fs, book, st]) => {
+    Promise.all([myFriends(), fetchFriendBook(id), friendStats()]).then(([fs, book, st]) => {
       const page = book?.placed ?? null;
       for (const x of page ?? []) if (x.note) registerNote(x.id, x.note);
       setBgs(book?.settings?.bgs ?? ["grid"]);
@@ -262,9 +268,30 @@ export default function FriendPage() {
                 )}
               </View>
             )}
+
+            <Pressable onPress={() => setUnfriending(true)} accessibilityRole="button" className="mt-8 self-center px-3 py-2 hover:opacity-70">
+              <Text className="font-body text-xs font-bold" style={{ color: scene.subInk, textDecorationLine: "underline" }}>
+                Unfriend
+              </Text>
+            </Pressable>
           </>
         )}
       </ScrollView>
+
+      {unfriending && (
+        <Popup
+          title={`Unfriend ${name ?? "this friend"}?`}
+          action="Unfriend"
+          onAction={() => void unfriend()}
+          secondary="Cancel"
+          onSecondary={() => {
+            setUnfriending(false);
+            setError(null);
+          }}
+        >
+          {error && <PopupText>{error}</PopupText>}
+        </Popup>
+      )}
 
       {writing && (
         <Popup
