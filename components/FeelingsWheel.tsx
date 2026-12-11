@@ -218,7 +218,7 @@ function TapWheel({
   // chosen branch (with a little of its neighbours for context).
   const top = R1 * 1.04;
   const target: Box = S
-    ? frame(R1 - 4, R3, S.a0 - (S.a1 - S.a0) * 0.15, S.a1 + (S.a1 - S.a0) * 0.15, 0.06)
+    ? frame(R1 - 4, R3 + 1, S.a0 - (S.a1 - S.a0) * 0.15, S.a1 + (S.a1 - S.a0) * 0.15, 0.06)
     : P
       ? frame(0, R2, P.a0, P.a1, 0.08)
       : { x: -top, y: -top, w: top * 2 };
@@ -425,6 +425,34 @@ function TapWheel({
                 })
               );
             })()}
+
+          {/* The chosen slices' outlines go on top (2026-12-11): drawn with
+              their slice, the next slice covered half of each shared edge,
+              so the outline looked broken. */}
+          {S && (
+            <Path
+              d={sector(R1, R2, S.a0, S.a1)}
+              fill="none"
+              stroke={INK}
+              {...visualEdges}
+              strokeWidth={0.65}
+              pointerEvents="none"
+            />
+          )}
+          {S &&
+            S.tertiaries
+              .filter(({ t }) => t.slug === tertiary)
+              .map(({ t, a0, a1 }) => (
+                <Path
+                  key={`o-${t.slug}`}
+                  d={sector(R2, R3, a0, a1)}
+                  fill="none"
+                  stroke={INK}
+                  {...visualEdges}
+                  strokeWidth={0.65}
+                  pointerEvents="none"
+                />
+              ))}
         </Svg>
       </View>
 
