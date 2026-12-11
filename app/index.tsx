@@ -6,6 +6,7 @@ import { usePullRefresh, withPullRefresh } from "@/lib/pullRefresh";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { FadeIn } from "@/components/FadeIn";
+import { NewFriendPages } from "@/components/NewFriendPages";
 import { GlassButton, GlassCard } from "@/components/Glass";
 import { Envelope } from "@/components/Envelope";
 import { Sticker } from "@/components/Sticker";
@@ -627,6 +628,8 @@ function Home() {
           ))}
         </Popup>
       )}
+      {/* New friend: which of your pages they can see (2026-12-11). */}
+      {freshStickers.length === 0 && freshRequests.length === 0 && <NewFriendPages />}
     </Scene>
   );
 }

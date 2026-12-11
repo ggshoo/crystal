@@ -5,6 +5,7 @@ import { ActivityIndicator, Pressable, ScrollView, Switch, Text, TextInput, View
 import { usePullRefresh, withPullRefresh } from "@/lib/pullRefresh";
 
 import { FadeIn } from "@/components/FadeIn";
+import { NewFriendPages } from "@/components/NewFriendPages";
 import { glassSurface } from "@/components/Glass";
 import { Scene } from "@/components/Scene";
 import { currentScene } from "@/lib/scene";
@@ -149,7 +150,7 @@ function Friends() {
             {incoming.length > 0 && (
               <Card title="Requests">
                 <Text className="mb-2 font-body text-xs font-semibold" style={{ color: scene.subInk }}>
-                  Friends see your sticker book, except pages you mark 🔒 private there.
+                  Friends see your sticker book, except pages you mark 🔒 private. You can change it for each friend.
                 </Text>
                 {incoming.map((f) => (
                   <Row
@@ -312,6 +313,8 @@ function Friends() {
           </FadeIn>
         )}
       </ScrollView>
+      {/* New friend: which of your pages they can see (2026-12-11). */}
+      <NewFriendPages key={accepted.length} />
     </Scene>
   );
 }
