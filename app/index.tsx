@@ -20,7 +20,7 @@ import { GrapeCompanion } from "@/components/GrapeCompanion";
 import { Scene } from "@/components/Scene";
 import { CountBadge, FriendsIcon, MailboxIcon, StickerBookIcon, WineGlassIcon } from "@/components/NavIcons";
 import { type Friend, mailSeenAt, myFriends, notesForMe, publishStats, takePendingInvite } from "@/lib/social";
-import { closeGoal } from "@/lib/book";
+import { closeGoal, dailyFor } from "@/lib/book";
 import { loadSettings } from "@/lib/stickerBook";
 
 import { currentScene } from "@/lib/scene";
@@ -521,35 +521,34 @@ function Home() {
                     </View>
                     {/* The streak lives in the corner; this line gives a reason to
                         come back: the nearest goal, or tomorrow's sticker (2026-12-09). */}
+                    {/* Quieter (2026-12-11): just the time, then the next sticker,
+                        blurred, with how long until it. */}
                     {checkinTime && (
                       <Text className="mt-2 font-body text-xs font-semibold" style={{ color: scene.subInk }}>
-                        Checked in at {checkinTime}
+                        {checkinTime}
                       </Text>
                     )}
-                    {/* Tap a pack goal to see its challenges (2026-12-09). */}
-                    <Pressable
-                      disabled={!goal?.pack}
-                      onPress={() => goal?.pack && router.push(`/stickers?pack=${goal.pack}`)}
-                      className="mt-3 flex-row items-center justify-center hover:opacity-80"
-                      style={{ gap: 8 }}
-                    >
-                      {!goal && (
-                        <View
-                          style={{ width: 28, height: 28, borderRadius: 14, borderWidth: 1.5, borderStyle: "dashed", borderColor: scene.subInk, alignItems: "center", justifyContent: "center" }}
+                    {(() => {
+                      const tomorrow = new Date();
+                      tomorrow.setDate(tomorrow.getDate() + 1);
+                      const sticker = goal?.sticker || dailyFor(tomorrow).id;
+                      const label = !goal || goal.days === 1 ? "Tomorrow's sticker" : `${goal.days} days to go`;
+                      return (
+                        <Pressable
+                          disabled={!goal?.pack}
+                          onPress={() => goal?.pack && router.push(`/stickers?pack=${goal.pack}`)}
+                          accessibilityLabel={goal?.text ?? "Tomorrow's sticker is a surprise"}
+                          className="mt-4 flex-row items-center justify-center hover:opacity-80"
+                          style={{ gap: 10 }}
                         >
-                          <Text className="font-body text-xs font-bold" style={{ color: scene.subInk }}>
-                            ?
+                          <ArtSticker id={sticker} size={40} blurred />
+                          <Text className="font-body text-sm font-semibold" style={{ color: scene.subInk }}>
+                            {label}
+                            {goal?.pack ? " →" : ""}
                           </Text>
-                        </View>
-                      )}
-                      <Text
-                        className="shrink text-center font-body text-sm font-semibold"
-                        style={{ color: scene.subInk, textDecorationLine: goal?.pack ? "underline" : "none" }}
-                      >
-                        {goal?.text ?? "Tomorrow's sticker is a surprise. See you then."}
-                        {goal?.pack ? " →" : ""}
-                      </Text>
-                    </Pressable>
+                        </Pressable>
+                      );
+                    })()}
                     <Pressable
                       accessibilityRole="button"
                       accessibilityLabel={resume ? resumeLabel : "Check in again today"}

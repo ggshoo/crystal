@@ -13,7 +13,7 @@ import {
 import { usePullRefresh, withPullRefresh } from "@/lib/pullRefresh";
 
 import { FadeIn } from "@/components/FadeIn";
-import { DayLines, Patterns, Summary, FeelingBar, WeekMix, wordOf } from "@/components/Analytics";
+import { DayLines, Patterns, FeelingBar, WeekMix, summaryLine, wordOf } from "@/components/Analytics";
 import { glassSurface } from "@/components/Glass";
 import { Scene } from "@/components/Scene";
 import { shadeHex, tintOnWhite } from "@/lib/color";
@@ -197,11 +197,7 @@ function HistoryScreen() {
 
         {/* Analytics (2026-12-08): a few words, then the calendar,
             Mind/Body/Heart by day, week by week (month), and patterns */}
-        {entries !== null && entries.length > 0 && !pickedDay && shown.length > 0 && (
-          <FadeIn delay={120}>
-            <Summary entries={shown} period={view} scene={scene} />
-          </FadeIn>
-        )}
+        {/* The summary line is the calendar card's title now (2026-12-11). */}
 
         {entries !== null && entries.length > 0 && (
           <FadeIn delay={160}>
@@ -209,6 +205,8 @@ function HistoryScreen() {
               <WeekStrip
                 entries={entries}
                 scene={scene}
+                title={!pickedDay && shown.length > 0 ? summaryLine(shown, view) : undefined}
+
                 offset={weekOffset}
                 onOffset={(n) => {
                   setWeekOffset(n);
@@ -220,6 +218,8 @@ function HistoryScreen() {
               <MonthGrid
                 entries={entries}
                 scene={scene}
+                title={!pickedDay && shown.length > 0 ? summaryLine(shown, view) : undefined}
+
                 offset={monthOffset}
                 onOffset={(n) => {
                   setMonthOffset(n);
@@ -237,6 +237,8 @@ function HistoryScreen() {
         {entries !== null && entries.length > 0 && !pickedDay && shown.length > 0 && (
           <FadeIn delay={200}>
             {/* Order (2026-12-09): summary, days, Mind/Body/Heart, patterns, feelings. */}
+            {/* Patterns first (2026-12-11): the thing worth coming back for. */}
+            <Patterns entries={entries} scene={scene} />
             <DayLines
               days={periodDays(rangeStart, rangeEnd)}
               entries={shown}
@@ -245,7 +247,6 @@ function HistoryScreen() {
               scene={scene}
               onPickDay={dayHandlers.onPickDay}
             />
-            <Patterns entries={entries} scene={scene} />
             <FeelingBar entries={shown} scene={scene} />
             {view === "month" && <WeekMix first={rangeStart} entries={shown} scene={scene} />}
           </FadeIn>
@@ -616,10 +617,11 @@ function ViewToggle({
 function WeekStrip({
   entries,
   scene,
+  title,
   offset,
   onOffset,
   ...handlers
-}: { entries: HistoryEntry[]; scene: SceneData; offset: number; onOffset: (n: number) => void } & DayHandlers) {
+}: { entries: HistoryEntry[]; scene: SceneData; title?: string; offset: number; onOffset: (n: number) => void } & DayHandlers) {
   const colors = colorsByDay(entries);
   const words = new Map(entries.map((e) => [dayKey(new Date(e.occurred_at)), wordOf(e) ?? ""] as [string, string]));
   const [start, end] = weekRange(offset);
@@ -630,13 +632,7 @@ function WeekStrip({
   const label = offset === 0 ? "This week" : offset === 1 ? "Last week" : `${fmt(start)} – ${fmt(last)}`;
   return (
     <View className="mb-4 rounded-3xl px-3 py-4" style={glassSurface}>
-    <View className="mb-4 flex-row items-center justify-center gap-4">
-      <Arrow dir="‹" label="Previous week" enabled={canGoBack} onPress={() => onOffset(offset + 1)} />
-      <Text className="min-w-[130px] text-center font-body text-base font-bold" style={{ color: scene.ink }}>
-        {label}
-      </Text>
-      <Arrow dir="›" label="Next week" enabled={offset > 0} onPress={() => onOffset(offset - 1)} />
-    </View>
+    <CardHead title={title} label={label} scene={scene} back={{ a11y: "Previous week", enabled: canGoBack, on: () => onOffset(offset + 1) }} next={{ a11y: "Next week", enabled: offset > 0, on: () => onOffset(offset - 1) }} />
     <View className="flex-row justify-between">
       {Array.from({ length: 7 }, (_, i) => {
         const d = new Date(start);
@@ -661,6 +657,47 @@ function WeekStrip({
         );
       })}
     </View>
+    </View>
+  );
+}
+
+/** Top of the calendar card (2026-12-11): the period's one-line summary as
+ *  the title, the period name under it, small arrows on the right. */
+function CardHead({
+  title,
+  label,
+  scene,
+  back,
+  next,
+}: {
+  title?: string;
+  label: string;
+  scene: SceneData;
+  back: { a11y: string; enabled: boolean; on: () => void };
+  next: { a11y: string; enabled: boolean; on: () => void };
+}) {
+  return (
+    <View className="mb-4 flex-row items-center justify-between px-1" style={{ gap: 10 }}>
+      <View className="flex-1">
+        {title ? (
+          <>
+            <Text className="font-display text-2xl font-medium" style={{ color: scene.ink }}>
+              {title}
+            </Text>
+            <Text className="mt-0.5 font-body text-xs font-bold uppercase tracking-widest" style={{ color: scene.subInk }}>
+              {label}
+            </Text>
+          </>
+        ) : (
+          <Text className="font-display text-2xl font-medium" style={{ color: scene.ink }}>
+            {label}
+          </Text>
+        )}
+      </View>
+      <View className="flex-row" style={{ gap: 8 }}>
+        <Arrow dir="‹" label={back.a11y} enabled={back.enabled} onPress={back.on} />
+        <Arrow dir="›" label={next.a11y} enabled={next.enabled} onPress={next.on} />
+      </View>
     </View>
   );
 }
@@ -693,12 +730,14 @@ function Arrow({ dir, label: a11y, enabled, onPress }: { dir: string; label: str
 function MonthGrid({
   entries,
   scene,
+  title,
   offset,
   onOffset,
   ...handlers
 }: {
   entries: HistoryEntry[];
   scene: SceneData;
+  title?: string;
   offset: number;
   onOffset: (n: number) => void;
 } & DayHandlers) {
@@ -719,13 +758,7 @@ function MonthGrid({
 
   return (
     <View className="mb-4 rounded-3xl px-3 py-4" style={glassSurface}>
-      <View className="mb-4 flex-row items-center justify-center gap-4">
-        <Arrow dir="‹" label="Previous month" enabled={canGoBack} onPress={() => onOffset(offset + 1)} />
-        <Text className="min-w-[130px] text-center font-body text-base font-bold" style={{ color: scene.ink }}>
-          {label}
-        </Text>
-        <Arrow dir="›" label="Next month" enabled={offset > 0} onPress={() => onOffset(offset - 1)} />
-      </View>
+      <CardHead title={title} label={label} scene={scene} back={{ a11y: "Previous month", enabled: canGoBack, on: () => onOffset(offset + 1) }} next={{ a11y: "Next month", enabled: offset > 0, on: () => onOffset(offset - 1) }} />
       <View className="mb-1 flex-row justify-between">
         {WEEKDAYS.map((w, i) => (
           <View key={i} style={{ width: 34 }} className="items-center">

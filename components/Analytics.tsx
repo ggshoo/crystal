@@ -174,7 +174,7 @@ export function DayLines({
   const anyScores = entries.some((e) => total(e) != null);
   if (!anyScores) return null;
   const W = 300;
-  const H = 46;
+  const H = 38;
   const x = (i: number) => 8 + (i * (W - 16)) / Math.max(1, days.length - 1);
   const y = (v: number) => H - 6 - ((v - 1) / 9) * (H - 14);
   return (
@@ -223,11 +223,6 @@ export function DayLines({
                     onPress={onPickDay ? () => onPickDay(p.k) : undefined}
                   />
                 ))}
-                {pts.length > 2 && (
-                  <SvgText x={x(low.i)} y={Math.min(H + 4, y(low.v) + 13)} fontSize={9.5} fontWeight="700" fill={scene.subInk} textAnchor="middle">
-                    {low.v}
-                  </SvgText>
-                )}
               </Svg>
             </View>
             <View className="items-end" style={{ width: 44 }}>
@@ -329,15 +324,56 @@ function repeatedWords(entries: HistoryEntry[], pick: (e: HistoryEntry) => strin
 
 export const PATTERN_MIN = 10;
 
+/** Longest and current runs of days in a row with a check-in. */
+function runs(entries: HistoryEntry[]) {
+  const days = [...new Set(entries.map((e) => dayKeyOf(new Date(e.occurred_at))))].sort();
+  let best = 0;
+  let cur = 0;
+  let prev: Date | null = null;
+  for (const k of days) {
+    const [y, m, d] = k.split("-").map(Number);
+    const day = new Date(y, m - 1, d);
+    cur = prev && Math.round((day.getTime() - prev.getTime()) / 86_400_000) === 1 ? cur + 1 : 1;
+    best = Math.max(best, cur);
+    prev = day;
+  }
+  // The current run counts only if it reaches today or yesterday.
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const gap = prev ? Math.round((today.getTime() - prev.getTime()) / 86_400_000) : 99;
+  return { best, now: gap <= 1 ? cur : 0 };
+}
+
 export function Patterns({ entries, scene }: { entries: HistoryEntry[]; scene: Scene }) {
   const since = Date.now() - 60 * 86_400_000;
   const recent = entries.filter((e) => new Date(e.occurred_at).getTime() >= since);
-  if (recent.length < PATTERN_MIN) {
+  // Unlocked by checking in 10 days in a row, once; it stays open after (2026-12-11).
+  const { best, now } = runs(entries);
+  if (best < PATTERN_MIN) {
+    const left = PATTERN_MIN - now;
     return (
       <Card>
         <Heading scene={scene}>Patterns</Heading>
-        <Text className="font-body text-sm" style={{ color: scene.subInk }}>
-          {recent.length} of {PATTERN_MIN} check-ins
+        {/* A blurred peek at what's waiting */}
+        <View className="flex-row flex-wrap" style={{ opacity: 0.45, ...(({ filter: "blur(3px)" }) as object) }} pointerEvents="none">
+          {["Walks", "Calling Mom", "Sleep", "Work"].map((t, i) => (
+            <View key={t} className="mb-1.5 mr-1.5 rounded-full px-3 py-1.5" style={{ backgroundColor: i < 3 ? "#E4F0D8" : "#F6E0D8" }}>
+              <Text className="font-body text-xs font-semibold" style={{ color: INK }}>
+                {t}
+              </Text>
+            </View>
+          ))}
+        </View>
+        <Text className="mt-2 font-display text-xl font-medium" style={{ color: scene.ink }}>
+          {now === 0 ? "Check in 10 days in a row to unlock" : `${left} more day${left === 1 ? "" : "s"} in a row to unlock`}
+        </Text>
+        <View className="mt-3 flex-row" style={{ gap: 4 }}>
+          {Array.from({ length: PATTERN_MIN }, (_, i) => (
+            <View key={i} style={{ flex: 1, height: 8, borderRadius: 4, backgroundColor: i < now ? DIMS[2].color : "rgba(107,91,68,0.15)" }} />
+          ))}
+        </View>
+        <Text className="mt-1.5 font-body text-xs font-semibold" style={{ color: scene.subInk }}>
+          {now} of {PATTERN_MIN} days
         </Text>
       </Card>
     );
