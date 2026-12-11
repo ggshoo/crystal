@@ -1,12 +1,13 @@
+import { Text, View } from "react-native";
 import { Circle, Path, Svg } from "react-native-svg";
 
 /** Icons for getting around the app, in the grape's outline style. */
 
 /** Friends icon: two little grapes side by side. */
-export function FriendsIcon() {
+export function FriendsIcon({ size = 24 }: { size?: number }) {
   const ink = "#4A3448";
   return (
-    <Svg width={24} height={22} viewBox="0 0 24 22">
+    <Svg width={size} height={Math.round(size * 0.92)} viewBox="0 0 24 22">
       <Circle cx="8" cy="12" r="6" fill="#CDB6EA" stroke={ink} strokeWidth={1.6} />
       <Circle cx="16.5" cy="13" r="5.2" fill="#F7A8B8" stroke={ink} strokeWidth={1.6} />
       <Path d="M8 6 c0 -2 1 -3 2 -4 M16.5 7.8 c0 -1.6 0.6 -2.6 1.6 -3.4" stroke={ink} strokeWidth={1.4} strokeLinecap="round" fill="none" />
@@ -102,5 +103,32 @@ export function MailboxIcon({ size = 42 }: { size?: number }) {
       <Path d="M36 22 V6" stroke={ink} strokeWidth={2.2} strokeLinecap="round" />
       <Path d="M36 6 H44 V12 H36 Z" fill="#E8826F" stroke={ink} strokeWidth={2} strokeLinejoin="round" />
     </Svg>
+  );
+}
+
+
+/** Small red count, for things waiting (friend requests). */
+export function CountBadge({ n }: { n: number }) {
+  if (n <= 0) return null;
+  return (
+    <View
+      pointerEvents="none"
+      style={{
+        position: "absolute",
+        top: -4,
+        right: -4,
+        minWidth: 19,
+        height: 19,
+        paddingHorizontal: 4,
+        borderRadius: 10,
+        backgroundColor: "#E8826F",
+        borderWidth: 2,
+        borderColor: "#FFF6E3",
+        alignItems: "center",
+        justifyContent: "center",
+      }}
+    >
+      <Text style={{ color: "#fff", fontSize: 10, fontWeight: "800" }}>{n > 9 ? "9+" : n}</Text>
+    </View>
   );
 }

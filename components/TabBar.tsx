@@ -1,8 +1,10 @@
 import { usePathname, useRouter } from "expo-router";
+import { useEffect, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { FriendsIcon, HomeIcon, StickerBookIcon, WineGlassIcon } from "@/components/NavIcons";
+import { CountBadge, FriendsIcon, HomeIcon, StickerBookIcon, WineGlassIcon } from "@/components/NavIcons";
+import { myFriends } from "@/lib/social";
 import { haptic } from "@/lib/haptics";
 import { trackTab } from "@/lib/analytics";
 
@@ -19,10 +21,15 @@ const TABS = [
   { path: "/friends", label: "Friends", icon: <FriendsIcon /> },
 ] as const;
 
-export function TabBar({ badge }: { badge?: string }) {
+export function TabBar() {
   const path = usePathname();
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  // Friend requests waiting, shown as a count on Friends (2026-12-10).
+  const [requests, setRequests] = useState(0);
+  useEffect(() => {
+    void myFriends().then((fs) => setRequests(fs.filter((f) => f.status === "pending" && f.incoming).length));
+  }, [path]);
   return (
     <View
       style={{
@@ -63,21 +70,7 @@ export function TabBar({ badge }: { badge?: string }) {
               }}
             >
               {t.icon}
-              {badge === t.path && (
-                <View
-                  style={{
-                    position: "absolute",
-                    top: 0,
-                    right: 10,
-                    width: 11,
-                    height: 11,
-                    borderRadius: 6,
-                    backgroundColor: "#E8826F",
-                    borderWidth: 2,
-                    borderColor: "#FFFAF2",
-                  }}
-                />
-              )}
+              {t.path === "/friends" && <CountBadge n={requests} />}
             </View>
             <Text style={{ fontFamily: active ? "Roboto_Bold" : "Roboto_Medium", fontSize: 11, color: active ? "#8E5CB8" : "#6B5B44" }}>{t.label}</Text>
           </Pressable>

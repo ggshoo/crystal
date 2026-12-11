@@ -148,6 +148,9 @@ function Friends() {
           <FadeIn delay={60}>
             {incoming.length > 0 && (
               <Card title="Requests">
+                <Text className="mb-2 font-body text-xs font-semibold" style={{ color: scene.subInk }}>
+                  Friends see your sticker book, except pages you mark 🔒 private there.
+                </Text>
                 {incoming.map((f) => (
                   <Row
                     key={f.id}
