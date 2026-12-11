@@ -23,7 +23,8 @@ import { closeGoal } from "@/lib/book";
 import { loadSettings } from "@/lib/stickerBook";
 
 import { currentScene } from "@/lib/scene";
-import { trackCheckinStarted, trackStreakSnapshot } from "@/lib/analytics";
+import { trackCheckinResumed, trackCheckinStarted, trackStreakSnapshot } from "@/lib/analytics";
+import { loadResume, type Resume, STEP_NAMES } from "@/lib/checkinResume";
 import {
   computeJournalStreak,
   computeStreak,
@@ -243,6 +244,31 @@ function Home() {
   // entry already saved today can be finished through the full journey.
   // Home IS the greeting now (2026-11-30): Begin goes straight to the first
   // check-in step. /welcome is only for asking a new person's name.
+  // A check-in left part way today, to pick up from the same screen (2026-12-11).
+  const [resume, setResume] = useState<Resume | null>(null);
+  useFocusEffect(
+    useCallback(() => {
+      if (!user) return;
+      let cancelled = false;
+      void loadResume(user.id).then((r) => !cancelled && setResume(r));
+      return () => {
+        cancelled = true;
+      };
+    }, [user])
+  );
+  const pickUp = () => {
+    if (!resume) return;
+    useReflectionStore.setState({ draft: resume.draft });
+    trackCheckinResumed(STEP_NAMES[resume.path] ?? resume.path);
+    router.push(resume.path as never);
+  };
+  const startOver = () => {
+    useReflectionStore.getState().reset();
+    setResume(null);
+    startCheckIn();
+  };
+  const resumeLabel = resume?.path === "/journal" ? "Finish your journal" : "Pick up where you left off";
+
   const startCheckIn = () => {
     trackCheckinStarted({ another: false });
     router.push(displayName ? "/check-in/mind" : "/welcome");
@@ -523,19 +549,26 @@ function Home() {
                     </Pressable>
                     <Pressable
                       accessibilityRole="button"
-                      accessibilityLabel="Check in again today"
+                      accessibilityLabel={resume ? resumeLabel : "Check in again today"}
                       className="mt-5 px-4 py-2 web:transition-all web:duration-300 hover:opacity-70"
-                      onPress={startAnother}
+                      onPress={resume ? pickUp : startAnother}
                       hitSlop={8}
                     >
                       <Text className="font-body text-sm font-semibold" style={{ color: scene.subInk }}>
-                        + Check in again
+                        {resume ? `${resumeLabel} →` : "+ Check in again"}
                       </Text>
                     </Pressable>
                   </View>
                 ) : (
-                  <View className="mt-9">
-                    <GlassButton label={primaryLabel} onPress={primaryOnPress} />
+                  <View className="mt-9 items-center">
+                    <GlassButton label={resume ? resumeLabel : primaryLabel} onPress={resume ? pickUp : primaryOnPress} />
+                    {resume && (
+                      <Pressable onPress={startOver} hitSlop={8} className="mt-4 px-3 py-1 hover:opacity-70">
+                        <Text className="font-body text-sm font-semibold" style={{ color: scene.subInk }}>
+                          You stopped at {STEP_NAMES[resume.path]}. Start over instead
+                        </Text>
+                      </Pressable>
+                    )}
                   </View>
                 )}
               </GlassCard>
