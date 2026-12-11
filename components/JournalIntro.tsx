@@ -81,6 +81,20 @@ export function JournalIntro({ scenes, onDone }: Props) {
   };
 
   return (
+    <View className="flex-1">
+    {/* Skip straight to journaling (2026-12-10). */}
+    <Pressable
+      onPress={onDone}
+      accessibilityRole="button"
+      accessibilityLabel="Skip to journaling"
+      hitSlop={10}
+      className="absolute left-5 top-4 z-10 rounded-full px-4 py-2 hover:opacity-80"
+      style={{ backgroundColor: "rgba(255,255,255,0.6)", borderWidth: 1, borderColor: "rgba(255,255,255,0.85)" }}
+    >
+      <Text className="font-body text-sm font-bold" style={{ color: "#2E2416" }}>
+        Skip to journal ›
+      </Text>
+    </Pressable>
     <Pressable
       onPress={next}
       accessibilityRole="button"
@@ -158,5 +172,6 @@ export function JournalIntro({ scenes, onDone }: Props) {
         )}
       </View>
     </Pressable>
+    </View>
   );
 }
