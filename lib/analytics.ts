@@ -175,7 +175,7 @@ export const trackCelebrationSeen = (props: { new_milestones: number; pack_unloc
   send("celebration_seen", props);
 
 // Sticker book
-export const trackStickerPlaced = (props: { kind: string; from: "drag" | "place_all" | "note" }) => send("sticker_placed", props);
+export const trackStickerPlaced = (props: { kind: string; from: "drag" | "place_all" | "note" | "tap" }) => send("sticker_placed", props);
 export const trackStickerResized = (props: { how: "buttons" | "handle" | "pinch" }) => send("sticker_resized", props);
 export const trackPagesAdded = (props: { pages: number }) => send("pages_added", props);
 export const trackBackgroundChanged = (props: { background: string }) => send("background_changed", props);

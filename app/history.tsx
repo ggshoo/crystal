@@ -198,6 +198,12 @@ function HistoryScreen() {
         {/* Analytics (2026-12-08): a few words, then the calendar,
             Mind/Body/Heart by day, week by week (month), and patterns */}
         {/* The summary line is the calendar card's title now (2026-12-11). */}
+        {/* Patterns right under the title (2026-12-11): the reason to keep going. */}
+        {entries !== null && entries.length > 0 && !pickedDay && (
+          <FadeIn delay={120}>
+            <Patterns entries={entries} scene={scene} />
+          </FadeIn>
+        )}
 
         {entries !== null && entries.length > 0 && (
           <FadeIn delay={160}>
@@ -237,8 +243,6 @@ function HistoryScreen() {
         {entries !== null && entries.length > 0 && !pickedDay && shown.length > 0 && (
           <FadeIn delay={200}>
             {/* Order (2026-12-09): summary, days, Mind/Body/Heart, patterns, feelings. */}
-            {/* Patterns first (2026-12-11): the thing worth coming back for. */}
-            <Patterns entries={entries} scene={scene} />
             <DayLines
               days={periodDays(rangeStart, rangeEnd)}
               entries={shown}
