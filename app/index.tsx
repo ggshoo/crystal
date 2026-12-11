@@ -19,8 +19,7 @@ import { Popup, PopupText } from "@/components/StickerPopup";
 import { GrapeCompanion } from "@/components/GrapeCompanion";
 import { Scene } from "@/components/Scene";
 import { CountBadge, FriendsIcon, MailboxIcon, StickerBookIcon, WineGlassIcon } from "@/components/NavIcons";
-import { birthdayFriendsToday, type Friend, mailSeenAt, myBirthday, myFriends, notesForMe, publishStats, takePendingInvite, todayMD } from "@/lib/social";
-import AsyncStorage from "@react-native-async-storage/async-storage";
+import { type Friend, mailSeenAt, myFriends, notesForMe, publishStats, takePendingInvite } from "@/lib/social";
 import { closeGoal, dailyFor } from "@/lib/book";
 import { loadSettings } from "@/lib/stickerBook";
 
@@ -75,30 +74,6 @@ function Home() {
   const [refreshTick, setRefreshTick] = useState(0);
   const [claimable, setClaimable] = useState<string | null>(null);
   const [unreadNotes, setUnreadNotes] = useState(0);
-  // Birthdays today: mine, and friends' not yet nudged this year (2026-12-11).
-  const [myBday, setMyBday] = useState(false);
-  const [bdayFriends, setBdayFriends] = useState<Friend[]>([]);
-  useFocusEffect(
-    useCallback(() => {
-      if (!user) return;
-      let cancelled = false;
-      void (async () => {
-        const [mine, fs] = await Promise.all([myBirthday(user.id), birthdayFriendsToday()]);
-        const year = new Date().getFullYear();
-        const fresh: Friend[] = [];
-        for (const f of fs) {
-          const seen = await AsyncStorage.getItem(`crystal.bdayNudge.${f.id}.${year}`).catch(() => null);
-          if (!seen) fresh.push(f);
-        }
-        if (cancelled) return;
-        setMyBday(mine === todayMD());
-        setBdayFriends(fresh);
-      })();
-      return () => {
-        cancelled = true;
-      };
-    }, [user])
-  );
   // Friend requests waiting for me (2026-12-10).
   const [requests, setRequests] = useState<Friend[]>([]);
   const [bookSettings, setBookSettings] = useState<{ earned: string[]; done: string[] } | null>(null);
@@ -495,53 +470,6 @@ function Home() {
                 </Pressable>
               </FadeIn>
             )}
-
-            {/* Birthdays (2026-12-11): yours, and friends' so you can send a note. */}
-            {myBday && (
-              <FadeIn delay={180} duration={500}>
-                <Pressable
-                  onPress={() => doneToday && router.push("/stickers")}
-                  accessibilityRole="button"
-                  className="mb-4 flex-row items-center rounded-full py-2 pl-3 pr-5"
-                  style={{ backgroundColor: "rgba(255,249,238,0.92)", borderWidth: 1.5, borderColor: "#F2C14E", gap: 10 }}
-                >
-                  <Text style={{ fontSize: 26 }}>🎂</Text>
-                  <View>
-                    <Text className="font-body text-base font-bold" style={{ color: "#2E2416" }}>
-                      Happy birthday{displayName ? `, ${displayName}` : ""}
-                    </Text>
-                    <Text className="font-body text-xs font-semibold" style={{ color: "#6B5B44" }}>
-                      {doneToday ? "Your birthday sticker is in your book" : "Check in today for a birthday sticker"}
-                    </Text>
-                  </View>
-                </Pressable>
-              </FadeIn>
-            )}
-            {bdayFriends.map((f) => (
-              <FadeIn key={f.id} delay={200} duration={500}>
-                <Pressable
-                  onPress={() => {
-                    void AsyncStorage.setItem(`crystal.bdayNudge.${f.id}.${new Date().getFullYear()}`, "1").catch(() => {});
-                    setBdayFriends((list) => list.filter((x) => x.id !== f.id));
-                    router.push(`/friend/${f.id}?note=1`);
-                  }}
-                  accessibilityRole="button"
-                  accessibilityLabel={`It's ${f.name}'s birthday. Send a note`}
-                  className="mb-4 flex-row items-center rounded-full py-2 pl-3 pr-5 hover:scale-105"
-                  style={{ backgroundColor: "rgba(255,249,238,0.92)", borderWidth: 1.5, borderColor: "#F2C14E", gap: 10 }}
-                >
-                  <Text style={{ fontSize: 26 }}>🎂</Text>
-                  <View>
-                    <Text className="font-body text-base font-bold" style={{ color: "#2E2416" }}>
-                      It's {f.name}'s birthday
-                    </Text>
-                    <Text className="font-body text-xs font-semibold" style={{ color: "#6B5B44" }}>
-                      Send a note to make their day →
-                    </Text>
-                  </View>
-                </Pressable>
-              </FadeIn>
-            ))}
 
             {/* Greeting card (look "I"): day + time, greeting, Begin */}
             <FadeIn delay={250} duration={700}>

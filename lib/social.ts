@@ -117,7 +117,7 @@ export async function fetchBook(userId: string): Promise<{ placed: Placed[]; set
   if (error || !data) return null;
   const raw = (data as { placed: unknown }).placed;
   const s = Array.isArray(raw) ? (raw.find((p) => (p as { id?: string } | null)?.id === SETTINGS_ID) as Partial<BookSettings> | undefined) : undefined;
-  return { placed: normalizePlaced(raw), settings: s ? { title: s.title, bgs: s.bgs, earned: s.earned, done: s.done, pages: s.pages, privatePages: s.privatePages, share: s.share, birthday: s.birthday } : null };
+  return { placed: normalizePlaced(raw), settings: s ? { title: s.title, bgs: s.bgs, earned: s.earned, done: s.done, pages: s.pages, privatePages: s.privatePages, share: s.share } : null };
 }
 
 export async function fetchPage(userId: string): Promise<Placed[] | null> {
@@ -132,7 +132,7 @@ export async function fetchFriendBook(userId: string): Promise<{ placed: Placed[
   const { data, error } = await supabase.rpc("friend_book", { owner: userId });
   if (error || !Array.isArray(data)) return null;
   const s = (data as { id?: string }[]).find((p) => p?.id === SETTINGS_ID) as Partial<BookSettings> | undefined;
-  return { placed: normalizePlaced(data), settings: s ? { title: s.title, bgs: s.bgs, earned: s.earned, done: s.done, pages: s.pages, privatePages: s.privatePages, share: s.share, birthday: s.birthday } : null };
+  return { placed: normalizePlaced(data), settings: s ? { title: s.title, bgs: s.bgs, earned: s.earned, done: s.done, pages: s.pages, privatePages: s.privatePages, share: s.share } : null };
 }
 
 // ─── Notes ──────────────────────────────────────────────────────────────────
@@ -220,7 +220,6 @@ async function mySettings(me: string): Promise<{ settings: BookSettings; placed:
       pages: st.pages ?? book?.settings?.pages,
       privatePages: st.privatePages ?? book?.settings?.privatePages,
       share: st.share ?? book?.settings?.share,
-      birthday: st.birthday ?? book?.settings?.birthday,
     },
     placed: book?.placed ?? [],
   };
@@ -241,33 +240,6 @@ export async function setPagesForFriend(me: string, friend: string, pages: numbe
   const next = { ...settings, share };
   await saveSettings(me, next);
   await pushPage(me, placed, next);
-}
-
-// ─── Birthdays (2026-12-11) ─────────────────────────────────────────────────
-
-const pad2 = (n: number) => String(n).padStart(2, "0");
-/** Today as "MM-DD". */
-export const todayMD = (d = new Date()) => `${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
-
-export async function myBirthday(me: string): Promise<string | null> {
-  const { settings } = await mySettings(me);
-  return settings.birthday ?? null;
-}
-
-/** Save "MM-DD", or null to remove it. */
-export async function setMyBirthday(me: string, md: string | null): Promise<void> {
-  const { settings, placed } = await mySettings(me);
-  const next = { ...settings, birthday: md ?? undefined };
-  await saveSettings(me, next);
-  await pushPage(me, placed, next);
-}
-
-/** Friends whose birthday is today. */
-export async function birthdayFriendsToday(): Promise<Friend[]> {
-  const accepted = (await myFriends()).filter((f) => f.status === "accepted");
-  const today = todayMD();
-  const books = await Promise.all(accepted.map((f) => fetchFriendBook(f.id).catch(() => null)));
-  return accepted.filter((_, i) => books[i]?.settings?.birthday === today);
 }
 
 // ─── "You got mail" goes away once the mailbox is checked ──────────────────

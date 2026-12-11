@@ -39,7 +39,6 @@ import {
   challengeValue,
   earnedDaily,
   earnedMilestones,
-  earnedBirthdays,
   fmtDay,
   isUnlocked,
   nextMilestone,
@@ -224,7 +223,6 @@ function StickerBook() {
           pages: Math.max(rs.pages ?? 4, st.pages ?? 4),
           privatePages: st.privatePages ?? rs.privatePages,
           share: st.share ?? rs.share,
-          birthday: st.birthday ?? rs.birthday,
           earned: [...new Set([...(rs.earned ?? []), ...st.earned])],
           done: [...new Set([...(rs.done ?? []), ...st.done])],
         };
@@ -276,11 +274,7 @@ function StickerBook() {
 
   const progressNow: PackProgress | null = useMemo(() => (entries ? { ...packStats(entries), ...social } : null), [entries, social]);
   const daily = useMemo(() => earnedDaily(entries ?? []), [entries]);
-  // Birthday stickers sit with the milestones (2026-12-11).
-  const milestones = useMemo(
-    () => [...earnedMilestones(entries ?? []), ...earnedBirthdays(entries ?? [], settings?.birthday)],
-    [entries, settings?.birthday]
-  );
+  const milestones = useMemo(() => earnedMilestones(entries ?? []), [entries]);
   const onPage = new Set(placed.map((p) => p.id));
   const unlocked = (pk: Pack) => isUnlocked(pk, progressNow, settings?.earned ?? [], settings?.done ?? []);
 

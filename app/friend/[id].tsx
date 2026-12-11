@@ -9,7 +9,7 @@ import { SvgXml } from "react-native-svg";
 
 import { ArtSticker } from "@/components/ArtSticker";
 import { registerNote } from "@/lib/noteStickers";
-import { pagesForFriend, setPagesForFriend, todayMD, visiblePages } from "@/lib/social";
+import { pagesForFriend, setPagesForFriend, visiblePages } from "@/lib/social";
 import { backgroundArt } from "@/lib/book";
 import { Popup, PopupText } from "@/components/StickerPopup";
 import { currentScene } from "@/lib/scene";
@@ -24,8 +24,7 @@ import { lengthBucket, trackNoteSent } from "@/lib/analytics";
  * which they'll find in their sticker book.
  */
 export default function FriendPage() {
-  // ?note=1 opens the note right away (from home's birthday nudge, 2026-12-11).
-  const { id, note: openNote } = useLocalSearchParams<{ id: string; note?: string }>();
+  const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const user = useAuthStore((s) => s.user);
   const scene = currentScene();
@@ -57,8 +56,7 @@ export default function FriendPage() {
     void setPagesForFriend(user.id, id, null).then(() => pagesForFriend(user.id, id).then(setMine));
   };
   const [boxW, setBoxW] = useState(0);
-  const [writing, setWriting] = useState(openNote === "1");
-  const [isBday, setIsBday] = useState(false);
+  const [writing, setWriting] = useState(false);
   const [note, setNote] = useState("");
   const [sent, setSent] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -74,7 +72,6 @@ export default function FriendPage() {
     let cancelled = false;
     void pagesForFriend(user.id, id).then((m) => !cancelled && setMine(m));
     Promise.all([myFriends(), fetchFriendBook(id), friendStats()]).then(([fs, book, st]) => {
-      setIsBday(book?.settings?.birthday === todayMD());
       const page = book?.placed ?? null;
       for (const x of page ?? []) if (x.note) registerNote(x.id, x.note);
       setBgs(book?.settings?.bgs ?? ["grid"]);
@@ -299,7 +296,7 @@ export default function FriendPage() {
       {writing && (
         <Popup
           art={<Envelope size={90} open />}
-          title={isBday ? `Happy birthday, ${name}` : `A note for ${name}`}
+          title={`A note for ${name}`}
           action="Send note"
           onAction={send}
           secondary="Cancel"
@@ -308,7 +305,7 @@ export default function FriendPage() {
           <TextInput
             value={note}
             onChangeText={setNote}
-            placeholder={isBday ? "Wishing you a lovely birthday" : "Thinking of you"}
+            placeholder="Thinking of you"
             placeholderTextColor="#9A8B76"
             multiline
             maxLength={500}
