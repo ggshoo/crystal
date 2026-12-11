@@ -339,9 +339,15 @@ function StickerBook() {
     rootRef.current?.measureInWindow((x: number, y: number) => (rootOrigin.current = { x, y }));
     spreadRef.current?.measureInWindow((x: number, y: number, w: number, h: number) => (spreadRect.current = { x, y, w, h }));
   };
-  const at = (px: number, py: number) => ({ x: px - rootOrigin.current.x - placedSize / 2, y: py - rootOrigin.current.y - placedSize / 2 });
+  // A sticker already on a page keeps its size and angle while dragged (2026-12-10).
+  const dragK = useRef(1);
+  const at = (px: number, py: number) => {
+    const half = (placedSize * dragK.current) / 2;
+    return { x: px - rootOrigin.current.x - half, y: py - rootOrigin.current.y - half };
+  };
   const startDrag = (d: Drag, px: number, py: number) => {
     measure();
+    dragK.current = d.from === "page" ? (placed.find((p) => p.id === d.id)?.size ?? 1) : 1;
     ghost.setValue(at(px, py));
     setDrag(d);
     setInfo(null);
@@ -1639,14 +1645,27 @@ function StickerBook() {
           >
             <PopupText>Every day you check in, you get a new sticker. Drag it onto any page.</PopupText>
             <PopupText>Pick a background for each pair of pages. Your stickers stay put.</PopupText>
-            <PopupText>The Farm pack is yours. Finish challenges to unlock more packs.</PopupText>
+            <PopupText>Finish challenges to unlock sticker packs and their backgrounds.</PopupText>
           </Popup>
         )}
 
         {/* The sticker being dragged follows the pointer */}
         {drag && (
-          <Animated.View pointerEvents="none" style={{ position: "absolute", left: 0, top: 0, zIndex: 60, transform: [...ghost.getTranslateTransform(), { rotate: "-6deg" }, { scale: 1.08 }] }}>
-            <ArtSticker id={drag.id} size={placedSize} />
+          <Animated.View
+            pointerEvents="none"
+            style={{
+              position: "absolute",
+              left: 0,
+              top: 0,
+              zIndex: 60,
+              transform: [
+                ...ghost.getTranslateTransform(),
+                { rotate: `${drag.from === "page" ? (placed.find((p) => p.id === drag.id)?.rot ?? 0) : -6}deg` },
+                { scale: 1.05 },
+              ],
+            }}
+          >
+            <ArtSticker id={drag.id} size={Math.round(placedSize * dragK.current)} />
           </Animated.View>
         )}
       </View>
