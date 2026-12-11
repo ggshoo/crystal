@@ -53,6 +53,8 @@ function HistoryScreen() {
   // can step back through past months.
   const [view, setView] = useState<"week" | "month">("week");
   const [monthOffset, setMonthOffset] = useState(0);
+  // Weeks back from this one, paged with the arrows (2026-12-10).
+  const [weekOffset, setWeekOffset] = useState(0);
   // Hovering a day previews it; clicking opens that day's entry below.
   const [hoverDay, setHoverDay] = useState<string | null>(null);
   const [pickedDay, setPickedDay] = useState<string | null>(null);
@@ -126,7 +128,7 @@ function HistoryScreen() {
   // Entries for the period on screen (newest first, as fetched). A picked
   // day narrows the list to just that day, opened.
   const [rangeStart, rangeEnd] =
-    view === "week" ? weekRange() : monthRange(monthOffset);
+    view === "week" ? weekRange(weekOffset) : monthRange(monthOffset);
   // The period before, for comparison (last week / the month before).
   const [prevStart, prevEnd] =
     view === "week"
@@ -203,7 +205,16 @@ function HistoryScreen() {
         {entries !== null && entries.length > 0 && (
           <FadeIn delay={160}>
             {view === "week" ? (
-              <WeekStrip entries={entries} scene={scene} {...dayHandlers} />
+              <WeekStrip
+                entries={entries}
+                scene={scene}
+                offset={weekOffset}
+                onOffset={(n) => {
+                  setWeekOffset(n);
+                  setPickedDay(null);
+                }}
+                {...dayHandlers}
+              />
             ) : (
               <MonthGrid
                 entries={entries}
@@ -294,7 +305,7 @@ function HistoryScreen() {
             className="py-6 text-center font-body text-sm font-semibold"
             style={{ color: scene.subInk }}
           >
-            {view === "week" ? "Nothing yet this week." : "Nothing this month."}
+            {view === "week" ? (weekOffset === 0 ? "Nothing yet this week." : "No check-ins that week.") : "Nothing this month."}
           </Text>
         )}
 
@@ -409,10 +420,11 @@ function periodDays(start: Date, end: Date): Date[] {
 }
 
 /** Sunday 00:00 of this week, and the Sunday after. */
-function weekRange(): [Date, Date] {
+/** Sunday-to-Sunday week, `offset` weeks back from this one. */
+function weekRange(offset = 0): [Date, Date] {
   const start = new Date();
   start.setHours(0, 0, 0, 0);
-  start.setDate(start.getDate() - start.getDay());
+  start.setDate(start.getDate() - start.getDay() - offset * 7);
   const end = new Date(start);
   end.setDate(start.getDate() + 7);
   return [start, end];
@@ -595,13 +607,28 @@ function ViewToggle({
 function WeekStrip({
   entries,
   scene,
+  offset,
+  onOffset,
   ...handlers
-}: { entries: HistoryEntry[]; scene: SceneData } & DayHandlers) {
+}: { entries: HistoryEntry[]; scene: SceneData; offset: number; onOffset: (n: number) => void } & DayHandlers) {
   const colors = colorsByDay(entries);
   const words = new Map(entries.map((e) => [dayKey(new Date(e.occurred_at)), wordOf(e) ?? ""] as [string, string]));
-  const [start] = weekRange();
+  const [start, end] = weekRange(offset);
+  const oldest = entries.length ? new Date(entries[entries.length - 1].occurred_at) : new Date();
+  const canGoBack = start.getTime() > oldest.getTime();
+  const last = new Date(end.getTime() - 86_400_000);
+  const fmt = (d: Date) => d.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  const label = offset === 0 ? "This week" : offset === 1 ? "Last week" : `${fmt(start)} – ${fmt(last)}`;
   return (
-    <View className="mb-5 flex-row justify-between">
+    <View className="mb-5">
+    <View className="mb-4 flex-row items-center justify-center gap-4">
+      <Arrow dir="‹" label="Previous week" enabled={canGoBack} onPress={() => onOffset(offset + 1)} />
+      <Text className="min-w-[130px] text-center font-body text-base font-bold" style={{ color: scene.ink }}>
+        {label}
+      </Text>
+      <Arrow dir="›" label="Next week" enabled={offset > 0} onPress={() => onOffset(offset - 1)} />
+    </View>
+    <View className="flex-row justify-between">
       {Array.from({ length: 7 }, (_, i) => {
         const d = new Date(start);
         d.setDate(start.getDate() + i);
@@ -625,6 +652,32 @@ function WeekStrip({
         );
       })}
     </View>
+    </View>
+  );
+}
+
+// Arrows sit beside the month name as small glass buttons, so they read on
+// any sky (at the far edges they could vanish behind the sun or moon).
+function Arrow({ dir, label: a11y, enabled, onPress }: { dir: string; label: string; enabled: boolean; onPress: () => void }) {
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={!enabled}
+      hitSlop={8}
+      accessibilityRole="button"
+      accessibilityLabel={a11y}
+      className="h-9 w-9 items-center justify-center rounded-full web:transition-all web:duration-200 hover:scale-110"
+      style={{
+        backgroundColor: "rgba(255,255,255,0.72)",
+        borderWidth: 1,
+        borderColor: "rgba(255,255,255,0.9)",
+        opacity: enabled ? 1 : 0.3,
+      }}
+    >
+      <Text className="font-body text-lg font-bold" style={{ color: "#2E2416", lineHeight: 20 }}>
+        {dir}
+      </Text>
+    </Pressable>
   );
 }
 
@@ -654,28 +707,6 @@ function MonthGrid({
   const canGoBack = first.getTime() > new Date(oldest.getFullYear(), oldest.getMonth(), 1).getTime();
   const label = first.toLocaleDateString(undefined, { month: "long", year: "numeric" });
 
-  // Arrows sit beside the month name as small glass buttons, so they read on
-  // any sky (at the far edges they could vanish behind the sun or moon).
-  const Arrow = ({ dir, label: a11y, enabled, onPress }: { dir: string; label: string; enabled: boolean; onPress: () => void }) => (
-    <Pressable
-      onPress={onPress}
-      disabled={!enabled}
-      hitSlop={8}
-      accessibilityRole="button"
-      accessibilityLabel={a11y}
-      className="h-9 w-9 items-center justify-center rounded-full web:transition-all web:duration-200 hover:scale-110"
-      style={{
-        backgroundColor: "rgba(255,255,255,0.72)",
-        borderWidth: 1,
-        borderColor: "rgba(255,255,255,0.9)",
-        opacity: enabled ? 1 : 0.3,
-      }}
-    >
-      <Text className="font-body text-lg font-bold" style={{ color: "#2E2416", lineHeight: 20 }}>
-        {dir}
-      </Text>
-    </Pressable>
-  );
 
   return (
     <View className="mb-6">
