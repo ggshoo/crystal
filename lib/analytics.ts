@@ -166,6 +166,11 @@ export const trackCheckinStarted = (props: { another: boolean }) => send("checki
 export const trackCheckinStep = (step: string, props?: { skipped?: boolean; edit?: boolean }) =>
   send("checkin_step", { step, ...props });
 
+/** Left a check-in part way with "Finish later" (2026-12-11). */
+export const trackCheckinPaused = (step: string) => send("checkin_paused", { step });
+/** Came back to a paused check-in from home. */
+export const trackCheckinResumed = (step: string) => send("checkin_resumed", { step });
+
 export const trackCelebrationSeen = (props: { new_milestones: number; pack_unlocked: boolean }) =>
   send("celebration_seen", props);
 

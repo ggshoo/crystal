@@ -497,6 +497,8 @@ function HoverWheel({
 }: Props) {
   const [hoverP, setHoverP] = useState<string | null>(null);
   const [hoverS, setHoverS] = useState<string | null>(null);
+  // Outer feeling under the mouse, shown big in the title (2026-12-11).
+  const [hoverT, setHoverT] = useState<string | null>(null);
 
   const shownPSlug = primary ?? hoverP;
   const P = LAYOUT.find((l) => l.p.slug === shownPSlug);
@@ -504,9 +506,10 @@ function HoverWheel({
   const S = P?.secondaries.find((l) => l.s.slug === shownSSlug);
 
   useEffect(() => {
-    onPreview?.({ primary: P?.p.slug, secondary: S?.s.slug });
+    const t = S && hoverT && S.tertiaries.some((x) => x.t.slug === hoverT) ? hoverT : undefined;
+    onPreview?.({ primary: P?.p.slug, secondary: S?.s.slug, tertiary: t });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [P?.p.slug, S?.s.slug]);
+  }, [P?.p.slug, S?.s.slug, hoverT]);
 
   // Fanned angles for the rings on show (wider than the core slice if needed).
   const midFan = P
@@ -542,7 +545,11 @@ function HoverWheel({
     const a0 = Math.min(...fans.map((f) => f[0].a0), ...(lockedMid ? [] : [P.a0]));
     const a1 = Math.max(...fans.map((f) => f[f.length - 1].a1), ...(lockedMid ? [] : [P.a1]));
     const pad = Math.min(8, (a1 - a0) * 0.06);
-    const zoomed = lockedMid ? frame(R1 - 3, R3 + 2, a0 - pad, a1 + pad, 0.06) : frame(0, R3 + 2, a0 - pad, a1 + pad, 0.06);
+    // Closer in than before (2026-12-11): the very middle of the wheel is
+    // left out, so the rings fill more of the screen and the words read bigger.
+    const zoomed = lockedMid
+      ? frame(R1 - 3, R3 + 2, a0 - pad, a1 + pad, 0.04)
+      : frame(R1 * 0.4, R3 + 2, a0 - pad, a1 + pad, 0.04);
     target = zoomed.w < W ? zoomed : whole;
   }
   const box = useAnimatedBox(target);
@@ -572,6 +579,8 @@ function HoverWheel({
               return (
                 <G
                   key={`t-${t.slug}`}
+                  {...hover(() => setHoverT(t.slug))}
+                  {...({ onPointerLeave: () => setHoverT((c) => (c === t.slug ? null : c)) } as object)}
                   onPress={() =>
                     onChange(
                       locked

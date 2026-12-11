@@ -1,5 +1,7 @@
 import { create } from "zustand";
 
+import { clearResume } from "@/lib/checkinResume";
+
 /**
  * Draft state for one in-progress daily reflection.
  * Cleared after the user submits the entry to Supabase.
@@ -56,6 +58,9 @@ type ReflectionState = {
   setEmotionSpecific: (slug: string) => void;
 
   reset: () => void;
+
+  /** Clear the in-memory draft but keep the saved spot, for "Finish later". */
+  pause: () => void;
 };
 
 export const useReflectionStore = create<ReflectionState>((set) => ({
@@ -88,5 +93,9 @@ export const useReflectionStore = create<ReflectionState>((set) => ({
       draft: { ...state.draft, emotion_specific: slug },
     })),
 
-  reset: () => set({ draft: {} }),
+  reset: () => {
+    void clearResume();
+    set({ draft: {} });
+  },
+  pause: () => set({ draft: {} }),
 }));

@@ -31,8 +31,9 @@ export default function PickFeeling() {
   const { width, height } = useWindowDimensions();
   // With a mouse the whole wheel stays in view, so give it more room.
   const hoverMode = wheelCanHover();
+  // Bigger with a mouse (2026-12-11): the wheel takes nearly all the height.
   const size = hoverMode
-    ? Math.min(width - 24, height - 130, 980)
+    ? Math.min(width - 24, height - 110, 1100)
     : Math.min(width - 24, height * 0.6, 520);
 
   const [sel, setSel] = useState<{
@@ -46,7 +47,7 @@ export default function PickFeeling() {
   });
 
   // While hovering, the title and path follow the mouse; a click locks it.
-  const [preview, setPreview] = useState<{ primary?: string; secondary?: string }>({});
+  const [preview, setPreview] = useState<{ primary?: string; secondary?: string; tertiary?: string }>({});
   const showP = sel.primary ?? preview.primary;
   const showS = sel.primary && sel.secondary ? sel.secondary : preview.secondary;
 
@@ -54,7 +55,11 @@ export default function PickFeeling() {
   const S = findSecondary(showP, showS);
   const T = findTertiary(sel.primary, sel.secondary, sel.tertiary);
 
-  const title = !P
+  // Hovering an outer feeling shows its name big up top, easy to read.
+  const hoverT = !T && P && S ? S.tertiaries.find((t) => t.slug === preview.tertiary) : undefined;
+  const title = hoverT
+    ? `${hoverT.name}?`
+    : !P
     ? "What's coming up?"
     : !S
       ? `What kind of ${P.name.toLowerCase()}?`

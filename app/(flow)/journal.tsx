@@ -28,6 +28,7 @@ import { getPlutchikContent } from "@/lib/plutchikContent";
 import { supabase } from "@/lib/supabase";
 import { useAuthStore } from "@/store/useAuthStore";
 import { useEquippedSlugs } from "@/store/useInventoryStore";
+import { clearResume } from "@/lib/checkinResume";
 import { useReflectionStore } from "@/store/useReflectionStore";
 import { haptic } from "@/lib/haptics";
 
@@ -235,6 +236,9 @@ export default function JournalScreen() {
       has_content: filledFieldCount > 0,
       is_edit: !!existing,
     });
+
+    // Journal saved: nothing left to pick up later.
+    void clearResume();
 
     // Edited from History: straight back there.
     if (draft.edit_id) {
