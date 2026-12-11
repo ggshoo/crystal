@@ -1372,13 +1372,10 @@ function StickerBook() {
                           accessibilityRole="button"
                           accessibilityLabel={priv ? `Page ${n + 1} is private. Make it public` : `Page ${n + 1} is public. Make it private`}
                           hitSlop={6}
-                          className="flex-row items-center rounded-full px-3 py-1.5 hover:opacity-80"
-                          style={{ gap: 5, backgroundColor: priv ? "rgba(74,52,72,0.85)" : "rgba(255,255,255,0.75)" }}
+                          className="items-center justify-center rounded-full hover:opacity-80"
+                          style={{ width: 30, height: 30, backgroundColor: priv ? "rgba(74,52,72,0.85)" : "rgba(255,255,255,0.75)" }}
                         >
-                          <Text style={{ fontSize: 11 }}>{priv ? "🔒" : "👀"}</Text>
-                          <Text style={{ fontSize: 11, fontWeight: "700", color: priv ? "#fff" : "#6B5B44" }}>
-                            Page {n + 1} · {priv ? "Private" : "Friends can see"}
-                          </Text>
+                          <Text style={{ fontSize: 15 }}>{priv ? "🔒" : "👀"}</Text>
                         </Pressable>
                       </View>
                     );
