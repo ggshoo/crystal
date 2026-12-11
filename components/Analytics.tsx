@@ -43,7 +43,7 @@ export const wordOf = (e: HistoryEntry) => (e.emotion?.specific_name ? cap(e.emo
 const total = (e: HistoryEntry) =>
   e.mind_score != null && e.body_score != null && e.heart_score != null ? e.mind_score + e.body_score + e.heart_score : null;
 
-function Card({ children, style }: { children: React.ReactNode; style?: object }) {
+export function Card({ children, style }: { children: React.ReactNode; style?: object }) {
   return (
     <View className="mb-4 rounded-3xl px-4 py-4" style={[glassSurface, style]}>
       {children}
@@ -70,8 +70,8 @@ export function summaryLine(entries: HistoryEntry[], period: "week" | "month"): 
     const avg = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
     const first = avg(scored.slice(0, half));
     const last = avg(scored.slice(half));
-    if (last - first >= 2.5) return "A heavy start, a lighter end.";
-    if (first - last >= 2.5) return "A good start, a harder end.";
+    if (last - first >= 2.5) return "Heavy start, lighter end";
+    if (first - last >= 2.5) return "Good start, harder end";
   }
   const counts = new Map<string, number>();
   for (const e of entries) {
@@ -79,10 +79,10 @@ export function summaryLine(entries: HistoryEntry[], period: "week" | "month"): 
     if (c) counts.set(c.name, (counts.get(c.name) ?? 0) + 1);
   }
   const top = [...counts.entries()].sort((a, b) => b[1] - a[1])[0];
-  if (!top) return entries.length === 1 ? "One check-in so far." : `${entries.length} check-ins so far.`;
-  if (entries.length >= 3 && top[1] / entries.length > 0.5) return `Mostly ${top[0].toLowerCase()}.`;
-  if (entries.length < 3) return entries.length === 1 ? "One check-in so far." : "Two check-ins so far.";
-  return period === "week" ? "A mixed week." : "A mixed month.";
+  if (!top) return entries.length === 1 ? "1 check-in" : `${entries.length} check-ins`;
+  if (entries.length >= 3 && top[1] / entries.length > 0.5) return `Mostly ${top[0].toLowerCase()}`;
+  if (entries.length < 3) return entries.length === 1 ? "1 check-in" : "2 check-ins";
+  return period === "week" ? "Mixed week" : "Mixed month";
 }
 
 export function Summary({ entries, period, scene }: { entries: HistoryEntry[]; period: "week" | "month"; scene: Scene }) {
@@ -150,14 +150,22 @@ export function FeelingBar({ entries, scene }: { entries: HistoryEntry[]; scene:
 
 // ─── Mind · Body · Heart, day by day ─────────────────────────────────────────
 
+const avgOf = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null);
+const one = (n: number) => (Math.round(n * 10) / 10).toFixed(1).replace(/\.0$/, "");
+
 export function DayLines({
   days,
   entries,
+  previous,
+  period,
   scene,
   onPickDay,
 }: {
   days: Date[];
   entries: HistoryEntry[];
+  /** The week or month before, for the change shown under each average. */
+  previous?: HistoryEntry[];
+  period?: "week" | "month";
   scene: Scene;
   onPickDay?: (key: string) => void;
 }) {
@@ -171,7 +179,12 @@ export function DayLines({
   const y = (v: number) => H - 6 - ((v - 1) / 9) * (H - 14);
   return (
     <Card>
-      <Heading scene={scene}>Mind · Body · Heart</Heading>
+      <View className="flex-row items-baseline justify-between">
+        <Heading scene={scene}>Mind · Body · Heart</Heading>
+        <Text className="mb-2 font-body font-semibold" style={{ color: scene.subInk, fontSize: 10 }}>
+          avg · vs last {period ?? "week"}
+        </Text>
+      </View>
       {DIMS.map((d) => {
         const pts = days
           .map((day, i) => {
@@ -183,9 +196,12 @@ export function DayLines({
         if (!pts.length) return null;
         const path = pts.map((p, j) => `${j ? "L" : "M"}${x(p.i).toFixed(1)} ${y(p.v).toFixed(1)}`).join(" ");
         const low = pts.reduce((a, b) => (b.v < a.v ? b : a));
-        // The number on the right is the average for the period (2026-12-09).
-        const avg = pts.reduce((sum, p) => sum + p.v, 0) / pts.length;
-        const avgText = Number.isInteger(Math.round(avg * 10) / 10) ? String(Math.round(avg)) : avg.toFixed(1);
+        // Right side (2026-12-11): the period's average, and how it moved
+        // from the week or month before.
+        const avg = avgOf(pts.map((p) => p.v))!;
+        const avgText = one(avg);
+        const prevAvg = avgOf((previous ?? []).map((e) => e[d.key]).filter((v): v is number => v != null));
+        const diff = prevAvg == null ? null : Math.round((avg - prevAvg) * 10) / 10;
         return (
           <View key={d.key} className="flex-row items-center" style={{ gap: 8 }}>
             <Text className="w-12 font-body text-xs font-bold" style={{ color: scene.ink }}>
@@ -214,12 +230,20 @@ export function DayLines({
                 )}
               </Svg>
             </View>
-            <View className="items-end" style={{ width: 34 }}>
+            <View className="items-end" style={{ width: 44 }}>
               <Text className="font-body text-base font-bold" style={{ color: scene.ink }}>
                 {avgText}
               </Text>
-              <Text className="font-body font-semibold" style={{ color: scene.subInk, fontSize: 9, marginTop: -2 }}>
-                avg
+              <Text
+                accessibilityLabel={diff == null ? "no earlier check-ins" : diff === 0 ? "same as before" : `${diff > 0 ? "up" : "down"} ${Math.abs(diff)}`}
+                className="font-body font-bold"
+                style={{
+                  fontSize: 10,
+                  marginTop: -2,
+                  color: diff == null || diff === 0 ? scene.subInk : diff > 0 ? "#3F7D45" : "#B0503F",
+                }}
+              >
+                {diff == null ? "–" : diff === 0 ? "same" : `${diff > 0 ? "▲" : "▼"} ${one(Math.abs(diff))}`}
               </Text>
             </View>
           </View>
@@ -313,7 +337,7 @@ export function Patterns({ entries, scene }: { entries: HistoryEntry[]; scene: S
       <Card>
         <Heading scene={scene}>Patterns</Heading>
         <Text className="font-body text-sm" style={{ color: scene.subInk }}>
-          Shows up after {PATTERN_MIN} check-ins. {recent.length} so far.
+          {recent.length} of {PATTERN_MIN} check-ins
         </Text>
       </Card>
     );
@@ -357,10 +381,10 @@ export function Patterns({ entries, scene }: { entries: HistoryEntry[]; scene: S
   const nothing = !helped.length && !weighed.length && !lowTop.length && !heartLine;
   return (
     <Card>
-      <Heading scene={scene}>Patterns · last 60 days</Heading>
+      <Heading scene={scene}>Patterns</Heading>
       {nothing && (
         <Text className="font-body text-sm" style={{ color: scene.subInk }}>
-          Nothing stands out yet.
+          Nothing yet
         </Text>
       )}
       {helped.length > 0 && (
