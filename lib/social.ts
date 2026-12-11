@@ -121,9 +121,18 @@ export async function fetchBook(userId: string): Promise<{ placed: Placed[]; set
 }
 
 export async function fetchPage(userId: string): Promise<Placed[] | null> {
-  const { data, error } = await supabase.from("sticker_pages").select("placed").eq("user_id", userId).maybeSingle();
-  if (error || !data) return null;
-  return normalizePlaced((data as { placed: unknown }).placed);
+  return (await fetchFriendBook(userId))?.placed ?? null;
+}
+
+/**
+ * A friend's book, from the server (migration 014). It leaves out pages they
+ * kept private or didn't share with me, so locked pages stay locked.
+ */
+export async function fetchFriendBook(userId: string): Promise<{ placed: Placed[]; settings: Partial<BookSettings> | null } | null> {
+  const { data, error } = await supabase.rpc("friend_book", { owner: userId });
+  if (error || !Array.isArray(data)) return null;
+  const s = (data as { id?: string }[]).find((p) => p?.id === SETTINGS_ID) as Partial<BookSettings> | undefined;
+  return { placed: normalizePlaced(data), settings: s ? { title: s.title, bgs: s.bgs, earned: s.earned, done: s.done, pages: s.pages, privatePages: s.privatePages, share: s.share } : null };
 }
 
 // ─── Notes ──────────────────────────────────────────────────────────────────
