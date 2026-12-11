@@ -13,7 +13,8 @@ import {
 import { usePullRefresh, withPullRefresh } from "@/lib/pullRefresh";
 
 import { FadeIn } from "@/components/FadeIn";
-import { DayLines, Patterns, Summary, FeelingBar, wordOf } from "@/components/Analytics";
+import { DayLines, Patterns, Summary, FeelingBar, WeekMix, wordOf } from "@/components/Analytics";
+import { glassSurface } from "@/components/Glass";
 import { Scene } from "@/components/Scene";
 import { shadeHex, tintOnWhite } from "@/lib/color";
 import { findPrimary } from "@/lib/emotions";
@@ -236,9 +237,17 @@ function HistoryScreen() {
         {entries !== null && entries.length > 0 && !pickedDay && shown.length > 0 && (
           <FadeIn delay={200}>
             {/* Order (2026-12-09): summary, days, Mind/Body/Heart, patterns, feelings. */}
-            <DayLines days={periodDays(rangeStart, rangeEnd)} entries={shown} scene={scene} onPickDay={dayHandlers.onPickDay} />
+            <DayLines
+              days={periodDays(rangeStart, rangeEnd)}
+              entries={shown}
+              previous={previousShown}
+              period={view}
+              scene={scene}
+              onPickDay={dayHandlers.onPickDay}
+            />
             <Patterns entries={entries} scene={scene} />
             <FeelingBar entries={shown} scene={scene} />
+            {view === "month" && <WeekMix first={rangeStart} entries={shown} scene={scene} />}
           </FadeIn>
         )}
 
@@ -620,7 +629,7 @@ function WeekStrip({
   const fmt = (d: Date) => d.toLocaleDateString(undefined, { month: "short", day: "numeric" });
   const label = offset === 0 ? "This week" : offset === 1 ? "Last week" : `${fmt(start)} – ${fmt(last)}`;
   return (
-    <View className="mb-5">
+    <View className="mb-4 rounded-3xl px-3 py-4" style={glassSurface}>
     <View className="mb-4 flex-row items-center justify-center gap-4">
       <Arrow dir="‹" label="Previous week" enabled={canGoBack} onPress={() => onOffset(offset + 1)} />
       <Text className="min-w-[130px] text-center font-body text-base font-bold" style={{ color: scene.ink }}>
@@ -709,7 +718,7 @@ function MonthGrid({
 
 
   return (
-    <View className="mb-6">
+    <View className="mb-4 rounded-3xl px-3 py-4" style={glassSurface}>
       <View className="mb-4 flex-row items-center justify-center gap-4">
         <Arrow dir="‹" label="Previous month" enabled={canGoBack} onPress={() => onOffset(offset + 1)} />
         <Text className="min-w-[130px] text-center font-body text-base font-bold" style={{ color: scene.ink }}>
