@@ -316,7 +316,9 @@ function Home() {
           {/* Bell (reminders) removed from home 2026-11-29; /reminders
               still exists for a later settings spot. */}
           {/* On phones these live in the tab bar instead (2026-12-09). */}
-          {hasJournaledToday && !onPhone && (
+          {/* History shows whenever there are past check-ins, not only after
+              today's journal (2026-12-11). */}
+          {isReturning && !onPhone && (
             <FadeIn delay={600} duration={500}>
               <CornerButton
                 label="View history"
