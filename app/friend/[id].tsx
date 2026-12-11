@@ -9,6 +9,7 @@ import { SvgXml } from "react-native-svg";
 
 import { ArtSticker } from "@/components/ArtSticker";
 import { registerNote } from "@/lib/noteStickers";
+import { pagesForFriend, setPagesForFriend, visiblePages } from "@/lib/social";
 import { backgroundArt } from "@/lib/book";
 import { Popup, PopupText } from "@/components/StickerPopup";
 import { currentScene } from "@/lib/scene";
@@ -39,6 +40,21 @@ export default function FriendPage() {
   const [spread, setSpread] = useState(0);
   // Pages they've marked private: shown locked, without their stickers.
   const [hidden, setHidden] = useState<number[]>([]);
+  // Which of MY pages this friend can see (2026-12-10).
+  const [mine, setMine] = useState<{ visible: number[]; total: number; custom: boolean } | null>(null);
+  const toggleMine = (n: number) => {
+    if (!user || !id || !mine) return;
+    const set = new Set(mine.visible);
+    if (set.has(n)) set.delete(n);
+    else set.add(n);
+    const visible = [...set].sort((a, b) => a - b);
+    setMine({ ...mine, visible, custom: true });
+    void setPagesForFriend(user.id, id, visible);
+  };
+  const resetMine = () => {
+    if (!user || !id) return;
+    void setPagesForFriend(user.id, id, null).then(() => pagesForFriend(user.id, id).then(setMine));
+  };
   const [boxW, setBoxW] = useState(0);
   const [writing, setWriting] = useState(false);
   const [note, setNote] = useState("");
@@ -48,11 +64,17 @@ export default function FriendPage() {
   useEffect(() => {
     if (!user || !id) return;
     let cancelled = false;
+    void pagesForFriend(user.id, id).then((m) => !cancelled && setMine(m));
     Promise.all([myFriends(), fetchBook(id), friendStats()]).then(([fs, book, st]) => {
       const page = book?.placed ?? null;
       for (const x of page ?? []) if (x.note) registerNote(x.id, x.note);
       setBgs(book?.settings?.bgs ?? ["grid"]);
-      setHidden(book?.settings?.privatePages ?? []);
+      // Their public/private pages, or the pages they picked just for me.
+      {
+        const total = Math.max(4, book?.settings?.pages ?? 4, ...((page ?? []).map((p) => p.page + 1)));
+        const vis = new Set(visiblePages(book?.settings, user.id, total));
+        setHidden(Array.from({ length: total }, (_, i) => i).filter((n) => !vis.has(n)));
+      }
       if (cancelled) return;
       const f = fs.find((x) => x.id === id && x.status === "accepted");
       setIsFriend(!!f);
@@ -202,6 +224,43 @@ export default function FriendPage() {
               <Text className="mt-3 text-center font-body text-sm font-semibold" style={{ color: scene.ink }}>
                 Note sent. {name} will find it in their sticker book.
               </Text>
+            )}
+
+            {/* Choose which of your own pages this friend can see. */}
+            {mine && (
+              <View className="mt-6 rounded-3xl px-4 py-4" style={{ backgroundColor: "rgba(255,250,242,0.85)" }}>
+                <Text className="font-display text-lg font-medium" style={{ color: "#2E2416" }}>
+                  Your pages {name ?? "they"} can see
+                </Text>
+                <Text className="mt-0.5 font-body text-xs font-semibold" style={{ color: "#6B5B44" }}>
+                  {mine.custom ? `Set just for ${name ?? "this friend"}.` : "Following your public and private pages."} Tap a page to switch it.
+                </Text>
+                <View className="mt-3 flex-row flex-wrap" style={{ gap: 8 }}>
+                  {Array.from({ length: mine.total }, (_, n) => {
+                    const on = mine.visible.includes(n);
+                    return (
+                      <Pressable
+                        key={n}
+                        onPress={() => toggleMine(n)}
+                        accessibilityRole="button"
+                        accessibilityLabel={`Page ${n + 1}: ${on ? "visible" : "hidden"}`}
+                        className="flex-row items-center rounded-full px-3 py-1.5 hover:opacity-80"
+                        style={{ gap: 4, backgroundColor: on ? "rgba(142,92,184,0.14)" : "rgba(74,52,72,0.85)" }}
+                      >
+                        <Text style={{ fontSize: 11 }}>{on ? "👀" : "🔒"}</Text>
+                        <Text style={{ fontSize: 12, fontWeight: "700", color: on ? "#8E5CB8" : "#fff" }}>Page {n + 1}</Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+                {mine.custom && (
+                  <Pressable onPress={resetMine} className="mt-3 self-start">
+                    <Text className="font-body text-xs font-bold" style={{ color: "#8E5CB8", textDecorationLine: "underline" }}>
+                      Go back to my public and private pages
+                    </Text>
+                  </Pressable>
+                )}
+              </View>
             )}
           </>
         )}

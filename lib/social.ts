@@ -1,6 +1,6 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
-import { type BookSettings, normalizePlaced, type Placed, SETTINGS_ID } from "@/lib/stickerBook";
+import { type BookSettings, loadSettings, normalizePlaced, type Placed, saveSettings, SETTINGS_ID } from "@/lib/stickerBook";
 import { supabase } from "@/lib/supabase";
 
 /**
@@ -117,7 +117,7 @@ export async function fetchBook(userId: string): Promise<{ placed: Placed[]; set
   if (error || !data) return null;
   const raw = (data as { placed: unknown }).placed;
   const s = Array.isArray(raw) ? (raw.find((p) => (p as { id?: string } | null)?.id === SETTINGS_ID) as Partial<BookSettings> | undefined) : undefined;
-  return { placed: normalizePlaced(raw), settings: s ? { title: s.title, bgs: s.bgs, earned: s.earned, done: s.done, pages: s.pages, privatePages: s.privatePages } : null };
+  return { placed: normalizePlaced(raw), settings: s ? { title: s.title, bgs: s.bgs, earned: s.earned, done: s.done, pages: s.pages, privatePages: s.privatePages, share: s.share } : null };
 }
 
 export async function fetchPage(userId: string): Promise<Placed[] | null> {
@@ -189,6 +189,49 @@ export function inviteLink(me: string): string {
   return `${origin}/invite/${me}`;
 }
 
+
+// ─── Pages one friend can see (2026-12-10) ─────────────────────────────────
+
+/** Pages a viewer may see in someone's book, from that book's settings. */
+export function visiblePages(settings: Partial<BookSettings> | null | undefined, viewer: string, total: number): number[] {
+  const all = Array.from({ length: total }, (_, i) => i);
+  const custom = settings?.share?.[viewer];
+  if (custom) return all.filter((n) => custom.includes(n));
+  const priv = new Set(settings?.privatePages ?? []);
+  return all.filter((n) => !priv.has(n));
+}
+
+/** My settings as I last saved them here, falling back to the server copy. */
+async function mySettings(me: string): Promise<{ settings: BookSettings; placed: Placed[] }> {
+  const st = await loadSettings(me);
+  const book = await fetchBook(me);
+  return {
+    settings: {
+      ...st,
+      pages: st.pages ?? book?.settings?.pages,
+      privatePages: st.privatePages ?? book?.settings?.privatePages,
+      share: st.share ?? book?.settings?.share,
+    },
+    placed: book?.placed ?? [],
+  };
+}
+
+export async function pagesForFriend(me: string, friend: string): Promise<{ visible: number[]; total: number; custom: boolean }> {
+  const { settings } = await mySettings(me);
+  const total = Math.max(4, settings.pages ?? 4);
+  return { visible: visiblePages(settings, friend, total), total, custom: !!settings.share?.[friend] };
+}
+
+/** Set exactly which pages a friend sees; null goes back to public/private. */
+export async function setPagesForFriend(me: string, friend: string, pages: number[] | null): Promise<void> {
+  const { settings, placed } = await mySettings(me);
+  const share = { ...(settings.share ?? {}) };
+  if (pages === null) delete share[friend];
+  else share[friend] = [...pages].sort((a, b) => a - b);
+  const next = { ...settings, share };
+  await saveSettings(me, next);
+  await pushPage(me, placed, next);
+}
 
 // ─── "You got mail" goes away once the mailbox is checked ──────────────────
 

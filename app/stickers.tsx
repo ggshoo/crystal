@@ -218,6 +218,7 @@ function StickerBook() {
           bgs: rs.bgs ?? st.bgs,
           pages: Math.max(rs.pages ?? 4, st.pages ?? 4),
           privatePages: st.privatePages ?? rs.privatePages,
+          share: st.share ?? rs.share,
           earned: [...new Set([...(rs.earned ?? []), ...st.earned])],
           done: [...new Set([...(rs.done ?? []), ...st.done])],
         };
