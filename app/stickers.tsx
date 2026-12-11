@@ -519,33 +519,6 @@ function StickerBook() {
         <Text pointerEvents="none" style={{ position: "absolute", bottom: 6, [side ? "right" : "left"]: 10, fontSize: 10, fontWeight: "600", color: "#9A8B76" }}>
           {n + 1}
         </Text>
-        {/* Public or private: friends can't see a private page (2026-12-10). */}
-        {settings && !full && (
-          <Pressable
-            onPress={() => togglePrivate(n)}
-            accessibilityRole="button"
-            accessibilityLabel={isPrivate(n) ? `Page ${n + 1} is private. Make it public` : `Page ${n + 1} is public. Make it private`}
-            hitSlop={6}
-            className="hover:opacity-80"
-            style={{
-              position: "absolute",
-              top: 6,
-              [side ? "right" : "left"]: 8,
-              flexDirection: "row",
-              alignItems: "center",
-              gap: 3,
-              paddingHorizontal: 8,
-              paddingVertical: 3,
-              borderRadius: 99,
-              backgroundColor: isPrivate(n) ? "rgba(74,52,72,0.85)" : "rgba(255,255,255,0.75)",
-            }}
-          >
-            <Text style={{ fontSize: 10 }}>{isPrivate(n) ? "🔒" : "👀"}</Text>
-            <Text style={{ fontSize: 10, fontWeight: "700", color: isPrivate(n) ? "#fff" : "#6B5B44" }}>
-              {isPrivate(n) ? "Private" : "Friends can see"}
-            </Text>
-          </Pressable>
-        )}
       </View>
     );
   };
@@ -1383,6 +1356,34 @@ function StickerBook() {
                   {renderPlaced()}
                 </View>
               </View>
+
+              {/* Public or private, one under each page, outside the book so
+                  stickers never cover it (2026-12-10). */}
+              {settings && !full && (
+                <View className="mt-2 flex-row" style={{ gap: 2, alignSelf: "center" }}>
+                  {[0, 1].map((side) => {
+                    const n = spread * 2 + side;
+                    const priv = isPrivate(n);
+                    return (
+                      <View key={side} style={{ width: pageW + (side ? 0 : 6), alignItems: "center" }}>
+                        <Pressable
+                          onPress={() => togglePrivate(n)}
+                          accessibilityRole="button"
+                          accessibilityLabel={priv ? `Page ${n + 1} is private. Make it public` : `Page ${n + 1} is public. Make it private`}
+                          hitSlop={6}
+                          className="flex-row items-center rounded-full px-3 py-1.5 hover:opacity-80"
+                          style={{ gap: 5, backgroundColor: priv ? "rgba(74,52,72,0.85)" : "rgba(255,255,255,0.75)" }}
+                        >
+                          <Text style={{ fontSize: 11 }}>{priv ? "🔒" : "👀"}</Text>
+                          <Text style={{ fontSize: 11, fontWeight: "700", color: priv ? "#fff" : "#6B5B44" }}>
+                            Page {n + 1} · {priv ? "Private" : "Friends can see"}
+                          </Text>
+                        </Pressable>
+                      </View>
+                    );
+                  })}
+                </View>
+              )}
 
               {/* Page turner (phones: swipe, with dots) */}
               {IS_PHONE && !full ? (
