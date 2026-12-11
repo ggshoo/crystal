@@ -39,6 +39,8 @@ export function normalizePlaced(list: unknown): Placed[] {
 /**
  * privatePages: page indexes (from 0) friends can't see; the rest are
  * public (2026-12-10).
+ * share: for a friend you've set up one by one, exactly the pages they can
+ * see, by friend id. Overrides privatePages for that friend.
  */
 export type BookSettings = {
   title: string;
@@ -48,6 +50,7 @@ export type BookSettings = {
   done: string[];
   pages?: number;
   privatePages?: number[];
+  share?: Record<string, number[]>;
 };
 export const MAX_PAGES = 10;
 const settingsKey = (userId: string) => `crystal.bookSettings.${userId}`;
