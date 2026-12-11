@@ -134,7 +134,8 @@ function StickerBook() {
   const [placed, setPlaced] = useState<Placed[]>([]);
   const [settings, setSettings] = useState<BookSettings | null>(null);
   const [full, setFull] = useState(false);
-  const [drawerOpen, setDrawerOpen] = useState(false);
+  // Phones show one page at a time (2026-12-11): which side of the spread.
+  const [side, setSide] = useState<0 | 1>(0);
   const pinchBase = useRef<number | null>(null);
   const scrollRef = useRef<any>(null);
   const [held, setHeld] = useState(false);
@@ -319,13 +320,13 @@ function StickerBook() {
   // Full screen (phones, 2026-12-09): the book takes the whole screen.
   // Phone layout A (2026-12-11): the book runs nearly edge to edge.
   const contentW = full || IS_PHONE ? winW - 16 : Math.min(winW, 760) - 40;
-  const pageW = Math.floor((contentW - 14) / 2);
+  const pageW = ONE ? contentW - 12 : Math.floor((contentW - 14) / 2);
   const pageH = full
-    ? Math.round(Math.max(260, winH - 260))
+    ? Math.round(Math.max(260, winH - 200))
     : IS_PHONE
-      ? Math.round(Math.max(280, Math.min(pageW * 1.75, winH * 0.46)))
+      ? Math.round(Math.max(300, Math.min(pageW * 1.3, winH * 0.56)))
       : Math.round(Math.max(260, Math.min(pageW * 1.45, winH * 0.6)));
-  const placedSize = Math.round(Math.max(44, Math.min(96, pageW * 0.3)));
+  const placedSize = Math.round(Math.max(44, Math.min(ONE ? 110 : 96, pageW * (ONE ? 0.26 : 0.3))));
 
   // ── Dragging ────────────────────────────────────────────────────────────
   const measure = () => {
@@ -367,15 +368,16 @@ function StickerBook() {
     const inside = px >= r.x && px <= r.x + r.w && py >= r.y && py <= r.y + r.h;
     const rest = placed.filter((p) => p.id !== d.id);
     if (inside) {
-      const half = r.w / 2;
-      const side = px < r.x + half ? 0 : 1;
-      const x = Math.min(0.97, Math.max(0.03, (px - r.x - side * half) / half));
+      // One page on phones: it lands on the page on screen.
+      const half = ONE ? r.w : r.w / 2;
+      const hit = ONE ? side : px < r.x + half ? 0 : 1;
+      const x = Math.min(0.97, Math.max(0.03, (px - r.x - (ONE ? 0 : hit) * half) / half));
       const y = Math.min(0.97, Math.max(0.03, (py - r.y) / r.h));
       const old = placed.find((p) => p.id === d.id);
       haptic.press();
       if (!old) trackStickerPlaced({ kind: d.id.split(":")[0], from: "drag" });
       // Keep its size and note words when it's moved (2026-12-09 fix).
-      persist([...rest, { ...(old ?? {}), id: d.id, page: spread * 2 + side, x, y, rot: old?.rot ?? Math.round(Math.random() * 14 - 7) }]);
+      persist([...rest, { ...(old ?? {}), id: d.id, page: spread * 2 + hit, x, y, rot: old?.rot ?? Math.round(Math.random() * 14 - 7) }]);
     } else if (d.from === "page") {
       persist(rest);
     }
@@ -514,10 +516,10 @@ function StickerBook() {
           height: pageH,
           overflow: "hidden",
           backgroundColor: bgId === "blank" ? "#FFFBF4" : "#FFF9EE",
-          borderTopLeftRadius: side ? 3 : 14,
-          borderBottomLeftRadius: side ? 3 : 14,
-          borderTopRightRadius: side ? 14 : 3,
-          borderBottomRightRadius: side ? 14 : 3,
+          borderTopLeftRadius: side && !ONE ? 3 : 14,
+          borderBottomLeftRadius: side && !ONE ? 3 : 14,
+          borderTopRightRadius: side || ONE ? 14 : 3,
+          borderBottomRightRadius: side || ONE ? 14 : 3,
         }}
       >
         {renderBg(side)}
@@ -531,9 +533,9 @@ function StickerBook() {
   // Stickers sit in one layer over both pages, so one placed on the fold
   // shows whole instead of being cut in half by the page edge.
   const renderPlaced = () => (
-    <View pointerEvents="box-none" style={{ position: "absolute", top: 0, left: 0, width: pageW * 2 + 2, height: pageH }}>
+    <View pointerEvents="box-none" style={{ position: "absolute", top: 0, left: 0, width: ONE ? pageW : pageW * 2 + 2, height: pageH }}>
       {placed
-        .filter((p) => Math.floor(p.page / 2) === spread)
+        .filter((p) => (ONE ? p.page === spread * 2 + side : Math.floor(p.page / 2) === spread))
         .map((p) => {
           const k = p.size ?? 1;
           const sz = placedSize * stickerScale(p.id) * k;
@@ -558,7 +560,7 @@ function StickerBook() {
               }}
               style={{
                 position: "absolute",
-                left: (p.page % 2) * (pageW + 2) + p.x * pageW - sz / 2,
+                left: (ONE ? 0 : (p.page % 2) * (pageW + 2)) + p.x * pageW - sz / 2,
                 top: p.y * pageH - sz / 2,
                 transform: [{ rotate: `${p.rot}deg` }],
               }}
@@ -592,6 +594,16 @@ function StickerBook() {
     </View>
   );
 
+  // Phones: tap a sticker in the collection and it lands on the page, ready to
+  // move (2026-12-11). Dragging still works.
+  const tapToPlace = (id: string) => {
+    haptic.press();
+    trackStickerPlaced({ kind: id.split(":")[0], from: "tap" });
+    const jitter = () => 0.35 + Math.random() * 0.3;
+    persist([...placed.filter((p) => p.id !== id), { id, page: spread * 2 + side, x: jitter(), y: jitter(), rot: Math.round(Math.random() * 14 - 7) }]);
+    setSelected(id);
+  };
+
   // ── Tray pieces ─────────────────────────────────────────────────────────
   const trayItem = (s: Art, locked?: boolean, onLockedPress?: () => void) =>
     locked ? (
@@ -599,7 +611,7 @@ function StickerBook() {
         <ArtSticker id={s.id} size={TRAY} blurred />
       </Pressable>
     ) : (
-      <Draggable key={s.id} drag={{ id: s.id, from: "tray" }} hidden={drag?.id === s.id} onStart={startDrag} onMove={moveDrag} onEnd={endDrag} onTap={() => setInfo(describe(s.id))}>
+      <Draggable key={s.id} drag={{ id: s.id, from: "tray" }} hidden={drag?.id === s.id} onStart={startDrag} onMove={moveDrag} onEnd={endDrag} onTap={() => (ONE ? tapToPlace(s.id) : setInfo(describe(s.id)))}>
         <View style={{ height: TRAY * 1.4, justifyContent: "center" }}>
           <ArtSticker id={s.id} size={TRAY} />
         </View>
@@ -656,22 +668,26 @@ function StickerBook() {
   // ── Sheets ──────────────────────────────────────────────────────────────
   // Phones: swipe across the book to turn pages (2026-12-09). Stickers being
   // dragged keep the touch; this only takes clear sideways swipes.
-  const swipeRef = useRef({ spread: 0, spreads: 1 });
-  swipeRef.current = { spread, spreads: SPREADS };
+  const swipeRef = useRef({ spread: 0, spreads: 1, side: 0 as 0 | 1 });
+  swipeRef.current = { spread, spreads: SPREADS, side };
+  // Phones turn one page at a time; the two pages of a spread share a background.
+  const turn = (dir: 1 | -1) => {
+    const { spread: at, spreads, side: sd } = swipeRef.current;
+    const page = at * 2 + sd + dir;
+    if (page < 0 || page >= spreads * 2) return;
+    haptic.tap();
+    setSelected(null);
+    setSpread(Math.floor(page / 2));
+    setSide((page % 2) as 0 | 1);
+  };
+  const turnRef = useRef(turn);
+  turnRef.current = turn;
   const swipe = useRef(
     PanResponder.create({
       onMoveShouldSetPanResponder: (_e, g) => Platform.OS !== "web" && Math.abs(g.dx) > 24 && Math.abs(g.dx) > Math.abs(g.dy) * 1.6,
       onPanResponderRelease: (_e, g) => {
-        const { spread: at, spreads } = swipeRef.current;
-        if (g.dx < -50 && at < spreads - 1) {
-          haptic.tap();
-          setSelected(null);
-          setSpread(at + 1);
-        } else if (g.dx > 50 && at > 0) {
-          haptic.tap();
-          setSelected(null);
-          setSpread(at - 1);
-        }
+        if (g.dx < -50) turnRef.current(1);
+        else if (g.dx > 50) turnRef.current(-1);
       },
     })
   ).current;
@@ -981,7 +997,7 @@ function StickerBook() {
                     onPress={() => {
                       haptic.press();
                       trackStickerPlaced({ kind: "note", from: "note" });
-                      persist([...placed, { id, page: spread * 2, x: 0.5, y: 0.45, rot: -3 }]);
+                      persist([...placed, { id, page: spread * 2 + (ONE ? side : 0), x: 0.5, y: 0.45, rot: -3 }]);
                       setSheet(null);
                     }}
                     className="rounded-full px-3 py-1.5"
@@ -1027,6 +1043,7 @@ function StickerBook() {
             trackPagesAdded({ pages: pageCount + 2 });
             updateSettings({ ...settings, pages: pageCount + 2, bgs });
             setSpread(SPREADS);
+            setSide(0);
             setSheet(null);
           }, `${pageCount} of ${MAX_PAGES}`)}
         {item("⤢", "Full screen", () => {
@@ -1172,7 +1189,7 @@ function StickerBook() {
           {full && (
             <View className="mb-2 flex-row items-center justify-between px-1">
               <Text className="font-body text-sm font-bold" style={{ color: scene.ink }}>
-                Pages {spread * 2 + 1}–{spread * 2 + 2} of {pageCount}
+                {ONE ? `Page ${spread * 2 + side + 1} of ${pageCount}` : `Pages ${spread * 2 + 1}–${spread * 2 + 2} of ${pageCount}`}
               </Text>
               <Pressable
                 onPress={() => setFull(false)}
@@ -1212,11 +1229,17 @@ function StickerBook() {
                   <Text style={{ fontSize: 15, color: scene.subInk }}>✎</Text>
                 </Pressable>
               )}
-              <MailboxButton count={unread} onPress={() => {
-                trackMailboxOpened({ unread });
-                if (user) void markMailSeen(user.id);
-                setSheet({ type: "mail" });
-              }} />
+              {/* Small icons instead of a row of big buttons (2026-12-11). */}
+              <View className="flex-row items-center" style={{ gap: 6 }}>
+                <SmallIcon label="Background" onPress={() => setSheet({ type: "bg" })}>🎨</SmallIcon>
+                <SmallIcon label="Full screen" onPress={() => { setSelected(null); setFull(true); }}>⤢</SmallIcon>
+                <SmallIcon label="More: add pages, all stickers, reset" onPress={() => setSheet({ type: "menu" })}>⋯</SmallIcon>
+                <MailboxButton count={unread} onPress={() => {
+                  trackMailboxOpened({ unread });
+                  if (user) void markMailSeen(user.id);
+                  setSheet({ type: "mail" });
+                }} />
+              </View>
             </View>
           )}
           {!full && !IS_PHONE && (
@@ -1357,16 +1380,16 @@ function StickerBook() {
                 }}
               >
                 <View ref={spreadRef} onLayout={measure} className="flex-row" style={{ gap: 2 }} {...swipe.panHandlers}>
-                  {renderPage(0)}
-                  {renderPage(1)}
-                  <View pointerEvents="none" style={{ position: "absolute", top: 0, bottom: 0, left: pageW - 1, width: 4, backgroundColor: "rgba(80,50,30,0.18)" }} />
+                  {ONE ? renderPage(side) : renderPage(0)}
+                  {!ONE && renderPage(1)}
+                  {!ONE && <View pointerEvents="none" style={{ position: "absolute", top: 0, bottom: 0, left: pageW - 1, width: 4, backgroundColor: "rgba(80,50,30,0.18)" }} />}
                   {renderPlaced()}
                 </View>
               </View>
 
               {/* Public or private, one under each page, outside the book so
                   stickers never cover it (2026-12-10). */}
-              {settings && !full && (
+              {settings && !full && !ONE && (
                 <View className="mt-2 flex-row" style={{ gap: 2, alignSelf: "center" }}>
                   {[0, 1].map((side) => {
                     const n = spread * 2 + side;
@@ -1389,8 +1412,49 @@ function StickerBook() {
                 </View>
               )}
 
-              {/* Page turner (phones: swipe, with dots) */}
-              {IS_PHONE && full ? (
+              {/* Phones (2026-12-11): one slim row under the page: private/public,
+                  page number, arrows. Swiping turns pages too. */}
+              {ONE && settings && (() => {
+                const n = spread * 2 + side;
+                const priv = isPrivate(n);
+                const small = (dir: "left" | "right", on: boolean, go: () => void) => (
+                  <Pressable
+                    onPress={go}
+                    disabled={!on}
+                    hitSlop={8}
+                    accessibilityRole="button"
+                    accessibilityLabel={dir === "left" ? "Previous page" : "Next page"}
+                    style={{ width: 34, height: 34, borderRadius: 17, alignItems: "center", justifyContent: "center", backgroundColor: on ? "rgba(255,255,255,0.85)" : "rgba(255,255,255,0.35)" }}
+                  >
+                    <Chevron dir={dir} color={on ? INK : "rgba(46,36,22,0.3)"} />
+                  </Pressable>
+                );
+                return (
+                  <View className="mt-2 flex-row items-center justify-between px-1">
+                    <Pressable
+                      onPress={() => togglePrivate(n)}
+                      hitSlop={6}
+                      accessibilityRole="button"
+                      accessibilityLabel={priv ? `Page ${n + 1} is private. Make it public` : `Page ${n + 1} is public. Make it private`}
+                      className="flex-row items-center rounded-full px-3"
+                      style={{ height: 34, gap: 5, backgroundColor: priv ? "rgba(74,52,72,0.85)" : "rgba(255,255,255,0.75)" }}
+                    >
+                      <Text style={{ fontSize: 14 }}>{priv ? "🔒" : "👀"}</Text>
+                    </Pressable>
+                    <View className="flex-row items-center" style={{ gap: 10 }}>
+                      {small("left", n > 0, () => turn(-1))}
+                      <Text className="font-body text-sm font-bold" style={{ color: scene.ink, minWidth: 64, textAlign: "center" }}>
+                        {n + 1} of {pageCount}
+                      </Text>
+                      {small("right", n < pageCount - 1, () => turn(1))}
+                    </View>
+                    <View style={{ width: 44 }} />
+                  </View>
+                );
+              })()}
+
+              {/* Page turner (computer) */}
+              {ONE ? null : IS_PHONE && full ? (
                 <View className="mt-3 items-center">
                   <View className="flex-row items-center" style={{ gap: 5 }}>
                     {Array.from({ length: SPREADS }).map((_, i) => (
@@ -1499,47 +1563,6 @@ function StickerBook() {
                 <Text className="mb-1 min-h-[16px] text-center font-body text-xs font-semibold" style={{ color: scene.ink }}>
                   {info ?? ""}
                 </Text>
-              )}
-
-              {/* Phone layout A (2026-12-11): one row of big labelled buttons under the book. */}
-              {!full && IS_PHONE && (
-                <View className="mb-4 mt-4 flex-row" style={{ gap: 8 }}>
-                  {[
-                    { icon: "🎨", label: "Background", on: () => setSheet({ type: "bg" }) },
-                    ...(pageCount < MAX_PAGES
-                      ? [{
-                          icon: "＋",
-                          label: "Add pages",
-                          on: () => {
-                            const bgs = [...settings.bgs];
-                            while (bgs.length < SPREADS + 1) bgs.push("grid");
-                            trackPagesAdded({ pages: pageCount + 2 });
-                            updateSettings({ ...settings, pages: pageCount + 2, bgs });
-                            setSpread(SPREADS);
-                          },
-                        }]
-                      : []),
-                    { icon: "⤢", label: "Full screen", on: () => { setSelected(null); setFull(true); } },
-                    { icon: "⋯", label: "More", on: () => setSheet({ type: "menu" }) },
-                  ].map((b) => (
-                    <Pressable
-                      key={b.label}
-                      onPress={() => {
-                        haptic.tap();
-                        b.on();
-                      }}
-                      accessibilityRole="button"
-                      accessibilityLabel={b.label}
-                      className="flex-1 items-center justify-center rounded-2xl"
-                      style={{ height: 62, backgroundColor: "rgba(255,255,255,0.72)", borderWidth: 1, borderColor: "rgba(255,255,255,0.9)" }}
-                    >
-                      <Text style={{ fontSize: 18, color: INK }}>{b.icon}</Text>
-                      <Text className="mt-0.5 font-body font-bold" style={{ fontSize: 11, color: INK }}>
-                        {b.label}
-                      </Text>
-                    </Pressable>
-                  ))}
-                </View>
               )}
 
               {!full && (<>
@@ -1729,7 +1752,7 @@ function StickerBook() {
               if (!onPage.has(openedNote)) {
                 haptic.press();
                 trackStickerPlaced({ kind: "note", from: "note" });
-                persist([...placed, { id: openedNote, page: spread * 2, x: 0.5, y: 0.45, rot: -3 }]);
+                persist([...placed, { id: openedNote, page: spread * 2 + (ONE ? side : 0), x: 0.5, y: 0.45, rot: -3 }]);
               }
               setOpenedNote(null);
             }}
@@ -2109,6 +2132,25 @@ function noteInfoFor(n: Note, from?: string) {
 const ARROW = (Platform.OS as string) === "web" ? 64 : 40;
 
 const IS_PHONE = (Platform.OS as string) !== "web";
+/** Phones show one page at a time (2026-12-11). */
+const ONE = IS_PHONE;
+
+function SmallIcon({ label, onPress, children }: { label: string; onPress: () => void; children: string }) {
+  return (
+    <Pressable
+      onPress={() => {
+        haptic.tap();
+        onPress();
+      }}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      hitSlop={6}
+      style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: "rgba(255,250,242,0.92)", alignItems: "center", justifyContent: "center" }}
+    >
+      <Text style={{ fontSize: 16, color: INK, fontWeight: "800" }}>{children}</Text>
+    </Pressable>
+  );
+}
 
 function RoundButton({ label, onPress, children }: { label: string; onPress: () => void; children: React.ReactNode }) {
   return (

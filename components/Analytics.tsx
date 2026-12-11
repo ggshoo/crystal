@@ -61,6 +61,19 @@ function Heading({ children, scene }: { children: React.ReactNode; scene: Scene 
 // ─── Summary ────────────────────────────────────────────────────────────────
 
 /** A few words about the period. Never more than one short line. */
+/**
+ * One short line about the period, said the way a kind therapist might
+ * (2026-12-11): plain, warm, noticing without judging. Never a verdict.
+ */
+const CORE_LINES: Record<string, string> = {
+  happy: "There was a lot of joy here.",
+  sad: "Sadness kept coming up. Go gently.",
+  angry: "Anger kept showing up. It may be pointing at something.",
+  fearful: "Worry stayed close. That's a lot to hold.",
+  disgusted: "Something hasn't sat right with you.",
+  surprised: "Plenty caught you off guard.",
+  bad: "You've been carrying a lot.",
+};
 export function summaryLine(entries: HistoryEntry[], period: "week" | "month"): string {
   if (!entries.length) return "";
   const byTime = [...entries].sort((a, b) => a.occurred_at.localeCompare(b.occurred_at));
@@ -70,19 +83,18 @@ export function summaryLine(entries: HistoryEntry[], period: "week" | "month"): 
     const avg = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
     const first = avg(scored.slice(0, half));
     const last = avg(scored.slice(half));
-    if (last - first >= 2.5) return "Heavy start, lighter end";
-    if (first - last >= 2.5) return "Good start, harder end";
+    if (last - first >= 2.5) return "You found your footing as it went on.";
+    if (first - last >= 2.5) return "It got heavier toward the end.";
   }
   const counts = new Map<string, number>();
   for (const e of entries) {
     const c = coreOf(e);
-    if (c) counts.set(c.name, (counts.get(c.name) ?? 0) + 1);
+    if (c) counts.set(c.slug, (counts.get(c.slug) ?? 0) + 1);
   }
   const top = [...counts.entries()].sort((a, b) => b[1] - a[1])[0];
-  if (!top) return entries.length === 1 ? "1 check-in" : `${entries.length} check-ins`;
-  if (entries.length >= 3 && top[1] / entries.length > 0.5) return `Mostly ${top[0].toLowerCase()}`;
-  if (entries.length < 3) return entries.length === 1 ? "1 check-in" : "2 check-ins";
-  return period === "week" ? "Mixed week" : "Mixed month";
+  if (entries.length < 3) return entries.length === 1 ? "You showed up. That counts." : "You keep showing up.";
+  if (top && top[1] / entries.length > 0.5) return CORE_LINES[top[0]] ?? "One feeling kept returning.";
+  return period === "week" ? "A bit of everything. That's real life." : "A full month, with ups and downs.";
 }
 
 export function Summary({ entries, period, scene }: { entries: HistoryEntry[]; period: "week" | "month"; scene: Scene }) {
