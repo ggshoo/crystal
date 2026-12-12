@@ -50,7 +50,8 @@ function Friends() {
   const [board, setBoard] = useState<"total" | "streak">("total");
 
   const load = useCallback(async () => {
-    if (!user) return;
+    // Guests don't see other people, so there is nothing to load for them.
+    if (!user || !user.email) return;
     const [fs, st, d, all, mine] = await Promise.all([myFriends(), friendStats(), getDiscoverable(user.id), listPeople(), myCode(user.id)]);
     setCode(mine);
     setPeople(all);
@@ -137,13 +138,14 @@ function Friends() {
           Friends
         </Text>
 
-        {isGuest && (
-          <Text className="mb-5 font-body text-sm" style={{ color: scene.subInk }}>
-            Sign in so friends can find you and your progress stays with you.
-          </Text>
-        )}
-
-        {friends === null ? (
+        {isGuest ? (
+          <>
+            <Text className="mb-4 font-body text-sm" style={{ color: scene.subInk }}>
+              Sign in so friends can find you and your progress stays with you.
+            </Text>
+            <Btn label="Sign in" onPress={() => router.push("/sign-in")} />
+          </>
+        ) : friends === null ? (
           <ActivityIndicator color="#E97451" />
         ) : (
           <FadeIn delay={60}>
@@ -314,7 +316,7 @@ function Friends() {
         )}
       </ScrollView>
       {/* New friend: which of your pages they can see (2026-12-11). */}
-      <NewFriendPages key={accepted.length} />
+      {!isGuest && <NewFriendPages key={accepted.length} />}
     </Scene>
   );
 }
