@@ -20,7 +20,7 @@ import { GrapeCompanion } from "@/components/GrapeCompanion";
 import { Scene } from "@/components/Scene";
 import { CountBadge, FriendsIcon, MailboxIcon, StickerBookIcon, WineGlassIcon } from "@/components/NavIcons";
 import { type Friend, mailSeenAt, myFriends, notesForMe, publishStats, takePendingInvite } from "@/lib/social";
-import { closeGoal, dailyFor } from "@/lib/book";
+
 import { loadSettings } from "@/lib/stickerBook";
 
 import { currentScene } from "@/lib/scene";
@@ -192,10 +192,11 @@ function Home() {
     ? new Set(entries.map((e) => new Date(e.occurred_at).toDateString())).size
     : 0;
   // When a streak has lapsed, say why, quietly: when the last check-in was.
-  const lapsedNote =
-    isReturning && streak === 0 && entries?.[0]
-      ? `Last check-in was ${lastCheckInLabel(new Date(entries[0].occurred_at))}, so your streak starts fresh today.`
-      : null;
+  // Only after 3+ days away, and short (2026-12-11).
+  const daysAway = entries?.[0]
+    ? Math.floor((new Date().setHours(0, 0, 0, 0) - new Date(entries[0].occurred_at).setHours(0, 0, 0, 0)) / 86_400_000)
+    : 0;
+  const lapsedNote = isReturning && daysAway >= 3 ? "Welcome back. It's been a few days." : null;
   // Grape appears only once the user reaches the first streak milestone
   // (day 2). Before that the home is just the title + CTA. If the streak
   // later breaks, the grape disappears — they have to re-earn it.
@@ -292,7 +293,6 @@ function Home() {
 
   const winWidth = Dimensions.get("window").width;
   const onPhone = Platform.OS !== "web";
-  const goal = doneToday && entries && bookSettings ? closeGoal(entries, bookSettings.earned, bookSettings.done) : null;
   // When today's (first) check-in happened, shown under "All done".
   const todaysFirst = (entries ?? [])
     .filter((e) => new Date(e.occurred_at).toDateString() === new Date().toDateString())
@@ -519,36 +519,12 @@ function Home() {
                         All done for today
                       </Text>
                     </View>
-                    {/* The streak lives in the corner; this line gives a reason to
-                        come back: the nearest goal, or tomorrow's sticker (2026-12-09). */}
-                    {/* Quieter (2026-12-11): just the time, then the next sticker,
-                        blurred, with how long until it. */}
+                    {/* Minimal (2026-12-11): just the time. */}
                     {checkinTime && (
                       <Text className="mt-2 font-body text-xs font-semibold" style={{ color: scene.subInk }}>
                         {checkinTime}
                       </Text>
                     )}
-                    {(() => {
-                      const tomorrow = new Date();
-                      tomorrow.setDate(tomorrow.getDate() + 1);
-                      const sticker = goal?.sticker || dailyFor(tomorrow).id;
-                      const label = !goal || goal.days === 1 ? "Tomorrow's sticker" : `${goal.days} days to go`;
-                      return (
-                        <Pressable
-                          disabled={!goal?.pack}
-                          onPress={() => goal?.pack && router.push(`/stickers?pack=${goal.pack}`)}
-                          accessibilityLabel={goal?.text ?? "Tomorrow's sticker is a surprise"}
-                          className="mt-4 flex-row items-center justify-center hover:opacity-80"
-                          style={{ gap: 10 }}
-                        >
-                          <ArtSticker id={sticker} size={40} blurred />
-                          <Text className="font-body text-sm font-semibold" style={{ color: scene.subInk }}>
-                            {label}
-                            {goal?.pack ? " →" : ""}
-                          </Text>
-                        </Pressable>
-                      );
-                    })()}
                     <Pressable
                       accessibilityRole="button"
                       accessibilityLabel={resume ? resumeLabel : "Check in again today"}
