@@ -29,6 +29,8 @@ export function startPostHog(key: string, host: string): AnalyticsClient | null 
     autocapture: false,
     capture_dead_clicks: false,
     disable_session_recording: true,
+    // No pop-up surveys or other remote scripts.
+    disable_surveys: true,
   });
 
   return {

@@ -24,6 +24,7 @@ export default function Invite() {
   }, [id]);
 
   const self = user?.id === id;
+  const isGuest = !!user && !user.email;
   const add = async () => {
     if (!id) return;
     setResult(await sendFriendRequest(id));
@@ -48,7 +49,16 @@ export default function Invite() {
               <Text className="mb-6 mt-2 text-center font-body text-sm" style={{ color: scene.subInk }}>
                 Be friends on Crystal to see each other's sticker books and cheer each other on.
               </Text>
-              {result ? (
+              {isGuest ? (
+                <>
+                  <Text className="mb-4 text-center font-body text-base font-bold" style={{ color: scene.ink }}>
+                    Sign in to be friends.
+                  </Text>
+                  <Pressable onPress={() => router.push("/sign-in")} className="rounded-full px-7 py-3 hover:scale-105" style={{ backgroundColor: "#8E5CB8" }}>
+                    <Text className="font-body text-base font-bold text-white">Sign in</Text>
+                  </Pressable>
+                </>
+              ) : result ? (
                 <Text className="mb-4 text-center font-body text-base font-bold" style={{ color: scene.ink }}>
                   {result === "accepted" || result === "already_friends"
                     ? "You're friends now!"
