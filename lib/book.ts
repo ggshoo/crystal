@@ -10,6 +10,7 @@
  * - Any background can be used at any time; placed stickers stay put.
  */
 
+import { decorInfo, decorSvg } from "@/lib/decor";
 import type { HistoryEntry } from "@/lib/history";
 import { BACKGROUND_ART, DAILY, MILESTONES, MOTIFS, PACK_STICKERS, SPARKLE } from "@/lib/stickerArt";
 
@@ -27,10 +28,25 @@ function dailySvg(motif: string, color: string | null, sparkly: number) {
 }
 
 /** The sticker for a calendar day. */
-export function dailyFor(d: Date): ArtSticker {
+/**
+ * Pick 1 of 3 (2026-12-15): each day offers its own sticker plus two others
+ * from that month. The one kept is saved by its place in the month's list.
+ */
+export function dailyChoices(d: Date): number[] {
+  const n = DAILY[d.getMonth()].items.length;
+  const i = Math.min(d.getDate(), n) - 1;
+  return [...new Set([i, (i + 11) % n, (i + 22) % n])];
+}
+
+/** The day's sticker; `pick` is a month-list index from dailyChoices. The id
+ *  keeps the date, with the pick added only when it isn't the day's own. */
+export function dailyFor(d: Date, pick?: number): ArtSticker {
   const set = DAILY[d.getMonth()];
-  const [motif, color, name, sparkly, scale] = set.items[Math.min(d.getDate(), set.items.length) - 1];
-  return { id: `daily:${dayId(d)}`, name, svg: dailySvg(motif, color, sparkly), how: `${set.theme} · ${fmtDay(d)}`, date: d, scale };
+  const own = Math.min(d.getDate(), set.items.length) - 1;
+  const idx = pick != null && pick >= 0 && pick < set.items.length ? pick : own;
+  const [motif, color, name, sparkly, scale] = set.items[idx];
+  const id = idx === own ? `daily:${dayId(d)}` : `daily:${dayId(d)}:${idx}`;
+  return { id, name, svg: dailySvg(motif, color, sparkly), how: `${set.theme} · ${fmtDay(d)}`, date: d, scale };
 }
 
 export const fmtDay = (d: Date) => d.toLocaleDateString(undefined, { month: "short", day: "numeric" });
@@ -47,8 +63,10 @@ function checkinDays(entries: HistoryEntry[]): Date[] {
 }
 
 /** Every daily sticker earned, newest first. */
-export function earnedDaily(entries: HistoryEntry[]): ArtSticker[] {
-  return checkinDays(entries).reverse().map(dailyFor);
+export function earnedDaily(entries: HistoryEntry[], picks?: Record<string, number>): ArtSticker[] {
+  return checkinDays(entries)
+    .reverse()
+    .map((d) => dailyFor(d, picks?.[dayId(d)]));
 }
 
 export type BookStats = { total: number; longestRun: number };
@@ -253,13 +271,18 @@ export const NOTE_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10
 export function stickerById(id: string): ArtSticker | null {
   if (id.startsWith("note:")) return { id, name: "A note from a friend", svg: NOTE_SVG, scale: 1.1 };
   if (id.startsWith("daily:")) {
-    const [y, m, d] = id.slice(6).split("-").map(Number);
+    const [date, pick] = id.slice(6).split(":");
+    const [y, m, d] = date.split("-").map(Number);
     if (!y || !m || !d) return null;
-    return dailyFor(new Date(y, m - 1, d));
+    return dailyFor(new Date(y, m - 1, d), pick != null ? Number(pick) : undefined);
   }
   if (id.startsWith("ms:")) {
     const m = MILESTONES.find((x) => x.id === id);
     return m ? { id, name: m.name, svg: m.svg, how: m.how } : null;
+  }
+  if (id.startsWith("decor:")) {
+    const d = decorInfo(id);
+    return d ? { id, name: d.name, svg: decorSvg(d.kind), how: "Decor: use it as often as you like", scale: 1 } : null;
   }
   if (id.startsWith("pack:")) {
     const [, pack] = id.split(":");

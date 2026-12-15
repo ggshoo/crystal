@@ -7,14 +7,15 @@ import { glassSurface } from "@/components/Glass";
 import { Scene } from "@/components/Scene";
 import { SvgXml } from "react-native-svg";
 
-import { ArtSticker } from "@/components/ArtSticker";
+import { ArtSticker, artBox } from "@/components/ArtSticker";
+import { isDecor } from "@/lib/decor";
 import { registerNote } from "@/lib/noteStickers";
 import { pagesForFriend, setPagesForFriend, visiblePages } from "@/lib/social";
 import { backgroundArt } from "@/lib/book";
 import { Popup, PopupText } from "@/components/StickerPopup";
 import { currentScene } from "@/lib/scene";
 import { fetchFriendBook, friendStats, myFriends, removeFriend, sendNote, type Stats, tag } from "@/lib/social";
-import type { Placed } from "@/lib/stickerBook";
+import { PAGE_RATIO, type Placed, STICKER_FRAC } from "@/lib/stickerBook";
 import { useAuthStore } from "@/store/useAuthStore";
 import { lengthBucket, trackNoteSent } from "@/lib/analytics";
 
@@ -38,6 +39,8 @@ export default function FriendPage() {
   const [bgs, setBgs] = useState<string[]>(["grid"]);
   // Every spread of their book, not just the first (2026-12-09).
   const [spread, setSpread] = useState(0);
+  // Phones show one page at a time, like your own book (2026-12-15).
+  const [fside, setFside] = useState<0 | 1>(0);
   // Pages they've marked private: shown locked, without their stickers.
   const [hidden, setHidden] = useState<number[]>([]);
   // Which of MY pages this friend can see (2026-12-10).
@@ -105,12 +108,26 @@ export default function FriendPage() {
     } else setError("That didn't send. Please try again.");
   };
 
-  const pageH = Math.max(320, Math.min(560, winH - 260));
+  // Same page shape and sticker sizes as the owner's book (2026-12-15).
+  const ONEF = Platform.OS !== "web";
+  const pageW = Math.max(120, Math.floor(Math.min(ONEF ? boxW : (boxW - 2) / 2, (winH * 0.7) / PAGE_RATIO)));
+  const pageH = Math.round(pageW * PAGE_RATIO);
+  const stickerPx = pageW * STICKER_FRAC;
   const maxPage = Math.max(3, ...(placed ?? []).map((p) => p.page));
   const spreads = Math.ceil((maxPage + 1) / 2);
   const bg = bgs[spread] ?? "grid";
   const first = spread * 2;
-  const onSpread = (placed ?? []).filter((p) => (p.page === first || p.page === first + 1) && !hidden.includes(p.page));
+  const onSpread = (placed ?? [])
+    .filter((p) => (ONEF ? p.page === first + fside : p.page === first || p.page === first + 1) && !hidden.includes(p.page))
+    .sort((a, b) => Number(isDecor(b.id)) - Number(isDecor(a.id)));
+  const shownPages = ONEF ? [first + fside] : [first, first + 1];
+  const turn = (dir: 1 | -1) => {
+    if (!ONEF) return setSpread((x) => Math.min(spreads - 1, Math.max(0, x + dir)));
+    const n = first + fside + dir;
+    if (n < 0 || n >= spreads * 2) return;
+    setSpread(Math.floor(n / 2));
+    setFside((n % 2) as 0 | 1);
+  };
 
   return (
     <Scene edges={["top", "bottom"]}>
@@ -158,43 +175,61 @@ export default function FriendPage() {
                 {stats.total_checkins} check-ins · longest streak {stats.longest_streak} days
               </Text>
             )}
+            <View onLayout={(e) => setBoxW(e.nativeEvent.layout.width)} style={{ width: "100%" }}>
+            {boxW > 0 && (
             <View
               style={{
+                alignSelf: "center",
+                width: ONEF ? pageW : pageW * 2 + 2,
                 height: pageH,
                 borderRadius: 18,
                 backgroundColor: "#FFF9EE",
                 borderWidth: 1,
                 borderColor: "#EADFCC",
                 overflow: "hidden",
-                ...(Platform.OS === "web" && bg === "grid" ? ({ backgroundImage: "radial-gradient(#E9DDC8 1px, transparent 1.2px)", backgroundSize: "22px 22px" } as object) : {}),
+                ...(Platform.OS === "web" && bg === "grid" ? ({ backgroundImage: "radial-gradient(#E9DDC8 1px, transparent 1.2px)", backgroundSize: "16px 16px" } as object) : {}),
               }}
-              onLayout={(e) => setBoxW(e.nativeEvent.layout.width)}
             >
-              {/* Their background for pages 1–2, faded like in their book */}
-              {backgroundArt(bg) && boxW > 0 && (
-                <View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, opacity: 0.5 }}>
-                  <SvgXml xml={backgroundArt(bg)!} width={boxW} height={pageH} />
+              {/* Their background, faded like in their book */}
+              {backgroundArt(bg) && (
+                <View pointerEvents="none" style={{ position: "absolute", top: 0, left: ONEF && fside ? -(pageW + 2) : 0, opacity: 0.5 }}>
+                  <SvgXml xml={backgroundArt(bg)!.replace("<svg ", '<svg preserveAspectRatio="xMidYMid slice" ')} width={pageW * 2 + 2} height={pageH} />
                 </View>
               )}
-              {placed && onSpread.length === 0 && hidden.filter((n) => n === first || n === first + 1).length < 2 && (
+              {placed && onSpread.length === 0 && shownPages.some((n) => !hidden.includes(n)) && (
                 <Text className="text-center font-body text-sm font-semibold" style={{ position: "absolute", top: "46%", left: 0, right: 0, color: "#9A8B76" }}>
-                  {placed.length === 0 ? "No stickers on the page yet." : "Nothing on these pages yet."}
+                  {placed.length === 0 ? "No stickers on the page yet." : ONEF ? "Nothing on this page yet." : "Nothing on these pages yet."}
                 </Text>
               )}
-              {/* Two facing pages, side by side */}
-              <View pointerEvents="none" style={{ position: "absolute", top: 0, bottom: 0, left: "50%", width: 2, backgroundColor: "#EADFCC" }} />
-              {[first, first + 1].filter((n) => hidden.includes(n)).map((n) => (
+              {!ONEF && <View pointerEvents="none" style={{ position: "absolute", top: 0, bottom: 0, left: pageW, width: 2, backgroundColor: "#EADFCC" }} />}
+              {onSpread.map((p) => {
+                const box = artBox(p.id, stickerPx * (p.size ?? 1), p.w ?? 1);
+                return (
+                  <View
+                    key={p.id}
+                    style={{
+                      position: "absolute",
+                      left: (ONEF ? 0 : (p.page - first) * (pageW + 2)) + p.x * pageW - box.w / 2,
+                      top: p.y * pageH - box.h / 2,
+                      transform: [{ rotate: `${p.rot}deg` }],
+                    }}
+                  >
+                    <ArtSticker id={p.id} size={Math.round(stickerPx * (p.size ?? 1))} wide={p.w} />
+                  </View>
+                );
+              })}
+              {shownPages.filter((n) => hidden.includes(n)).map((n) => (
                 <View
                   key={`lock${n}`}
                   style={{
                     position: "absolute",
                     top: 0,
                     bottom: 0,
-                    left: n === first ? 0 : "50%",
-                    width: "50%",
+                    left: ONEF ? 0 : (n - first) * (pageW + 2),
+                    width: pageW,
                     alignItems: "center",
                     justifyContent: "center",
-                    backgroundColor: "rgba(255,249,238,0.92)",
+                    backgroundColor: "rgba(255,249,238,0.96)",
                   }}
                 >
                   <Text style={{ fontSize: 26 }}>🔒</Text>
@@ -203,28 +238,15 @@ export default function FriendPage() {
                   </Text>
                 </View>
               ))}
-              {onSpread.map((p) => (
-                  <View
-                    key={p.id}
-                    style={{
-                      position: "absolute",
-                      left: `${((p.page - first) * 0.5 + p.x * 0.5) * 100}%`,
-                      top: `${p.y * 100}%`,
-                      marginLeft: -32,
-                      marginTop: -32,
-                      transform: [{ rotate: `${p.rot}deg` }],
-                    }}
-                  >
-                    <ArtSticker id={p.id} size={64} />
-                  </View>
-                ))}
+            </View>
+            )}
             </View>
             <View className="mt-3 flex-row items-center justify-between">
-              <PageArrow dir="left" disabled={spread === 0} onPress={() => setSpread((x) => Math.max(0, x - 1))} />
+              <PageArrow dir="left" disabled={first + (ONEF ? fside : 0) === 0} onPress={() => turn(-1)} />
               <Text className="font-body text-sm font-bold" style={{ color: scene.subInk }}>
-                Pages {first + 1}–{first + 2} of {spreads * 2}
+                {ONEF ? `Page ${first + fside + 1} of ${spreads * 2}` : `Pages ${first + 1}–${first + 2} of ${spreads * 2}`}
               </Text>
-              <PageArrow dir="right" disabled={spread >= spreads - 1} onPress={() => setSpread((x) => Math.min(spreads - 1, x + 1))} />
+              <PageArrow dir="right" disabled={ONEF ? first + fside >= spreads * 2 - 1 : spread >= spreads - 1} onPress={() => turn(1)} />
             </View>
             {sent && (
               <Text className="mt-3 text-center font-body text-sm font-semibold" style={{ color: scene.ink }}>

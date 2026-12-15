@@ -122,6 +122,12 @@ export default function PickIntensity() {
                 <Text className="font-display text-2xl font-extrabold capitalize" style={{ color: ink }}>
                   {l.name}
                 </Text>
+                {/* Just a hint at the ends (2026-12-15) */}
+                {(i === 0 || i === levels.length - 1) && (
+                  <Text className="font-body font-bold" style={{ fontSize: 11, color: ink, opacity: 0.75, marginTop: 2, letterSpacing: 1 }}>
+                    {i === 0 ? "most" : "least"}
+                  </Text>
+                )}
               </Pressable>
             </FadeIn>
           );

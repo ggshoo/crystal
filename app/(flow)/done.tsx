@@ -19,7 +19,8 @@ import { Sticker } from "@/components/Sticker";
 import { type Celebration, setCelebration, takeCelebration } from "@/lib/celebration";
 import { computeStreak, fetchAllEntries, fetchTodaysEntry } from "@/lib/history";
 import { ArtSticker } from "@/components/ArtSticker";
-import { dailyFor, earnedMilestones, stickerById } from "@/lib/book";
+import { dailyChoices, dailyFor, dayId, earnedMilestones, stickerById } from "@/lib/book";
+import { dailyPick, setDailyPick } from "@/lib/social";
 import { supabase } from "@/lib/supabase";
 import { uuid } from "@/lib/uuid";
 import { useAuthStore } from "@/store/useAuthStore";
@@ -74,6 +75,27 @@ export default function Done() {
   const reset = useReflectionStore((s) => s.reset);
   const user = useAuthStore((s) => s.user);
   const authInitialized = useAuthStore((s) => s.initialized);
+
+  // Pick 1 of 3 (2026-12-15): on the day's first check-in, choose which
+  // sticker to keep. Only once a day; after that the kept one shows.
+  const [picking, setPicking] = useState(false);
+  const [kept, setKept] = useState<string | null>(null);
+  useEffect(() => {
+    if (!earned || !user) return;
+    const today = new Date();
+    void dailyPick(user.id, dayId(today)).then((p) => {
+      if (p != null) setKept(dailyFor(today, p).id);
+      else if (earned.isNew) setPicking(true);
+    });
+  }, [earned, user]);
+  const keep = (idx: number) => {
+    if (!user) return;
+    haptic.press();
+    const today = new Date();
+    setKept(dailyFor(today, idx).id);
+    setPicking(false);
+    void setDailyPick(user.id, dayId(today), idx);
+  };
   const authError = useAuthStore((s) => s.error);
 
   const [state, setState] = useState<SaveState>("saving");
@@ -366,8 +388,41 @@ export default function Done() {
               </FadeIn>
             )}
 
+            {/* Pick 1 of 3 */}
+            {earned && picking && (
+              <Animated.View entering={FadeInView.delay(900).duration(400)} className="mb-8 items-center">
+                <Text className="font-display text-2xl font-medium" style={{ color: scene.ink }}>
+                  Pick today's sticker
+                </Text>
+                <Text className="mb-4 mt-1 font-body text-xs font-semibold" style={{ color: scene.subInk }}>
+                  Keep one. The others go back in the jar.
+                </Text>
+                <View className="flex-row" style={{ gap: 10 }}>
+                  {dailyChoices(new Date()).map((idx, i) => {
+                    const art = dailyFor(new Date(), idx);
+                    return (
+                      <Animated.View key={idx} entering={ZoomIn.delay(1100 + i * 180).duration(380).easing(Easing.out(Easing.cubic))}>
+                        <Pressable
+                          onPress={() => keep(idx)}
+                          accessibilityRole="button"
+                          accessibilityLabel={`Keep ${art.name}`}
+                          className="items-center rounded-3xl px-3 pb-3 pt-4 hover:scale-105"
+                          style={{ width: 104, backgroundColor: "rgba(255,250,242,0.9)" }}
+                        >
+                          <ArtSticker id={art.id} size={64} />
+                          <Text numberOfLines={1} className="mt-2 font-body text-xs font-bold" style={{ color: "#2E2416" }}>
+                            {art.name}
+                          </Text>
+                        </Pressable>
+                      </Animated.View>
+                    );
+                  })}
+                </View>
+              </Animated.View>
+            )}
+
             {/* Sticker reveal: peels onto the page after the streak ticks */}
-            {earned && (
+            {earned && !picking && (
               <Pressable
                 onPress={() => router.push("/stickers")}
                 accessibilityRole="button"
@@ -375,7 +430,7 @@ export default function Done() {
                 className="mb-8 items-center"
               >
                 <View className="flex-row items-end gap-4">
-                  {[...earned.specials, earned.feeling].map((k, i) => (
+                  {[...earned.specials, kept ?? earned.feeling].map((k, i) => (
                     <Animated.View
                       key={k}
                       entering={ZoomIn.delay(1400 + i * 350).duration(420).easing(Easing.out(Easing.cubic))}

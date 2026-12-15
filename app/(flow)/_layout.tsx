@@ -77,16 +77,18 @@ export default function FlowLayout() {
           accessibilityRole="button"
           accessibilityLabel="Finish later. Go home and pick up here next time"
           hitSlop={8}
-          className="absolute z-30 rounded-full px-3 py-1.5 hover:opacity-80"
+          className="absolute z-30 items-center justify-center rounded-full hover:opacity-80"
           style={{
             top: insets.top + (hideCornerGrape ? 14 : 70),
             right: 18,
+            width: 36,
+            height: 36,
             backgroundColor: "rgba(255,255,255,0.6)",
             borderWidth: 1,
             borderColor: "rgba(255,255,255,0.85)",
           }}
         >
-          <Text style={{ fontSize: 13, fontWeight: "700", color: scene.subInk }}>Finish later</Text>
+          <Text style={{ fontSize: 16, fontWeight: "800", color: scene.subInk, lineHeight: 18 }}>✕</Text>
         </Pressable>
       )}
 

@@ -117,7 +117,7 @@ export async function fetchBook(userId: string): Promise<{ placed: Placed[]; set
   if (error || !data) return null;
   const raw = (data as { placed: unknown }).placed;
   const s = Array.isArray(raw) ? (raw.find((p) => (p as { id?: string } | null)?.id === SETTINGS_ID) as Partial<BookSettings> | undefined) : undefined;
-  return { placed: normalizePlaced(raw), settings: s ? { title: s.title, bgs: s.bgs, earned: s.earned, done: s.done, pages: s.pages, privatePages: s.privatePages, share: s.share } : null };
+  return { placed: normalizePlaced(raw), settings: s ? { title: s.title, bgs: s.bgs, earned: s.earned, done: s.done, pages: s.pages, privatePages: s.privatePages, share: s.share, picks: s.picks } : null };
 }
 
 export async function fetchPage(userId: string): Promise<Placed[] | null> {
@@ -220,6 +220,7 @@ async function mySettings(me: string): Promise<{ settings: BookSettings; placed:
       pages: st.pages ?? book?.settings?.pages,
       privatePages: st.privatePages ?? book?.settings?.privatePages,
       share: st.share ?? book?.settings?.share,
+      picks: { ...(book?.settings?.picks ?? {}), ...(st.picks ?? {}) },
     },
     placed: book?.placed ?? [],
   };
@@ -238,6 +239,22 @@ export async function setPagesForFriend(me: string, friend: string, pages: numbe
   if (pages === null) delete share[friend];
   else share[friend] = [...pages].sort((a, b) => a - b);
   const next = { ...settings, share };
+  await saveSettings(me, next);
+  await pushPage(me, placed, next);
+}
+
+// ─── Pick 1 of 3 (2026-12-15) ───────────────────────────────────────────────
+
+/** Today's kept sticker, if one was picked. */
+export async function dailyPick(me: string, day: string): Promise<number | undefined> {
+  const { settings } = await mySettings(me);
+  return settings.picks?.[day];
+}
+
+/** Keep one of the day's three stickers. Saved with the book so it syncs. */
+export async function setDailyPick(me: string, day: string, pick: number): Promise<void> {
+  const { settings, placed } = await mySettings(me);
+  const next = { ...settings, picks: { ...(settings.picks ?? {}), [day]: pick } };
   await saveSettings(me, next);
   await pushPage(me, placed, next);
 }
