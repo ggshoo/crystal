@@ -1,4 +1,4 @@
--- Krystal — minimal Plutchik taxonomy (names only)
+-- Crystal — minimal Plutchik taxonomy (names only)
 -- Run AFTER 004_simplify_checkin_emotion.sql.
 --
 -- 8 primaries × 3 secondaries × 3 tertiaries = 72 specific emotions.

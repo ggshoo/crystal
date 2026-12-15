@@ -1,6 +1,6 @@
 #!/bin/bash
 #
-# krystal — manual one-command deploy
+# crystal — manual one-command deploy
 #
 # Usage:
 #   ./deploy.sh                  # default commit message

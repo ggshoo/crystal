@@ -57,11 +57,11 @@ Added a soft entrance and a small outward hover lift with a stationary hit area 
 
 **Agent:** Claude (Cowork) · `Sonnet 4.6`
 **Branch:** `main` (uncommitted local changes stack, on top of the earlier 2026-07-05 work)
-**Context:** Gigi came back after another break. Named her ICP: busy young adult, early career, still figuring themselves out, in therapy or considering it. Wants seamless multi-surface access + frequent but not annoying reminders. Also renaming Krystal → Crystal (user-facing only).
+**Context:** Gigi came back after another break. Named her ICP: busy young adult, early career, still figuring themselves out, in therapy or considering it. Wants seamless multi-surface access + frequent but not annoying reminders. Also renaming Crystal → Crystal (user-facing only).
 
 ### Completed
 
-- **User-facing rename Krystal → crystal.** Touched: `app.json` (expo.name), `app/index.tsx` (wordmark + grape's day-2 message). Internal identifiers (folder, slug, bundle IDs, git remote, Supabase project) unchanged — full internal rename deferred to when Gigi registers a proper domain.
+- **User-facing rename Crystal → crystal.** Touched: `app.json` (expo.name), `app/index.tsx` (wordmark + grape's day-2 message). Internal identifiers (folder, slug, bundle IDs, git remote, Supabase project) unchanged — full internal rename deferred to when Gigi registers a proper domain.
 - **PRD v2.0 shipped.** `docs/PRD.md` fully rewritten:
   - Sharpened target user from "anyone" to specific ICP (§2).
   - Added core problem framing (distraction, cognitive load, perfectionism about self-care) (§3).
@@ -126,7 +126,7 @@ Added a soft entrance and a small outward hover lift with a stationary hit area 
 
 - **D-001 (lenient streak):** documented in `current_state.md` and applied.
 - **PostHog integration approach:** thin abstraction layer (`lib/analytics.ts`) rather than raw SDK calls at every site. Payoff: renaming events later doesn't require a repo-wide sweep, and swapping providers is a single-file change.
-- **PostHog SDK choice:** `posthog-js` (web) rather than `posthog-react-native`. Krystal ships to web only right now; if she goes native later, the abstraction file swaps trivially.
+- **PostHog SDK choice:** `posthog-js` (web) rather than `posthog-react-native`. Crystal ships to web only right now; if she goes native later, the abstraction file swaps trivially.
 
 ### Open at log-off
 
@@ -162,7 +162,7 @@ Added a soft entrance and a small outward hover lift with a stationary hit area 
 ### Decisions made
 - Skills tracker uses traffic-light system: 🟢 evidence-backed (safe to claim), 🟡 in progress, 🔴 don't lead with this.
 - Two-moves-this-week framing: PostHog + day-2 case study skeleton first, then interviews + experiment.
-- For Krystal's traffic level, accept directional A/B tests + qualitative pairing rather than chasing statistical purity.
+- For Crystal's traffic level, accept directional A/B tests + qualitative pairing rather than chasing statistical purity.
 
 ### Open at log-off
 - Same as previous entries plus the new PM-NNN tasks.

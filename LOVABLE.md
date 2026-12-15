@@ -1,8 +1,8 @@
-# Krystal — Migration to Lovable
+# Crystal — Migration to Lovable
 
-> **ARCHIVAL — historical reference only.** This file documented a one-time exploration of migrating Krystal to the Lovable platform. The project stayed in Expo. The Supabase data model + emotion taxonomy described here are still accurate and useful as reference. The Lovable-specific instructions are obsolete. Live project state is in [`ai_context/current_state.md`](./ai_context/current_state.md).
+> **ARCHIVAL — historical reference only.** This file documented a one-time exploration of migrating Crystal to the Lovable platform. The project stayed in Expo. The Supabase data model + emotion taxonomy described here are still accurate and useful as reference. The Lovable-specific instructions are obsolete. Live project state is in [`ai_context/current_state.md`](./ai_context/current_state.md).
 
-**Purpose of this doc:** everything you need to rebuild Krystal in Lovable. Self-contained — you should never need to open another file in this repo to use it. Paste the relevant sections into Lovable as prompts.
+**Purpose of this doc:** everything you need to rebuild Crystal in Lovable. Self-contained — you should never need to open another file in this repo to use it. Paste the relevant sections into Lovable as prompts.
 
 ---
 
@@ -34,7 +34,7 @@ The Expo/React Native code in this repo (`app/`, `lib/`, `store/`) is mobile-spe
 
 ## 1. Project at a glance
 
-**Krystal** is a daily emotional reflection app. Users check in with their Mind, Body, and Heart (1–10 each), then identify a specific emotion they're feeling via a 3-level Plutchik-wheel hierarchy (e.g. *Fear → Anxiety → Overwhelmed*). The reflection is saved to a database; future versions add journaling, insights, and pattern observations.
+**Crystal** is a daily emotional reflection app. Users check in with their Mind, Body, and Heart (1–10 each), then identify a specific emotion they're feeling via a 3-level Plutchik-wheel hierarchy (e.g. *Fear → Anxiety → Overwhelmed*). The reflection is saved to a database; future versions add journaling, insights, and pattern observations.
 
 **The aesthetic is critical:** kid-like cartoon-game vibe (think *quieter Animal Crossing*), warm and encouraging, never clinical, never gamified. The product belief: *being aware of your emotions is partly about reconnecting with your kid-self.*
 
@@ -44,7 +44,7 @@ The Expo/React Native code in this repo (`app/`, `lib/`, `store/`) is mobile-spe
 
 ## 2. Initial context prompt — paste this into Lovable first
 
-> I'm building a daily emotional reflection web app called **Krystal**. The aesthetic is calm, warm, slightly playful — think a quieter *Animal Crossing* or *Untitled Goose Game*. Not childish, but kid-like in spirit, because the product's core belief is that emotional awareness is partly about reconnecting with your kid-self. The vibe is "cute cartoon-game," not "wellness clinical."
+> I'm building a daily emotional reflection web app called **Crystal**. The aesthetic is calm, warm, slightly playful — think a quieter *Animal Crossing* or *Untitled Goose Game*. Not childish, but kid-like in spirit, because the product's core belief is that emotional awareness is partly about reconnecting with your kid-self. The vibe is "cute cartoon-game," not "wellness clinical."
 >
 > **Stack:** React + Vite + Tailwind + shadcn/ui. Use a connected Supabase project (already created — the schema is already in place). Use the Supabase JS client. Use anonymous Supabase sessions on first launch (no sign-in screen for v0.1).
 >
@@ -73,7 +73,7 @@ The Expo/React Native code in this repo (`app/`, `lib/`, `store/`) is mobile-spe
 > - `journal_entries` — exists for v0.2; not used in v0.1.
 > - All tables have Row Level Security: user can only read/write their own rows. Emotion taxonomy tables allow SELECT for any authenticated user, no writes from client.
 >
-> **What I want you to build first:** a basic React + Vite + Tailwind project scaffold with the Home screen only. Just a centered "Krystal" wordmark, a tagline ("A daily practice for emotional clarity"), and a "Begin reflection" button. Cream background, calm spacing. Don't build the other screens yet — I'll prompt you for each.
+> **What I want you to build first:** a basic React + Vite + Tailwind project scaffold with the Home screen only. Just a centered "Crystal" wordmark, a tagline ("A daily practice for emotional clarity"), and a "Begin reflection" button. Cream background, calm spacing. Don't build the other screens yet — I'll prompt you for each.
 
 ---
 
@@ -224,9 +224,9 @@ Save these for later. Don't paste yet.
 
 ### Vision
 
-Krystal helps people answer a question most of us struggle with: *"How am I actually feeling?"* It is a daily mobile practice that combines mindfulness, emotional intelligence, and reflective journaling into a single calm, non-judgmental experience.
+Crystal helps people answer a question most of us struggle with: *"How am I actually feeling?"* It is a daily mobile practice that combines mindfulness, emotional intelligence, and reflective journaling into a single calm, non-judgmental experience.
 
-Over time, Krystal aims to help users see how their emotions move week to week, month to month, and across seasons of life — turning daily reflection into the raw material for genuine self-understanding. Deeper analytics (week-over-week comparisons, seasonal patterns) are post-v1.
+Over time, Crystal aims to help users see how their emotions move week to week, month to month, and across seasons of life — turning daily reflection into the raw material for genuine self-understanding. Deeper analytics (week-over-week comparisons, seasonal patterns) are post-v1.
 
 ### Target user
 
@@ -236,7 +236,7 @@ The user is **the only audience for their own data.** No followers, no friends, 
 
 ### Product philosophy
 
-**Core idea:** Being aware of your emotions is partly about reconnecting with your kid-self. The part of you that felt things openly before learning to manage, optimize, and suppress. Krystal's job is to make that reconnection feel safe and inviting — not clinical, not aspirational, not productized.
+**Core idea:** Being aware of your emotions is partly about reconnecting with your kid-self. The part of you that felt things openly before learning to manage, optimize, and suppress. Crystal's job is to make that reconnection feel safe and inviting — not clinical, not aspirational, not productized.
 
 Aesthetic commitments (non-negotiable):
 
@@ -252,7 +252,7 @@ Visual direction: hand-drawn-feeling shapes, slightly imperfect lines, warm/desa
 
 Companion: a small quiet purple grape character. Quiet, reactive (not proactive), never judges, no name, one character (no roster/evolution). Adds in v0.2.
 
-Anti-patterns Krystal will NEVER do:
+Anti-patterns Crystal will NEVER do:
 
 - No social features
 - No gamification (badges, levels, points, leaderboards)
@@ -631,7 +631,7 @@ If Supabase queries fail with RLS errors:
 
 If Lovable doesn't work out and you want to come back to the Expo/React Native version: everything's still here. The code in `app/`, `lib/`, `store/` is the v0.1 work. Open Cowork, share this folder, paste:
 
-> "Working on Krystal. Folder is `~/code/krystal`. Read docs/PRD.md, docs/ARCHITECTURE.md, docs/ROADMAP.md, docs/DECISIONS.md and the current state of `app/`. We were in the middle of Phase 5.3 (the Done screen + anonymous auth). Pick up there."
+> "Working on Crystal. Folder is `~/code/krystal`. Read docs/PRD.md, docs/ARCHITECTURE.md, docs/ROADMAP.md, docs/DECISIONS.md and the current state of `app/`. We were in the middle of Phase 5.3 (the Done screen + anonymous auth). Pick up there."
 
 The Supabase project, the schema, the seed — all of it works for either stack.
 

@@ -1,4 +1,4 @@
--- Krystal — simplify daily_checkins to a single emotion FK
+-- Crystal — simplify daily_checkins to a single emotion FK
 -- Run AFTER 003_seed_smoke.sql.
 --
 -- Replaces three FKs (primary/secondary/specific) with one FK to emotion_details.

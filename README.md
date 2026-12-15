@@ -52,7 +52,7 @@ Scan the QR with the **Expo Go** app on your phone, or press `w` for web.
 ## Project structure
 
 ```
-krystal/
+crystal/
 ├── ai_context/           # AI memory + multi-agent collaboration
 │   ├── current_state.md  # ⭐ source of truth
 │   ├── START_HERE.md     # onboarding

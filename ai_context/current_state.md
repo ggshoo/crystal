@@ -1,4 +1,4 @@
-# Krystal — Current State (Source of Truth)
+# Crystal — Current State (Source of Truth)
 
 > **This file is the authoritative source of truth for the project.**
 > If anything in `README.md`, `docs/`, `STATUS.md`, or `LOVABLE.md` contradicts this file, **this file is correct**. Note the discrepancy and surface it in the next session.
@@ -12,7 +12,7 @@
 
 ## Project Summary
 
-**Krystal** is a daily emotional reflection web/mobile app. It guides users through a quick mind/body/heart check-in, then a Roberts wheel emotion picker, then a Plutchik intensity ladder, then optional journal prompts. Over time, users build a personal history of reflections and a "streak" relationship with a grape companion character.
+**Crystal** is a daily emotional reflection web/mobile app. It guides users through a quick mind/body/heart check-in, then a Roberts wheel emotion picker, then a Plutchik intensity ladder, then optional journal prompts. Over time, users build a personal history of reflections and a "streak" relationship with a grape companion character.
 
 **Live URL:** https://crystal.gigihsu.com
 **Owner:** Gigi Hsu (`gigi.hsu@yale.edu`)

@@ -1,4 +1,4 @@
--- Krystal — add plutchik_emotion column to daily_checkins.
+-- Crystal — add plutchik_emotion column to daily_checkins.
 -- Run AFTER 006_replace_taxonomy.sql.
 --
 -- Stores the Plutchik intensity ladder choice the user makes after picking
