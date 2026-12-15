@@ -477,7 +477,7 @@ function StickerBook() {
   // Making a placed sticker bigger or smaller (2026-12-09).
   const setSizeTo = (id: string, k: number, save: boolean) => {
     if (save) trackStickerResized({ how: pinchBase.current !== null ? "pinch" : "handle" });
-    const size = Math.round(Math.min(2.5, Math.max(0.5, k)) * 100) / 100;
+    const size = Math.round(Math.min(2.5, Math.max(0.2, k)) * 100) / 100;
     const next = placed.map((p) => (p.id === id ? { ...p, size } : p));
     if (save) persist(next);
     else setPlaced(next);
@@ -486,7 +486,7 @@ function StickerBook() {
     trackStickerResized({ how: "buttons" });
     const next = placed.map((p) => {
       if (p.id !== id) return p;
-      const size = Math.round(Math.min(2.5, Math.max(0.5, (p.size ?? 1) + by)) * 100) / 100;
+      const size = Math.round(Math.min(2.5, Math.max(0.2, (p.size ?? 1) + by)) * 100) / 100;
       return { ...p, size };
     });
     persist(next);
@@ -2050,7 +2050,7 @@ function RotateHandle({
   const turn = (x: number, y: number) => {
     if (!g.current) return;
     const r = resize
-      ? Math.min(2.5, Math.max(0.5, g.current.r0 * (dist(g.current.c, x, y) / g.current.d0)))
+      ? Math.min(2.5, Math.max(0.2, g.current.r0 * (dist(g.current.c, x, y) / g.current.d0)))
       : g.current.r0 + angle(g.current.c, x, y) - g.current.a0;
     g.current.last = r;
     cb.current.onTurn(r);
