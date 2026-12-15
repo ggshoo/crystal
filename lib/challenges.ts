@@ -94,7 +94,8 @@ export async function requestMail(
   c: Challenge,
   kind: "self" | "gift",
   address: Address,
-  note?: string
+  note?: string,
+  recipientEmail?: string
 ): Promise<string | null> {
   const { error } = await supabase.from("mail_requests").insert({
     user_id: me,
@@ -103,6 +104,8 @@ export async function requestMail(
     kind,
     ...address,
     note: kind === "gift" ? (note?.trim() || "Thinking of you") : null,
+    // Optional (migration 018): lets us tell them it's on its way.
+    ...(kind === "gift" && recipientEmail?.trim() ? { recipient_email: recipientEmail.trim() } : {}),
   });
   return error ? error.message : null;
 }
