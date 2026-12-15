@@ -96,7 +96,9 @@ export default function RootLayout() {
   const segments = useSegments();
   const router = useRouter();
   const onAuthScreen =
-    segments[0] === "sign-in" || segments[0] === "auth-callback";
+    segments[0] === "sign-in" ||
+    segments[0] === "auth-callback" ||
+    segments[0] === "privacy";
   // Navigating before the Stack is mounted throws, so wait for its key.
   const navReady = !!useRootNavigationState()?.key;
   useEffect(() => {

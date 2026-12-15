@@ -104,6 +104,13 @@ export default function SignIn() {
       </Text>
     </Pressable>
   );
+  const privacyLink = (
+    <Pressable onPress={() => router.push("/privacy")} accessibilityRole="link" className="mt-2 px-3 py-2 hover:opacity-70">
+      <Text className="font-body text-xs font-semibold underline" style={{ color: scene.subInk, opacity: 0.75 }}>
+        Privacy
+      </Text>
+    </Pressable>
+  );
 
   const [step, setStep] = useState<Step>("email");
   const [codeKind, setCodeKind] = useState<CodeKind>("email");
@@ -317,6 +324,7 @@ export default function SignIn() {
                 </View>
               </FadeIn>
               <FadeIn delay={800} duration={500}>{deleteLink}</FadeIn>
+              <FadeIn delay={900} duration={500}>{privacyLink}</FadeIn>
             </>
           ) : step === "code" ? (
             <>
@@ -474,6 +482,8 @@ export default function SignIn() {
                   </Pressable>
                 </FadeIn>
               )}
+
+              {privacyLink}
             </>
           )}
         </View>
