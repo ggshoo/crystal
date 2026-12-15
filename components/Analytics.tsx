@@ -378,7 +378,48 @@ export function Patterns({ entries, scene }: { entries: HistoryEntry[]; scene: S
       </Text>
     </View>
   );
-  const nothing = !helped.length && !weighed.length && !lowTop.length && !heartLine;
+  // From check-ins alone, no journal needed (2026-12-15), so Patterns always
+  // has something once there are a few days to look at.
+  const facts: { dot: string; text: string }[] = [];
+  const cores = new Map<string, { n: number; color: string }>();
+  for (const e of recent) {
+    const c = coreOf(e);
+    if (c) cores.set(c.name, { n: (cores.get(c.name)?.n ?? 0) + 1, color: c.color });
+  }
+  const topCore = [...cores.entries()].sort((a, b) => b[1].n - a[1].n)[0];
+  if (topCore && topCore[1].n >= 2) facts.push({ dot: topCore[1].color, text: `${topCore[0]} came up most: ${topCore[1].n} of ${recent.length} check-ins.` });
+  const DAY = ["Sundays", "Mondays", "Tuesdays", "Wednesdays", "Thursdays", "Fridays", "Saturdays"];
+  const byDow = new Map<number, number[]>();
+  for (const e of recent) {
+    const t = total(e);
+    if (t == null) continue;
+    const d = new Date(e.occurred_at).getDay();
+    byDow.set(d, [...(byDow.get(d) ?? []), t]);
+  }
+  const dowAvg = [...byDow.entries()].filter(([, v]) => v.length >= 2).map(([d, v]) => [d, v.reduce((a, b) => a + b, 0) / v.length] as const);
+  if (dowAvg.length >= 3) {
+    const best = [...dowAvg].sort((a, b) => b[1] - a[1])[0];
+    const worst = [...dowAvg].sort((a, b) => a[1] - b[1])[0];
+    if (best[1] - worst[1] >= 1.5) facts.push({ dot: DIMS[2].color, text: `${DAY[best[0]]} tend to feel lightest, ${DAY[worst[0]].toLowerCase()} heaviest.` });
+  }
+  const dimAvg = DIMS.map((d) => {
+    const v = recent.map((e) => e[d.key]).filter((x): x is number => x != null);
+    return { d, avg: v.length ? v.reduce((a, b) => a + b, 0) / v.length : null, n: v.length };
+  }).filter((x) => x.avg != null && x.n >= 3);
+  if (dimAvg.length === 3) {
+    const lowD = [...dimAvg].sort((a, b) => a.avg! - b.avg!)[0];
+    const highD = [...dimAvg].sort((a, b) => b.avg! - a.avg!)[0];
+    if (highD.avg! - lowD.avg! >= 1) facts.push({ dot: lowD.d.color, text: `${lowD.d.label} has been your lowest lately, ${highD.d.label.toLowerCase()} your highest.` });
+  }
+  const hours = recent.map((e) => new Date(e.occurred_at).getHours());
+  if (hours.length >= 5) {
+    const eve = hours.filter((h) => h >= 17).length / hours.length;
+    const morn = hours.filter((h) => h < 12).length / hours.length;
+    if (eve >= 0.6) facts.push({ dot: "#8E5CB8", text: "You mostly check in in the evening." });
+    else if (morn >= 0.6) facts.push({ dot: "#E9B949", text: "You mostly check in in the morning." });
+  }
+
+  const nothing = !helped.length && !weighed.length && !lowTop.length && !heartLine && !facts.length;
   return (
     <Card>
       <Heading scene={scene}>Patterns</Heading>
@@ -387,8 +428,16 @@ export function Patterns({ entries, scene }: { entries: HistoryEntry[]; scene: S
           Patterns grow with each check-in
         </Text>
       )}
+      {facts.map((f) => (
+        <View key={f.text} className="mb-1.5 flex-row items-start" style={{ gap: 8 }}>
+          <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: f.dot, marginTop: 5 }} />
+          <Text className="flex-1 font-body text-sm" style={{ color: scene.ink }}>
+            {f.text}
+          </Text>
+        </View>
+      ))}
       {helped.length > 0 && (
-        <View className="mb-2">
+        <View className="mb-2 mt-1">
           <Text className="mb-1.5 font-body text-xs font-bold" style={{ color: scene.ink }}>
             Gave you life
           </Text>
