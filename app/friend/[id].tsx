@@ -214,7 +214,7 @@ export default function FriendPage() {
                       transform: [{ rotate: `${p.rot}deg` }],
                     }}
                   >
-                    <ArtSticker id={p.id} size={Math.round(stickerPx * (p.size ?? 1))} wide={p.w} />
+                    <ArtSticker id={p.id} size={Math.round(stickerPx * (p.size ?? 1))} wide={p.w} bare />
                   </View>
                 );
               })}

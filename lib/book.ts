@@ -235,8 +235,18 @@ export function isUnlocked(pack: Pack, p: PackProgress | null, earned: string[],
   return !!p && pack.challenges.every((c) => challengeValue(c, p, done) >= c.goal);
 }
 
+/** Wide pack pieces (vine rows, the château) are drawn larger so they read
+ *  at the same height as other stickers (2026-12-15). */
+const PACK_SCALE: Record<string, number> = { "vine-row": 1.6, "vine-row-heavy": 1.6, "vine-row-long": 2.1, chateau: 1.5, "cheese-board": 1.2 };
+
 export function packStickers(packId: string): ArtSticker[] {
-  return (PACK_STICKERS[packId] ?? []).map(([slug, name, svg]) => ({ id: `pack:${packId}:${slug}`, name, svg, how: `${PACKS.find((x) => x.id === packId)?.name} pack` }));
+  return (PACK_STICKERS[packId] ?? []).map(([slug, name, svg]) => ({
+    id: `pack:${packId}:${slug}`,
+    name,
+    svg,
+    how: `${PACKS.find((x) => x.id === packId)?.name} pack`,
+    scale: PACK_SCALE[slug] ?? 1,
+  }));
 }
 
 // ─── Backgrounds ────────────────────────────────────────────────────────────
