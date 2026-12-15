@@ -16,7 +16,7 @@ import Svg, { Path, SvgXml } from "react-native-svg";
 import { usePullRefresh, withPullRefresh } from "@/lib/pullRefresh";
 
 import { ArtSticker, artBox } from "@/components/ArtSticker";
-import { DECOR, type DecorKind, DECOR_W_MAX, DECOR_W_MIN, DIGITS, isDecor, LETTERS, newDecorId } from "@/lib/decor";
+import { DECOR, type DecorKind, DECOR_W_MAX, DECOR_W_MIN, DIGITS, isDecor, LETTERS, newDecorId, PACK_DECOR } from "@/lib/decor";
 import { Envelope } from "@/components/Envelope";
 import { noteInfo, registerNote } from "@/lib/noteStickers";
 import { MailboxIcon } from "@/components/NavIcons";
@@ -260,7 +260,7 @@ function StickerBook() {
       // Stickers from a pack that isn't earned come off the pages (Farm used
       // to be free; now it's earned like the rest, 2026-12-09).
       const lockedPacks = PACKS.filter((pk) => !isUnlocked(pk, p, next.earned, next.done)).map((pk) => `pack:${pk.id}:`);
-      const kept = placedNow.filter((x) => !lockedPacks.some((pre) => x.id.startsWith(pre)));
+      const kept = placedNow.filter((x) => !lockedPacks.some((pre) => x.id.startsWith(pre)) && (!x.id.startsWith("pack:") || !!stickerById(x.id)));
       if (kept.length !== placedNow.length) {
         placedNow.splice(0, placedNow.length, ...kept);
         setPlaced(kept);
@@ -620,7 +620,7 @@ function StickerBook() {
               }}
             >
               <View nativeID={selected === p.id ? "sel-sticker" : undefined}>
-              <ArtSticker id={p.id} size={Math.round(placedSize * k)} wide={p.w} />
+              <ArtSticker id={p.id} size={Math.round(placedSize * k)} wide={p.w} bare />
               {selected === p.id && !drag && (
                 <>
                   <View
@@ -659,10 +659,10 @@ function StickerBook() {
     haptic.press();
     trackStickerPlaced({ kind: "decor", from: "tap" });
     const id = newDecorId(kind);
-    const d = DECOR.find((x) => x.kind === kind);
+    const d = [...DECOR, ...PACK_DECOR].find((x) => x.kind === kind);
     const page = spread * 2 + (ONE ? side : 0);
     const letters = placed.filter((p) => p.id.startsWith("decor:ch_") && p.page === page).length;
-    const spot = kind === "grass" ? { x: 0.5, y: 0.93, w: 2.8 } : kind.startsWith("ch_") ? { x: 0.14 + ((letters * 0.12) % 0.72), y: 0.14 + Math.floor(letters / 7) * 0.1, w: undefined } : { x: 0.35 + Math.random() * 0.3, y: 0.35 + Math.random() * 0.3, w: d?.stretch ? 1.4 : undefined };
+    const spot = kind === "grass" ? { x: 0.5, y: 0.93, w: 2.8 } : kind === "vinerow" ? { x: 0.5, y: 0.75, w: 2.4 } : kind.startsWith("ch_") ? { x: 0.14 + ((letters * 0.12) % 0.72), y: 0.14 + Math.floor(letters / 7) * 0.1, w: undefined } : { x: 0.35 + Math.random() * 0.3, y: 0.35 + Math.random() * 0.3, w: d?.stretch ? 1.4 : undefined };
     persist([...placed, { id, page, x: spot.x, y: spot.y, rot: 0, ...(spot.w ? { w: spot.w } : {}), ...(kind.startsWith("ch_") ? { size: 0.5 } : {}) }]);
     // Letters: the sheet stays open so a whole word can be spelled.
     if (kind.startsWith("ch_")) setSelected(null);
@@ -1313,6 +1313,26 @@ function StickerBook() {
 
       {show("decor") &&
         row(
+          "Decor",
+          <Text className="font-body text-xs font-semibold" style={{ color: scene.subInk }}>
+            Free · use again and again
+          </Text>,
+          [...DECOR, ...PACK_DECOR.filter((d) => openPacks.some((pk) => pk.id === d.pack))].map((d) => (
+            <Pressable
+              key={d.kind}
+              onPress={() => addDecor(d.kind)}
+              accessibilityRole="button"
+              accessibilityLabel={`Add ${d.name.toLowerCase()}`}
+              className="items-center justify-center rounded-2xl hover:scale-105"
+              style={{ width: TRAY + 24, height: TRAY + 18, backgroundColor: "rgba(142,92,184,0.08)" }}
+            >
+              <ArtSticker id={`decor:${d.kind}:x`} size={TRAY - 4} wide={d.stretch && d.aspect < 0.7 ? 1.4 : 1} />
+            </Pressable>
+          ))
+        )}
+
+      {show("decor") &&
+        row(
           "Letters and numbers",
           <Text className="font-body text-xs font-semibold" style={{ color: scene.subInk }}>
             Free · spell anything
@@ -1728,7 +1748,7 @@ function StickerBook() {
                 (() => {
                   const p = placed.find((x) => x.id === selected)!;
                   const deco = isDecor(p.id);
-                  const strip = deco && !!DECOR.find((d) => p.id.startsWith(`decor:${d.kind}:`))?.stretch;
+                  const strip = deco && !![...DECOR, ...PACK_DECOR].find((d) => p.id.startsWith(`decor:${d.kind}:`))?.stretch;
                   const tools: { icon: string; label: string; on: () => void; danger?: boolean }[] = [
                     ...(strip
                       ? [
@@ -1812,7 +1832,7 @@ function StickerBook() {
                   {/* Decor on computers: wider/narrower, copy, remove (2026-12-15). */}
                   {selected && isDecor(selected) && (
                     <>
-                      {DECOR.find((d) => selected.startsWith(`decor:${d.kind}:`))?.stretch &&
+                      {[...DECOR, ...PACK_DECOR].find((d) => selected.startsWith(`decor:${d.kind}:`))?.stretch &&
                         [
                           { label: "↔", by: 0.4, a11y: "Wider" },
                           { label: "→←", by: -0.4, a11y: "Narrower" },
@@ -2010,7 +2030,7 @@ function StickerBook() {
               ],
             }}
           >
-            <ArtSticker id={drag.id} size={Math.round(placedSize * dragK.current)} wide={placed.find((p) => p.id === drag.id)?.w} />
+            <ArtSticker id={drag.id} size={Math.round(placedSize * dragK.current)} wide={placed.find((p) => p.id === drag.id)?.w} bare />
           </Animated.View>
         )}
       </View>

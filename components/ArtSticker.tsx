@@ -26,6 +26,7 @@ export function ArtSticker({
   id,
   size: base,
   wide,
+  bare,
   blurred,
   plain,
   silhouette,
@@ -34,6 +35,8 @@ export function ArtSticker({
   size: number;
   /** Decor only: width ratio for strips and frames. */
   wide?: number;
+  /** On a page: milestones drop their round gold rim (2026-12-15). */
+  bare?: boolean;
   blurred?: boolean;
   plain?: boolean;
   silhouette?: boolean;
@@ -70,7 +73,7 @@ export function ArtSticker({
       }}
     >
       {/* overflow visible: a drawing that reaches past its frame isn't cut off (2026-12-15) */}
-      {art ? <SvgXml xml={art.svg} width={size} height={size} style={{ overflow: "visible" }} /> : <Sticker kind={id as StickerKind} size={size} cutout />}
+      {art ? <SvgXml xml={bare ? art.svg.replace(/<circle cx="50" cy="50" r="45" fill="none" stroke="url\(#gold[^"]*\)" stroke-width="5"\/>/, "") : art.svg} width={size} height={size} style={{ overflow: "visible" }} /> : <Sticker kind={id as StickerKind} size={size} cutout />}
     </View>
   );
 }
