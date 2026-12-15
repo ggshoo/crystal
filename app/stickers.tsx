@@ -117,7 +117,7 @@ const INK = "#2E2416";
 const SUB = "#6B5B44";
 
 type Drag = { id: string; from: "tray" | "page" };
-type Sheet = null | { type: "bg" } | { type: "packs" } | { type: "pack"; id: string } | { type: "all" } | { type: "mail" } | { type: "menu" } | { type: "add" };
+type Sheet = null | { type: "bg" } | { type: "packs" } | { type: "pack"; id: string } | { type: "all" } | { type: "mail" } | { type: "menu" } | { type: "add" } | { type: "arrange" };
 
 /**
  * Sticker book (2026-12-07): an open book, two facing pages at a time, four
@@ -321,7 +321,36 @@ function StickerBook() {
     }
   };
 
+  // Moving a page (2026-12-15): its stickers, privacy and per-friend sharing
+  // go with it, untouched. Backgrounds belong to each pair of pages, so they
+  // stay where they are.
+  const movePage = (from: number, to: number) => {
+    if (!settings || to < 0 || to >= pageCount || from === to) return;
+    haptic.tap();
+    const order = Array.from({ length: pageCount }, (_, i) => i);
+    order.splice(to, 0, order.splice(from, 1)[0]);
+    const where = (old: number) => order.indexOf(old);
+    const nextPlaced = placed.map((p) => (p.page < pageCount ? { ...p, page: where(p.page) } : p));
+    const nextSettings: BookSettings = {
+      ...settings,
+      privatePages: (settings.privatePages ?? []).map(where).sort((a, b) => a - b),
+      share: settings.share
+        ? Object.fromEntries(Object.entries(settings.share).map(([f, pages]) => [f, pages.map(where).sort((a, b) => a - b)]))
+        : settings.share,
+    };
+    setPlaced(nextPlaced);
+    setSettings(nextSettings);
+    if (user) {
+      void savePage(user.id, nextPlaced);
+      void saveSettings(user.id, nextSettings);
+      void pushPage(user.id, nextPlaced, nextSettings);
+    }
+  };
+
   // ── Sizes ───────────────────────────────────────────────────────────────
+  const WIDE_PANEL = 380;
+  const WIDE = !IS_PHONE && !full && winW >= 760 + WIDE_PANEL + 72;
+  const wideLeft = WIDE ? Math.max(0, Math.floor((winW - WIDE_PANEL - 24 - 760) / 2)) : 0;
   // Full screen (phones, 2026-12-09): the book takes the whole screen.
   // Phone layout A (2026-12-11): the book runs nearly edge to edge.
   // One page shape everywhere (2026-12-15): 3 wide by 4 tall. Phones show one
@@ -702,7 +731,7 @@ function StickerBook() {
         <ArtSticker id={s.id} size={TRAY} blurred />
       </Pressable>
     ) : (
-      <Draggable key={s.id} drag={{ id: s.id, from: "tray" }} hidden={drag?.id === s.id} onStart={startDrag} onMove={moveDrag} onEnd={endDrag} onTap={() => (ONE ? tapToPlace(s.id) : setInfo(describe(s.id)))}>
+      <Draggable key={s.id} drag={{ id: s.id, from: "tray" }} hidden={drag?.id === s.id} onStart={startDrag} onMove={moveDrag} onEnd={endDrag} onTap={() => tapToPlace(s.id)}>
         <View style={{ height: TRAY * 1.4, justifyContent: "center" }}>
           <ArtSticker id={s.id} size={TRAY} />
         </View>
@@ -1103,6 +1132,59 @@ function StickerBook() {
         </View>
       </>);
     }
+    // Arrange pages (2026-12-15): small copies of each page, with arrows.
+    if (sheet.type === "arrange") {
+      const W = IS_PHONE ? 92 : 104;
+      const H = Math.round(W * PAGE_RATIO);
+      const btn = (label: string, on: boolean, go: () => void, a11y: string) => (
+        <Pressable
+          onPress={go}
+          disabled={!on}
+          accessibilityRole="button"
+          accessibilityLabel={a11y}
+          hitSlop={6}
+          className="items-center justify-center rounded-full hover:scale-105"
+          style={{ width: 32, height: 32, backgroundColor: on ? "rgba(142,92,184,0.14)" : "transparent" }}
+        >
+          <Text style={{ fontSize: 15, fontWeight: "800", color: on ? PURPLE : "rgba(46,36,22,0.2)" }}>{label}</Text>
+        </Pressable>
+      );
+      return sheetFrame("Arrange pages", <>
+        <Text className="mb-3 font-body text-xs font-semibold" style={{ color: SUB }}>
+          Stickers, privacy and sharing move with the page. Backgrounds stay with each pair of pages.
+        </Text>
+        <View className="flex-row flex-wrap" style={{ gap: 12 }}>
+          {Array.from({ length: pageCount }, (_, n) => {
+            const on = placed.filter((p) => p.page === n).sort((a, b) => Number(isDecor(b.id)) - Number(isDecor(a.id)));
+            const k = W * STICKER_FRAC;
+            return (
+              <View key={n} className="items-center">
+                <View style={{ width: W, height: H, borderRadius: 10, overflow: "hidden", backgroundColor: "#FFF9EE", borderWidth: 1, borderColor: "#EADFCC" }}>
+                  {on.map((p) => {
+                    const box = artBox(p.id, k * (p.size ?? 1), p.w ?? 1);
+                    return (
+                      <View key={p.id} pointerEvents="none" style={{ position: "absolute", left: p.x * W - box.w / 2, top: p.y * H - box.h / 2, transform: [{ rotate: `${p.rot}deg` }] }}>
+                        <ArtSticker id={p.id} size={Math.round(k * (p.size ?? 1))} wide={p.w} bare />
+                      </View>
+                    );
+                  })}
+                  {isPrivate(n) && (
+                    <Text style={{ position: "absolute", top: 4, right: 6, fontSize: 12 }}>🔒</Text>
+                  )}
+                </View>
+                <View className="mt-1 flex-row items-center" style={{ gap: 2 }}>
+                  {btn("‹", n > 0, () => movePage(n, n - 1), `Move page ${n + 1} earlier`)}
+                  <Text className="font-body text-xs font-bold" style={{ color: INK, minWidth: 18, textAlign: "center" }}>
+                    {n + 1}
+                  </Text>
+                  {btn("›", n < pageCount - 1, () => movePage(n, n + 1), `Move page ${n + 1} later`)}
+                </View>
+              </View>
+            );
+          })}
+        </View>
+      </>);
+    }
     // Phones: the collection opens here (2026-12-15).
     if (sheet.type === "add") return sheetFrame("Add stickers", collectionCard(true));
     if (sheet.type === "menu") {
@@ -1145,6 +1227,7 @@ function StickerBook() {
           setFull(true);
         })}
         {item("✦", "All stickers & packs", () => setSheet({ type: "all" }))}
+        {item("⇄", "Arrange pages", () => setSheet({ type: "arrange" }), "Move a page; its stickers come too")}
         {placed.some((p) => Math.floor(p.page / 2) === spread) &&
           item(confirmClear ? "⚠️" : "↺", confirmClear ? "Tap again to clear these pages" : "Reset these pages", () => {
             if (!confirmClear) {
@@ -1409,7 +1492,15 @@ function StickerBook() {
           className="flex-1"
           onScroll={measure}
           scrollEventThrottle={64}
-          contentContainerStyle={{ paddingHorizontal: full || IS_PHONE ? 8 : 20, paddingTop: full ? 8 : IS_PHONE ? 12 : 20, paddingBottom: 40, width: "100%", maxWidth: full ? undefined : 760, alignSelf: "center" }}
+          contentContainerStyle={{
+            paddingHorizontal: full || IS_PHONE ? 8 : 20,
+            paddingTop: full ? 8 : IS_PHONE ? 12 : 20,
+            paddingBottom: 40,
+            width: "100%",
+            maxWidth: full ? undefined : 760,
+            alignSelf: WIDE ? "flex-start" : "center",
+            marginLeft: WIDE ? wideLeft : undefined,
+          }}
         >
           {full && (
             <View className="mb-2 flex-row items-center justify-between px-1">
@@ -1584,11 +1675,18 @@ function StickerBook() {
                     </Pressable>
                   )}
                 </View>
-                <Pressable onPress={() => setSheet({ type: "bg" })} className="rounded-full px-3 py-1.5 hover:scale-105" style={{ backgroundColor: "rgba(255,255,255,0.7)" }}>
-                  <Text className="font-body text-xs font-bold" style={{ color: INK }}>
-                    🎨 Background
-                  </Text>
-                </Pressable>
+                <View className="flex-row" style={{ gap: 6 }}>
+                  <Pressable onPress={() => setSheet({ type: "arrange" })} className="rounded-full px-3 py-1.5 hover:scale-105" style={{ backgroundColor: "rgba(255,255,255,0.7)" }}>
+                    <Text className="font-body text-xs font-bold" style={{ color: INK }}>
+                      ⇄ Arrange pages
+                    </Text>
+                  </Pressable>
+                  <Pressable onPress={() => setSheet({ type: "bg" })} className="rounded-full px-3 py-1.5 hover:scale-105" style={{ backgroundColor: "rgba(255,255,255,0.7)" }}>
+                    <Text className="font-body text-xs font-bold" style={{ color: INK }}>
+                      🎨 Background
+                    </Text>
+                  </Pressable>
+                </View>
               </View>
 
               {/* The open book: two facing pages (one on phones) */}
@@ -1883,7 +1981,7 @@ function StickerBook() {
                     <Text className="font-body text-base font-bold text-white">Add stickers</Text>
                   </Pressable>
                 )
-              ) : (
+              ) : WIDE ? null : (
                 collectionCard()
               )}
 
@@ -1935,6 +2033,17 @@ function StickerBook() {
             </>
           )}
         </ScrollView>
+
+        {/* Wide computer screens (2026-12-15): the collection sits beside the
+            book and scrolls on its own, so a sticker never has to be dragged
+            up past the fold. */}
+        {WIDE && settings && (
+          <View style={{ position: "absolute", top: 20, bottom: 20, right: 24, width: WIDE_PANEL }}>
+            <ScrollView contentContainerStyle={{ paddingBottom: 20 }} showsVerticalScrollIndicator={false}>
+              {collectionCard()}
+            </ScrollView>
+          </View>
+        )}
 
         {renderSheet()}
 
