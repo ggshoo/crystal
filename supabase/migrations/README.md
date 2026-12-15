@@ -1,4 +1,4 @@
-# Krystal — Supabase migrations
+# Crystal — Supabase migrations
 
 These SQL files set up the database schema, Row Level Security, and a smoke-test seed.
 

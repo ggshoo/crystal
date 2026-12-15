@@ -4,7 +4,7 @@ The live site is broken. Get back to a known-good state fast, then debug.
 
 ## When to use
 
-- User reports "nothing loads" or a clearly broken behavior on https://krystal-one.vercel.app.
+- User reports "nothing loads" or a clearly broken behavior on https://crystal.gigihsu.com.
 - The latest deploy on Vercel shows a build failure that the user needs out of immediately.
 - You discover a recent commit introduced a regression.
 
@@ -74,7 +74,7 @@ Add the regression + fix to `docs/known_issues.md` so the next agent learns from
 
 ## Verification
 
-- https://krystal-one.vercel.app loads in incognito (rules out cache).
+- https://crystal.gigihsu.com loads in incognito (rules out cache).
 - The reflection flow (Welcome → Check-in → Wheel → Done → Journal) works end-to-end.
 - The home page renders the grape (if user has a streak ≥ 2).
 - No console errors in dev tools.

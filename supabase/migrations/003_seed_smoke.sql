@@ -1,4 +1,4 @@
--- Krystal — smoke-test seed
+-- Crystal — smoke-test seed
 -- Run AFTER 002_rls.sql.
 --
 -- Inserts ONE complete emotion path (Fear → Anxiety → Overwhelmed) so we can

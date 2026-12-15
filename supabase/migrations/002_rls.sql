@@ -1,4 +1,4 @@
--- Krystal — Row Level Security policies
+-- Crystal — Row Level Security policies
 -- Run AFTER 001_init.sql.
 --
 -- Rule of thumb: a user can read/write ONLY rows where auth.uid() = user_id.

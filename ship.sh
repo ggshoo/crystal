@@ -1,6 +1,6 @@
 #!/bin/bash
 #
-# krystal — one-liner ship
+# crystal — one-liner ship
 #
 # Usage:
 #   ./ship.sh                    # commits as "update", pushes, auto-deploys

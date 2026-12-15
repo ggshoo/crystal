@@ -1,4 +1,4 @@
--- Krystal — extend journal_entries with the new prompt fields.
+-- Crystal — extend journal_entries with the new prompt fields.
 -- Run AFTER 007_add_plutchik_emotion.sql.
 --
 -- The new Journal screen surfaces six write prompts. Adding columns for

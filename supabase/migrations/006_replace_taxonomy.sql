@@ -1,4 +1,4 @@
--- Krystal — replace Plutchik taxonomy with Geoffrey Roberts emotion wheel.
+-- Crystal — replace Plutchik taxonomy with Geoffrey Roberts emotion wheel.
 -- Run AFTER 005_seed_plutchik_minimal.sql.
 --
 -- This is a DESTRUCTIVE migration. It deletes:

@@ -90,7 +90,7 @@ git push
 
 ### 5. Verify the live site
 
-After Vercel deploys (~2 min), hard-refresh https://krystal-one.vercel.app with Cmd+Shift+R. Do one full pass through the reflection flow. Confirm nothing regressed.
+After Vercel deploys (~2 min), hard-refresh https://crystal.gigihsu.com with Cmd+Shift+R. Do one full pass through the reflection flow. Confirm nothing regressed.
 
 ### 6. Build the PostHog dashboard (10 min in the PostHog UI)
 
@@ -102,7 +102,7 @@ Once events start flowing (fire a couple manually by using the site), create the
 - **Journal completion rate (trend):** % of `journal_saved` events with `has_content = true`.
 - **Hat unlock rate (funnel):** users who reach `streak_snapshot.journal_streak >= 5`.
 
-All five feed the north star. Pin them to a dashboard called "Krystal North Star".
+All five feed the north star. Pin them to a dashboard called "Crystal North Star".
 
 ### 7. Run the grape generation checklist (20 min external)
 
@@ -131,7 +131,7 @@ None of these are dev-blocked. All are awaiting human action.
 
 - **Two streaks now coexist.** `computeStreak` (lenient — any check-in) drives home display and grape gating. `computeJournalStreak` (strict — journal content) drives the north-star cohort in PostHog. Don't remove either.
 - **Analytics fails open.** If the PostHog key is missing, `initAnalytics` logs a warning and every `track*` function no-ops. Dev builds don't need a key.
-- **PostHog SDK choice.** I picked `posthog-js` (web) not `posthog-react-native`. Krystal is web-only right now. If Gigi ships native later, swap `lib/analytics.ts` — the public interface (named `track*` functions) stays the same.
+- **PostHog SDK choice.** I picked `posthog-js` (web) not `posthog-react-native`. Crystal is web-only right now. If Gigi ships native later, swap `lib/analytics.ts` — the public interface (named `track*` functions) stays the same.
 - **Free-tier Supabase auto-pause is a persistent risk.** If Gigi steps away for another 7+ days, the site goes down until restored. Consider upgrading to a paid tier before the portfolio site drives traffic, OR add a scheduled task that pings the project.
 - **The framework survived first contact.** Gigi came back after a break and I reconstituted full state from `current_state.md` + `handoff.md` without asking her to re-explain anything. Preserve this — it's the whole point of the AI Generalist system.
 

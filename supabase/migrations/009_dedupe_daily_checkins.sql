@@ -1,4 +1,4 @@
--- Krystal — clean up duplicate daily_checkins.
+-- Crystal — clean up duplicate daily_checkins.
 -- Run AFTER 008_journal_fields.sql.
 --
 -- Keeps only the most recent daily_checkin row per (user_id, day-of-occurred_at)
