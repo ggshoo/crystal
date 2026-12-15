@@ -1,3 +1,4 @@
+import { streakCare } from "@/lib/streakCare";
 import { supabase } from "@/lib/supabase";
 
 /**
@@ -196,30 +197,8 @@ function shapeRow(row: any): HistoryEntry {
  * shouldn't punish you for not having opened the app yet this morning.
  */
 export function computeStreak(entries: HistoryEntry[]): number {
-  if (entries.length === 0) return 0;
-
-  // Local-day strings for fast set lookup
-  const dayKey = (d: Date) =>
-    `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
-
-  const days = new Set(entries.map((e) => dayKey(new Date(e.occurred_at))));
-
-  const cursor = new Date();
-  cursor.setHours(0, 0, 0, 0);
-
-  // If today isn't logged yet, start counting from yesterday so an unbroken
-  // run through yesterday still reads as a live streak.
-  if (!days.has(dayKey(cursor))) {
-    cursor.setDate(cursor.getDate() - 1);
-  }
-
-  let count = 0;
-  while (days.has(dayKey(cursor))) {
-    count++;
-    cursor.setDate(cursor.getDate() - 1);
-  }
-
-  return count;
+  // Saved seeds and R&R days can carry a streak over a missed day (2026-12-15).
+  return streakCare(entries).streak;
 }
 
 /**

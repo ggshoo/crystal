@@ -337,59 +337,11 @@ function repeatedWords(entries: HistoryEntry[], pick: (e: HistoryEntry) => strin
 export const PATTERN_MIN = 10;
 
 /** Longest and current runs of days in a row with a check-in. */
-function runs(entries: HistoryEntry[]) {
-  const days = [...new Set(entries.map((e) => dayKeyOf(new Date(e.occurred_at))))].sort();
-  let best = 0;
-  let cur = 0;
-  let prev: Date | null = null;
-  for (const k of days) {
-    const [y, m, d] = k.split("-").map(Number);
-    const day = new Date(y, m - 1, d);
-    cur = prev && Math.round((day.getTime() - prev.getTime()) / 86_400_000) === 1 ? cur + 1 : 1;
-    best = Math.max(best, cur);
-    prev = day;
-  }
-  // The current run counts only if it reaches today or yesterday.
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  const gap = prev ? Math.round((today.getTime() - prev.getTime()) / 86_400_000) : 99;
-  return { best, now: gap <= 1 ? cur : 0 };
-}
 
 export function Patterns({ entries, scene }: { entries: HistoryEntry[]; scene: Scene }) {
   const since = Date.now() - 60 * 86_400_000;
   const recent = entries.filter((e) => new Date(e.occurred_at).getTime() >= since);
-  // Unlocked by checking in 10 days in a row, once; it stays open after (2026-12-11).
-  const { best, now } = runs(entries);
-  if (best < PATTERN_MIN) {
-    const left = PATTERN_MIN - now;
-    return (
-      <Card>
-        <Heading scene={scene}>Patterns</Heading>
-        {/* A blurred peek at what's waiting */}
-        <View className="flex-row flex-wrap" style={{ opacity: 0.45, ...(({ filter: "blur(3px)" }) as object) }} pointerEvents="none">
-          {["Walks", "Calling Mom", "Sleep", "Work"].map((t, i) => (
-            <View key={t} className="mb-1.5 mr-1.5 rounded-full px-3 py-1.5" style={{ backgroundColor: i < 3 ? "#E4F0D8" : "#F6E0D8" }}>
-              <Text className="font-body text-xs font-semibold" style={{ color: INK }}>
-                {t}
-              </Text>
-            </View>
-          ))}
-        </View>
-        <Text className="mt-2 font-display text-xl font-medium" style={{ color: scene.ink }}>
-          {now === 0 ? "Check in 10 days in a row to unlock" : `${left} more day${left === 1 ? "" : "s"} in a row to unlock`}
-        </Text>
-        <View className="mt-3 flex-row" style={{ gap: 4 }}>
-          {Array.from({ length: PATTERN_MIN }, (_, i) => (
-            <View key={i} style={{ flex: 1, height: 8, borderRadius: 4, backgroundColor: i < now ? DIMS[2].color : "rgba(107,91,68,0.15)" }} />
-          ))}
-        </View>
-        <Text className="mt-1.5 font-body text-xs font-semibold" style={{ color: scene.subInk }}>
-          {now} of {PATTERN_MIN} days
-        </Text>
-      </Card>
-    );
-  }
+  // Always shown (2026-12-15); patterns fill in as check-ins add up.
   const helped = repeatedWords(recent, (e) => e.journal?.what_is_life_giving);
   const weighed = repeatedWords(recent, (e) => e.journal?.what_is_hard);
 
@@ -432,7 +384,7 @@ export function Patterns({ entries, scene }: { entries: HistoryEntry[]; scene: S
       <Heading scene={scene}>Patterns</Heading>
       {nothing && (
         <Text className="font-body text-sm" style={{ color: scene.subInk }}>
-          Nothing yet
+          Patterns grow with each check-in
         </Text>
       )}
       {helped.length > 0 && (
@@ -465,6 +417,64 @@ export function Patterns({ entries, scene }: { entries: HistoryEntry[]; scene: S
           <Text className="flex-1 font-body text-sm" style={{ color: scene.ink }}>
             Heart {heartLine.on} on days with {heartLine.word}, {heartLine.off} otherwise.
           </Text>
+        </View>
+      )}
+    </Card>
+  );
+}
+
+/**
+ * Season in color (2026-12-15): the last 12 weeks, one square a day, in the
+ * color of that day's core feeling. Blank days stay pale.
+ */
+export function SeasonGrid({ entries, scene }: { entries: HistoryEntry[]; scene: Scene }) {
+  const byDay = new Map<string, { color: string; name: string }>();
+  for (const e of [...entries].sort((a, b) => a.occurred_at.localeCompare(b.occurred_at))) {
+    const c = coreOf(e);
+    if (c) byDay.set(new Date(e.occurred_at).toDateString(), { color: c.color, name: c.name });
+  }
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const start = new Date(today);
+  start.setDate(start.getDate() - start.getDay() - 7 * 11);
+  const weeks = Array.from({ length: 12 }, (_, w) =>
+    Array.from({ length: 7 }, (_, d) => {
+      const day = new Date(start);
+      day.setDate(start.getDate() + w * 7 + d);
+      return day;
+    })
+  );
+  const legend = [...new Map([...byDay.values()].map((v) => [v.name, v.color])).entries()];
+  return (
+    <Card>
+      <Heading scene={scene}>Your season in color</Heading>
+      <View className="flex-row" style={{ gap: 4 }}>
+        {weeks.map((wk, w) => (
+          <View key={w} style={{ gap: 4, flex: 1 }}>
+            {wk.map((day) => {
+              const v = byDay.get(day.toDateString());
+              const future = day > today;
+              return (
+                <View
+                  key={day.toISOString()}
+                  accessibilityLabel={v ? `${day.toDateString()}: ${v.name}` : undefined}
+                  style={{ aspectRatio: 1, borderRadius: 4, backgroundColor: future ? "transparent" : v ? v.color : "rgba(107,91,68,0.08)" }}
+                />
+              );
+            })}
+          </View>
+        ))}
+      </View>
+      {legend.length > 0 && (
+        <View className="mt-3 flex-row flex-wrap" style={{ gap: 10 }}>
+          {legend.map(([name, color]) => (
+            <View key={name} className="flex-row items-center" style={{ gap: 4 }}>
+              <View style={{ width: 9, height: 9, borderRadius: 2, backgroundColor: color }} />
+              <Text className="font-body font-semibold" style={{ fontSize: 11, color: scene.subInk }}>
+                {name}
+              </Text>
+            </View>
+          ))}
         </View>
       )}
     </Card>

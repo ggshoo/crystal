@@ -47,7 +47,7 @@ function Friends() {
   const [sent, setSent] = useState<Set<string>>(new Set());
   const [copied, setCopied] = useState(false);
   const [code, setCode] = useState<string | null>(null);
-  const [board, setBoard] = useState<"total" | "streak">("total");
+  const [board, setBoard] = useState<"total" | "streak">("streak");
 
   const load = useCallback(async () => {
     // Guests don't see other people, so there is nothing to load for them.
@@ -79,7 +79,11 @@ function Friends() {
   const codes = new Map<string, string | null>(accepted.map((f) => [f.id, f.code] as [string, string | null]));
   const rows = stats
     .filter((s) => names.has(s.user_id))
-    .sort((a, b) => (board === "total" ? b.total_checkins - a.total_checkins : b.longest_streak - a.longest_streak));
+    .sort((a, b) => (board === "total" ? b.total_checkins - a.total_checkins : (b.current_streak ?? 0) - (a.current_streak ?? 0)));
+  // The friend just ahead of you, for a gentle nudge (2026-12-15).
+  const meAt = rows.findIndex((r) => r.user_id === user.id);
+  const ahead = meAt > 0 ? rows[meAt - 1] : null;
+  const gap = ahead ? (board === "total" ? ahead.total_checkins - rows[meAt].total_checkins : (ahead.current_streak ?? 0) - (rows[meAt].current_streak ?? 0)) : 0;
 
   const copy = async () => {
     await Clipboard.setStringAsync(inviteLink(user.id));
@@ -175,16 +179,19 @@ function Friends() {
 
             {/* Leaderboard */}
             {accepted.length > 0 && (
-              <Card title="Leaderboard">
+              <Card title="Showing up">
                 <View className="mb-3 flex-row self-start rounded-full p-1" style={{ backgroundColor: "rgba(255,255,255,0.4)" }}>
                   {(["total", "streak"] as const).map((b) => (
                     <Pressable key={b} onPress={() => setBoard(b)} className="rounded-full px-3 py-1" style={{ backgroundColor: board === b ? "rgba(255,255,255,0.85)" : "transparent" }}>
                       <Text className="font-body text-xs font-bold" style={{ color: board === b ? "#2E2416" : scene.subInk }}>
-                        {b === "total" ? "All-time check-ins" : "Longest streak"}
+                        {b === "total" ? "Check-ins" : "Days in a row"}
                       </Text>
                     </Pressable>
                   ))}
                 </View>
+                <Text className="mb-2 font-body text-xs font-semibold" style={{ color: scene.subInk }}>
+                  Only showing up counts. Feelings stay private.
+                </Text>
                 {rows.map((r, i) => (
                   <Row
                     key={r.user_id}
@@ -193,7 +200,7 @@ function Friends() {
                     onPress={r.user_id === user.id ? undefined : () => router.push(`/friend/${r.user_id}`)}
                     right={
                       <Text className="font-display text-lg font-medium" style={{ color: "#2E2416" }}>
-                        {board === "total" ? r.total_checkins : r.longest_streak}
+                        {board === "total" ? r.total_checkins : (r.current_streak ?? 0)}
                         <Text className="font-body text-xs" style={{ color: "#6B5B44" }}>
                           {board === "total" ? " check-ins" : " days"}
                         </Text>
@@ -201,6 +208,18 @@ function Friends() {
                     }
                   />
                 ))}
+                {ahead && gap > 0 && (
+                  <Pressable
+                    onPress={() => router.push(`/friend/${ahead.user_id}?note=1`)}
+                    className="mt-3 rounded-2xl px-4 py-3 hover:opacity-80"
+                    style={{ backgroundColor: "rgba(142,92,184,0.1)" }}
+                  >
+                    <Text className="font-body text-sm font-semibold" style={{ color: "#2E2416" }}>
+                      {names.get(ahead.user_id)} is {gap} {board === "total" ? (gap === 1 ? "check-in" : "check-ins") : gap === 1 ? "day" : "days"} ahead.{" "}
+                      <Text style={{ color: "#8E5CB8", fontWeight: "800" }}>Send a note →</Text>
+                    </Text>
+                  </Pressable>
+                )}
               </Card>
             )}
 

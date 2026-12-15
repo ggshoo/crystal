@@ -10,7 +10,8 @@ import { NewFriendPages } from "@/components/NewFriendPages";
 import { GlassButton, GlassCard } from "@/components/Glass";
 import { Envelope } from "@/components/Envelope";
 import { Sticker } from "@/components/Sticker";
-import { fetchChallenges, fetchEntries, myMail } from "@/lib/challenges";
+import { fetchChallenges, fetchEntries, myMail, progress } from "@/lib/challenges";
+import { SEED_EVERY, streakCare } from "@/lib/streakCare";
 import { loadSeen, saveSeen } from "@/lib/stickerBook";
 import { stickerStats } from "@/lib/stickers";
 import { ArtSticker } from "@/components/ArtSticker";
@@ -73,6 +74,8 @@ function Home() {
   // check-in is the stale one from before it (often 0).
   const [refreshTick, setRefreshTick] = useState(0);
   const [claimable, setClaimable] = useState<string | null>(null);
+  const [mailGoal, setMailGoal] = useState<{ title: string; value: number; goal: number } | null>(null);
+  const [careOpen, setCareOpen] = useState(false);
   const [unreadNotes, setUnreadNotes] = useState(0);
   // Friend requests waiting for me (2026-12-10).
   const [requests, setRequests] = useState<Friend[]>([]);
@@ -129,6 +132,12 @@ function Home() {
       // An invite link opened before signing in: finish it now.
       const invite = await takePendingInvite();
       if (invite && !cancelled) router.push(invite as never);
+      // A real-sticker challenge in progress, for the home slot (2026-12-15).
+      const going = cs.find((c) => c.reward !== "digital" && es.some((e) => e.challenge_id === c.id && !e.completed_at));
+      if (going && !cancelled) {
+        const p = progress(going, es.find((e) => e.challenge_id === going.id), all);
+        setMailGoal({ title: going.title, value: p.value, goal: going.goal });
+      } else if (!cancelled) setMailGoal(null);
       if (!cancelled) {
         setClaimable(ready?.id ?? null);
         // "You got mail" shows for notes that came after the mailbox was
@@ -158,6 +167,7 @@ function Home() {
   // is what powers the north star measurement (see lib/analytics.ts) — we just
   // don't punish the user's motivation number by requiring depth.
   const streak = entries ? computeStreak(entries) : 0;
+  const care = entries ? streakCare(entries) : null;
   const journalStreak = entries ? computeJournalStreak(entries) : 0;
   // All-time progress totals — one daily_checkin per day, so entries.length is
   // the number of days checked in. Journaled days is a subset.
@@ -384,9 +394,13 @@ function Home() {
           <View className="flex-row items-center gap-3">
             {/* Streak and all-time total: small, off to the side */}
             {isReturning && (
-              <View className="items-end">
-                {/* The streak is the number that matters; total sits quietly below */}
-                <CornerStat value={streak} label="day streak" color={scene.ink} sub={scene.subInk} />
+              <Pressable onPress={() => setCareOpen(true)} accessibilityRole="button" accessibilityHint="Shows saved seeds and R&R days" className="items-end hover:opacity-80">
+                {/* The streak is the number that matters; total sits quietly below.
+                    Saved seeds show as 🌱 beside it (2026-12-15). */}
+                <View className="flex-row items-center" style={{ gap: 4 }}>
+                  {!!care?.seeds && <Text style={{ fontSize: 13 }}>{"🌱".repeat(care.seeds)}</Text>}
+                  <CornerStat value={streak} label="day streak" color={scene.ink} sub={scene.subInk} />
+                </View>
                 <Text
                   accessibilityLabel={`${totalDays} days total`}
                   className="mt-1 font-body font-semibold uppercase tracking-widest"
@@ -394,7 +408,7 @@ function Home() {
                 >
                   {totalDays} total
                 </Text>
-              </View>
+              </Pressable>
             )}
             <Pressable
               accessibilityRole="button"
@@ -525,6 +539,16 @@ function Home() {
                         {checkinTime}
                       </Text>
                     )}
+                    {/* A real sticker in the mail, if one is under way (2026-12-15). */}
+                    {mailGoal && (
+                      <HomeSlot
+                        icon="★"
+                        title="A real sticker in the mail"
+                        sub={`${Math.min(mailGoal.value, mailGoal.goal)} of ${mailGoal.goal} · ${Math.max(0, mailGoal.goal - mailGoal.value)} to go`}
+                        tint="#C9962E"
+                        onPress={() => router.push("/stickers")}
+                      />
+                    )}
                     <Pressable
                       accessibilityRole="button"
                       accessibilityLabel={resume ? resumeLabel : "Check in again today"}
@@ -540,6 +564,19 @@ function Home() {
                 ) : (
                   <View className="mt-9 items-center">
                     <GlassButton label={resume ? resumeLabel : primaryLabel} onPress={resume ? pickUp : primaryOnPress} />
+                    {/* One quiet slot (2026-12-15): only when it matters. */}
+                    {!resume && care?.rainWaiting && (
+                      <HomeSlot icon="🌦️" title="R&R day" sub="Rain and rest. Check in before noon and yesterday still counts." tint="#5E9AC9" onPress={() => setCareOpen(true)} />
+                    )}
+                    {!resume && !care?.rainWaiting && streak >= 2 && new Date().getHours() >= 17 && (
+                      <HomeSlot
+                        icon="🌱"
+                        title={`Keep your ${streak}-day streak`}
+                        sub={care?.seeds ? "Check in tonight. A saved seed covers a missed day." : "Check in before midnight."}
+                        tint="#6E9A5F"
+                        onPress={() => setCareOpen(true)}
+                      />
+                    )}
                     {resume && (
                       <Pressable onPress={startOver} hitSlop={8} className="mt-4 px-3 py-1 hover:opacity-70">
                         <Text className="font-body text-sm font-semibold" style={{ color: scene.subInk }}>
@@ -605,6 +642,45 @@ function Home() {
       )}
       {/* New friend: which of your pages they can see (2026-12-11). */}
       {freshStickers.length === 0 && freshRequests.length === 0 && <NewFriendPages />}
+      {/* Streak care (2026-12-15): saved seeds and R&R days. */}
+      {careOpen && care && (
+        <Popup title={`${streak} ${streak === 1 ? "day" : "days"} in a row`} action="Got it" onAction={() => setCareOpen(false)}>
+          <View className="mb-3 flex-row justify-center" style={{ gap: 5 }}>
+            {Array.from({ length: 7 }, (_, i) => {
+              const d = new Date();
+              d.setHours(0, 0, 0, 0);
+              d.setDate(d.getDate() - 6 + i);
+              const k = `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+              const did = (entries ?? []).some((e) => new Date(e.occurred_at).toDateString() === d.toDateString());
+              const cov = care.covered.get(k);
+              return (
+                <View key={i} className="items-center justify-center rounded-lg" style={{ width: 32, height: 32, backgroundColor: did ? "#8FB98A" : cov ? "#E3F0F8" : "rgba(46,36,22,0.07)" }}>
+                  <Text style={{ fontSize: cov ? 15 : 11, fontWeight: "800", color: did ? "#fff" : "#6B5B44" }}>
+                    {cov === "seed" ? "🌱" : cov === "rain" ? "🌦️" : "SMTWTFS"[d.getDay()]}
+                  </Text>
+                </View>
+              );
+            })}
+          </View>
+          <View className="mb-2 rounded-2xl px-4 py-3" style={{ backgroundColor: "#EEF6E8" }}>
+            <Text className="font-body text-sm font-bold" style={{ color: "#2E2416" }}>
+              🌱 {care.seeds ? `${care.seeds} saved ${care.seeds === 1 ? "seed" : "seeds"}` : "No saved seeds yet"}
+            </Text>
+            <Text className="mt-0.5 font-body text-xs font-semibold" style={{ color: "#5C6E4E" }}>
+              Every {SEED_EVERY} days in a row saves a seed (up to 2). A missed day plants one, so your streak keeps growing.
+              {care.seeds < 2 ? ` Next seed in ${care.nextSeedIn} ${care.nextSeedIn === 1 ? "day" : "days"}.` : ""}
+            </Text>
+          </View>
+          <View className="rounded-2xl px-4 py-3" style={{ backgroundColor: "#EAF4FB" }}>
+            <Text className="font-body text-sm font-bold" style={{ color: "#2E2416" }}>
+              🌦️ R&R day {care.rainReady ? "ready" : "used this week"}
+            </Text>
+            <Text className="mt-0.5 font-body text-xs font-semibold" style={{ color: "#4E6A80" }}>
+              Rain and rest. Once a week, if you miss a day, check in before noon the next morning and it still counts.
+            </Text>
+          </View>
+        </Popup>
+      )}
     </Scene>
   );
 }
@@ -640,6 +716,31 @@ function CornerButton({
   );
 }
 
+
+/** The one quiet slot under the greeting (2026-12-15). */
+function HomeSlot({ icon, title, sub, tint, onPress }: { icon: string; title: string; sub: string; tint: string; onPress: () => void }) {
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      className="mt-5 w-full max-w-sm flex-row items-center rounded-2xl px-3.5 py-3 hover:scale-[1.02]"
+      style={{ gap: 12, backgroundColor: "rgba(255,255,255,0.85)", borderWidth: 1.5, borderColor: `${tint}40` }}
+    >
+      <View className="items-center justify-center rounded-full" style={{ width: 40, height: 40, backgroundColor: `${tint}22` }}>
+        <Text style={{ fontSize: 19, color: tint, fontWeight: "800" }}>{icon}</Text>
+      </View>
+      <View className="flex-1">
+        <Text className="font-body text-sm font-bold" style={{ color: "#2E2416" }}>
+          {title}
+        </Text>
+        <Text className="mt-0.5 font-body text-xs font-semibold" style={{ color: "#6B5B44" }}>
+          {sub}
+        </Text>
+      </View>
+      <Text style={{ fontSize: 16, fontWeight: "700", color: tint }}>→</Text>
+    </Pressable>
+  );
+}
 
 function CornerStat({
   value,
