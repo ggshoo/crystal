@@ -10,7 +10,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const SB = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
-const FROM = Deno.env.get("REMINDER_FROM") ?? "Crystal <hello@gigihsu.com>";
+const FROM = Deno.env.get("REMINDER_FROM") ?? "Crystal <hello@crystal.gigihsu.com>";
 const APP = Deno.env.get("APP_URL") ?? "https://crystal.gigihsu.com";
 const SEND_HOUR = 15;
 
