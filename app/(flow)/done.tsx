@@ -394,9 +394,7 @@ export default function Done() {
                 <Text className="font-display text-2xl font-medium" style={{ color: scene.ink }}>
                   Pick today's sticker
                 </Text>
-                <Text className="mb-4 mt-1 font-body text-xs font-semibold" style={{ color: scene.subInk }}>
-                  Keep one. The others go back in the jar.
-                </Text>
+                <View className="mb-4" />
                 <View className="flex-row" style={{ gap: 10 }}>
                   {dailyChoices(new Date()).map((idx, i) => {
                     const art = dailyFor(new Date(), idx);
