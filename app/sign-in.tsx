@@ -59,6 +59,27 @@ export default function SignIn() {
   const router = useRouter();
   const user = useAuthStore((s) => s.user);
   const signOut = useAuthStore((s) => s.signOut);
+  // Reminder emails setting (2026-12-15). null until loaded (or if the
+  // database hasn't been updated for it yet, in which case it stays hidden).
+  const [emailOn, setEmailOn] = useState<boolean | null>(null);
+  const meId = useAuthStore((s) => s.user?.id);
+  useEffect(() => {
+    if (!meId) return;
+    void supabase
+      .from("profiles")
+      .select("email_reminders")
+      .eq("id", meId)
+      .single()
+      .then(({ data, error }) => {
+        if (!error && data) setEmailOn(!!(data as { email_reminders: boolean }).email_reminders);
+      });
+  }, [meId]);
+  const toggleEmail = () => {
+    if (!meId || emailOn === null) return;
+    const next = !emailOn;
+    setEmailOn(next);
+    void supabase.from("profiles").update({ email_reminders: next }).eq("id", meId);
+  };
   const scene = currentScene();
 
   const [step, setStep] = useState<Step>("email");
@@ -231,6 +252,31 @@ export default function SignIn() {
                   there.
                 </Text>
               </FadeIn>
+              {/* Email reminders (2026-12-15): only when a streak would end or a
+                  milestone is one check-in away, in the afternoon. */}
+              {emailOn !== null && (
+                <FadeIn delay={380} duration={500}>
+                  <Pressable
+                    onPress={toggleEmail}
+                    accessibilityRole="switch"
+                    accessibilityState={{ checked: emailOn }}
+                    className="mb-8 w-full max-w-sm flex-row items-center rounded-2xl px-4 py-3"
+                    style={{ backgroundColor: "rgba(255,255,255,0.55)", gap: 12 }}
+                  >
+                    <View className="flex-1">
+                      <Text className="font-body text-sm font-bold" style={{ color: scene.ink }}>
+                        Reminder emails
+                      </Text>
+                      <Text className="mt-0.5 font-body text-xs font-semibold" style={{ color: scene.subInk }}>
+                        Only if a streak would end, or a milestone is one check-in away.
+                      </Text>
+                    </View>
+                    <View style={{ width: 44, height: 26, borderRadius: 13, padding: 3, backgroundColor: emailOn ? "#8E5CB8" : "rgba(46,36,22,0.2)", alignItems: emailOn ? "flex-end" : "flex-start" }}>
+                      <View style={{ width: 20, height: 20, borderRadius: 10, backgroundColor: "#fff" }} />
+                    </View>
+                  </Pressable>
+                </FadeIn>
+              )}
               <FadeIn delay={500} duration={500}>
                 <ChunkyButton
                   label="Back home"
