@@ -122,6 +122,11 @@ function Home() {
       const ready = cs.find(
         (c) => c.reward !== "digital" && es.some((e) => e.challenge_id === c.id && e.completed_at) && !claimed.has(c.id)
       );
+      // Time zone, so reminder emails arrive in your afternoon (2026-12-15).
+      try {
+        const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+        if (tz) void supabase.from("profiles").update({ tz }).eq("id", user.id).then(() => {});
+      } catch {}
       // Share stats with friends for the leaderboard.
       const st = stickerStats(all);
       void publishStats(user.id, {
