@@ -36,7 +36,7 @@ function streakOf(times: Date[], tz: string, now: Date) {
   const today = dayIn(now, tz);
   const days = [...earliestHour.keys()].sort();
   if (!days.length) return { streak: 0, seeds: 0, total: 0, today: false };
-  let run = 0, inRow = 0, seeds = 0, i = 0, lastRain = -99;
+  let run = 0, inRow = 0, seeds = 0, i = 0, lastRain = -99, bestBefore = 0;
   for (let d = days[0]; d <= today; d = addDay(d, 1), i++) {
     if (earliestHour.has(d)) {
       run++; inRow++;
@@ -47,19 +47,53 @@ function streakOf(times: Date[], tz: string, now: Date) {
     const nextH = earliestHour.get(addDay(d, 1));
     if (i - lastRain >= 7 && nextH != null && nextH < 12) { lastRain = i; continue; }
     if (seeds > 0) { seeds--; continue; }
+    bestBefore = Math.max(bestBefore, run);
     run = 0; inRow = 0;
   }
-  return { streak: run, seeds, total: days.length, today: earliestHour.has(today) };
+  return { streak: run, seeds, total: days.length, today: earliestHour.has(today), record: run >= 3 && run >= bestBefore };
 }
 
-function email(name: string | null, subject: string, line: string, unsub: string) {
-  const hi = name ? `Hi ${name},` : "Hi,";
+// Short lines from public-domain writers, one per day in rotation.
+const LINES: { text: string; by: string }[] = [
+  { text: "\u201cHope\u201d is the thing with feathers \u2013<br>That perches in the soul \u2013", by: "Emily Dickinson" },
+  { text: "Not knowing when the dawn will come,<br>I open every door;", by: "Emily Dickinson" },
+  { text: "If I can stop one heart from breaking,<br>I shall not live in vain;", by: "Emily Dickinson" },
+  { text: "They also serve who only stand and wait.", by: "John Milton" },
+  { text: "Accuse not Nature, she hath done her part;<br>Do thou but thine", by: "John Milton, <i>Paradise Lost</i>" },
+  { text: "With thee conversing I forget all time,<br>All seasons, and their change", by: "John Milton, <i>Paradise Lost</i>" },
+  { text: "What do we live for, if it is not to make life less difficult to each other?", by: "George Eliot, <i>Middlemarch</i>" },
+  { text: "The growing good of the world is partly dependent on unhistoric acts.", by: "George Eliot, <i>Middlemarch</i>" },
+];
+const lineFor = (day: string) => LINES[Math.floor(Date.parse(day) / 86_400_000) % LINES.length];
+const firstName = (n: string | null) => (n ?? "").trim().split(/\s+/)[0] || null;
+
+function email(name: string | null, subject: string, extra: string | null, day: string, unsub: string) {
+  const first = firstName(name);
+  const hi = first ? `Hi ${first},` : "Hi,";
+  const l = lineFor(day);
+  const plainLine = l.text.replace(/<br>/g, " / ").replace(/<[^>]+>/g, "");
+  const plainBy = l.by.replace(/<[^>]+>/g, "");
   const html = `<div style="font-family:Georgia,serif;max-width:460px;margin:0 auto;padding:24px;color:#2E2416;background:#FFF9EE;border-radius:18px">
-<p style="font-size:17px;margin:0 0 10px">${hi}</p>
-<p style="font-size:17px;line-height:1.5;margin:0 0 20px">${line}</p>
+<p style="font-size:17px;margin:0 0 6px">${hi}</p>
+<p style="font-size:20px;line-height:1.35;margin:0 0 ${extra ? 6 : 18}px">${subject}</p>
+${extra ? `<p style="font-size:15px;line-height:1.5;color:#6B5B45;margin:0 0 18px">${extra}</p>` : ""}
+<p style="font-size:16px;line-height:1.55;font-style:italic;color:#4A3B28;margin:0 0 4px;padding-left:12px;border-left:3px solid #D9C7E8">${l.text}</p>
+<p style="font-size:13px;color:#8A7A66;margin:0 0 22px;padding-left:15px">${l.by}</p>
 <p style="margin:0 0 24px"><a href="${APP}" style="display:inline-block;background:#8E5CB8;color:#fff;text-decoration:none;font-family:Helvetica,Arial,sans-serif;font-weight:700;padding:12px 22px;border-radius:22px">Check in</a></p>
-<p style="font-family:Helvetica,Arial,sans-serif;font-size:12px;color:#8A7A66;margin:0">Crystal 🍇 · <a href="${unsub}" style="color:#8A7A66">Stop these emails</a></p></div>`;
-  return { subject, html, text: `${hi}\n\n${line}\n\nCheck in: ${APP}\n\nStop these emails: ${unsub}` };
+<p style="font-family:Helvetica,Arial,sans-serif;font-size:12px;color:#8A7A66;margin:0">Crystal \u{1F347} \u00b7 <a href="${unsub}" style="color:#8A7A66">Stop these emails</a></p></div>`;
+  const text = `${hi}\n\n${subject}${extra ? "\n" + extra : ""}\n\n${plainLine}\n(${plainBy})\n\nCheck in: ${APP}\n\nStop these emails: ${unsub}`;
+  return { subject, html, text };
+}
+
+/** Pick the message: milestone first, then streak. Null means no email today. */
+function pick(s: ReturnType<typeof streakOf>) {
+  const ms = STREAK_MS[s.streak + 1] ?? TOTAL_MS[s.total + 1];
+  const seedNote = s.seeds ? "And if today gets away from you, a saved seed \u{1F331} has you covered." : null;
+  if (ms) return { subject: "Don't forget to check in.", extra: `One more and your ${ms} sticker is yours \u2728` };
+  if (s.streak >= 2) {
+    return { subject: s.record ? `Don't lose your record ${s.streak}-day streak.` : `Don't lose your ${s.streak}-day streak.`, extra: seedNote };
+  }
+  return null;
 }
 
 Deno.serve(async (req) => {
@@ -78,14 +112,25 @@ Deno.serve(async (req) => {
   }
   if (!expected || req.headers.get("x-cron-secret") !== expected) return new Response("no", { status: 401 });
 
-  // ?test=you@example.com sends one sample email to that address, to check setup.
+  // ?test=you@example.com sends one sample email to that address, using that
+  // person's own name and streak when they have an account.
   const test = url.searchParams.get("test");
   if (test) {
-    const m = email("there", "Your 6-day streak is waiting 🌱", "A minute for yourself this afternoon keeps your 6-day streak growing. If today gets away from you, a saved seed 🌱 has you covered.", APP);
+    const now = new Date();
+    const { data: everyone } = await SB.rpc("reminder_candidates");
+    const me = (everyone ?? []).find((p: { email: string }) => p.email?.toLowerCase() === test.toLowerCase());
+    const tz = me?.tz || "America/New_York";
+    let m = { subject: "Don't lose your 6-day streak.", extra: null as string | null };
+    if (me) {
+      const { data: rows } = await SB.from("daily_checkins").select("occurred_at").eq("user_id", me.id);
+      const s = streakOf((rows ?? []).map((r: { occurred_at: string }) => new Date(r.occurred_at)), tz, now);
+      m = pick({ ...s, today: false }) ?? { subject: "Don't forget to check in.", extra: null };
+    }
+    const e = email(me?.display_name ?? null, m.subject, m.extra, dayIn(now, tz), APP);
     const r = await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: { Authorization: `Bearer ${Deno.env.get("RESEND_API_KEY")}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ from: FROM, to: [test], subject: `[Test] ${m.subject}`, html: m.html, text: m.text }),
+      body: JSON.stringify({ from: FROM, to: [test], subject: `[Test] ${e.subject}`, html: e.html, text: e.text }),
     });
     return new Response(await r.text(), { status: r.status });
   }
@@ -114,15 +159,9 @@ Deno.serve(async (req) => {
       if (ignored >= 3 && daysSince < 4) continue;
     }
 
-    const ms = STREAK_MS[s.streak + 1] ?? TOTAL_MS[s.total + 1];
-    let msg: ReturnType<typeof email> | null = null;
     const unsubUrl = `${Deno.env.get("SUPABASE_URL")}/functions/v1/send-reminders?unsub=${p.unsub_token}`;
-    if (ms) {
-      msg = email(p.display_name, `One check-in from your ${ms} sticker ✨`, `Check in today and your <b>${ms}</b> sticker is yours. It takes about a minute.`, unsubUrl);
-    } else if (s.streak >= 2) {
-      const seedLine = s.seeds ? " If today gets away from you, a saved seed 🌱 has you covered." : "";
-      msg = email(p.display_name, `Your ${s.streak}-day streak is waiting 🌱`, `A minute for yourself this afternoon keeps your ${s.streak}-day streak growing.${seedLine}`, unsubUrl);
-    }
+    const choice = pick(s);
+    const msg = choice ? email(p.display_name, choice.subject, choice.extra, today, unsubUrl) : null;
     if (!msg) continue;
 
     const r = await fetch("https://api.resend.com/emails", {
