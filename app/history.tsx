@@ -13,7 +13,7 @@ import {
 import { usePullRefresh, withPullRefresh } from "@/lib/pullRefresh";
 
 import { FadeIn } from "@/components/FadeIn";
-import { DayLines, Patterns, FeelingBar, WeekMix, summaryLine, wordOf } from "@/components/Analytics";
+import { DayLines, Patterns, FeelingBar, SeasonGrid, WeekMix, summaryLine, wordOf } from "@/components/Analytics";
 import { glassSurface } from "@/components/Glass";
 import { Scene } from "@/components/Scene";
 import { shadeHex, tintOnWhite } from "@/lib/color";
@@ -253,6 +253,7 @@ function HistoryScreen() {
             />
             <FeelingBar entries={shown} scene={scene} />
             {view === "month" && <WeekMix first={rangeStart} entries={shown} scene={scene} />}
+            <SeasonGrid entries={entries} scene={scene} />
           </FadeIn>
         )}
 
