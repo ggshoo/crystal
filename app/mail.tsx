@@ -28,6 +28,7 @@ export default function Mail() {
   const [state, setState] = useState<"envelope" | "open" | "form" | "sent" | "already">("envelope");
   const [addr, setAddr] = useState<Address>({ recipient_name: "", address_line1: "", city: "", postal_code: "", country: "US" });
   const [note, setNote] = useState("Thinking of you");
+  const [theirEmail, setTheirEmail] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -55,9 +56,13 @@ export default function Mail() {
     if (!user || !challenge) return;
     const missing = !addr.recipient_name.trim() || !addr.address_line1.trim() || !addr.city.trim() || !addr.postal_code.trim();
     if (missing) return setError("Please fill in the name, street, city and postal code.");
+    const em = theirEmail.trim();
+    if (gift && em && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) {
+      return setError("That email doesn't look right. You can also leave it blank.");
+    }
     setSaving(true);
     setError(null);
-    const err = await requestMail(user.id, challenge, gift ? "gift" : "self", addr, note);
+    const err = await requestMail(user.id, challenge, gift ? "gift" : "self", addr, note, em);
     setSaving(false);
     if (err) return setError("That didn't send. Please try again.");
     setState("sent");
@@ -166,8 +171,26 @@ export default function Mail() {
                 />
               </View>
             )}
+            {gift && (
+              <View className="mb-3">
+                <Text className="mb-1 font-body text-xs font-bold" style={{ color: scene.subInk }}>
+                  Their email (optional)
+                </Text>
+                <TextInput
+                  value={theirEmail}
+                  onChangeText={setTheirEmail}
+                  placeholder="We'll let them know it's on its way"
+                  placeholderTextColor="#9A8B76"
+                  keyboardType="email-address"
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  className="rounded-xl px-3 py-2 font-body text-base"
+                  style={{ backgroundColor: "rgba(255,255,255,0.8)", color: "#2E2416" }}
+                />
+              </View>
+            )}
             <Text className="mb-3 font-body text-[11px]" style={{ color: scene.subInk }}>
-              This address is used only to mail this sticker.
+              {gift ? "This address and email are used only for this sticker." : "This address is used only to mail this sticker."}
             </Text>
             {error && (
               <Text className="mb-3 font-body text-sm font-semibold" style={{ color: "#B4493A" }}>

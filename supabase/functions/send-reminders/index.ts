@@ -53,6 +53,15 @@ function streakOf(times: Date[], tz: string, now: Date) {
   return { streak: run, seeds, total: days.length, today: earliestHour.has(today), record: run >= 3 && run >= bestBefore };
 }
 
+const MAIL_NAME: Record<string, string> = {
+  "mail-rocket": "Little rocket", "mail-teacup": "Warm teacup", "mail-cactus": "Brave cactus",
+  "mail-onigiri": "Rice ball", "mail-mushroom": "Forest mushroom", "mail-snail": "Slow snail",
+  "mail-boat": "Paper boat", "mail-cat": "Sleepy cat", "share-heart": "Thinking of you",
+};
+const esc = (t: string) => t.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]!));
+const joinNames = (names: string[]) =>
+  names.length <= 1 ? names.join("") : names.length === 2 ? `${names[0]} and ${names[1]}` : `${names[0]}, ${names[1]} and ${names.length - 2} more`;
+
 // Short lines from public-domain writers, one per day in rotation.
 const LINES: { text: string; by: string }[] = [
   { text: "\u201cHope\u201d is the thing with feathers \u2013<br>That perches in the soul \u2013", by: "Emily Dickinson" },
@@ -67,7 +76,7 @@ const LINES: { text: string; by: string }[] = [
 const lineFor = (day: string) => LINES[Math.floor(Date.parse(day) / 86_400_000) % LINES.length];
 const firstName = (n: string | null) => (n ?? "").trim().split(/\s+/)[0] || null;
 
-function email(name: string | null, subject: string, extra: string | null, day: string, unsub: string) {
+function email(name: string | null, subject: string, extra: string | null, day: string, unsub: string | null, button = "Check in") {
   const first = firstName(name);
   const hi = first ? `Hi ${first},` : "Hi,";
   const l = lineFor(day);
@@ -79,10 +88,61 @@ function email(name: string | null, subject: string, extra: string | null, day: 
 ${extra ? `<p style="font-size:15px;line-height:1.5;color:#6B5B45;margin:0 0 18px">${extra}</p>` : ""}
 <p style="font-size:16px;line-height:1.55;font-style:italic;color:#4A3B28;margin:0 0 4px;padding-left:12px;border-left:3px solid #D9C7E8">${l.text}</p>
 <p style="font-size:13px;color:#8A7A66;margin:0 0 22px;padding-left:15px">${l.by}</p>
-<p style="margin:0 0 24px"><a href="${APP}" style="display:inline-block;background:#8E5CB8;color:#fff;text-decoration:none;font-family:Helvetica,Arial,sans-serif;font-weight:700;padding:12px 22px;border-radius:22px">Check in</a></p>
-<p style="font-family:Helvetica,Arial,sans-serif;font-size:12px;color:#8A7A66;margin:0">Crystal \u{1F347} \u00b7 <a href="${unsub}" style="color:#8A7A66">Stop these emails</a></p></div>`;
-  const text = `${hi}\n\n${subject}${extra ? "\n" + extra : ""}\n\n${plainLine}\n(${plainBy})\n\nCheck in: ${APP}\n\nStop these emails: ${unsub}`;
+<p style="margin:0 0 24px"><a href="${APP}" style="display:inline-block;background:#8E5CB8;color:#fff;text-decoration:none;font-family:Helvetica,Arial,sans-serif;font-weight:700;padding:12px 22px;border-radius:22px">${button}</a></p>
+<p style="font-family:Helvetica,Arial,sans-serif;font-size:12px;color:#8A7A66;margin:0">Crystal \u{1F347}${unsub ? ` \u00b7 <a href="${unsub}" style="color:#8A7A66">Stop these emails</a>` : ""}</p></div>`;
+  const plainExtra = extra ? "\n" + extra.replace(/<br>/g, "\n").replace(/<[^>]+>/g, "") : "";
+  const text = `${hi}\n\n${subject}${plainExtra}\n\n${plainLine}\n(${plainBy})\n\n${button}: ${APP}${unsub ? `\n\nStop these emails: ${unsub}` : ""}`;
   return { subject, html, text };
+}
+
+async function send(to: string, e: { subject: string; html: string; text: string }, unsub?: string) {
+  const r = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${Deno.env.get("RESEND_API_KEY")}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ from: FROM, to: [to], subject: e.subject, html: e.html, text: e.text, ...(unsub ? { headers: { "List-Unsubscribe": `<${unsub}>` } } : {}) }),
+  });
+  return r;
+}
+
+/** Unread notes not yet mentioned in an email (last 7 days), with sender first names. */
+async function unreadNotes(userId: string) {
+  const { data } = await SB.from("notes").select("id, from_user").eq("to_user", userId).is("read_at", null).is("emailed_at", null)
+    .gte("created_at", new Date(Date.now() - 7 * 86_400_000).toISOString());
+  const rows = (data ?? []) as { id: string; from_user: string }[];
+  if (!rows.length) return { ids: [] as string[], line: null as string | null };
+  const senders = [...new Set(rows.map((r) => r.from_user))];
+  const { data: profs } = await SB.from("profiles").select("id, display_name").in("id", senders);
+  const names = senders.map((id) => firstName((profs ?? []).find((p: { id: string }) => p.id === id)?.display_name ?? null) ?? "a friend");
+  const line = rows.length === 1 ? `You have a note from ${esc(names[0])} \u{1F48C}` : `You have ${rows.length} notes from ${esc(joinNames(names))} \u{1F48C}`;
+  return { ids: rows.map((r) => r.id), line };
+}
+
+/** Mailed stickers just marked sent: tell the sender, and the recipient if we have their email. */
+async function mailNotices(now: Date) {
+  const { data } = await SB.rpc("mail_to_notify");
+  let n = 0;
+  for (const m of (data ?? []) as { id: string; sender_email: string; sender_name: string | null; kind: string; sticker: string; recipient_name: string; recipient_email: string | null; note: string | null }[]) {
+    const day = dayIn(now, "America/New_York");
+    const sticker = MAIL_NAME[m.sticker] ?? "Crystal";
+    const sender = firstName(m.sender_name);
+    let ok = true;
+    if (m.sender_email) {
+      const e = m.kind === "gift"
+        ? email(m.sender_name, `Your sticker to ${esc(m.recipient_name)} is on its way.`, `Your ${sticker} sticker is in the mail${m.recipient_email ? `, and we've let ${esc(m.recipient_name.split(" ")[0])} know it's coming` : ""} \u{1F48C}`, day, null, "Open Crystal")
+        : email(m.sender_name, "Your sticker is on its way.", `Your ${sticker} sticker is in the mail. Keep an eye on your mailbox \u{1F48C}`, day, null, "Open Crystal");
+      ok = (await send(m.sender_email, e)).ok;
+    }
+    if (ok && m.kind === "gift" && m.recipient_email) {
+      const from = sender ? esc(sender) : "A friend";
+      const e = email(m.recipient_name, `${from} sent you a sticker.`, `A ${sticker} sticker is in the mail to you${m.note ? `, with a note: \u201c${esc(m.note)}\u201d` : ""}.<br><span style="font-size:13px">${from} earned it by checking in on Crystal, a place for a minute with your feelings each day.</span>`, day, null, "See Crystal");
+      await send(m.recipient_email, e);
+    }
+    if (ok) {
+      await SB.from("mail_requests").update({ notified_at: new Date().toISOString() }).eq("id", m.id);
+      n++;
+    }
+  }
+  return n;
 }
 
 /** Pick the message: milestone first, then streak. Null means no email today. */
@@ -121,12 +181,14 @@ Deno.serve(async (req) => {
     const me = (everyone ?? []).find((p: { email: string }) => p.email?.toLowerCase() === test.toLowerCase());
     const tz = me?.tz || "America/New_York";
     let m = { subject: "Don't lose your 6-day streak.", extra: null as string | null };
+    let notesLine: string | null = null;
     if (me) {
       const { data: rows } = await SB.from("daily_checkins").select("occurred_at").eq("user_id", me.id);
       const s = streakOf((rows ?? []).map((r: { occurred_at: string }) => new Date(r.occurred_at)), tz, now);
       m = pick({ ...s, today: false }) ?? { subject: "Don't forget to check in.", extra: null };
+      notesLine = (await unreadNotes(me.id)).line; // shown, not marked as emailed
     }
-    const e = email(me?.display_name ?? null, m.subject, m.extra, dayIn(now, tz), APP);
+    const e = email(me?.display_name ?? null, m.subject, [m.extra, notesLine].filter(Boolean).join("<br>") || null, dayIn(now, tz), APP);
     const r = await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: { Authorization: `Bearer ${Deno.env.get("RESEND_API_KEY")}`, "Content-Type": "application/json" },
@@ -136,6 +198,7 @@ Deno.serve(async (req) => {
   }
 
   const now = new Date();
+  const mailed = await mailNotices(now);
   const { data: people, error } = await SB.rpc("reminder_candidates");
   if (error) return new Response(error.message, { status: 500 });
   let sent = 0;
@@ -148,31 +211,31 @@ Deno.serve(async (req) => {
     const { data: rows } = await SB.from("daily_checkins").select("occurred_at").eq("user_id", p.id).gte("occurred_at", new Date(now.getTime() - 400 * 86_400_000).toISOString());
     const times = (rows ?? []).map((r: { occurred_at: string }) => new Date(r.occurred_at));
     const s = streakOf(times, tz, now);
-    if (s.today) continue;
+    const notes = await unreadNotes(p.id);
 
-    // Ease off after 3 reminders in a row that weren't followed by a check-in.
+    // Streak or milestone nudge, only if they haven't checked in today.
+    let choice = s.today ? null : pick(s);
+    // Ease off after 3 nudges in a row that weren't followed by a check-in (notes still go out).
     let ignored = p.reminder_ignored ?? 0;
-    if (p.reminder_sent_on) {
+    if (choice && p.reminder_sent_on) {
       const checkedThatDay = times.some((t) => dayIn(t, tz) === p.reminder_sent_on);
       ignored = checkedThatDay ? 0 : ignored + 1;
       const daysSince = Math.round((Date.parse(today) - Date.parse(p.reminder_sent_on)) / 86_400_000);
-      if (ignored >= 3 && daysSince < 4) continue;
+      if (ignored >= 3 && daysSince < 4) choice = null;
     }
+    if (!choice && !notes.line) continue;
 
     const unsubUrl = `${Deno.env.get("SUPABASE_URL")}/functions/v1/send-reminders?unsub=${p.unsub_token}`;
-    const choice = pick(s);
-    const msg = choice ? email(p.display_name, choice.subject, choice.extra, today, unsubUrl) : null;
-    if (!msg) continue;
+    const msg = choice
+      ? email(p.display_name, choice.subject, [choice.extra, notes.line].filter(Boolean).join("<br>") || null, today, unsubUrl)
+      : email(p.display_name, notes.line!.replace(/ \u{1F48C}$/u, "."), null, today, unsubUrl, "Open your mailbox");
 
-    const r = await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: { Authorization: `Bearer ${Deno.env.get("RESEND_API_KEY")}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ from: FROM, to: [p.email], subject: msg.subject, html: msg.html, text: msg.text, headers: { "List-Unsubscribe": `<${unsubUrl}>` } }),
-    });
+    const r = await send(p.email, msg, unsubUrl);
     if (r.ok) {
       sent++;
-      await SB.from("profiles").update({ reminder_sent_on: today, reminder_ignored: ignored }).eq("id", p.id);
+      await SB.from("profiles").update({ reminder_sent_on: today, reminder_ignored: choice ? ignored : (p.reminder_ignored ?? 0) }).eq("id", p.id);
+      if (notes.ids.length) await SB.from("notes").update({ emailed_at: new Date().toISOString() }).in("id", notes.ids);
     }
   }
-  return new Response(JSON.stringify({ sent }), { headers: { "content-type": "application/json" } });
+  return new Response(JSON.stringify({ sent, mailed }), { headers: { "content-type": "application/json" } });
 });
