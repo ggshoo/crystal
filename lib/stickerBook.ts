@@ -35,7 +35,7 @@ export function normalizePlaced(list: unknown): Placed[] {
       const id = o.id ?? o.kind;
       if (!id) return null;
       const placed: Placed = { id, page: o.page ?? 0, x: o.x ?? 0.5, y: o.y ?? 0.5, rot: o.rot ?? 0 };
-      if (typeof o.size === "number" && o.size !== 1) placed.size = Math.min(2.5, Math.max(0.5, o.size));
+      if (typeof o.size === "number" && o.size !== 1) placed.size = Math.min(2.5, Math.max(0.2, o.size));
       if (typeof o.w === "number" && o.w !== 1) placed.w = Math.min(4, Math.max(1, o.w));
       if (o.note && typeof o.note.body === "string") placed.note = { body: o.note.body, from: String(o.note.from ?? ""), date: String(o.note.date ?? "") };
       return placed;
