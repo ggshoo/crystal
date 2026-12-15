@@ -36,3 +36,18 @@ begin
 end;
 $$;
 revoke all on function public.unsubscribe_reminders(uuid) from public, anon, authenticated;
+
+-- The hourly job's password, made here and kept in Supabase Vault so nobody
+-- has to copy it around. The cron job and the reminder function both read it.
+do $$
+begin
+  if not exists (select 1 from vault.secrets where name = 'crystal_cron_secret') then
+    perform vault.create_secret(gen_random_uuid()::text || gen_random_uuid()::text, 'crystal_cron_secret');
+  end if;
+end $$;
+
+create or replace function public.reminder_cron_secret()
+returns text language sql security definer set search_path = public, vault as $$
+  select decrypted_secret from vault.decrypted_secrets where name = 'crystal_cron_secret' limit 1
+$$;
+revoke all on function public.reminder_cron_secret() from public, anon, authenticated;
