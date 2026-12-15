@@ -5,7 +5,7 @@
 // only if a streak would end today or a milestone is one check-in away.
 // GET ?unsub=<token> turns reminders off.
 //
-// Secrets: RESEND_API_KEY, CRON_SECRET. Optional: REMINDER_FROM, APP_URL.
+// Secrets: RESEND_API_KEY. Optional: CRON_SECRET (else read from Vault), REMINDER_FROM, APP_URL.
 // SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are provided by Supabase.
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -69,7 +69,14 @@ Deno.serve(async (req) => {
     await SB.rpc("unsubscribe_reminders", { token: unsub });
     return new Response(`<html><body style="font-family:Georgia,serif;text-align:center;padding:60px;background:#FFF9EE;color:#2E2416"><h2>You won't get reminder emails anymore.</h2><p>You can turn them back on in Crystal any time. 🍇</p></body></html>`, { headers: { "content-type": "text/html; charset=utf-8" } });
   }
-  if (req.headers.get("x-cron-secret") !== Deno.env.get("CRON_SECRET")) return new Response("no", { status: 401 });
+  // The job's password lives in Supabase Vault (migration 016); a CRON_SECRET
+  // secret, if set, works too.
+  let expected = Deno.env.get("CRON_SECRET");
+  if (!expected) {
+    const { data } = await SB.rpc("reminder_cron_secret");
+    expected = typeof data === "string" ? data : undefined;
+  }
+  if (!expected || req.headers.get("x-cron-secret") !== expected) return new Response("no", { status: 401 });
 
   // ?test=you@example.com sends one sample email to that address, to check setup.
   const test = url.searchParams.get("test");
