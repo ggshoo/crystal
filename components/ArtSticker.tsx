@@ -1,3 +1,4 @@
+import { decorInfo, decorKind, decorSvg, isDecor } from "@/lib/decor";
 import { View } from "react-native";
 import { SvgXml } from "react-native-svg";
 
@@ -11,7 +12,41 @@ import type { StickerKind } from "@/lib/stickers";
  * Draws any sticker by id: the new daily, milestone and pack stickers from
  * their SVG art (each at its own size), and the older kinds (physical ★ etc.) with <Sticker>.
  */
-export function ArtSticker({ id, size: base, blurred, plain, silhouette }: { id: string; size: number; blurred?: boolean; plain?: boolean; silhouette?: boolean }) {
+/** How big a piece is drawn: square for stickers, its own shape for decor. */
+export function artBox(id: string, size: number, wide = 1): { w: number; h: number } {
+  if (isDecor(id)) {
+    const d = decorInfo(id);
+    return { w: Math.round(size * (d?.stretch ? wide : 1)), h: Math.round(size * (d?.aspect ?? 1)) };
+  }
+  const s = Math.round(size * (stickerById(id)?.scale ?? 1));
+  return { w: s, h: s };
+}
+
+export function ArtSticker({
+  id,
+  size: base,
+  wide,
+  blurred,
+  plain,
+  silhouette,
+}: {
+  id: string;
+  size: number;
+  /** Decor only: width ratio for strips and frames. */
+  wide?: number;
+  blurred?: boolean;
+  plain?: boolean;
+  silhouette?: boolean;
+}) {
+  // Decor (2026-12-15): drawn at its own shape and width.
+  if (isDecor(id)) {
+    const box = artBox(id, base, wide ?? 1);
+    return (
+      <View style={{ width: box.w, height: box.h, opacity: silhouette ? 0.22 : blurred ? 0.4 : 1 }}>
+        <SvgXml xml={decorSvg(decorKind(id), wide ?? 1)} width={box.w} height={box.h} />
+      </View>
+    );
+  }
   // A friend's note: the message itself on a card (2026-12-09).
   if (id.startsWith("note:") && !silhouette) {
     return (
@@ -34,7 +69,8 @@ export function ArtSticker({ id, size: base, blurred, plain, silhouette }: { id:
         ...(silhouette ? ({ filter: "brightness(0)" } as object) : {}),
       }}
     >
-      {art ? <SvgXml xml={art.svg} width={size} height={size} /> : <Sticker kind={id as StickerKind} size={size} cutout />}
+      {/* overflow visible: a drawing that reaches past its frame isn't cut off (2026-12-15) */}
+      {art ? <SvgXml xml={art.svg} width={size} height={size} style={{ overflow: "visible" }} /> : <Sticker kind={id as StickerKind} size={size} cutout />}
     </View>
   );
 }

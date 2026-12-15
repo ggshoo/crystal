@@ -568,17 +568,24 @@ function HoverWheel({
   const whole: Box = { x: -W / 2, y: -W / 2, w: W };
   let target: Box = whole;
   if (primary && P && midFan) {
+    // Zooms in at both steps (2026-12-15). After a core feeling: its middle
+    // ring fills the view, with the start of the outer ring showing. After a
+    // middle feeling: that branch's outer ring fills it.
     const lockedMid = secondary ? midFan.find((m) => m.s.slug === secondary) : undefined;
-    const fans = lockedMid ? [outFanFor(lockedMid)] : midFan.map(outFanFor);
-    const a0 = Math.min(...fans.map((f) => f[0].a0), ...(lockedMid ? [] : [P.a0]));
-    const a1 = Math.max(...fans.map((f) => f[f.length - 1].a1), ...(lockedMid ? [] : [P.a1]));
-    const pad = Math.min(8, (a1 - a0) * 0.06);
-    // Closer in than before (2026-12-11): the very middle of the wheel is
-    // left out, so the rings fill more of the screen and the words read bigger.
-    const zoomed = lockedMid
-      ? frame(R1 - 3, R3 + 2, a0 - pad, a1 + pad, 0.04)
-      : frame(R1 * 0.4, R3 + 2, a0 - pad, a1 + pad, 0.04);
-    target = zoomed.w < W ? zoomed : whole;
+    let zoomed: Box;
+    if (lockedMid) {
+      const f = outFanFor(lockedMid);
+      const a0 = Math.min(f[0].a0, lockedMid.a0);
+      const a1 = Math.max(f[f.length - 1].a1, lockedMid.a1);
+      const pad = Math.min(6, (a1 - a0) * 0.05);
+      zoomed = frame(R1 + 2, R3 + 1, a0 - pad, a1 + pad, 0.03);
+    } else {
+      const a0 = Math.min(P.a0, midFan[0].a0);
+      const a1 = Math.max(P.a1, midFan[midFan.length - 1].a1);
+      const pad = Math.min(6, (a1 - a0) * 0.05);
+      zoomed = frame(R1 * 0.55, R2 + (R3 - R2) * 0.45, a0 - pad, a1 + pad, 0.03);
+    }
+    target = zoomed.w < whole.w ? zoomed : whole;
   }
   const box = useAnimatedBox(target);
 
@@ -719,6 +726,17 @@ function HoverWheel({
             </G>
           );
         })}
+        {/* Chosen slices' outlines on top (2026-12-15): drawn with their slice,
+            the next slice covered one side, so the box looked open. */}
+        {primary && P && (
+          <Path d={sector(0, R1, P.a0, P.a1)} fill="none" stroke={INK} {...visualEdges} strokeWidth={0.9} pointerEvents="none" />
+        )}
+        {primary && secondary && midFan?.filter((m) => m.s.slug === secondary).map((m) => (
+          <Path key="o-mid" d={sector(R1, R2, m.a0, m.a1)} fill="none" stroke={INK} {...visualEdges} strokeWidth={0.8} pointerEvents="none" />
+        ))}
+        {tertiary && S && S.s.slug === secondary && outFan?.filter((o) => o.t.slug === tertiary).map((o) => (
+          <Path key="o-out" d={sector(R2, R3, o.a0, o.a1)} fill="none" stroke={INK} {...visualEdges} strokeWidth={0.8} pointerEvents="none" />
+        ))}
       </Svg>
       </View>
 
