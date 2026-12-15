@@ -1,6 +1,8 @@
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import type { Session, User } from "@supabase/supabase-js";
 import { create } from "zustand";
 
+import { resetAnalytics } from "@/lib/analytics";
 import { supabase } from "@/lib/supabase";
 import { useInventoryStore } from "@/store/useInventoryStore";
 import { useReflectionStore } from "@/store/useReflectionStore";
@@ -22,6 +24,8 @@ type AuthState = {
   error: string | null;
   initialize: () => Promise<void>;
   signOut: () => Promise<void>;
+  /** Deletes the account and everything saved for it. True when it worked. */
+  deleteAccount: () => Promise<boolean>;
 };
 
 /** True when the user has a real (email) account, not a guest one. */
@@ -74,7 +78,18 @@ export const useAuthStore = create<AuthState>((set) => ({
   },
 
   signOut: async () => {
+    resetAnalytics();
     await supabase.auth.signOut();
     // onAuthStateChange clears session/user and cached data.
+  },
+
+  deleteAccount: async () => {
+    const { error } = await supabase.rpc("delete_my_account");
+    if (error) return false;
+    resetAnalytics();
+    // The account is gone on the server, so only this device is left to clear.
+    await supabase.auth.signOut({ scope: "local" }).catch(() => {});
+    await AsyncStorage.clear().catch(() => {});
+    return true;
   },
 }));

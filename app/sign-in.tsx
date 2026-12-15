@@ -12,6 +12,7 @@ import {
 import { ChunkyButton } from "@/components/ChunkyButton";
 import { FadeIn } from "@/components/FadeIn";
 import { Scene } from "@/components/Scene";
+import { Popup, PopupText } from "@/components/StickerPopup";
 import { emailRedirectUrl } from "@/lib/authLinking";
 import { TAGLINE } from "@/lib/copy";
 import { currentScene } from "@/lib/scene";
@@ -59,6 +60,21 @@ export default function SignIn() {
   const router = useRouter();
   const user = useAuthStore((s) => s.user);
   const signOut = useAuthStore((s) => s.signOut);
+  const deleteAccount = useAuthStore((s) => s.deleteAccount);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteBusy, setDeleteBusy] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const confirmDelete = async () => {
+    if (deleteBusy) return;
+    setDeleteBusy(true);
+    setDeleteError(null);
+    const ok = await deleteAccount();
+    setDeleteBusy(false);
+    if (ok) {
+      setDeleting(false);
+      router.replace("/");
+    } else setDeleteError("That didn't work. Please try again.");
+  };
   // Reminder emails setting (2026-12-15). null until loaded (or if the
   // database hasn't been updated for it yet, in which case it stays hidden).
   const [emailOn, setEmailOn] = useState<boolean | null>(null);
@@ -81,6 +97,13 @@ export default function SignIn() {
     void supabase.from("profiles").update({ email_reminders: next }).eq("id", meId);
   };
   const scene = currentScene();
+  const deleteLink = (
+    <Pressable onPress={() => setDeleting(true)} accessibilityRole="button" className="mt-6 px-3 py-2 hover:opacity-70">
+      <Text className="font-body text-xs font-semibold underline" style={{ color: scene.subInk, opacity: 0.75 }}>
+        Delete my account
+      </Text>
+    </Pressable>
+  );
 
   const [step, setStep] = useState<Step>("email");
   const [codeKind, setCodeKind] = useState<CodeKind>("email");
@@ -293,6 +316,7 @@ export default function SignIn() {
                   />
                 </View>
               </FadeIn>
+              <FadeIn delay={800} duration={500}>{deleteLink}</FadeIn>
             </>
           ) : step === "code" ? (
             <>
@@ -432,6 +456,8 @@ export default function SignIn() {
 
               {errorLine}
 
+              {isGuest && deleteLink}
+
               {!user && (
                 <FadeIn delay={1100} duration={600}>
                   <Pressable
@@ -452,6 +478,23 @@ export default function SignIn() {
           )}
         </View>
       </KeyboardAvoidingView>
+
+      {deleting && (
+        <Popup
+          title="Delete your account?"
+          action={deleteBusy ? "Deleting…" : "Delete"}
+          onAction={() => void confirmDelete()}
+          secondary="Keep"
+          onSecondary={() => {
+            if (deleteBusy) return;
+            setDeleting(false);
+            setDeleteError(null);
+          }}
+        >
+          <PopupText>Everything you saved is removed for good.</PopupText>
+          {deleteError && <PopupText>{deleteError}</PopupText>}
+        </Popup>
+      )}
     </Scene>
   );
 }
