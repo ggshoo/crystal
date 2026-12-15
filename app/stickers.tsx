@@ -649,7 +649,9 @@ function StickerBook() {
               }}
             >
               <View nativeID={selected === p.id ? "sel-sticker" : undefined}>
-              <ArtSticker id={p.id} size={Math.round(placedSize * k)} wide={p.w} bare />
+              <HoverName name={selected === p.id || drag ? undefined : isDecor(p.id) ? undefined : (stickerById(p.id)?.name ?? undefined)}>
+                <ArtSticker id={p.id} size={Math.round(placedSize * k)} wide={p.w} bare />
+              </HoverName>
               {selected === p.id && !drag && (
                 <>
                   <View
@@ -732,9 +734,11 @@ function StickerBook() {
       </Pressable>
     ) : (
       <Draggable key={s.id} drag={{ id: s.id, from: "tray" }} hidden={drag?.id === s.id} onStart={startDrag} onMove={moveDrag} onEnd={endDrag} onTap={() => tapToPlace(s.id)}>
-        <View style={{ height: TRAY * 1.4, justifyContent: "center" }}>
-          <ArtSticker id={s.id} size={TRAY} />
-        </View>
+        <HoverName name={s.name}>
+          <View style={{ height: TRAY * 1.4, justifyContent: "center" }}>
+            <ArtSticker id={s.id} size={TRAY} />
+          </View>
+        </HoverName>
       </Draggable>
     );
   const row = (label: string, right: React.ReactNode, children: React.ReactNode) => (
@@ -2466,6 +2470,30 @@ const ARROW = (Platform.OS as string) === "web" ? 64 : 40;
 const IS_PHONE = (Platform.OS as string) !== "web";
 /** Phones show one page at a time (2026-12-11). */
 const ONE = IS_PHONE;
+
+/** Computer only (2026-12-15): a sticker's name in a small tag while the
+ *  mouse is over it. */
+function HoverName({ name, children }: { name?: string; children: React.ReactNode }) {
+  const [on, setOn] = useState(false);
+  if (IS_PHONE || !name) return <>{children}</>;
+  return (
+    <View
+      {...({ onPointerEnter: () => setOn(true), onPointerLeave: () => setOn(false) } as object)}
+    >
+      {children}
+      {on && (
+        <View
+          pointerEvents="none"
+          style={{ position: "absolute", bottom: "100%", left: "50%", transform: [{ translateX: -60 }], width: 120, alignItems: "center", zIndex: 50 }}
+        >
+          <Text numberOfLines={1} style={{ backgroundColor: "rgba(46,36,22,0.88)", color: "#FFF6E9", fontSize: 11, fontWeight: "700", paddingHorizontal: 8, paddingVertical: 3, borderRadius: 8, overflow: "hidden" }}>
+            {name}
+          </Text>
+        </View>
+      )}
+    </View>
+  );
+}
 
 function SmallIcon({ label, onPress, children }: { label: string; onPress: () => void; children: string }) {
   return (
