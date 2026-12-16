@@ -3,7 +3,8 @@ import { useEffect, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { SvgXml } from "react-native-svg";
 
-import { BOOTH_NAME, type Booth, fmtShort, guests, loadParty, mySanta, type PartyState } from "@/lib/party";
+import { PartyFanfare } from "@/components/party/PartyFanfare";
+import { BOOTH_NAME, type Booth, countdownText, daysUntil, fmtShort, getFlag, guests, loadParty, mySanta, type PartyState, setFlag } from "@/lib/party";
 import { PARTY_ICON } from "@/lib/partyArt";
 
 /**
@@ -17,6 +18,7 @@ export function PartyHomeCard({ userId, checkedIn, isGuest }: { userId: string; 
   const [going, setGoing] = useState(false);
   const [friendsGoing, setFriendsGoing] = useState(0);
   const [santaToWrap, setSantaToWrap] = useState<string | null>(null);
+  const [fanfare, setFanfare] = useState(false);
 
   useEffect(() => {
     if (isGuest) return;
@@ -29,6 +31,8 @@ export function PartyHomeCard({ userId, checkedIn, isGuest }: { userId: string; 
       const mine = g.some((x) => x.user_id === userId);
       setGoing(mine);
       setFriendsGoing(g.filter((x) => x.user_id !== userId).length);
+      // Doors-open fanfare: once per person per device, on the first party day.
+      if (s.phase === "open" && s.day === 1 && !(await getFlag(userId, "fanfare"))) setFanfare(true);
       if (mine && s.phase === "invite") {
         const sa = await mySanta();
         if (!off && sa && !sa.wrapped_at) setSantaToWrap(sa.receiver_name ?? "a friend");
@@ -49,6 +53,7 @@ export function PartyHomeCard({ userId, checkedIn, isGuest }: { userId: string; 
   let cta = "";
   let go = "/party/invite";
   let icon = "gifts";
+  const countdown = st.phase === "invite" ? countdownText(daysUntil(p, today)) : null;
 
   if (st.phase === "invite") {
     // Quiet on Christmas Eve and Christmas Day.
@@ -98,7 +103,22 @@ export function PartyHomeCard({ userId, checkedIn, isGuest }: { userId: string; 
     icon = "center";
   } else return null;
 
+  const closeFanfare = () => {
+    setFanfare(false);
+    void setFlag(userId, "fanfare");
+  };
   return (
+    <>
+    <PartyFanfare
+      visible={fanfare}
+      name={p.name}
+      cta={!going ? "See the invitation" : checkedIn ? "Walk in" : "Check in to walk in"}
+      onGo={() => {
+        closeFanfare();
+        router.push((!going ? "/party/invite" : checkedIn ? "/party" : "/check-in") as never);
+      }}
+      onClose={closeFanfare}
+    />
     <Pressable
       onPress={() => router.push(go as never)}
       accessibilityRole="button"
@@ -110,9 +130,16 @@ export function PartyHomeCard({ userId, checkedIn, isGuest }: { userId: string; 
         <SvgXml xml={PARTY_ICON[icon] ?? PARTY_ICON.gifts} width={72} height={60} />
       </View>
       <View style={{ flex: 1 }}>
-        <Text className="font-body text-[10.5px] font-bold uppercase" style={{ color: "#FFD86B", letterSpacing: 1.4 }}>
-          {kicker}
-        </Text>
+        <View className="flex-row items-center" style={{ gap: 6 }}>
+          <Text className="font-body text-[10.5px] font-bold uppercase" style={{ color: "#FFD86B", letterSpacing: 1.4 }}>
+            {kicker}
+          </Text>
+          {countdown && (
+            <View className="rounded-full px-2" style={{ backgroundColor: "#B5443A", paddingVertical: 1 }}>
+              <Text className="font-body text-[10px] font-extrabold text-white">🎄 {countdown}</Text>
+            </View>
+          )}
+        </View>
         <Text className="font-display text-[17px]" style={{ color: "#FFF7EC", lineHeight: 21 }} numberOfLines={2}>
           {title}
         </Text>
@@ -124,5 +151,6 @@ export function PartyHomeCard({ userId, checkedIn, isGuest }: { userId: string; 
         <Text className="font-body text-xs font-bold text-white">{cta}</Text>
       </View>
     </Pressable>
+    </>
   );
 }
