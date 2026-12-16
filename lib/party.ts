@@ -134,6 +134,10 @@ export function phaseOf(p: Party, today: string): { phase: Phase; day: number; d
 export const boothDay = (p: Party, b: Booth) => p.booth_days?.[b] ?? 1;
 export const boothOpen = (p: Party, b: Booth, day: number) => day >= boothDay(p, b);
 
+/** Whole days from today until the party starts (0 on the day). */
+export const daysUntil = (p: Party, today: string) => Math.max(0, Math.round((fromYmd(p.starts_on).getTime() - fromYmd(today).getTime()) / 86400000));
+export const countdownText = (n: number) => (n === 0 ? "Today!" : n === 1 ? "1 day to go" : `${n} days to go`);
+
 export const fmtDay = (s: string) => fromYmd(s).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
 export const fmtShort = (s: string) => fromYmd(s).toLocaleDateString(undefined, { month: "short", day: "numeric" });
 

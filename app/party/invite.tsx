@@ -6,7 +6,7 @@ import { SvgXml } from "react-native-svg";
 import { Body, Btn, Card, FriendBar, GOLD, INK, Kicker, Loading, NAVY, PartyScreen, RED, SUB, Title } from "@/components/party/ui";
 import { WearingGrape } from "@/components/WearingGrape";
 import { friendGrapes, type Grape } from "@/lib/grape";
-import { fmtDay, guests, type Guest, type Invite, invitesForMe, loadParty, mySanta, type PartyState, rsvp, type Santa, setWish } from "@/lib/party";
+import { countdownText, daysUntil, fmtDay, guests, type Guest, type Invite, invitesForMe, loadParty, mySanta, type PartyState, rsvp, type Santa, setWish } from "@/lib/party";
 import { PARTY_ICON } from "@/lib/partyArt";
 import { useAuthStore } from "@/store/useAuthStore";
 
@@ -88,6 +88,12 @@ export default function InviteScreen() {
         <Text className="mt-2 font-body text-[15px] font-bold" style={{ color: GOLD }}>
           {fmtDay(p.starts_on)} to {fmtDay(p.ends_on)}
         </Text>
+        {(st.phase === "invite" || st.phase === "before") && (
+          <View className="mt-3 flex-row items-center rounded-full px-4 py-2" style={{ backgroundColor: RED, gap: 8 }}>
+            <Text style={{ fontSize: 18 }}>🎄</Text>
+            <Text className="font-body text-base font-extrabold text-white">{countdownText(daysUntil(p, st.today))}</Text>
+          </View>
+        )}
         <Text className="mt-3 text-center font-display text-lg" style={{ color: "#E8DDF5" }}>
           Games, giggles, gifts, and glühwein. Come and see.
         </Text>

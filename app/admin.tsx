@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from "react-native";
 
 import { Scene } from "@/components/Scene";
-import { adminStats, type AdminStats, fmtDay, loadParty, type PartyState, setLaunched, setPretend } from "@/lib/party";
+import { adminStats, type AdminStats, fmtDay, loadParty, type PartyState, setFlag, setLaunched, setPretend } from "@/lib/party";
 import { currentScene } from "@/lib/scene";
 import { supabase } from "@/lib/supabase";
 import { useAuthStore } from "@/store/useAuthStore";
@@ -178,6 +178,18 @@ export default function AdminScreen() {
             </Pressable>
             <Pressable onPress={() => router.push("/party")} className="rounded-full px-4 py-2.5" style={{ backgroundColor: "#2B2A5E" }}>
               <Text className="font-body text-sm font-bold text-white">Walk into the party</Text>
+            </Pressable>
+            <Pressable
+              onPress={() => {
+                void setFlag(user.id, "fanfare", false);
+                setMsg("The doors-open fanfare will show again on party day 1. Pick Sat, Dec 26 and go home.");
+              }}
+              className="rounded-full px-4 py-2.5"
+              style={{ backgroundColor: "#fff", borderWidth: 1, borderColor: "#E2D7C4" }}
+            >
+              <Text className="font-body text-sm font-bold" style={{ color: "#2E2416" }}>
+                Replay the fanfare
+              </Text>
             </Pressable>
             <Pressable onPress={() => router.push("/party/promo")} className="rounded-full px-4 py-2.5" style={{ backgroundColor: "#fff", borderWidth: 1, borderColor: "#E2D7C4" }}>
               <Text className="font-body text-sm font-bold" style={{ color: "#2E2416" }}>

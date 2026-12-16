@@ -30,3 +30,7 @@ Party stickers are `party:christmas-2026:<slug>` (art in `lib/partyArt.ts`, made
 
 ## Privacy
 The Mayor's answers are stored in Supabase for admins only, never in PostHog. Party events hold actions, never feelings.
+
+## Countdown and fanfare (2026-12-16)
+- From the invite date, the home party card shows "🎄 N days to go" and the invitation shows the same under the dates.
+- On party day 1, the first time someone opens Crystal, a fanfare plays: confetti, fireworks and the Mayor's "The Christmas Sticker Party is open!" (`components/party/PartyFanfare.tsx`). Once per person per device. Admins can replay it from the admin page.
