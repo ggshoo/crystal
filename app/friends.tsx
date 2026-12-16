@@ -47,7 +47,7 @@ function Friends() {
   const [sent, setSent] = useState<Set<string>>(new Set());
   const [copied, setCopied] = useState(false);
   const [code, setCode] = useState<string | null>(null);
-  const [board, setBoard] = useState<"total" | "streak">("streak");
+  const [board, setBoard] = useState<"streak" | "longest" | "total">("streak");
 
   const load = useCallback(async () => {
     // Guests don't see other people, so there is nothing to load for them.
@@ -77,13 +77,14 @@ function Friends() {
 
   const names = new Map<string, string>([[user.id, "You"], ...accepted.map((f) => [f.id, f.name] as [string, string])]);
   const codes = new Map<string, string | null>(accepted.map((f) => [f.id, f.code] as [string, string | null]));
-  const rows = stats
-    .filter((s) => names.has(s.user_id))
-    .sort((a, b) => (board === "total" ? b.total_checkins - a.total_checkins : (b.current_streak ?? 0) - (a.current_streak ?? 0)));
+  // Leaderboards (2026-12-15): current streak, longest streak ever, all check-ins.
+  const score = (r: (typeof stats)[number]) =>
+    board === "total" ? r.total_checkins : board === "longest" ? Math.max(r.longest_streak ?? 0, r.current_streak ?? 0) : (r.current_streak ?? 0);
+  const rows = stats.filter((s) => names.has(s.user_id)).sort((a, b) => score(b) - score(a));
   // The friend just ahead of you, for a gentle nudge (2026-12-15).
   const meAt = rows.findIndex((r) => r.user_id === user.id);
   const ahead = meAt > 0 ? rows[meAt - 1] : null;
-  const gap = ahead ? (board === "total" ? ahead.total_checkins - rows[meAt].total_checkins : (ahead.current_streak ?? 0) - (rows[meAt].current_streak ?? 0)) : 0;
+  const gap = ahead ? score(ahead) - score(rows[meAt]) : 0;
 
   const copy = async () => {
     await Clipboard.setStringAsync(inviteLink(user.id));
@@ -181,10 +182,10 @@ function Friends() {
             {accepted.length > 0 && (
               <Card title="Showing up">
                 <View className="mb-3 flex-row self-start rounded-full p-1" style={{ backgroundColor: "rgba(255,255,255,0.4)" }}>
-                  {(["total", "streak"] as const).map((b) => (
+                  {(["streak", "longest", "total"] as const).map((b) => (
                     <Pressable key={b} onPress={() => setBoard(b)} className="rounded-full px-3 py-1" style={{ backgroundColor: board === b ? "rgba(255,255,255,0.85)" : "transparent" }}>
                       <Text className="font-body text-xs font-bold" style={{ color: board === b ? "#2E2416" : scene.subInk }}>
-                        {b === "total" ? "Check-ins" : "Days in a row"}
+                        {b === "total" ? "Check-ins" : b === "longest" ? "Longest streak" : "Current streak"}
                       </Text>
                     </Pressable>
                   ))}
@@ -200,7 +201,7 @@ function Friends() {
                     onPress={r.user_id === user.id ? undefined : () => router.push(`/friend/${r.user_id}`)}
                     right={
                       <Text className="font-display text-lg font-medium" style={{ color: "#2E2416" }}>
-                        {board === "total" ? r.total_checkins : (r.current_streak ?? 0)}
+                        {score(r)}
                         <Text className="font-body text-xs" style={{ color: "#6B5B44" }}>
                           {board === "total" ? " check-ins" : " days"}
                         </Text>

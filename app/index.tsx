@@ -131,7 +131,9 @@ function Home() {
       const st = stickerStats(all);
       void publishStats(user.id, {
         total_checkins: st.total,
-        longest_streak: st.longestRun,
+        // Saved seeds and R&R days can make today's streak longer than the
+        // raw longest run, so the longest is never less than the current.
+        longest_streak: Math.max(st.longestRun, computeStreak(all)),
         current_streak: computeStreak(all),
       });
       // An invite link opened before signing in: finish it now.
