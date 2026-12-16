@@ -206,7 +206,7 @@ export function OrnamentMatch() {
   const [cards, setCards] = useState<{ color: string; done: boolean }[]>([]);
   const [open, setOpen] = useState<number[]>([]);
   const config = MATCH_DAYS[Math.min(Math.max(partyDay, 1), MATCH_DAYS.length) - 1];
-  const [left, setLeft] = useState(config.seconds);
+  const [left, setLeft] = useState<number>(config.seconds);
   const [playing, setPlaying] = useState(false);
   const [result, setResult] = useState<{ win: boolean; secs: number; pts: number | null } | null>(null);
   const [key, setKey] = useState(0);
