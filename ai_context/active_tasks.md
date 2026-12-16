@@ -1,78 +1,71 @@
 # Active Tasks
 
-Prioritized backlog. Newest items go in their priority bucket, not at the bottom.
+Prioritized backlog. This file should describe work that is actually pending in the current codebase, not historical plans that were already implemented.
 
 **Status legend:** `todo` · `in-progress` · `blocked` · `done` (move to `session_log.md` when done)
 
----
+## P0 — launch blockers
 
-## P0 — Ship-blocking / immediate
+| ID    | Task                                                                                                                                             | Status    | Owner          | Depends on                |
+| ----- | ------------------------------------------------------------------------------------------------------------------------------------------------ | --------- | -------------- | ------------------------- |
+| L-001 | Verify the production Supabase project is running and all migrations through `018_note_and_mail_emails.sql` plus `007_inventory.sql` are applied | `blocked` | Gigi           | Supabase dashboard access |
+| L-002 | Run the full web and account/social smoke test against the current deployed commit                                                               | `todo`    | Gigi / next AI | L-001                     |
+| L-003 | Complete App Store/TestFlight metadata, privacy labels, screenshots, and physical-device testing                                                 | `todo`    | Gigi           | Native production build   |
+| L-004 | Confirm GitHub branch protection, Actions secrets, Vercel production project, and repository visibility                                          | `todo`    | Gigi           | GitHub/Vercel access      |
 
-| ID | Task | Status | Owner | Depends on |
-|---|---|---|---|---|
-| T-001 | User pushes pending commits (backpack + day-2 grape + mobile fix + AI framework + PostHog + v2.0 PRD + rename) | `blocked` | Gigi | Git lock removal + `npm install` |
-| T-002 | User runs `supabase/007_inventory.sql` migration in Supabase SQL editor | `blocked` | Gigi | None — just needs human action |
-| V4-001 | Build Quick Capture screen (`app/quick-capture.tsx` — big 8-emotion picker, optional one-line, save in ≤30s) | `todo` | next AI | PRD v2.0 approved (done) |
-| V4-002 | Update home CTA: primary → "quick check-in", secondary link → "take a deeper reflection" | `todo` | next AI | V4-001 |
+## P1 — current product work
 
-## P1 — Active work
+| ID    | Task                                                                                                                    | Status        | Owner   | Depends on                                         |
+| ----- | ----------------------------------------------------------------------------------------------------------------------- | ------------- | ------- | -------------------------------------------------- |
+| P-001 | Add the saved grape profile (color/accessory) and show it in Friends hover/press previews and friend-book titles        | `in-progress` | next AI | Product palette decision can use suggested palette |
+| P-002 | Add remaining physical sticker challenge rules and ensure each challenge description is concise and accurate            | `todo`        | next AI | Challenge catalog review                           |
+| P-003 | Add missing accessory renderers (bow, scarf, glasses, crown) only when each reward rule and art direction is defined    | `todo`        | next AI | P-002 / art assets                                 |
+| P-004 | Add a home “today’s entry” preview so users can find their saved journal content                                        | `todo`        | next AI | None                                               |
+| P-005 | Resolve the two pre-existing `EmotionWheel.tsx` type warnings                                                           | `todo`        | next AI | None                                               |
+| P-006 | Apply migration `019_feedback_submissions.sql`, deploy `send-feedback`, and configure the Resend secret before launch   | `todo`        | Gigi    | Supabase/Vercel access                             |
+| P-007 | Apply migration `020_candle_wishes.sql` and smoke-test anonymous candle creation, message-only reads, and rate limiting | `todo`        | Gigi    | Supabase access                                    |
+| P-008 | Add very faint ambient music to the Christmas wish cathedral once an approved audio asset is available; current repo has no audio playback or music asset | `todo` | next AI | Audio asset and Expo audio approach |
 
-| ID | Task | Status | Owner | Depends on |
-|---|---|---|---|---|
-| T-003 | Resolve D-001 streak rule (strict vs lenient) | `blocked` | Gigi to decide | None |
-| T-004 | Refactor `GrapeCompanion` for hybrid PNG/SVG rendering | `blocked` | next AI | Gigi generating PNG assets |
-| T-005 | Generate AI grape PNG variants (default + 7 emotions + 3 intensity) | `in-progress` | Gigi | None |
+## P1 — launch quality and operations
 
-### PM portfolio (parallel track)
+| ID    | Task                                                                                                                                  | Status    | Owner   | Depends on                     |
+| ----- | ------------------------------------------------------------------------------------------------------------------------------------- | --------- | ------- | ------------------------------ |
+| O-001 | Add a repeatable automated test suite for auth, earning boundaries, RLS/RPC behavior, and key routes                                  | `todo`    | next AI | Test strategy                  |
+| O-002 | Adopt Supabase CLI or another migration ledger so applied production migrations are auditable                                         | `todo`    | next AI | Supabase project setup         |
+| O-003 | Confirm the reminder Edge Function is deployed and its Vault secrets are configured, or explicitly remove reminders from launch scope | `todo`    | Gigi    | Supabase dashboard             |
+| O-004 | Generate and integrate the final grape PNG assets for the intended hybrid rendering                                                   | `blocked` | Gigi    | External image-generation work |
 
-| ID | Task | Status | Owner | Depends on |
-|---|---|---|---|---|
-| PM-001 | Wire up PostHog + instrument north star + 4 input metrics | `done` | Claude | shipped 2026-07-05 — see session_log |
-| PM-001a | Create PostHog account + paste API key into `.env` | `todo` | Gigi | None (posthog.com → new project → copy key) |
-| PM-002 | Draft day-2 grape A/B test case study skeleton (before experiment runs) | `todo` | Gigi | None |
-| PM-003 | Recruit 5 user interview participants | `in-progress` | Gigi | copy ready in `docs/pm_portfolio/recruit_copy.md` |
-| PM-004 | Conduct 5 user interviews | `todo` | Gigi | PM-003 |
-| PM-005 | Synthesize interview findings into `case_studies/5_interviews.md` | `todo` | Gigi | PM-004 |
-| PM-006 | Run day-2 grape A/B test (6 weeks) | `blocked` | Gigi | PM-001a |
-| PM-007 | Update day-2 case study with experiment results | `blocked` | Gigi | PM-006 |
-| PM-008 | Build `/roadmap` public page on crystal.gigihsu.com | `todo` | next AI | None |
-| PM-009 | Build `/process` page on portfolio site documenting AI Generalist workflow | `todo` | Gigi | gigihsu.com being live |
-| PM-010 | Generate 10 AI grape PNG assets via Nano Banana | `in-progress` | Gigi | checklist ready in `docs/pm_portfolio/grape_generation_checklist.md` |
-| PM-011 | Refactor `GrapeCompanion.tsx` for hybrid PNG (home) / SVG (corner) once PM-010 lands | `blocked` | next AI | PM-010 |
+## P2 — portfolio and discovery
 
-## P2 — Next reasonable improvements
+| ID     | Task                                                                             | Status        | Owner | Depends on                          |
+| ------ | -------------------------------------------------------------------------------- | ------------- | ----- | ----------------------------------- |
+| PM-001 | Create/configure the PostHog project and production key                          | `todo`        | Gigi  | PostHog account                     |
+| PM-002 | Build the north-star dashboard and verify event properties with real test events | `todo`        | Gigi  | PM-001                              |
+| PM-003 | Recruit and conduct five user interviews; synthesize findings                    | `in-progress` | Gigi  | `docs/pm_portfolio/recruit_copy.md` |
+| PM-004 | Run the day-2 grape experiment after analytics is verified                       | `blocked`     | Gigi  | PM-002                              |
 
-| ID | Task | Status | Owner | Depends on |
-|---|---|---|---|---|
-| T-006 | Add "today's entry" preview card on home (user gets confused not seeing journal on home) | `todo` | next AI | T-003 (depends on streak rule UX) |
-| T-007 | Build Phase 3 items: bow tie (day 10), scarf (day 21), glasses (day 30), crown (day 100) | `todo` | next AI | T-004 (item rendering needs to be established) |
-| T-008 | Animation when an item is earned (sparkle + fly-into-backpack) | `todo` | next AI | T-007 |
-| T-009 | Fix pre-existing TS warnings in `EmotionWheel.tsx` (style prop on Path/Text) | `todo` | next AI | None — small refactor, use inline style replacement |
-| T-010 | "Claim reward" tap to make day-5 unlock feel like an event | `todo` | next AI | T-002 |
+## P3 — future ideas
 
-## P3 — Nice-to-have / explore later
-
-| ID | Task | Status | Owner | Depends on |
-|---|---|---|---|---|
-| T-011 | PostHog analytics integration (logged in ROADMAP, never started) | `todo` | future | None |
-| T-012 | Email push notification for journal-streak warning (don't break the chain) | `todo` | future | Email infra decision |
-| T-013 | Export user data (GDPR-style, downloadable JSON) | `todo` | future | None |
-| T-014 | "Helpdesk" grape — reusable companion in future help flows | `todo` | future | None (GrapeCompanion is already structured for this) |
-
-## Dependencies graph
-
-```
-T-001 (push) ───┐
-T-002 (migration) ──┤
-                    ├─→ T-004 (hybrid PNG) ─→ T-007 (more items) ─→ T-008 (animations)
-T-005 (generate) ───┘                                    └─→ T-010 (claim event)
-
-T-003 (streak rule) ─→ T-006 (today's entry preview)
-```
+| ID    | Task                                                          | Status | Owner  | Depends on                                 |
+| ----- | ------------------------------------------------------------- | ------ | ------ | ------------------------------------------ |
+| F-001 | Data export for the user’s own reflections                    | `todo` | future | Product/privacy design                     |
+| F-002 | PWA/offline queue improvements                                | `todo` | future | Reliability review                         |
+| F-003 | SMS, watch, and widget surfaces                               | `todo` | future | Native/product scope                       |
+| F-004 | Christmas Market sticker-gallery submission/voting experience | `todo` | future | Product specification and event operations |
+| F-005 | Build the Sticker Booth/photo-strip flow, including the end-of-session choice to keep props and expression for the market day or revert | `todo` | future | Booth route, camera flow, prop/expression state design |
+| F-006 | Rebuild the skating pond as a playful interactive Christmas Market experience and restore the preferred old skating-rink visual language | `todo` | future | Identify the missing/current screen and recover a reference screenshot or design |
+| F-007 | Build the Christmas Market party card’s bottom Christmas bag, preview event-earned stickers, and explain that they are added to Sticker Collection | `todo` | future | Party card/event reward model and Cocoa Cabin flow |
+| F-008 | Build a Christmas Sticker Party craft station where a visitor makes a custom sticker that is awarded into the Christmas bag and Sticker Collection | `todo` | future | Event shell, craft rules, custom-sticker data model |
+| F-009 | Design and build a coherent, playful Vermont Cheese Melt booth game with clear instructions, satisfying interaction, and an earned sticker reward | `todo` | future | Event shell, game concept, reward rules |
+| F-010 | Design and build the Chocolate Fondue booth game with clear progress, playful interaction, and an earned sticker reward | `todo` | future | Event shell, game concept, reward rules |
+| F-011 | Build the Gift Tree station with a persistent ornament box, community-tree placement, display-name hover labels, and gift opening after placement | `todo` | future | Event shell, ornament/gift data model, display-name privacy decision |
+| F-012 | Build the Varwick Soup Kitchen with server-verified $5 point donations, $1 sticker donations, community total, Boxing Day dialogue, revised instructions, and one daily post-donation soup-bowl sticker craft | `todo` | future | Event shell, points ledger, charity authorization/payment flow, donation ledger |
+| F-013 | Build the Glühwein station with a distinct layout from the Varwick Soup Kitchen and a purple visual identity | `todo` | future | Event shell, station design system, game concept |
+| F-014 | Build the Trivia Tent with a 10-point entry fee and randomized question banks of at least 30 questions per level | `todo` | future | Event shell, server-side points ledger, question bank/content review, anti-replay rules |
 
 ## Maintenance
 
-- When you start a task, change status to `in-progress` and add your name as owner.
-- When you finish a task, move it to `session_log.md` (under that session's "Completed" list) and delete it from here.
-- Discovered work goes into the appropriate priority bucket. Don't pile everything into P3.
-- Reorder tasks when priorities shift — match the order in `current_state.md → Current Priorities`.
+- When starting a task, change its status and owner.
+- When finishing a task, record it in `session_log.md` and remove it from this list.
+- If a task is discovered while working, put it in the smallest appropriate priority bucket.
+- Keep this file aligned with `current_state.md`; do not preserve obsolete “todo” rows merely for history.

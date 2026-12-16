@@ -1,5 +1,7 @@
 # Crystal — Product Requirements Document
 
+> **Scope note (2026-12-16):** This document contains the product vision and historical direction, not a complete inventory of shipped code. The current app also includes friends, sticker books, challenges, mail, reminders, and earned-sticker rules. For the implementation truth, use [`ARCHITECTURE.md`](ARCHITECTURE.md), [`DATA_MODEL.md`](DATA_MODEL.md), and the current route map.
+
 **Status:** Living doc · v2.0 · 2026-07-05
 **Owner:** Gigi Hsu
 **Name:** `crystal` everywhere (it was briefly `crystal` early on).

@@ -22,6 +22,7 @@ import { useEffect, useState } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { AppState, Platform, useColorScheme, View } from "react-native";
 import { TAB_ROUTES, TabBar } from "@/components/TabBar";
+import { FeedbackButton } from "@/components/FeedbackButton";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { identifyUser, initAnalytics, trackAccountLinked, trackOpenedFromReminder, trackScreen } from "@/lib/analytics";
@@ -210,6 +211,7 @@ export default function RootLayout() {
       </View>
       {/* Phone app: tabs along the bottom of the four main screens. */}
       {Platform.OS !== "web" && signedIn && TAB_ROUTES.includes(pathname) && <TabBar />}
+      {signedIn && <FeedbackButton aboveTabBar={Platform.OS !== "web" && TAB_ROUTES.includes(pathname)} />}
       {/* Cover whatever screen mounted first while a signed-out visitor is
           being sent to /sign-in. The Stack must stay mounted for that. */}
       {!signedIn && !onAuthScreen && (
