@@ -33,6 +33,20 @@ export const LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
 export const DIGITS = "0123456789".split("");
 const CH_COLORS = ["#F7A8B8", "#CDB6EA", "#A8CC8C", "#FFD86B", "#8FC1E3", "#F2B48A"];
 
+/**
+ * Earned one a day (2026-12-16): decor, letters and numbers are no longer
+ * free. Each day's pick 1 of 3 can offer the next one in this order; once
+ * earned, it's yours to use again and again. Vowels come early so words are
+ * possible sooner.
+ */
+export const UNLOCKS: DecorKind[] = [
+  "tape", "ch_A", "frame", "ch_E", "grass", "ch_I", "bubble", "ch_O", "squiggle", "ch_U", "corner",
+  ...("BCDFGHJKLMNPQRSTVWXYZ".split("").map((c) => `ch_${c}` as DecorKind)),
+  ...DIGITS.map((c) => `ch_${c}` as DecorKind),
+];
+export const unlockName = (k: DecorKind) =>
+  k.startsWith("ch_") ? `Letter ${k.slice(3)}`.replace(/^Letter (\d)$/, "Number $1") : DECOR.find((d) => d.kind === k)?.name ?? k;
+
 export const isDecor = (id: string) => id.startsWith("decor:");
 export const decorKind = (id: string) => id.split(":")[1] as DecorKind;
 export const decorInfo = (id: string): { kind: DecorKind; name: string; aspect: number; stretch: boolean } | undefined => {
