@@ -3,6 +3,7 @@ import { Animated, Easing, Pressable, Text, useWindowDimensions, View } from "re
 import { SvgXml } from "react-native-svg";
 
 import { CREAM, INK } from "@/components/party/ui";
+import { WearingGrape } from "@/components/WearingGrape";
 import { BOOTH_NAME, type Booth, boothDay, boothOpen, type PartyState, PLAZAS } from "@/lib/party";
 import { PARTY_ICON, PARTY_ICON_GREY } from "@/lib/partyArt";
 
@@ -72,6 +73,7 @@ ${tree(W * 0.08, H * 0.03 + 24, 0.8)}${tree(W * 0.93, H * 0.98 - 14, 0.8)}
   return (
     <View style={{ width: W, height: H, alignSelf: "center", marginTop: 8 }} pointerEvents={still ? "none" : "auto"}>
       <SvgXml xml={bg} width={W} height={H} style={{ position: "absolute" }} />
+      <Walkers lane={lane} W={W} />
       {spots.map(({ b, x, y, size }, i) => {
         const open = party ? boothOpen(party.party, b, party.day) : true;
         const pop = pops[i] ?? pops[0];
@@ -101,6 +103,7 @@ ${tree(W * 0.08, H * 0.03 + 24, 0.8)}${tree(W * 0.93, H * 0.98 - 14, 0.8)}
           </Pressable>
         );
       })}
+      <Sky W={W} H={H} />
     </View>
   );
 }
@@ -154,7 +157,7 @@ function Puff({ size, x, color, delay, rise = 0.32 }: { size: number; x: number;
   );
 }
 
-function BoothLife({ booth, size, children }: { booth: Booth; size: number; children: React.ReactNode }) {
+export function BoothLife({ booth, size, children }: { booth: Booth; size: number; children: React.ReactNode }) {
   const fx = FX[booth] ?? [];
   const swing = useLoop(2600);
   const fast = useLoop(1300);
@@ -201,5 +204,116 @@ function BoothLife({ booth, size, children }: { booth: Booth; size: number; chil
         />
       )}
     </View>
+  );
+}
+
+// ─── Things passing by on the map ───────────────────────────────────────────
+
+/** Little grapes strolling down the lane, in different colors. */
+function Walkers({ lane, W }: { lane: (t: number) => { x: number; y: number }; W: number }) {
+  const walkers = [
+    { color: "#F2A7BD", dur: 26000, delay: 0, sticker: "party:christmas-2026:gingerbread" },
+    { color: "#B5D68E", dur: 31000, delay: 9000, sticker: null },
+    { color: "#A9CFEA", dur: 28000, delay: 17000, sticker: "party:christmas-2026:candle" },
+  ];
+  return (
+    <>
+      {walkers.map((w, i) => (
+        <Walker key={i} lane={lane} size={W * 0.075} {...w} reverse={i === 1} />
+      ))}
+    </>
+  );
+}
+
+function Walker({ lane, size, color, dur, delay, sticker, reverse }: { lane: (t: number) => { x: number; y: number }; size: number; color: string; dur: number; delay: number; sticker: string | null; reverse?: boolean }) {
+  const t = useRef(new Animated.Value(0)).current;
+  const step = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    const a = Animated.loop(Animated.sequence([Animated.delay(delay), Animated.timing(t, { toValue: 1, duration: dur, easing: Easing.linear, useNativeDriver: true }), Animated.timing(t, { toValue: 0, duration: 0, useNativeDriver: true })]));
+    const b = Animated.loop(Animated.sequence([Animated.timing(step, { toValue: 1, duration: 260, useNativeDriver: true }), Animated.timing(step, { toValue: 0, duration: 260, useNativeDriver: true })]));
+    a.start();
+    b.start();
+    return () => {
+      a.stop();
+      b.stop();
+    };
+  }, [t, step, dur, delay]);
+  const N = 24;
+  const ins = Array.from({ length: N + 1 }, (_, i) => i / N);
+  const pts = ins.map((u) => lane(reverse ? 1 - u : u));
+  return (
+    <Animated.View
+      pointerEvents="none"
+      style={{
+        position: "absolute",
+        left: -size / 2,
+        top: -size * 1.3,
+        opacity: t.interpolate({ inputRange: [0, 0.03, 0.97, 1], outputRange: [0, 1, 1, 0] }),
+        transform: [
+          { translateX: t.interpolate({ inputRange: ins, outputRange: pts.map((p) => p.x) }) },
+          { translateY: t.interpolate({ inputRange: ins, outputRange: pts.map((p) => p.y) }) },
+          { translateY: step.interpolate({ inputRange: [0, 1], outputRange: [0, -2] }) },
+          { rotate: step.interpolate({ inputRange: [0, 1], outputRange: ["-4deg", "4deg"] }) },
+        ],
+      }}
+    >
+      <WearingGrape color={color} sticker={sticker} size={size} />
+    </Animated.View>
+  );
+}
+
+/** A sleigh flying over now and then, and snow drifting down. */
+function Sky({ W, H }: { W: number; H: number }) {
+  const sleigh = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    const a = Animated.loop(Animated.sequence([Animated.delay(3500), Animated.timing(sleigh, { toValue: 1, duration: 7000, easing: Easing.inOut(Easing.quad), useNativeDriver: true }), Animated.timing(sleigh, { toValue: 0, duration: 0, useNativeDriver: true }), Animated.delay(9000)]));
+    a.start();
+    return () => a.stop();
+  }, [sleigh]);
+  const flakes = Array.from({ length: 10 }, (_, i) => i);
+  return (
+    <View pointerEvents="none" style={{ position: "absolute", left: 0, top: 0, width: W, height: H, overflow: "hidden", borderRadius: W * 0.08 }}>
+      {flakes.map((i) => (
+        <Flake key={i} x={((i * 41) % 100) / 100 * W} H={H} delay={i * 900} dur={9000 + (i % 3) * 2500} />
+      ))}
+      <Animated.View
+        style={{
+          position: "absolute",
+          left: 0,
+          top: H * 0.02,
+          transform: [
+            { translateX: sleigh.interpolate({ inputRange: [0, 1], outputRange: [-W * 0.4, W * 1.1] }) },
+            { translateY: sleigh.interpolate({ inputRange: [0, 0.5, 1], outputRange: [H * 0.1, 0, H * 0.06] }) },
+            { rotate: "-8deg" },
+          ],
+        }}
+      >
+        {PARTY_ICON.santa ? <SvgXml xml={PARTY_ICON.santa} width={W * 0.3} height={W * 0.25} /> : null}
+      </Animated.View>
+    </View>
+  );
+}
+
+function Flake({ x, H, delay, dur }: { x: number; H: number; delay: number; dur: number }) {
+  const v = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    const a = Animated.loop(Animated.sequence([Animated.delay(delay), Animated.timing(v, { toValue: 1, duration: dur, easing: Easing.linear, useNativeDriver: true }), Animated.timing(v, { toValue: 0, duration: 0, useNativeDriver: true })]));
+    a.start();
+    return () => a.stop();
+  }, [v, delay, dur]);
+  return (
+    <Animated.View
+      style={{
+        position: "absolute",
+        left: x,
+        top: -8,
+        width: 6,
+        height: 6,
+        borderRadius: 3,
+        backgroundColor: "#fff",
+        opacity: 0.8,
+        transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [0, H + 16] }) }, { translateX: v.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0, 10, 0] }) }],
+      }}
+    />
   );
 }
