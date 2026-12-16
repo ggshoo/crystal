@@ -33,5 +33,5 @@ The Mayor's answers are stored in Supabase for admins only, never in PostHog. Pa
 
 ## Countdown and fanfare (2026-12-16)
 - From the invite date, the home party card shows "🎄 N days to go" and the invitation shows the same under the dates.
-- The Mayor is Mayor Vienka; she greets people with "Ahoj!".
+- The Mayor is Mayor Vienka; she greets people with "Ahoj!". In the entry movie she says: "Ahoj! I'm Mayor Vienka and I'm so excited to welcome you to the first Christmas Sticker Party. The party will last for 3 days, Saturday to Monday. Let me give you a tour!"
 - On party day 1, the first time someone opens Crystal, a fanfare plays: confetti, fireworks and the Mayor's "The Christmas Sticker Party is open!" (`components/party/PartyFanfare.tsx`). Once per person per device. Admins can replay it from the admin page.

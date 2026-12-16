@@ -4,7 +4,7 @@ import { Animated, Easing, Pressable, Text, useWindowDimensions, View } from "re
 import { SvgXml } from "react-native-svg";
 
 import { MayorGuide } from "@/components/party/MayorGuide";
-import { Body, Btn, Card, CREAM, FriendBar, GOLD, Host, INK, Kicker, Loading, NAVY, PartyScreen, RED, Title } from "@/components/party/ui";
+import { Body, Bubble, Btn, Card, CREAM, FriendBar, GOLD, Host, INK, Kicker, Loading, NAVY, PartyScreen, RED, Title } from "@/components/party/ui";
 import { WearingGrape } from "@/components/WearingGrape";
 import { friendGrapes, type Grape } from "@/lib/grape";
 import { fetchAllEntries } from "@/lib/history";
@@ -348,37 +348,64 @@ ${Array.from({ length: 28 }, (_, i) => {
   );
 }
 
-/** A short movie when you first walk in: snow, the tree lights up, the name. */
+/**
+ * A short movie when you first walk in: the tree grows in the snow, the name,
+ * then Mayor Vienka says hello and offers a tour.
+ */
 export function EntryMovie({ name, onDone }: { name: string; onDone: () => void }) {
   const fade = useRef(new Animated.Value(0)).current;
   const rise = useRef(new Animated.Value(0)).current;
   const title = useRef(new Animated.Value(0)).current;
+  const mayor = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     Animated.sequence([
       Animated.timing(fade, { toValue: 1, duration: 900, useNativeDriver: true }),
       Animated.timing(rise, { toValue: 1, duration: 1400, easing: Easing.out(Easing.back(1.4)), useNativeDriver: true }),
       Animated.timing(title, { toValue: 1, duration: 900, useNativeDriver: true }),
-      Animated.delay(2200),
+      Animated.delay(900),
+      Animated.timing(mayor, { toValue: 1, duration: 700, easing: Easing.out(Easing.back(1.2)), useNativeDriver: true }),
+      Animated.delay(6500),
     ]).start(({ finished }) => finished && onDone());
-  }, [fade, rise, title, onDone]);
+  }, [fade, rise, title, mayor, onDone]);
   const scale = rise.interpolate({ inputRange: [0, 1], outputRange: [0.4, 1] });
   return (
-    <Pressable onPress={onDone} style={{ flex: 1, backgroundColor: "#1E1D47", alignItems: "center", justifyContent: "center" }} accessibilityLabel="Skip the movie">
-      <Animated.View style={{ opacity: fade, alignItems: "center" }}>
+    <Pressable onPress={onDone} style={{ flex: 1, backgroundColor: "#1E1D47", alignItems: "center", justifyContent: "center", padding: 20 }} accessibilityLabel="Skip the movie">
+      <Animated.View style={{ opacity: fade, alignItems: "center", width: "100%", maxWidth: 460 }}>
         <Animated.View style={{ transform: [{ scale }] }}>
-          <SvgXml xml={PARTY_ICON.gifts} width={240} height={200} />
+          <SvgXml xml={PARTY_ICON.gifts} width={200} height={166} />
         </Animated.View>
-        <Animated.View style={{ opacity: title, alignItems: "center", paddingHorizontal: 30 }}>
-          <Text className="font-body text-xs font-bold uppercase" style={{ color: GOLD, letterSpacing: 2, marginTop: 10 }}>
+        <Animated.View style={{ opacity: title, alignItems: "center", paddingHorizontal: 10 }}>
+          <Text className="font-body text-xs font-bold uppercase" style={{ color: GOLD, letterSpacing: 2, marginTop: 6 }}>
             Welcome to
           </Text>
-          <Text className="text-center font-display" style={{ color: "#FFF7EC", fontSize: 30, lineHeight: 36, marginTop: 6 }}>
+          <Text className="text-center font-display" style={{ color: "#FFF7EC", fontSize: 28, lineHeight: 34, marginTop: 4 }}>
             {name}
           </Text>
         </Animated.View>
+        <Animated.View
+          style={{
+            opacity: mayor,
+            transform: [{ translateY: mayor.interpolate({ inputRange: [0, 1], outputRange: [40, 0] }) }],
+            flexDirection: "row",
+            alignItems: "flex-end",
+            gap: 8,
+            marginTop: 18,
+            alignSelf: "stretch",
+          }}
+        >
+          <View className="items-center">
+            <Host booth="mayor" size={124} />
+            <Text className="font-body text-[11px] font-extrabold" style={{ color: GOLD, marginTop: -4 }}>
+              Mayor Vienka
+            </Text>
+          </View>
+          <View style={{ flex: 1, marginBottom: 24 }}>
+            <Bubble>Ahoj! I'm Mayor Vienka and I'm so excited to welcome you to the first Christmas Sticker Party. The party will last for 3 days, Saturday to Monday. Let me give you a tour!</Bubble>
+          </View>
+        </Animated.View>
       </Animated.View>
       <Text className="font-body text-xs font-bold" style={{ position: "absolute", bottom: 40, color: "#B9AFD6" }}>
-        Tap to skip
+        Tap to continue
       </Text>
     </Pressable>
   );
