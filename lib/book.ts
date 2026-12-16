@@ -303,7 +303,7 @@ export const BACKGROUNDS: Background[] = [
   { id: "kitchen", name: "Kitchen", pack: "kitchen" },
 ];
 /** Ids that belong to the current sticker book (old feeling stickers don't). */
-export const isCurrentSticker = (id: string) => /^(daily:|ms:|pack:|mail-|note:)/.test(id);
+export const isCurrentSticker = (id: string) => /^(daily:|ms:|pack:|mail-|note:|gift:|decor:)/.test(id);
 
 export const backgroundArt = (id: string): string | null => BACKGROUND_ART[id] ?? null;
 
@@ -322,6 +322,12 @@ export const NOTE_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10
 
 export function stickerById(id: string): ArtSticker | null {
   if (id.startsWith("note:")) return { id, name: "A note from a friend", svg: NOTE_SVG, scale: 1.1 };
+  // A daily sticker a friend gave me (2026-12-16): "gift:<gift id>:daily:…".
+  if (id.startsWith("gift:")) {
+    const inner = id.split(":").slice(2).join(":");
+    const a = inner.startsWith("daily:") ? stickerById(inner) : null;
+    return a ? { ...a, id, how: "A gift from a friend" } : null;
+  }
   if (id.startsWith("daily:")) {
     const [date, pick, kind] = id.slice(6).split(":");
     if (pick === "u" && kind) {

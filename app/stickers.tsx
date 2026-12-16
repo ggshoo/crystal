@@ -66,13 +66,19 @@ import {
   myMail,
   progress,
 } from "@/lib/challenges";
-import { fetchAllEntries, HistoryEntry } from "@/lib/history";
+import { computeStreak, fetchAllEntries, HistoryEntry } from "@/lib/history";
 import { currentScene } from "@/lib/scene";
 import {
   fetchBook,
   markMailSeen,
   markNotesRead,
   myFriends,
+  giftsForMe,
+  giftsFromMe,
+  giftStickerId,
+  giveSticker,
+  openStickerGift,
+  type StickerGift,
   type Note,
   notesForMe,
   notesSentCount,
@@ -121,7 +127,7 @@ const INK = "#2E2416";
 const SUB = "#6B5B44";
 
 type Drag = { id: string; from: "tray" | "page" };
-type Sheet = null | { type: "bg" } | { type: "packs" } | { type: "pack"; id: string } | { type: "all" } | { type: "mail" } | { type: "menu" } | { type: "add" } | { type: "arrange" } | { type: "challenge"; id: string };
+type Sheet = null | { type: "bg" } | { type: "packs" } | { type: "pack"; id: string } | { type: "all" } | { type: "mail" } | { type: "menu" } | { type: "add" } | { type: "arrange" } | { type: "challenge"; id: string } | { type: "give"; sticker?: string; friend?: string } | { type: "gift"; id: string };
 
 /**
  * Sticker book (2026-12-07): an open book, two facing pages at a time, four
@@ -160,16 +166,29 @@ function StickerBook() {
   const pageCount = Math.min(MAX_PAGES, Math.max(4, settings?.pages ?? 4));
   const SPREADS = pageCount / 2;
   const [social, setSocial] = useState<{ friends: number; notesSent: number }>({ friends: 0, notesSent: 0 });
+  // Giving daily stickers to friends (2026-12-16).
+  const [friendList, setFriendList] = useState<{ id: string; name: string }[]>([]);
+  const [gotGifts, setGotGifts] = useState<StickerGift[]>([]);
+  const [givenIds, setGivenIds] = useState<Set<string>>(new Set());
+  const [giving, setGiving] = useState(false);
   const [spread, setSpread] = useState(0);
   const [drag, setDrag] = useState<Drag | null>(null);
   const [info, setInfo] = useState<string | null>(null);
   // A note just opened: shown big, ready to stick in the book.
   const [openedNote, setOpenedNote] = useState<string | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
-  const params = useLocalSearchParams<{ pack?: string; challenge?: string }>();
+  const params = useLocalSearchParams<{ pack?: string; challenge?: string; give?: string; gift?: string }>();
   // Opened from home's "N more days to unlock …": show that pack's challenges.
   const [sheet, setSheet] = useState<Sheet>(
-    params.pack ? { type: "pack", id: params.pack } : params.challenge ? { type: "challenge", id: params.challenge } : null
+    params.pack
+      ? { type: "pack", id: params.pack }
+      : params.challenge
+        ? { type: "challenge", id: params.challenge }
+        : params.give
+          ? { type: "give", friend: params.give }
+          : params.gift
+            ? { type: "gift", id: params.gift }
+            : null
   );
   const [editingTitle, setEditingTitle] = useState(false);
   const [showAllDaily, setShowAllDaily] = useState(false);
@@ -212,14 +231,18 @@ function StickerBook() {
       fetchEntries(user.id),
       myMail(user.id),
       notesForMe(user.id),
-    ]).then(([r, local, remote, savedSettings, fs, sent, cs, es, m, ns]) => {
+      giftsForMe(user.id),
+      giftsFromMe(user.id),
+    ]).then(([r, local, remote, savedSettings, fs, sent, cs, es, m, ns, gin, gout]) => {
       let st = savedSettings;
       if (cancelled) return;
       setEntries(r);
       const remotePlaced = remote?.placed ?? [];
       // Old feeling stickers aren't part of the sticker book any more: take them off.
       const rawPlaced = remotePlaced.length ? remotePlaced : local;
-      const placedNow = rawPlaced.filter((x) => isCurrentSticker(x.id));
+      // A daily sticker given to a friend leaves this book, page included.
+      const gave = new Set(gout.map((g) => g.sticker));
+      const placedNow = rawPlaced.filter((x) => isCurrentSticker(x.id) && !gave.has(x.id));
       for (const x of placedNow) if (x.note) registerNote(x.id, x.note);
       let cleaned = placedNow.length !== rawPlaced.length;
       setPlaced(placedNow);
@@ -242,6 +265,9 @@ function StickerBook() {
       const friends = fs.filter((f) => f.status === "accepted").length;
       setSocial({ friends, notesSent: sent });
       setFriendNames(new Map(fs.map((f) => [f.id, f.name])));
+      setFriendList(fs.filter((f) => f.status === "accepted").map((f) => ({ id: f.id, name: f.name })));
+      setGotGifts(gin);
+      setGivenIds(new Set(gout.map((g) => g.sticker)));
       setChallenges(cs);
       setChEntries(es);
       setMail(m);
@@ -284,7 +310,14 @@ function StickerBook() {
   }, [authInitialized, user]);
 
   const progressNow: PackProgress | null = useMemo(() => (entries ? { ...packStats(entries), ...social } : null), [entries, social]);
-  const daily = useMemo(() => earnedDaily(entries ?? [], settings?.picks), [entries, settings?.picks]);
+  const daily = useMemo(() => earnedDaily(entries ?? [], settings?.picks).filter((s) => !givenIds.has(s.id)), [entries, settings?.picks, givenIds]);
+  // Gifts from friends: opened ones are stickers like any other.
+  const giftArts = useMemo(
+    () => gotGifts.filter((g) => g.opened_at).map((g) => stickerById(giftStickerId(g))).filter((a): a is NonNullable<typeof a> => !!a),
+    [gotGifts]
+  );
+  const wrappedGifts = gotGifts.filter((g) => !g.opened_at);
+  const curStreak = useMemo(() => computeStreak(entries ?? []), [entries]);
   // Decor, letters and numbers are earned one a day (2026-12-16).
   const ownedDecor = useMemo(() => new Set(earnedUnlocks(entries ?? [], settings?.picks).map((u) => u.kind)), [entries, settings?.picks]);
   const nextDecor = useMemo(() => {
@@ -733,6 +766,26 @@ function StickerBook() {
     setSelected(null);
   };
 
+  // Give one of my daily stickers to a friend (2026-12-16). It leaves my book.
+  const give = async (sticker: string, friend: string) => {
+    if (!user || giving) return;
+    setGiving(true);
+    const err = await giveSticker(user.id, friend, sticker);
+    setGiving(false);
+    if (err) return setInfo(err);
+    haptic.win();
+    setGivenIds((g) => new Set([...g, sticker]));
+    if (placed.some((p) => p.id === sticker)) persist(placed.filter((p) => p.id !== sticker));
+    setSelected(null);
+    setSheet(null);
+    setInfo(`Sent to ${friendList.find((f) => f.id === friend)?.name ?? "your friend"} 🎁`);
+  };
+  const unwrap = (g: StickerGift) => {
+    haptic.win();
+    void openStickerGift(g.id);
+    setGotGifts((all) => all.map((x) => (x.id === g.id ? { ...x, opened_at: new Date().toISOString() } : x)));
+  };
+
   const tapToPlace = (id: string) => {
     haptic.press();
     setSheet(null);
@@ -924,6 +977,11 @@ function StickerBook() {
                               {Math.min(p.value, c.goal)} of {c.goal} {c.kind === "total" ? "check-ins" : "days in a row"} · your best run counts
                             </Text>
                           )}
+                          {!done && c.kind !== "total" && (
+                            <Text className="mt-1 font-body text-xs font-semibold" style={{ color: SUB }}>
+                              Current streak: {curStreak} {curStreak === 1 ? "day" : "days"}
+                            </Text>
+                          )}
                           {e && !done && (
                             <View className="mt-1.5 h-2 overflow-hidden rounded-full" style={{ backgroundColor: "rgba(46,36,22,0.1)" }}>
                               <View style={{ width: `${(p.value / c.goal) * 100}%`, height: "100%", backgroundColor: PURPLE, borderRadius: 99 }} />
@@ -974,6 +1032,11 @@ function StickerBook() {
                           </Text>
                         )}
                       </View>
+                    )}
+                    {!done && c.kind === "streak" && (
+                      <Text className="mt-1 font-body text-xs font-semibold" style={{ color: SUB }}>
+                        Current streak: {curStreak} {curStreak === 1 ? "day" : "days"}
+                      </Text>
                     )}
                   </View>
                   {!done && (c.kind === "friends" || c.kind === "notes") && (
@@ -1355,6 +1418,84 @@ function StickerBook() {
     }
     // Phones: the collection opens here (2026-12-15).
     if (sheet.type === "add") return sheetFrame("Add stickers", collectionCard(true));
+    if (sheet.type === "give") {
+      const chosen = sheet.sticker ? stickerById(sheet.sticker) : null;
+      const friend = sheet.friend ? friendList.find((f) => f.id === sheet.friend) : null;
+      if (!friendList.length) {
+        return sheetFrame("Give a sticker", (
+          <Text className="font-body text-sm" style={{ color: SUB }}>Add a friend first. Then you can give them one of your daily stickers.</Text>
+        ));
+      }
+      if (!chosen) {
+        return sheetFrame(friend ? `Give ${friend.name} a sticker` : "Give a sticker", (
+          <View>
+            <Text className="mb-3 font-body text-sm" style={{ color: SUB }}>Pick one of your daily stickers. It leaves your book and goes to your friend.</Text>
+            <View className="flex-row flex-wrap" style={{ gap: 10 }}>
+              {daily.map((a) => (
+                <Pressable key={a.id} onPress={() => setSheet({ type: "give", sticker: a.id, friend: sheet.friend })} className="items-center hover:scale-105" style={{ width: 72 }}>
+                  <ArtSticker id={a.id} size={52} />
+                  <Text className="mt-1 text-center font-body text-xs font-semibold" style={{ color: INK }} numberOfLines={1}>{a.name}</Text>
+                </Pressable>
+              ))}
+            </View>
+          </View>
+        ));
+      }
+      if (!friend) {
+        return sheetFrame(`Give ${chosen.name}`, (
+          <View>
+            <Text className="mb-3 font-body text-sm" style={{ color: SUB }}>Who should get it?</Text>
+            {friendList.map((f) => (
+              <Pressable key={f.id} onPress={() => setSheet({ type: "give", sticker: sheet.sticker, friend: f.id })} className="mb-2 flex-row items-center rounded-2xl px-4 py-3 hover:opacity-80" style={{ backgroundColor: "rgba(142,92,184,0.08)" }}>
+                <Text className="flex-1 font-body text-base font-bold" style={{ color: INK }}>{f.name}</Text>
+                <Text className="font-body text-sm font-bold" style={{ color: PURPLE }}>→</Text>
+              </Pressable>
+            ))}
+          </View>
+        ));
+      }
+      return sheetFrame("Give a sticker", (
+        <View className="items-center">
+          <ArtSticker id={chosen.id} size={96} />
+          <Text className="mt-3 text-center font-body text-base font-bold" style={{ color: INK }}>Give {chosen.name} to {friend.name}?</Text>
+          <Text className="mt-1 text-center font-body text-sm" style={{ color: SUB }}>It leaves your sticker book and lands in theirs.</Text>
+          <Pressable onPress={() => void give(chosen.id, friend.id)} disabled={giving} className="mt-4 rounded-full px-8 py-3 hover:scale-105" style={{ backgroundColor: "#B5443A", opacity: giving ? 0.6 : 1 }}>
+            <Text className="font-body text-base font-bold text-white">{giving ? "Sending…" : "Give it 🎁"}</Text>
+          </Pressable>
+          <Pressable onPress={() => setSheet({ type: "give", friend: sheet.friend })} className="mt-3 hover:opacity-70">
+            <Text className="font-body text-sm font-bold" style={{ color: SUB }}>Pick a different sticker</Text>
+          </Pressable>
+        </View>
+      ));
+    }
+    if (sheet.type === "gift") {
+      const g = gotGifts.find((x) => x.id === sheet.id);
+      if (!g) return sheetFrame("A gift", <Text className="font-body text-sm" style={{ color: SUB }}>Loading…</Text>);
+      const from = friendNames.get(g.from_user) ?? "A friend";
+      const art = stickerById(giftStickerId(g));
+      return sheetFrame(`A gift from ${from}`, (
+        <View className="items-center">
+          {g.opened_at && art ? (
+            <>
+              <ArtSticker id={art.id} size={110} />
+              <Text className="mt-3 font-body text-base font-bold" style={{ color: INK }}>{art.name}</Text>
+              <Text className="mt-1 font-body text-sm" style={{ color: SUB }}>It's in your collection now.</Text>
+              <Pressable onPress={() => tapToPlace(art.id)} className="mt-4 rounded-full px-8 py-3 hover:scale-105" style={{ backgroundColor: PURPLE }}>
+                <Text className="font-body text-base font-bold text-white">Put it on this page</Text>
+              </Pressable>
+            </>
+          ) : (
+            <>
+              <Text style={{ fontSize: 84 }}>🎁</Text>
+              <Text className="mt-2 font-body text-sm" style={{ color: SUB }}>{from} gave you one of their daily stickers.</Text>
+              <Pressable onPress={() => unwrap(g)} className="mt-4 rounded-full px-8 py-3 hover:scale-105" style={{ backgroundColor: "#B5443A" }}>
+                <Text className="font-body text-base font-bold text-white">Open it</Text>
+              </Pressable>
+            </>
+          )}
+        </View>
+      ));
+    }
     if (sheet.type === "challenge") {
       const c = challenges.find((x) => x.id === sheet.id);
       if (!c) return sheetFrame("Physical sticker challenge ★", <Text className="font-body text-sm" style={{ color: SUB }}>Loading…</Text>);
@@ -1597,7 +1738,14 @@ function StickerBook() {
 
       {show("daily") && row(
         "Daily",
-        placeAllBtn(dailyTray.map((s) => s.id), "daily"),
+        <View className="flex-row items-center" style={{ gap: 6 }}>
+          {daily.length > 0 && (
+            <Pressable onPress={() => setSheet({ type: "give" })} accessibilityRole="button" className="rounded-full px-2.5 py-1 hover:scale-105" style={{ backgroundColor: "#FBEAE4" }}>
+              <Text className="font-body text-xs font-bold" style={{ color: "#B5443A" }}>🎁 Give one</Text>
+            </Pressable>
+          )}
+          {placeAllBtn(dailyTray.map((s) => s.id), "daily")}
+        </View>,
         <>
           {dailyTray.length === 0 && (
             <Text className="font-body text-xs" style={{ color: scene.subInk }}>
@@ -1628,6 +1776,23 @@ function StickerBook() {
       )}
 
       {show("notes") && noteTray.length > 0 && row("✉ Notes from friends", placeAllBtn(noteTray.map((s) => s.id), "notes"), noteTray.map((s) => trayItem(s)))}
+
+      {show("daily") && (wrappedGifts.length > 0 || giftArts.some((a) => !onPage.has(a.id))) &&
+        row(
+          "🎁 Gifts from friends",
+          placeAllBtn(giftArts.filter((a) => !onPage.has(a.id)).map((a) => a.id), "gifts"),
+          <>
+            {wrappedGifts.map((g) => (
+              <Pressable key={g.id} onPress={() => setSheet({ type: "gift", id: g.id })} accessibilityRole="button" accessibilityLabel="Open a gift" className="items-center hover:scale-105" style={{ width: TRAY + 10 }}>
+                <Text style={{ fontSize: TRAY * 0.7 }}>🎁</Text>
+                <Text className="font-body text-xs font-bold" style={{ color: scene.ink }} numberOfLines={1}>
+                  {friendNames.get(g.from_user) ?? "A friend"}
+                </Text>
+              </Pressable>
+            ))}
+            {giftArts.filter((a) => !onPage.has(a.id)).map((a) => trayItem(a))}
+          </>
+        )}
 
       {show("physical") && physical.length > 0 && row("Physical ★", null, physical.map(physicalItem))}
     </View>
@@ -2009,6 +2174,7 @@ function StickerBook() {
                         ]),
                     { icon: "↻", label: "Turn", on: () => setRot(p.id, p.rot + 15, true) },
                     ...(deco ? [{ icon: "⧉", label: "Copy", on: () => copyDecor(p.id) }] : []),
+                    ...(p.id.startsWith("daily:") ? [{ icon: "🎁", label: "Give", on: () => setSheet({ type: "give", sticker: p.id }) }] : []),
                     { icon: "✕", label: deco ? "Remove" : "Take off", on: () => removePlaced(p.id), danger: true },
                   ];
                   return (
@@ -2044,6 +2210,11 @@ function StickerBook() {
                   <Text className="font-body text-xs font-semibold" style={{ color: scene.ink }} numberOfLines={1}>
                     {stickerById(selected)?.name ?? stickerName(selected as StickerKind)}
                   </Text>
+                  {selected.startsWith("daily:") && (
+                    <Pressable onPress={() => setSheet({ type: "give", sticker: selected })} className="rounded-full px-3 py-1.5 hover:opacity-80" style={{ backgroundColor: "#FBEAE4" }}>
+                      <Text className="font-body text-xs font-bold" style={{ color: "#B5443A" }}>Give to a friend</Text>
+                    </Pressable>
+                  )}
                   {[
                     { label: "−", size: -0.15 },
                     { label: "+", size: 0.15 },
