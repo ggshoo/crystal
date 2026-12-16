@@ -263,6 +263,7 @@ const FX: Record<Booth, Fx[]> = {
   booth: ["flash"],
   trivia: ["wave"],
   rink: ["glide"],
+  craft: ["twinkle"],
 };
 
 function useLoop(ms: number, delay = 0) {
