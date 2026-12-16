@@ -40,9 +40,9 @@ export default function FinaleScreen() {
     <PartyScreen backLabel="← Home" back={() => router.replace("/")}>
       <View className="items-center" style={{ marginTop: 30 }}>
         <Host booth="mayor" size={170} />
-        <Title center>Thank you, friend!</Title>
+        <Title center>Thanks for the feedback.</Title>
         <Body color="#E8DDF5" center style={{ marginTop: 8 }}>
-          I'll read every idea and count every vote. Watch your mailbox for the next party invite.
+          I'll read every idea. And, always remember, your voice matters. Watch your mailbox for the next party invite.
         </Body>
         <View style={{ marginTop: 20, alignSelf: "stretch", gap: 10 }}>
           <Btn label="See my stickers" onPress={() => router.replace("/stickers")} />
