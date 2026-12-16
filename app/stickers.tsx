@@ -912,6 +912,46 @@ function StickerBook() {
                     );
   };
 
+  // A pack's challenges with progress (2026-12-16): used in the pack sheet
+  // and in the "Sticker pack challenges" list under the book.
+  const packChallengeList = (pk: Pack, open: boolean) => (
+    <>
+            {pk.challenges.map((c) => {
+              const v = progressNow ? challengeValue(c, progressNow, settings?.done) : 0;
+              const done = open || v >= c.goal;
+              return (
+                <View key={c.id} className="flex-row items-center gap-3 py-2.5" style={{ borderTopWidth: c === pk.challenges[0] ? 0 : 1, borderColor: "rgba(107,91,68,0.12)" }}>
+                  <View style={{ width: 24, height: 24, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: done ? PURPLE : "transparent", borderWidth: done ? 0 : 2, borderColor: "rgba(107,91,68,0.35)" }}>
+                    {done && <Text style={{ color: "#fff", fontSize: 12, fontWeight: "800" }}>✓</Text>}
+                  </View>
+                  <View className="flex-1">
+                    <Text className="font-body text-sm font-semibold" style={{ color: done ? "#9A8B76" : INK, textDecorationLine: done ? "line-through" : "none" }}>
+                      {c.label}
+                    </Text>
+                    {!done && c.goal > 1 && (
+                      <View className="mt-1.5 flex-row items-center" style={{ gap: 8 }}>
+                        <View className="h-1.5 overflow-hidden rounded-full" style={{ width: 150, backgroundColor: "rgba(107,91,68,0.12)" }}>
+                          <View style={{ width: `${(v / c.goal) * 100}%`, height: "100%", backgroundColor: PURPLE }} />
+                        </View>
+                        {v > 0 && (
+                          <Text className="font-body text-xs font-bold" style={{ color: PURPLE }}>
+                            {moreText(c, c.goal - v)}
+                          </Text>
+                        )}
+                      </View>
+                    )}
+                  </View>
+                  {!done && (c.kind === "friends" || c.kind === "notes") && (
+                    <Pressable onPress={() => router.push("/friends")} className="rounded-full px-3 py-1.5 hover:scale-105" style={{ backgroundColor: PURPLE }}>
+                      <Text className="font-body text-xs font-bold text-white">{c.kind === "friends" ? "Find friends" : "Send"}</Text>
+                    </Pressable>
+                  )}
+                </View>
+              );
+            })}
+    </>
+  );
+
   const renderSheet = () => {
     if (!sheet || !settings) return null;
     if (sheet.type === "bg") {
@@ -1337,39 +1377,7 @@ function StickerBook() {
       sheetFrame(pk.name, <>
         {(
           <View className="mb-4 rounded-3xl px-4 py-2" style={{ backgroundColor: "rgba(255,255,255,0.7)" }}>
-            {pk.challenges.map((c) => {
-              const v = progressNow ? challengeValue(c, progressNow, settings?.done) : 0;
-              const done = open || v >= c.goal;
-              return (
-                <View key={c.id} className="flex-row items-center gap-3 py-2.5" style={{ borderTopWidth: c === pk.challenges[0] ? 0 : 1, borderColor: "rgba(107,91,68,0.12)" }}>
-                  <View style={{ width: 24, height: 24, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: done ? PURPLE : "transparent", borderWidth: done ? 0 : 2, borderColor: "rgba(107,91,68,0.35)" }}>
-                    {done && <Text style={{ color: "#fff", fontSize: 12, fontWeight: "800" }}>✓</Text>}
-                  </View>
-                  <View className="flex-1">
-                    <Text className="font-body text-sm font-semibold" style={{ color: done ? "#9A8B76" : INK, textDecorationLine: done ? "line-through" : "none" }}>
-                      {c.label}
-                    </Text>
-                    {!done && c.goal > 1 && (
-                      <View className="mt-1.5 flex-row items-center" style={{ gap: 8 }}>
-                        <View className="h-1.5 overflow-hidden rounded-full" style={{ width: 150, backgroundColor: "rgba(107,91,68,0.12)" }}>
-                          <View style={{ width: `${(v / c.goal) * 100}%`, height: "100%", backgroundColor: PURPLE }} />
-                        </View>
-                        {v > 0 && (
-                          <Text className="font-body text-xs font-bold" style={{ color: PURPLE }}>
-                            {moreText(c, c.goal - v)}
-                          </Text>
-                        )}
-                      </View>
-                    )}
-                  </View>
-                  {!done && (c.kind === "friends" || c.kind === "notes") && (
-                    <Pressable onPress={() => router.push("/friends")} className="rounded-full px-3 py-1.5 hover:scale-105" style={{ backgroundColor: PURPLE }}>
-                      <Text className="font-body text-xs font-bold text-white">{c.kind === "friends" ? "Find friends" : "Send"}</Text>
-                    </Pressable>
-                  )}
-                </View>
-              );
-            })}
+            {packChallengeList(pk, open)}
           </View>
         )}
         <View className="mb-4 flex-row flex-wrap justify-center" style={{ gap: 10 }}>
@@ -2082,6 +2090,36 @@ function StickerBook() {
                   {physical.map((c) => challengeRow(c))}
                 </View>
               )}
+
+              {/* Every sticker pack's challenges in one list (2026-12-16).
+                  Unlocked packs fold to one line; tap a pack to open it. */}
+              <View className="mt-5 rounded-3xl px-4 py-4" style={glassSurface}>
+                <Text className="mb-2 font-body text-xs font-bold uppercase tracking-widest" style={{ color: scene.ink }}>
+                  Sticker pack challenges
+                </Text>
+                {PACKS.map((pk) => {
+                  const open = unlocked(pk);
+                  return (
+                    <View key={pk.id} className="mb-2 rounded-2xl px-3 py-2" style={{ backgroundColor: "rgba(255,255,255,0.6)" }}>
+                      <Pressable
+                        onPress={() => (trackPackViewed({ pack: pk.id, unlocked: open, from: "challenge_list" }), setSheet({ type: "pack", id: pk.id }))}
+                        className="flex-row items-center justify-between py-1 hover:opacity-80"
+                      >
+                        <View className="flex-row items-center" style={{ gap: 8 }}>
+                          <View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: pk.color }} />
+                          <Text className="font-body text-sm font-bold" style={{ color: INK }}>
+                            {pk.name}
+                          </Text>
+                        </View>
+                        <Text className="font-body text-xs font-bold" style={{ color: open ? "#3E7D3A" : SUB }}>
+                          {open ? "Unlocked ✓" : `${doneCount(pk)} of ${pk.challenges.length} →`}
+                        </Text>
+                      </Pressable>
+                      {!open && packChallengeList(pk, open)}
+                    </View>
+                  );
+                })}
+              </View>
               </>)}
             </>
           )}

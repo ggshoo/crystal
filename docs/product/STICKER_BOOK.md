@@ -45,6 +45,7 @@ Decided with Gigi on 2026-12-07, updated 2026-12-15. Live at crystal.gigihsu.com
 ## Sticker packs
 - A pack is a background plus stickers that fit it, earned by finishing all its challenges (counting from Dec 7, 2026).
 - Vineyard (Napa style, 2026-12-15): three vine rows (short, ripe, long), a row end post and a young vine to build rows of any length; château, Cabernet, glass of red, cheese board, valley balloon, cypress trees, olive branch, cork and screw, picnic basket, grape bunch, barrel, golden grape. The background keeps its sun.
+- Every pack's challenges are also listed under the book in "Sticker pack challenges" (2026-12-16). Unlocked packs fold to one line; tap a pack to open it.
 - Challenges:
   - Farm: 2 days in a row; 3 check-ins; 5 check-ins.
   - Vineyard: 3 days in a row; add a friend; send a note; 5 days in a row.
