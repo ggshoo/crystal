@@ -14,7 +14,7 @@ The Christmas Sticker Party: invites Sat Dec 19, wrap by Wed Dec 23, party Sat D
 ## Screens
 - Home card: `components/party/PartyHomeCard.tsx` (quiet on Dec 24 and 25).
 - `app/party/invite.tsx` (who's going, 3-friend rule, RSVP, wish, Secret Santa), `forward.tsx`, `wrap.tsx`.
-- `app/party/index.tsx`: doors (said yes, 3 friends, checked in today), entry movie, the Mayor's guide (gives card and map), the two plazas.
+- `app/party/index.tsx`: doors (said yes, 3 friends, checked in today), entry movie, the Mayor's guide (gives card and map), the two plazas. Each plaza is a winding market lane (`components/party/PlazaMap.tsx`) with a booth at every bend, trees, lamps and string lights.
 - `app/party/b/[booth].tsx` → `components/party/Booths.tsx` and `Games.tsx`.
 - `card.tsx`, `prize.tsx`, `finale.tsx` (top 3 movie, then the Mayor's 4 questions), `promo.tsx`.
 - Your grape: `app/profile.tsx`, `components/WearingGrape.tsx`, `lib/grape.ts`. A "Dress up your grape" home card (`components/GrapeNewsCard.tsx`) shows Dec 16 and 17, 2026 to people who haven't set a grape; closing it hides it on that device.
