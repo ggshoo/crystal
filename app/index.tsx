@@ -21,7 +21,9 @@ import { Popup, PopupText } from "@/components/StickerPopup";
 import { GrapeCompanion } from "@/components/GrapeCompanion";
 import { Scene } from "@/components/Scene";
 import { CountBadge, FriendsIcon, MailboxIcon, StickerBookIcon, WineGlassIcon } from "@/components/NavIcons";
-import { type Friend, mailSeenAt, myFriends, notesForMe, publishStats, takePendingInvite } from "@/lib/social";
+import { type Friend, mailSeenAt, myFriends, notesForMe, openedGifts, openGift, publishStats, takePendingInvite } from "@/lib/social";
+import { type Gift, giftWaiting, setOpenedGifts } from "@/lib/gifts";
+import { haptic } from "@/lib/haptics";
 
 import { loadSettings } from "@/lib/stickerBook";
 
@@ -77,6 +79,9 @@ function Home() {
   const [claimable, setClaimable] = useState<string | null>(null);
   const [mailGoal, setMailGoal] = useState<{ id: string; kind: string; value: number; goal: number } | null>(null);
   const [careOpen, setCareOpen] = useState(false);
+  // Christmas package (2026-12-15): waiting gift, and the open/reveal popup.
+  const [gift, setGift] = useState<Gift | null>(null);
+  const [giftStage, setGiftStage] = useState<"closed" | "box" | "seed">("closed");
   const [unreadNotes, setUnreadNotes] = useState(0);
   // Friend requests waiting for me (2026-12-10).
   const [requests, setRequests] = useState<Friend[]>([]);
@@ -100,14 +105,18 @@ function Home() {
     }
     let cancelled = false;
     (async () => {
-      const [all, profileRes] = await Promise.all([
+      const [all, profileRes, gifts] = await Promise.all([
         fetchAllEntries(user.id),
         supabase
           .from("profiles")
           .select("display_name")
           .eq("id", user.id)
           .single(),
+        openedGifts(user.id).catch(() => ({}) as Record<string, string>),
       ]);
+      // Gift seeds count toward every streak from here on.
+      setOpenedGifts(gifts);
+      if (!cancelled) setGift(giftWaiting(gifts));
       const [seenSet, cs, es, mail, notes, friendList, mailSeen] = await Promise.all([
         loadSeen(user.id),
         fetchChallenges(),
@@ -576,6 +585,15 @@ function Home() {
                 ) : (
                   <View className="mt-9 items-center">
                     <GlassButton label={resume ? resumeLabel : primaryLabel} onPress={resume ? pickUp : primaryOnPress} />
+                    {gift && (
+                      <HomeSlot
+                        icon="🎁"
+                        title={gift.title}
+                        sub={`For you. Open it any time until ${gift.until.getMonth() === 11 ? "Dec" : ""} ${new Date(gift.until.getTime() - 1).getDate()}.`}
+                        tint="#B5443A"
+                        onPress={() => setGiftStage("box")}
+                      />
+                    )}
                     {/* One quiet slot (2026-12-15): only when it matters. */}
                     {!resume && care?.rainWaiting && (
                       <HomeSlot icon="🌦️" title="R&R day" sub="Rain and rest. Check in before noon and yesterday still counts." tint="#5E9AC9" onPress={() => setCareOpen(true)} />
@@ -655,6 +673,41 @@ function Home() {
       {/* New friend: which of your pages they can see (2026-12-11). */}
       {freshStickers.length === 0 && freshRequests.length === 0 && <NewFriendPages />}
       {/* Streak care (2026-12-15): saved seeds and R&R days. */}
+      {/* Christmas package: tap to open, then the seed inside (2026-12-15). */}
+      {giftStage !== "closed" && gift && (
+        giftStage === "box" ? (
+          <Popup
+            art={<Text style={{ fontSize: 72 }}>🎁</Text>}
+            title={gift.title}
+            action="Open it"
+            onAction={() => {
+              haptic.win();
+              setGiftStage("seed");
+              if (user) void openGift(user.id, gift.id).then((g) => setOpenedGifts(g));
+              // Count it right away, before the save comes back.
+              setOpenedGifts({ [gift.id]: new Date().toISOString() });
+              setEntries((e) => (e ? [...e] : e));
+            }}
+            secondary="Later"
+            onSecondary={() => setGiftStage("closed")}
+          >
+            <PopupText>Something small to keep your garden growing. Open it any time until Dec 26.</PopupText>
+          </Popup>
+        ) : (
+          <Popup
+            art={<SeedIcon size={84} />}
+            title="A seed for you 🎄"
+            action="Merry Christmas"
+            onAction={() => {
+              setGiftStage("closed");
+              setGift(null);
+            }}
+          >
+            <PopupText>It's saved with your others. If you miss a day, it covers it, so your streak keeps going.</PopupText>
+          </Popup>
+        )
+      )}
+
       {careOpen && care && (
         <Popup title={`${streak} ${streak === 1 ? "day" : "days"} in a row`} action="Got it" onAction={() => setCareOpen(false)}>
           <View className="mb-3 flex-row justify-center" style={{ gap: 5 }}>

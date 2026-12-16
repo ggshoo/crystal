@@ -221,6 +221,7 @@ async function mySettings(me: string): Promise<{ settings: BookSettings; placed:
       privatePages: st.privatePages ?? book?.settings?.privatePages,
       share: st.share ?? book?.settings?.share,
       picks: { ...(book?.settings?.picks ?? {}), ...(st.picks ?? {}) },
+      gifts: { ...(book?.settings?.gifts ?? {}), ...(st.gifts ?? {}) },
     },
     placed: book?.placed ?? [],
   };
@@ -249,6 +250,22 @@ export async function setPagesForFriend(me: string, friend: string, pages: numbe
 export async function dailyPick(me: string, day: string): Promise<number | undefined> {
   const { settings } = await mySettings(me);
   return settings.picks?.[day];
+}
+
+/** Holiday gifts opened so far (2026-12-15). */
+export async function openedGifts(me: string): Promise<Record<string, string>> {
+  const { settings } = await mySettings(me);
+  return settings.gifts ?? {};
+}
+
+/** Open a holiday gift. Saved with the book so it syncs. */
+export async function openGift(me: string, id: string): Promise<Record<string, string>> {
+  const { settings, placed } = await mySettings(me);
+  const gifts = { ...(settings.gifts ?? {}), [id]: settings.gifts?.[id] ?? new Date().toISOString() };
+  const next = { ...settings, gifts };
+  await saveSettings(me, next);
+  await pushPage(me, placed, next);
+  return gifts;
 }
 
 /** Every day's pick, for working out which decor has been earned. */
