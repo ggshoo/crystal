@@ -174,6 +174,7 @@ export default function PartyHome() {
   };
 
   return (
+    <View style={{ flex: 1, backgroundColor: NAVY }}>
     <PartyScreen backLabel="← Home" back={() => router.replace("/")} bg={NAVY}>
       <View className="flex-row items-center justify-between" style={{ marginTop: -4 }}>
         <View>
@@ -208,7 +209,9 @@ export default function PartyHome() {
         ⭐ {points} points · {friends} friend{friends === 1 ? "" : "s"} here
       </Text>
 
-      <PlazaMap plaza={plaza} party={st} onBooth={openBooth} />
+      <ZoomIn>
+        <PlazaMap plaza={plaza} party={st} onBooth={openBooth} reveal />
+      </ZoomIn>
 
       <View className="mt-2 flex-row justify-center" style={{ gap: 8 }}>
         {PLAZAS.map((p, i) => (
@@ -247,6 +250,8 @@ export default function PartyHome() {
         </View>
       )}
     </PartyScreen>
+    <SceneOpen title={P.name} />
+    </View>
   );
 }
 
@@ -348,3 +353,54 @@ export function EntryMovie({ name, onDone }: { name: string; onDone: () => void 
   );
 }
 
+
+/** The map pulls back like a camera as you walk in. */
+function ZoomIn({ children }: { children: React.ReactNode }) {
+  const a = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    Animated.timing(a, { toValue: 1, duration: 2200, delay: 250, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
+  }, [a]);
+  return (
+    <Animated.View style={{ opacity: a.interpolate({ inputRange: [0, 0.3, 1], outputRange: [0, 1, 1] }), transform: [{ scale: a.interpolate({ inputRange: [0, 1], outputRange: [1.6, 1] }) }] }}>
+      {children}
+    </Animated.View>
+  );
+}
+
+/**
+ * Walking in: two dark curtains part from the middle with a seam of gold
+ * light, and the plaza name glows, like the opening of a movie.
+ */
+function SceneOpen({ title }: { title: string }) {
+  const { width } = useWindowDimensions();
+  const a = useRef(new Animated.Value(0)).current;
+  const glow = useRef(new Animated.Value(0)).current;
+  const [done, setDone] = useState(false);
+  useEffect(() => {
+    Animated.sequence([
+      Animated.timing(glow, { toValue: 1, duration: 500, useNativeDriver: true }),
+      Animated.delay(450),
+      Animated.parallel([
+        Animated.timing(a, { toValue: 1, duration: 1700, easing: Easing.inOut(Easing.cubic), useNativeDriver: true }),
+        Animated.timing(glow, { toValue: 0, duration: 900, useNativeDriver: true }),
+      ]),
+    ]).start(() => setDone(true));
+  }, [a, glow]);
+  if (done) return null;
+  const half = width / 2 + 2;
+  return (
+    <View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0 }}>
+      <Animated.View style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: half, backgroundColor: "#141332", transform: [{ translateX: a.interpolate({ inputRange: [0, 1], outputRange: [0, -half] }) }] }} />
+      <Animated.View style={{ position: "absolute", right: 0, top: 0, bottom: 0, width: half, backgroundColor: "#141332", transform: [{ translateX: a.interpolate({ inputRange: [0, 1], outputRange: [0, half] }) }] }} />
+      <Animated.View style={{ position: "absolute", left: width / 2 - 2, top: 0, bottom: 0, width: 4, backgroundColor: GOLD, opacity: glow, shadowColor: GOLD, shadowOpacity: 1, shadowRadius: 20 }} />
+      <Animated.View style={{ position: "absolute", left: 0, right: 0, top: "42%", alignItems: "center", opacity: glow }}>
+        <Text className="font-body text-xs font-bold uppercase" style={{ color: GOLD, letterSpacing: 3 }}>
+          Now entering
+        </Text>
+        <Text className="mt-1 font-display" style={{ color: "#FFF7EC", fontSize: 30 }}>
+          {title}
+        </Text>
+      </Animated.View>
+    </View>
+  );
+}
