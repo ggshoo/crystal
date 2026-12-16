@@ -3,7 +3,7 @@ import { Animated, Easing, Pressable, Text, useWindowDimensions, View } from "re
 import { SvgXml } from "react-native-svg";
 
 import { CREAM, INK } from "@/components/party/ui";
-import { WearingGrape } from "@/components/WearingGrape";
+import { type Outfit, WearingGrape } from "@/components/WearingGrape";
 import { BOOTH_NAME, type Booth, boothDay, boothOpen, type PartyState, PLAZAS } from "@/lib/party";
 import { PARTY_ICON, PARTY_ICON_GREY } from "@/lib/partyArt";
 
@@ -16,40 +16,65 @@ export function PlazaMap({ plaza, party, onBooth, still, reveal }: { plaza: numb
   const { width } = useWindowDimensions();
   const W = Math.min(width - 36, 524) * (still ? 0.86 : 1);
   const P = PLAZAS[plaza];
-  const n = P.ring.length + 1; // every booth sits along one winding lane
-  const H = W * (0.42 + n * 0.2);
+  const n = P.ring.length + 1;
+  const H = W * 1.42;
   const cx = W / 2;
   const icon = W * 0.27;
 
-  // The lane: an S-curve that winds down the plaza.
-  const top = H * 0.05;
-  const bot = H * 0.97;
-  const amp = W * 0.22;
-  // One bend per booth, so each booth sits at the outside of a bend, left then right.
-  const lane = (t: number) => ({ x: cx + Math.sin(t * Math.PI * n + (plaza ? Math.PI : 0)) * amp, y: top + t * (bot - top) });
-  const pts = Array.from({ length: 80 }, (_, i) => lane(i / 79));
-  const path = pts.map((q, i) => `${i ? "L" : "M"}${q.x.toFixed(1)} ${q.y.toFixed(1)}`).join(" ");
-  const lights = Array.from({ length: 34 }, (_, i) => {
-    const q = lane((i + 0.5) / 34);
-    const side = i % 2 ? 1 : -1;
-    return `<circle cx="${(q.x + side * W * 0.07).toFixed(1)}" cy="${q.y.toFixed(1)}" r="3" fill="${["#FFD86B", "#F28FA6", "#8FC1E3", "#A8CC8C"][i % 4]}"/>`;
-  }).join("");
-  const tree = (x: number, y: number, s: number) =>
-    `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${s})"><path d="M0 -26 L14 -4 L8 -4 L18 12 L-18 12 L-8 -4 L-14 -4 Z" fill="#4E7E5C" stroke="#2A1E30" stroke-width="2" stroke-linejoin="round"/><rect x="-3" y="12" width="6" height="6" fill="#8A6446"/><path d="M-8 -6 h16 M-12 6 h24" stroke="#fff" stroke-width="2.5" opacity=".75"/></g>`;
-  const lamp = (x: number, y: number) =>
-    `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)})"><circle cy="-22" r="12" fill="#FFD86B" opacity=".25"/><path d="M0 0 V-20" stroke="#2A1E30" stroke-width="2.5"/><circle cy="-22" r="4.5" fill="#FFD86B" stroke="#2A1E30" stroke-width="1.5"/></g>`;
-  // Booths alternate sides of the lane; trees and lamps fill the other side.
-  const spots: { b: Booth; x: number; y: number; size: number }[] = [];
-  const decor: string[] = [];
-  const order: Booth[] = [...P.ring.slice(0, Math.ceil(P.ring.length / 2)), P.center, ...P.ring.slice(Math.ceil(P.ring.length / 2))];
-  order.forEach((b, i) => {
-    const q = lane((i + 0.5) / n);
-    const big = b === P.center;
-    spots.push({ b, x: q.x, y: q.y, size: big ? icon * 1.25 : icon });
-    const side = q.x >= cx ? 1 : -1;
-    const ox = cx - side * W * 0.27;
-    decor.push(i % 2 ? lamp(ox, q.y + 12) : tree(ox, q.y + 4, 0.9));
+  // A round market square, a little uneven like a real one, around a big
+  // center (the Gift Tree, or the Skating Pond).
+  const CY = H * 0.57;
+  const R = W * 0.37;
+  const RY = H * 0.3;
+  const wob = [1, 0.93, 1.05, 0.96, 1.03, 0.94, 1.02];
+  const ring = (ang: number) => {
+    const k = 1 + 0.035 * Math.sin(ang * 3 + plaza) + 0.02 * Math.cos(ang * 5);
+    return { x: cx + Math.cos(ang) * R * k, y: CY + Math.sin(ang) * RY * k };
+  };
+  // Walkers stroll round the ring.
+  const lane = (t: number) => ring(-Math.PI / 2 + t * Math.PI * 2);
+  const ringPath = Array.from({ length: 73 }, (_, i) => ring((i / 72) * Math.PI * 2)).map((q, i) => `${i ? "L" : "M"}${q.x.toFixed(1)} ${q.y.toFixed(1)}`).join(" ") + " Z";
+  // A path that curls from the ring in toward the center.
+  const curl = Array.from({ length: 90 }, (_, i) => {
+    const t = i / 89;
+    const ang = -Math.PI / 2 + t * 2.1 * Math.PI;
+    const f = 1 - 0.72 * t;
+    return { x: cx + Math.cos(ang) * R * f, y: CY + Math.sin(ang) * RY * f };
+  })
+    .map((q, i) => `${i ? "L" : "M"}${q.x.toFixed(1)} ${q.y.toFixed(1)}`)
+    .join(" ");
+
+  const spots: { b: Booth; x: number; y: number; size: number }[] = [{ b: P.center, x: cx, y: CY, size: icon * 1.4 }];
+  const lamps: string[] = [];
+  P.ring.forEach((b, i) => {
+    const ang = -Math.PI / 2 + (i / P.ring.length) * Math.PI * 2;
+    const q = ring(ang);
+    const w = wob[i % wob.length];
+    spots.push({ b, x: cx + (q.x - cx) * w, y: CY + (q.y - CY) * w, size: icon });
+    const l = ring(ang + Math.PI / P.ring.length);
+    lamps.push(`<g transform="translate(${l.x.toFixed(1)} ${l.y.toFixed(1)})"><circle cy="-26" r="13" fill="#FFD86B" opacity=".25"/><path d="M0 0 V-22" stroke="#2A1E30" stroke-width="2.5"/><circle cy="-24" r="5" fill="#FFD86B" stroke="#2A1E30" stroke-width="2"/></g>`);
   });
+  // String lights swagged between lamp posts.
+  const swags = P.ring
+    .map((_, i) => {
+      const a1 = -Math.PI / 2 + ((i + 0.5) / P.ring.length) * Math.PI * 2;
+      const a2 = -Math.PI / 2 + ((i + 1.5) / P.ring.length) * Math.PI * 2;
+      const p1 = ring(a1);
+      const p2 = ring(a2);
+      const mx = (p1.x + p2.x) / 2 + (cx - (p1.x + p2.x) / 2) * 0.12;
+      const my = (p1.y + p2.y) / 2 + (CY - (p1.y + p2.y) / 2) * 0.12 + 10;
+      const bulbs = [0.2, 0.4, 0.6, 0.8]
+        .map((t, k) => {
+          const x = (1 - t) * (1 - t) * p1.x + 2 * (1 - t) * t * mx + t * t * p2.x;
+          const y = (1 - t) * (1 - t) * (p1.y - 24) + 2 * (1 - t) * t * my + t * t * (p2.y - 24);
+          return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3" fill="${["#FFD86B", "#F28FA6", "#8FC1E3", "#A8CC8C"][(i + k) % 4]}"/>`;
+        })
+        .join("");
+      return `<path d="M${p1.x.toFixed(1)} ${(p1.y - 24).toFixed(1)} Q${mx.toFixed(1)} ${my.toFixed(1)} ${p2.x.toFixed(1)} ${(p2.y - 24).toFixed(1)}" fill="none" stroke="#2A1E30" stroke-width="1.2" opacity=".5"/>${bulbs}`;
+    })
+    .join("");
+  const tree = (x: number, y: number, sc: number) =>
+    `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${sc})"><path d="M0 -26 L14 -4 L8 -4 L18 12 L-18 12 L-8 -4 L-14 -4 Z" fill="#4E7E5C" stroke="#2A1E30" stroke-width="2" stroke-linejoin="round"/><rect x="-3" y="12" width="6" height="6" fill="#8A6446"/><path d="M-8 -6 h16 M-12 6 h24" stroke="#fff" stroke-width="2.5" opacity=".8"/></g>`;
   useEffect(() => {
     if (!reveal) return;
     const mid = (spots.length - 1) / 2;
@@ -61,13 +86,19 @@ export function PlazaMap({ plaza, party, onBooth, still, reveal }: { plaza: numb
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [reveal, plaza]);
   const bg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}">
-<rect x="0" y="0" width="${W}" height="${H}" rx="${W * 0.08}" fill="${plaza === 0 ? "#3E3A72" : "#36406E"}"/>
-<path d="${path}" fill="none" stroke="#2A2858" stroke-width="${W * 0.14}" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/>
-<path d="${path}" fill="none" stroke="#EDE4D3" stroke-width="${W * 0.11}" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="${path}" fill="none" stroke="#D9CDB8" stroke-width="2" stroke-dasharray="5 10"/>
-${lights}
-${decor.join("")}
-${tree(W * 0.08, H * 0.03 + 24, 0.8)}${tree(W * 0.93, H * 0.98 - 14, 0.8)}
+<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#141433"/><stop offset="1" stop-color="#4A3F78"/></linearGradient></defs>
+<rect x="0" y="0" width="${W}" height="${H}" rx="${W * 0.07}" fill="#EEEAF6"/>
+<path d="M0 ${W * 0.07} Q0 0 ${W * 0.07} 0 H${W - W * 0.07} Q${W} 0 ${W} ${W * 0.07} V${H * 0.17} Q${W * 0.75} ${H * 0.2} ${W * 0.5} ${H * 0.175} T0 ${H * 0.18} Z" fill="url(#sky)"/>
+<circle cx="${W * 0.86}" cy="${H * 0.075}" r="${W * 0.04}" fill="#FBEFC0"/>
+<circle cx="${W * 0.12}" cy="${H * 0.05}" r="1.6" fill="#fff"/><circle cx="${W * 0.34}" cy="${H * 0.1}" r="1.2" fill="#fff"/><circle cx="${W * 0.62}" cy="${H * 0.04}" r="1.6" fill="#fff"/>
+<ellipse cx="${cx}" cy="${CY}" rx="${R * 1.24}" ry="${RY * 1.2}" fill="#E3DCF0"/>
+<path d="${ringPath}" fill="none" stroke="#D2C7B4" stroke-width="${W * 0.05}" stroke-linejoin="round"/>
+<path d="${ringPath}" fill="none" stroke="#fff" stroke-width="2.5" stroke-dasharray="1 9" stroke-linecap="round"/>
+<path d="${curl}" fill="none" stroke="#D2C7B4" stroke-width="${W * 0.03}" stroke-linecap="round"/>
+<path d="${curl}" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="1 8" stroke-linecap="round"/>
+${tree(W * 0.07, H * 0.25, 0.8)}${tree(W * 0.93, H * 0.27, 0.75)}${tree(W * 0.06, H * 0.94, 0.85)}${tree(W * 0.94, H * 0.95, 0.8)}
+${swags}
+${lamps.join("")}
 </svg>`;
 
   return (
@@ -211,33 +242,35 @@ export function BoothLife({ booth, size, children }: { booth: Booth; size: numbe
 
 /** Little grapes strolling down the lane, in different colors. */
 function Walkers({ lane, W }: { lane: (t: number) => { x: number; y: number }; W: number }) {
-  const walkers = [
-    { color: "#F2A7BD", dur: 26000, delay: 0, sticker: "party:christmas-2026:gingerbread" },
-    { color: "#B5D68E", dur: 31000, delay: 9000, sticker: null },
-    { color: "#A9CFEA", dur: 28000, delay: 17000, sticker: "party:christmas-2026:candle" },
+  const walkers: { color: string; dur: number; delay: number; sticker: string | null; outfit: Outfit[] }[] = [
+    { color: "#F2A7BD", dur: 22000, delay: 0, sticker: "party:christmas-2026:gingerbread", outfit: ["santa", "skates"] },
+    { color: "#B5D68E", dur: 30000, delay: 6000, sticker: null, outfit: ["scarf", "gift"] },
+    { color: "#A9CFEA", dur: 20000, delay: 12000, sticker: "party:christmas-2026:candle", outfit: ["scarf", "skates"] },
+    { color: "#F2D27A", dur: 33000, delay: 18000, sticker: null, outfit: ["antlers"] },
   ];
   return (
     <>
       {walkers.map((w, i) => (
-        <Walker key={i} lane={lane} size={W * 0.075} {...w} reverse={i === 1} />
+        <Walker key={i} lane={lane} size={W * 0.085} {...w} reverse={i % 2 === 1} />
       ))}
     </>
   );
 }
 
-function Walker({ lane, size, color, dur, delay, sticker, reverse }: { lane: (t: number) => { x: number; y: number }; size: number; color: string; dur: number; delay: number; sticker: string | null; reverse?: boolean }) {
+function Walker({ lane, size, color, dur, delay, sticker, reverse, outfit }: { lane: (t: number) => { x: number; y: number }; size: number; color: string; dur: number; delay: number; sticker: string | null; reverse?: boolean; outfit: Outfit[] }) {
+  const skating = outfit.includes("skates");
   const t = useRef(new Animated.Value(0)).current;
   const step = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     const a = Animated.loop(Animated.sequence([Animated.delay(delay), Animated.timing(t, { toValue: 1, duration: dur, easing: Easing.linear, useNativeDriver: true }), Animated.timing(t, { toValue: 0, duration: 0, useNativeDriver: true })]));
-    const b = Animated.loop(Animated.sequence([Animated.timing(step, { toValue: 1, duration: 260, useNativeDriver: true }), Animated.timing(step, { toValue: 0, duration: 260, useNativeDriver: true })]));
+    const b = Animated.loop(Animated.sequence([Animated.timing(step, { toValue: 1, duration: outfit.includes("skates") ? 700 : 260, useNativeDriver: true }), Animated.timing(step, { toValue: 0, duration: outfit.includes("skates") ? 700 : 260, useNativeDriver: true })]));
     a.start();
     b.start();
     return () => {
       a.stop();
       b.stop();
     };
-  }, [t, step, dur, delay]);
+  }, [t, step, dur, delay, outfit]);
   const N = 24;
   const ins = Array.from({ length: N + 1 }, (_, i) => i / N);
   const pts = ins.map((u) => lane(reverse ? 1 - u : u));
@@ -252,12 +285,13 @@ function Walker({ lane, size, color, dur, delay, sticker, reverse }: { lane: (t:
         transform: [
           { translateX: t.interpolate({ inputRange: ins, outputRange: pts.map((p) => p.x) }) },
           { translateY: t.interpolate({ inputRange: ins, outputRange: pts.map((p) => p.y) }) },
-          { translateY: step.interpolate({ inputRange: [0, 1], outputRange: [0, -2] }) },
-          { rotate: step.interpolate({ inputRange: [0, 1], outputRange: ["-4deg", "4deg"] }) },
+          // Walkers bob with each step; skaters lean and glide.
+          { translateY: step.interpolate({ inputRange: [0, 1], outputRange: skating ? [0, 0] : [0, -2] }) },
+          { rotate: step.interpolate({ inputRange: [0, 1], outputRange: skating ? ["-9deg", "9deg"] : ["-4deg", "4deg"] }) },
         ],
       }}
     >
-      <WearingGrape color={color} sticker={sticker} size={size} />
+      <WearingGrape color={color} sticker={sticker} size={size} outfit={outfit} />
     </Animated.View>
   );
 }
