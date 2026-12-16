@@ -224,13 +224,6 @@ function ForAFriend({
   );
 }
 
-const BOXING_DAY_FACTS = [
-  "Boxing Day is December 26, the day after Christmas.",
-  "In the UK and several Commonwealth countries, Boxing Day is a public holiday.",
-  "The name may refer to historic gift boxes given to workers and people in need.",
-  "Some countries observe Boxing Day on December 26 and continue celebrations on December 27.",
-];
-
 export function SoupKitchen() {
   const me = useMe();
   const { got, claim } = useEarn();
@@ -241,7 +234,6 @@ export function SoupKitchen() {
   const [owned, setOwned] = useState<string[]>([]);
   const [selected, setSelected] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
-  const fact = BOXING_DAY_FACTS[new Date().getDate() % BOXING_DAY_FACTS.length];
   const reload = async () => {
     if (!me) return;
     const [p, total, donations, entries, craft] = await Promise.all([myPoints(), communityDonations(), myDonations(), fetchAllEntries(me.id), hasSoupCraftToday()]);
@@ -269,12 +261,11 @@ export function SoupKitchen() {
     else setMsg("You can make one customer soup bowl sticker each day after donating.");
   };
   return (
-    <BoothShell booth="soup" line="Welcome to the Varwick Soup Kitchen. Give what you can, warm the community, and make a soup sticker after you donate.">
+    <BoothShell booth="soup" line={donated ? "Did you know? Boxing Day is December 26, the day after Christmas." : "Welcome to the Varwick Soup Kitchen. Give what you can, warm the community, and make a soup sticker after you donate."}>
       {got && <EarnedSticker slot="soup" />}
       <Card>
         <Kicker color={RED}>Today at the kitchen</Kicker>
         <Body style={{ marginTop: 6 }}>50 points becomes $5 for the Varwick Warming Center. Or donate one sticker for $1. Donations are recorded in the community total.</Body>
-        <Body style={{ marginTop: 8, color: SUB, fontStyle: "italic" }}>Did you know? {fact}</Body>
       </Card>
       <Card>
         <View className="flex-row items-center justify-between">
