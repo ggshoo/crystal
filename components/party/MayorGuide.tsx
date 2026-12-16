@@ -1,23 +1,42 @@
-import { Text, View } from "react-native";
+import type React from "react";
+import { useState } from "react";
+import { Pressable, Text, View } from "react-native";
 import { SvgXml } from "react-native-svg";
 
+import { PlazaMap } from "@/components/party/PlazaMap";
 import { Body, Bubble, Btn, Card, GOLD, Host, Kicker, PartyScreen } from "@/components/party/ui";
-import { PRIZE_NAME } from "@/lib/party";
-import { PARTY_STICKER } from "@/lib/partyArt";
+import { type PartyState, PLAZAS, PRIZE_NAME } from "@/lib/party";
+import { PARTY_ICON, PARTY_STICKER } from "@/lib/partyArt";
 
 const MAP_ICON = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 56 56"><path d="M6 14 L20 9 L36 14 L50 9 V42 L36 47 L20 42 L6 47 Z" fill="#FFF3DD" stroke="#2A1E30" stroke-width="2.5" stroke-linejoin="round"/><path d="M20 9 V42 M36 14 V47" stroke="#2A1E30" stroke-width="2"/><path d="M10 34 q8 -10 16 -4 t16 -8" fill="none" stroke="#B5443A" stroke-width="2.4" stroke-dasharray="3 3"/><circle cx="42" cy="21" r="3.5" fill="#4E7E5C" stroke="#2A1E30" stroke-width="1.5"/></svg>`;
 const CARD_ICON = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 56 56"><rect x="6" y="8" width="44" height="40" rx="6" fill="#FFF3DD" stroke="#2A1E30" stroke-width="2.5"/>${[0, 1, 2, 3, 4, 5, 6, 7, 8].map((i) => `<circle cx="${16 + (i % 3) * 12}" cy="${19 + Math.floor(i / 3) * 10}" r="3.6" fill="#E2D7C4"/>`).join("")}</svg>`;
 
 /** The Mayor's guide: 5 steps. She hands you your party card and your map. */
-export function MayorGuide({ at, setAt, onDone, day, replay }: { at: number; setAt: (n: number) => void; onDone: () => void; day: number; replay?: boolean }) {
-  const steps: { title: string; text: string; give?: { svg: string; label: string } }[] = [
+export function MayorGuide({ at, setAt, onDone, day, replay, party }: { at: number; setAt: (n: number) => void; onDone: () => void; day: number; replay?: boolean; party?: PartyState | null }) {
+  const [peek, setPeek] = useState(false);
+  const [plaza, setPlaza] = useState(0);
+  const B = ({ children }: { children: React.ReactNode }) => <Text style={{ fontWeight: "800", color: "#2A1E30" }}>{children}</Text>;
+  const steps: { title: string; text: React.ReactNode; give?: { svg: string; label: string }; pics?: [string, string][]; isMap?: boolean }[] = [
     { title: "First things first. Here's your party card!", text: "Every party will have a minted edition sticker that you can earn by filling the party card with earned stickers.", give: { svg: CARD_ICON, label: "Party card is yours" } },
-    { title: "Play games, win points", text: "This year we have exciting booths full of games and activities for you to earn points or stickers. You can trade in points for prizes at the Cocoa Cabin. At the close of the Christmas Party, we will crown this year's top party scorers!" },
+    {
+      title: "Play games, win points",
+      text: (
+        <>
+          This year we have exciting <B>booths full of games and activities</B> for you to <B>earn points or stickers</B>. You can <B>trade in points for prizes at the Cocoa Cabin</B>. At the close of the Christmas Party, we will <B>crown this year's top party scorers</B>!
+        </>
+      ),
+      pics: [
+        ["match", "Toy Workshop"],
+        ["cabin", "Cocoa Cabin"],
+        ["center", "Top scorers 👑"],
+      ],
+    },
     { title: "Give a little", text: "Open your Secret Santa gift, serve soup to a friend, raise a mug, and light a candle for someone you love." },
     {
       title: "And here's your map!",
       text: `Use it to walk into every booth. Swipe between Market Square and Village Green. 2 surprise booths open Sunday and 2 more on Monday. We close Monday night.`,
       give: { svg: MAP_ICON, label: "Party map is yours" },
+      isMap: true,
     },
   ];
   const s = steps[at];
@@ -42,14 +61,51 @@ export function MayorGuide({ at, setAt, onDone, day, replay }: { at: number; set
         <Body>{s.text}</Body>
         {s.give && (
           <View className="mt-4 items-center">
-            <View style={{ width: 96, height: 96, borderRadius: 24, backgroundColor: "#fff", alignItems: "center", justifyContent: "center", shadowColor: "#000", shadowOpacity: 0.15, shadowRadius: 8 }}>
+            <Pressable
+              disabled={!s.isMap}
+              onPress={() => setPeek((v) => !v)}
+              accessibilityRole={s.isMap ? "button" : undefined}
+              accessibilityLabel={s.isMap ? "Open your party map" : undefined}
+              style={{ width: 96, height: 96, borderRadius: 24, backgroundColor: "#fff", alignItems: "center", justifyContent: "center", shadowColor: "#000", shadowOpacity: 0.15, shadowRadius: 8 }}
+            >
               <SvgXml xml={s.give.svg} width={74} height={74} />
-            </View>
+            </Pressable>
             <View className="mt-3 rounded-xl px-3 py-1" style={{ backgroundColor: "#E5F0E6" }}>
               <Text className="font-body text-xs font-extrabold" style={{ color: "#3F6B4C" }}>
                 ✓ {s.give.label}
               </Text>
             </View>
+            {s.isMap && !peek && (
+              <Text className="mt-2 font-body text-xs font-bold" style={{ color: "#8E5CB8" }}>
+                Tap the map to take a look
+              </Text>
+            )}
+          </View>
+        )}
+        {s.isMap && peek && (
+          <View className="mt-3 rounded-3xl" style={{ backgroundColor: "#2B2A5E", paddingVertical: 10 }}>
+            <PlazaMap plaza={plaza} party={party} still />
+            <View className="mt-1 flex-row justify-center" style={{ gap: 6 }}>
+              {PLAZAS.map((p, i) => (
+                <Pressable key={p.name} onPress={() => setPlaza(i)} className="rounded-full px-3 py-1.5" style={{ backgroundColor: plaza === i ? GOLD : "rgba(255,255,255,0.14)" }}>
+                  <Text className="font-body text-xs font-bold" style={{ color: plaza === i ? "#2A1E30" : "#fff" }}>
+                    {p.name}
+                  </Text>
+                </Pressable>
+              ))}
+            </View>
+          </View>
+        )}
+        {s.pics && (
+          <View className="mt-4 flex-row justify-between" style={{ gap: 6 }}>
+            {s.pics.map(([b, label]) => (
+              <View key={b} className="items-center" style={{ flex: 1 }}>
+                {PARTY_ICON[b] && <SvgXml xml={PARTY_ICON[b]} width={100} height={84} />}
+                <Text className="text-center font-body text-[11px] font-extrabold" style={{ color: "#2A1E30" }}>
+                  {label}
+                </Text>
+              </View>
+            ))}
           </View>
         )}
         {at === 0 && (
