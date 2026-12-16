@@ -73,3 +73,5 @@ Decided with Gigi on 2026-12-07, updated 2026-12-15. Live at crystal.gigihsu.com
 - The friend sees a wrapped gift on home and in "Gifts from friends". Opening it adds the sticker to their collection.
 - Data: `sticker_gifts` table, migration `019_sticker_gifts.sql`. Each sticker can be given once.
 - Streak challenges show the current streak beside the best-run progress.
+- (2026-12-16) Gifts can carry a note (up to 140 characters, migration `020_gift_notes.sql`). The confirm step warns that the sticker leaves your collection and can't be taken back.
+- A waiting gift shows as a bold banner at the top of home ("Ana sent you a sticker!"), before or after check-in, and at the top of the mailbox. The mailbox count includes unopened gifts.

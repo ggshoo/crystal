@@ -94,7 +94,7 @@ function Home() {
   // Christmas package (2026-12-15): waiting gift, and the open/reveal popup.
   const [gift, setGift] = useState<Gift | null>(null);
   const [giftStage, setGiftStage] = useState<"closed" | "box" | "seed">("closed");
-  const [stickerGift, setStickerGift] = useState<{ id: string; from: string } | null>(null);
+  const [stickerGift, setStickerGift] = useState<{ id: string; from: string; note: boolean; count: number } | null>(null);
   const [unreadNotes, setUnreadNotes] = useState(0);
   // Friend requests waiting for me (2026-12-10).
   const [requests, setRequests] = useState<Friend[]>([]);
@@ -175,8 +175,13 @@ function Home() {
         // last opened (2026-12-10).
         setUnreadNotes(notes.filter((n) => !n.read_at && new Date(n.created_at).getTime() > mailSeen).length);
         // A wrapped sticker from a friend (2026-12-16).
-        const wrapped = gotGifts.find((g) => !g.opened_at);
-        setStickerGift(wrapped ? { id: wrapped.id, from: friendList.find((f) => f.id === wrapped.from_user)?.name ?? "A friend" } : null);
+        const waiting = gotGifts.filter((g) => !g.opened_at);
+        const wrapped = waiting[0];
+        setStickerGift(
+          wrapped
+            ? { id: wrapped.id, from: friendList.find((f) => f.id === wrapped.from_user)?.name ?? "A friend", note: !!wrapped.note, count: waiting.length }
+            : null
+        );
         setRequests(friendList.filter((f) => f.status === "pending" && f.incoming));
         let seenNow = seenSet ?? new Set<string>();
         if (![...seenNow].some((k) => k.startsWith("ms:") || k === "ms-migrated")) {
@@ -517,6 +522,35 @@ function Home() {
               </FadeIn>
             )}
 
+            {/* A sticker from a friend (2026-12-16): the most important thing on
+                home, before or after today's check-in. */}
+            {stickerGift && (
+              <FadeIn delay={100} duration={500}>
+                <Pressable
+                  onPress={() => {
+                    trackHomeSlotTapped("sticker_gift");
+                    router.push(`/stickers?gift=${stickerGift.id}`);
+                  }}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${stickerGift.from} sent you a sticker. Tap to unwrap.`}
+                  className="mb-4 flex-row items-center rounded-3xl py-3 pl-3 pr-5 hover:scale-105"
+                  style={{ backgroundColor: "#FFF9EE", borderWidth: 2, borderColor: "#B5443A", gap: 12, maxWidth: 420, shadowColor: "#B5443A", shadowOpacity: 0.35, shadowRadius: 16, shadowOffset: { width: 0, height: 6 } }}
+                >
+                  <View className="items-center justify-center rounded-2xl" style={{ width: 54, height: 54, backgroundColor: "#FBEAE4" }}>
+                    <Text style={{ fontSize: 32 }}>🎁</Text>
+                  </View>
+                  <View className="flex-shrink">
+                    <Text className="font-body text-base font-bold" style={{ color: "#2E2416" }}>
+                      {stickerGift.count > 1 ? `${stickerGift.count} stickers from friends!` : `${stickerGift.from} sent you a sticker!`}
+                    </Text>
+                    <Text className="font-body text-xs font-semibold" style={{ color: "#6B5B44" }}>
+                      {stickerGift.note ? "With a note. " : ""}Tap to unwrap it.
+                    </Text>
+                  </View>
+                </Pressable>
+              </FadeIn>
+            )}
+
             {/* Unread notes from friends: a little mailbox with its flag up
                 (2026-12-09). Opens the sticker book, where notes are opened. */}
             {unreadNotes > 0 && (
@@ -629,16 +663,6 @@ function Home() {
                         sub={`For you. Open it any time until ${gift.until.getMonth() === 11 ? "Dec" : ""} ${new Date(gift.until.getTime() - 1).getDate()}.`}
                         tint="#B5443A"
                         onPress={() => setGiftStage("box")}
-                      />
-                    )}
-                    {stickerGift && (
-                      <HomeSlot
-                        kind="sticker_gift"
-                        icon="🎁"
-                        title={`A sticker from ${stickerGift.from}`}
-                        sub="Tap to open it in your sticker book."
-                        tint="#B5443A"
-                        onPress={() => router.push(`/stickers?gift=${stickerGift.id}`)}
                       />
                     )}
                     {/* One quiet slot (2026-12-15): only when it matters. */}
