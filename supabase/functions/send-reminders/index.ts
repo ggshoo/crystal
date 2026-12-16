@@ -173,12 +173,114 @@ function pick(s: ReturnType<typeof streakOf>) {
   return null;
 }
 
+// ─── Sticker Party emails (2026-12-16) ──────────────────────────────────────
+// A party email takes the place of that day's 3 PM reminder, so it's still one
+// email a day at most. Nothing goes out for the party on Dec 24 or 25.
+type Party = { id: string; name: string; invite_on: string; wrap_by: string; starts_on: string; ends_on: string; launched_at: string | null };
+type PartyMail = { subject: string; extra: string; button: string; path: string; kind: string };
+
+function partyEmail(name: string | null, m: PartyMail, unsub: string | null) {
+  const link = `${APP}${m.path}${m.path.includes("?") ? "&" : "?"}ref=party&kind=${m.kind}`;
+  const first = firstName(name);
+  const hi = first ? `Hi ${first},` : "Hi,";
+  const html = `<div style="font-family:Georgia,serif;max-width:460px;margin:0 auto;padding:26px 24px;color:#FFF7EC;background:#2B2A5E;border-radius:18px">
+<p style="font-family:Helvetica,Arial,sans-serif;font-size:11px;letter-spacing:2px;color:#FFD86B;margin:0 0 10px;font-weight:700">THE CHRISTMAS STICKER PARTY \u{1F384}</p>
+<p style="font-size:17px;margin:0 0 6px;color:#E8DDF5">${hi}</p>
+<p style="font-size:22px;line-height:1.3;margin:0 0 8px">${m.subject}</p>
+<p style="font-size:15px;line-height:1.5;color:#E8DDF5;margin:0 0 22px">${m.extra}</p>
+<p style="margin:0 0 24px"><a href="${link}" style="display:inline-block;background:#B5443A;color:#fff;text-decoration:none;font-family:Helvetica,Arial,sans-serif;font-weight:700;padding:12px 22px;border-radius:22px">${m.button}</a></p>
+<p style="font-family:Helvetica,Arial,sans-serif;font-size:12px;color:#B9AFD6;margin:0">Crystal \u{1F347}${unsub ? ` · <a href="${unsub}" style="color:#B9AFD6">Stop these emails</a>` : ""}</p></div>`;
+  const text = `${hi}\n\n${m.subject}\n${m.extra.replace(/<[^>]+>/g, "")}\n\n${m.button}: ${link}${unsub ? `\n\nStop these emails: ${unsub}` : ""}`;
+  return { subject: m.subject, html, text };
+}
+
+async function currentParty(): Promise<Party | null> {
+  const { data } = await SB.from("parties").select("id, name, invite_on, wrap_by, starts_on, ends_on, launched_at").not("launched_at", "is", null).order("starts_on", { ascending: false }).limit(1);
+  return ((data ?? [])[0] as Party) ?? null;
+}
+
+async function friendIds(userId: string): Promise<string[]> {
+  const { data } = await SB.from("friendships").select("requester, addressee").eq("status", "accepted").or(`requester.eq.${userId},addressee.eq.${userId}`);
+  return (data ?? []).map((r: { requester: string; addressee: string }) => (r.requester === userId ? r.addressee : r.requester));
+}
+
+/** The party email for this person today, or null. */
+async function partyMailFor(party: Party, userId: string, today: string, checkedInToday: boolean): Promise<{ mail: PartyMail; santa?: boolean } | null> {
+  if (today.endsWith("-12-24") || today.endsWith("-12-25")) return null;
+  if (today < party.invite_on || today > party.ends_on) return null;
+  const { data: g } = await SB.from("party_guests").select("user_id, santa_emailed_at").eq("party_id", party.id);
+  const guests = (g ?? []) as { user_id: string; santa_emailed_at: string | null }[];
+  const me = guests.find((x) => x.user_id === userId);
+  const friends = new Set(await friendIds(userId));
+  const going = guests.filter((x) => friends.has(x.user_id)).map((x) => x.user_id);
+  const names = async (ids: string[]) => {
+    if (!ids.length) return [] as string[];
+    const { data } = await SB.from("profiles").select("id, display_name").in("id", ids.slice(0, 3));
+    return (data ?? []).map((r: { display_name: string | null }) => esc(firstName(r.display_name) ?? "A friend"));
+  };
+  const dates = "Sat, Dec 26 to Mon, Dec 28";
+  if (today === party.invite_on && !me) {
+    const n = await names(going);
+    return { mail: { subject: "You're invited to The Christmas Sticker Party", extra: `${dates}. Games, giggles, gifts, and glühwein. Come and see.${n.length ? `<br>${joinNames(n)} ${n.length === 1 ? "is" : "are"} already going.` : ""}`, button: "Open invitation", path: "/party/invite", kind: "party_invite" } };
+  }
+  if (today === addDay(party.invite_on, 2) && !me && going.length) {
+    const n = await names(going);
+    return { mail: { subject: `${joinNames(n)} ${n.length === 1 ? "is" : "are"} going. Are you?`, extra: `The Christmas Sticker Party opens ${dates}. It needs 3 friends to say yes.`, button: "Open invitation", path: "/party/invite", kind: "party_nudge" } };
+  }
+  if (me && !me.santa_emailed_at && going.length >= 3 && today < party.starts_on) {
+    return { mail: { subject: "You drew a friend for Secret Santa", extra: `3 friends are going, so the swap is on. Wrap a sticker and add a note by Wed, Dec 23.`, button: "Wrap a gift", path: "/party/wrap", kind: "party_santa" }, santa: true };
+  }
+  if (me && today === party.starts_on && !checkedInToday) {
+    return { mail: { subject: "The party's open. Check in to walk in.", extra: "Your friends are at The Christmas Sticker Party. Check in today, then walk right in.", button: "Check in", path: "/", kind: "party_open" } };
+  }
+  if (me && today === party.ends_on) {
+    const { count } = await SB.from("party_card").select("slot", { count: "exact", head: true }).eq("party_id", party.id).eq("user_id", userId).neq("slot", "prize");
+    return { mail: { subject: `Last day: your party card is ${count ?? 0} of 9`, extra: "2 more booths just opened. Points and the card close at midnight, your time.", button: "Back to the party", path: "/party", kind: "party_last" } };
+  }
+  return null;
+}
+
+const PARTY_SAMPLES: PartyMail[] = [
+  { subject: "You're invited to The Christmas Sticker Party", extra: "Sat, Dec 26 to Mon, Dec 28. Games, giggles, gifts, and glühwein. Come and see.<br>Ana and Sam are already going.", button: "Open invitation", path: "/party/invite", kind: "party_invite" },
+  { subject: "Ana and Sam are going. Are you?", extra: "The Christmas Sticker Party opens Sat, Dec 26 to Mon, Dec 28. It needs 3 friends to say yes.", button: "Open invitation", path: "/party/invite", kind: "party_nudge" },
+  { subject: "You drew a friend for Secret Santa", extra: "3 friends are going, so the swap is on. Wrap a sticker and add a note by Wed, Dec 23.", button: "Wrap a gift", path: "/party/wrap", kind: "party_santa" },
+  { subject: "The party's open. Check in to walk in.", extra: "Your friends are at The Christmas Sticker Party. Check in today, then walk right in.", button: "Check in", path: "/", kind: "party_open" },
+  { subject: "Last day: your party card is 7 of 9", extra: "2 more booths just opened. Points and the card close at midnight, your time.", button: "Back to the party", path: "/party", kind: "party_last" },
+];
+
 Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type" } });
   const url = new URL(req.url);
   const unsub = url.searchParams.get("unsub");
   if (unsub) {
     await SB.rpc("unsubscribe_reminders", { token: unsub });
     return new Response(`<html><body style="font-family:Georgia,serif;text-align:center;padding:60px;background:#FFF9EE;color:#2E2416"><h2>You won't get reminder emails anymore.</h2><p>You can turn them back on in Crystal any time. 🍇</p></body></html>`, { headers: { "content-type": "text/html; charset=utf-8" } });
+  }
+  // Admin test (2026-12-16): the app's "Send me test emails" button. Checked by
+  // the person's own sign-in, not the cron password.
+  if (req.method === "POST") {
+    let body: { party_test?: boolean } = {};
+    try {
+      body = await req.clone().json();
+    } catch {
+      body = {};
+    }
+    if (body.party_test) {
+      const jwt = (req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "");
+      const { data: who } = await SB.auth.getUser(jwt);
+      const uid = who?.user?.id;
+      const to = who?.user?.email;
+      if (!uid || !to) return new Response("no", { status: 401 });
+      const { data: prof } = await SB.from("profiles").select("is_admin, display_name").eq("id", uid).maybeSingle();
+      if (!prof?.is_admin) return new Response("no", { status: 403 });
+      let sent = 0;
+      for (const m of PARTY_SAMPLES) {
+        const e = partyEmail(prof.display_name, m, null);
+        const r = await send(to, { ...e, subject: `[Test] ${e.subject}` });
+        if (r.ok) sent++;
+      }
+      return new Response(JSON.stringify({ sent }), { headers: { "content-type": "application/json", "Access-Control-Allow-Origin": "*" } });
+    }
   }
   // The job's password lives in Supabase Vault (migration 016); a CRON_SECRET
   // secret, if set, works too.
@@ -219,6 +321,7 @@ Deno.serve(async (req) => {
   const { data: people, error } = await SB.rpc("reminder_candidates");
   if (error) return new Response(error.message, { status: 500 });
   let sent = 0;
+  const party = await currentParty();
   for (const p of people ?? []) {
     const tz = p.tz || "America/New_York";
     if (hourIn(now, tz) !== SEND_HOUR) continue;
@@ -239,6 +342,18 @@ Deno.serve(async (req) => {
       ignored = checkedThatDay ? 0 : ignored + 1;
       const daysSince = Math.round((Date.parse(today) - Date.parse(p.reminder_sent_on)) / 86_400_000);
       if (ignored >= 3 && daysSince < 4) choice = null;
+    }
+    // A party email, when there is one, takes the place of today's reminder.
+    const pm = party ? await partyMailFor(party, p.id, today, s.today) : null;
+    if (pm) {
+      const unsub = `${Deno.env.get("SUPABASE_URL")}/functions/v1/send-reminders?unsub=${p.unsub_token}`;
+      const r = await send(p.email, partyEmail(p.display_name, pm.mail, unsub), unsub);
+      if (r.ok) {
+        sent++;
+        await SB.from("profiles").update({ reminder_sent_on: today }).eq("id", p.id);
+        if (pm.santa) await SB.from("party_guests").update({ santa_emailed_at: new Date().toISOString() }).eq("party_id", party!.id).eq("user_id", p.id);
+      }
+      continue;
     }
     if (!choice && !notes.line) continue;
 
