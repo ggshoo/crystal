@@ -94,7 +94,7 @@ import {
 import { type StickerKind, stickerName } from "@/lib/stickers";
 import { useAuthStore } from "@/store/useAuthStore";
 import { haptic } from "@/lib/haptics";
-import { trackBackgroundChanged, trackMailboxOpened, trackNoteOpened, trackPackUnlocked, trackPackViewed, trackPagesAdded, trackStickerPlaced, trackStickerResized } from "@/lib/analytics";
+import { trackBackgroundChanged, trackDecorPlaced, trackMailboxOpened, trackNoteOpened, trackPackUnlocked, trackPackViewed, trackPagesAdded, trackPagesArranged, trackStickerPlaced, trackStickerResized } from "@/lib/analytics";
 
 
 const dayKeyLocal = (d: Date) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
@@ -337,7 +337,18 @@ function StickerBook() {
   // Moving a page (2026-12-15): its stickers, privacy and per-friend sharing
   // go with it, untouched. Backgrounds belong to each pair of pages, so they
   // stay where they are.
+  // Arrange pages (2026-12-16 analytics): count moves, send once when the sheet closes.
+  const arrangeMoves = useRef(0);
+  const lastSheet = useRef<Sheet>(null);
+  useEffect(() => {
+    if (lastSheet.current?.type === "arrange" && sheet?.type !== "arrange" && arrangeMoves.current > 0) {
+      trackPagesArranged({ moves: arrangeMoves.current });
+      arrangeMoves.current = 0;
+    }
+    lastSheet.current = sheet;
+  }, [sheet]);
   const movePage = (from: number, to: number) => {
+    arrangeMoves.current += 1;
     if (!settings || to < 0 || to >= pageCount || from === to) return;
     haptic.tap();
     const order = Array.from({ length: pageCount }, (_, i) => i);
@@ -704,7 +715,7 @@ function StickerBook() {
   // Decor (2026-12-15): a fresh copy every time, dropped on the page on screen.
   const addDecor = (kind: DecorKind) => {
     haptic.press();
-    trackStickerPlaced({ kind: "decor", from: "tap" });
+    trackDecorPlaced(kind.startsWith("ch_") ? (/^ch_[0-9]$/.test(kind) ? "digit" : "letter") : "shape");
     const id = newDecorId(kind);
     const d = [...DECOR, ...PACK_DECOR].find((x) => x.kind === kind);
     const page = spread * 2 + (ONE ? side : 0);

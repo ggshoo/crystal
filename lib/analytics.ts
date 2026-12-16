@@ -1,4 +1,7 @@
 import { AnalyticsClient, startPostHog } from "./posthogClient";
+import { routePattern } from "./routePattern";
+
+export { routePattern };
 
 /**
  * Crystal — analytics wrapper around PostHog.
@@ -189,7 +192,7 @@ export const trackMailboxOpened = (props: { unread: number }) => send("mailbox_o
 export const trackNoteOpened = () => send("note_opened");
 
 /** Which screen someone is on, for paths and drop-off between screens. */
-export const trackScreen = (path: string) => send("screen_viewed", { path });
+export const trackScreen = (path: string) => send("screen_viewed", { path: routePattern(path) });
 
 /** Phone app tab bar. */
 export const trackTab = (tab: string) => send("tab_tapped", { tab });
@@ -209,3 +212,46 @@ export function experimentVariant(flag: string): string | undefined {
   if (!initialized) return undefined;
   return client!.variant?.(flag);
 }
+
+// ─── Feature events (2026-12-16) ────────────────────────────────────────────
+// Same privacy rule as above: what people do, never what they feel or write.
+// Letters placed in the sticker book are sent as "letter", never which one,
+// since letters together can spell words.
+
+/** Pick 1 of 3: the three choices were shown, then one was kept. */
+export const trackStickerPickShown = () => send("sticker_pick_shown");
+export const trackStickerPicked = (props: { choice_index: number; is_days_own: boolean; is_decor: boolean }) => send("sticker_picked", props);
+
+/** Decor placed, by type only. */
+export const trackDecorPlaced = (decor_type: "letter" | "digit" | "shape") =>
+  send("sticker_placed", { kind: "decor", from: "tap", decor_type });
+
+/** Arrange pages sheet closed after moving pages. */
+export const trackPagesArranged = (props: { moves: number }) => send("pages_arranged", props);
+
+/** Streak care: a missed day kept the streak alive, or a new seed / R&R day was earned. */
+export const trackStreakSaved = (props: { by: "seed" | "rain" }) => send("streak_saved", props);
+export const trackSeedEarned = () => send("seed_earned");
+export const trackRrDayEarned = () => send("rr_day_earned");
+export const trackStreakCareOpened = (props: { from: "header" | "slot" }) => send("streak_care_opened", props);
+
+/** The one quiet slot on home. */
+export type HomeSlotKind = "rr_day" | "keep_streak" | "mail_goal" | "gift" | "sticker_gift";
+export const trackHomeSlotSeen = (kind: HomeSlotKind) => send("home_slot_seen", { kind });
+export const trackHomeSlotTapped = (kind: HomeSlotKind) => send("home_slot_tapped", { kind });
+
+/** Friends "Showing up" leaderboard tab. */
+export const trackLeaderboardTab = (tab: string) => send("leaderboard_tab", { tab });
+
+/** How many pattern lines showed on History (never what they say). */
+export const trackPatternsShown = (count: number) => send("patterns_shown", { count });
+
+/** Reminder switches: email (Sign in screen) and phone notifications. */
+export const trackReminderToggle = (props: { channel: "email" | "push"; on: boolean }) => send("reminder_toggle", props);
+
+/** A guest account became a signed-up account. */
+export const trackAccountLinked = () => send("account_linked");
+
+/** Opened the app from the Check in link in a reminder email (?ref=reminder). */
+export const trackOpenedFromReminder = (kind: string) => send("opened_from_reminder", { kind });
+

@@ -1,6 +1,7 @@
 import { useFocusEffect, useRouter } from "expo-router";
 import { Circle, Path, Svg } from "react-native-svg";
 import { SeedIcon } from "@/components/SeedIcon";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { ActivityIndicator, Dimensions, Platform, Pressable, ScrollView, Text, View } from "react-native";
 import { usePullRefresh, withPullRefresh } from "@/lib/pullRefresh";
@@ -28,7 +29,18 @@ import { haptic } from "@/lib/haptics";
 import { loadSettings } from "@/lib/stickerBook";
 
 import { currentScene } from "@/lib/scene";
-import { trackCheckinResumed, trackCheckinStarted, trackStreakSnapshot } from "@/lib/analytics";
+import {
+  type HomeSlotKind,
+  trackCheckinResumed,
+  trackCheckinStarted,
+  trackHomeSlotSeen,
+  trackHomeSlotTapped,
+  trackRrDayEarned,
+  trackSeedEarned,
+  trackStreakCareOpened,
+  trackStreakSaved,
+  trackStreakSnapshot,
+} from "@/lib/analytics";
 import { loadResume, type Resume, STEP_NAMES } from "@/lib/checkinResume";
 import {
   computeJournalStreak,
@@ -185,6 +197,24 @@ function Home() {
   // don't punish the user's motivation number by requiring depth.
   const streak = entries ? computeStreak(entries) : 0;
   const care = entries ? streakCare(entries) : null;
+  // Streak care events (2026-12-16): a missed day saved by a seed or R&R day,
+  // and new seeds / R&R days. Worked out from check-ins, so compare with what
+  // this device saw last time. The first look only records a starting point.
+  const coveredSig = care ? [...care.covered.keys()].join(",") : "";
+  useEffect(() => {
+    if (!care || !user) return;
+    const key = `crystal.analytics.care.${user.id}`;
+    void AsyncStorage.getItem(key).then((raw) => {
+      const prev = raw ? (JSON.parse(raw) as { covered: string[]; seeds: number; rains: number }) : null;
+      if (prev) {
+        for (const [k, by] of care.covered) if (!prev.covered.includes(k)) trackStreakSaved({ by });
+        if (care.seeds > prev.seeds) trackSeedEarned();
+        if (care.rains > prev.rains) trackRrDayEarned();
+      }
+      void AsyncStorage.setItem(key, JSON.stringify({ covered: [...care.covered.keys()], seeds: care.seeds, rains: care.rains }));
+    }).catch(() => undefined);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.id, coveredSig, care?.seeds, care?.rains]);
   const journalStreak = entries ? computeJournalStreak(entries) : 0;
   // All-time progress totals — one daily_checkin per day, so entries.length is
   // the number of days checked in. Journaled days is a subset.
@@ -411,7 +441,7 @@ function Home() {
           <View className="flex-row items-center gap-3">
             {/* Streak and all-time total: small, off to the side */}
             {isReturning && (
-              <Pressable onPress={() => setCareOpen(true)} accessibilityRole="button" accessibilityHint="Shows saved seeds and R&R days" className="items-end hover:opacity-80">
+              <Pressable onPress={() => (trackStreakCareOpened({ from: "header" }), setCareOpen(true))} accessibilityRole="button" accessibilityHint="Shows saved seeds and R&R days" className="items-end hover:opacity-80">
                 {/* The streak is the number that matters; total sits quietly below.
                     Saved seeds show as small seeds beside it (2026-12-15). */}
                 <View className="flex-row items-center" style={{ gap: 4 }}>
@@ -563,6 +593,7 @@ function Home() {
                     {/* A real sticker in the mail, if one is under way (2026-12-15). */}
                     {mailGoal && (
                       <HomeSlot
+                        kind="mail_goal"
                         icon="★"
                         title={`Physical Sticker Challenge (${mailGoal.kind === "total" ? `${mailGoal.goal} check-ins` : `${mailGoal.goal}-day streak`})`}
                         sub={`${Math.min(mailGoal.value, mailGoal.goal)} of ${mailGoal.goal} · ${Math.max(0, mailGoal.goal - mailGoal.value)} to go`}
@@ -587,6 +618,7 @@ function Home() {
                     <GlassButton label={resume ? resumeLabel : primaryLabel} onPress={resume ? pickUp : primaryOnPress} />
                     {gift && (
                       <HomeSlot
+                        kind="gift"
                         icon="🎁"
                         title={gift.title}
                         sub={`For you. Open it any time until ${gift.until.getMonth() === 11 ? "Dec" : ""} ${new Date(gift.until.getTime() - 1).getDate()}.`}
@@ -596,15 +628,16 @@ function Home() {
                     )}
                     {/* One quiet slot (2026-12-15): only when it matters. */}
                     {!resume && care?.rainWaiting && (
-                      <HomeSlot icon="🌦️" title="R&R day" sub="Rain and rest. Check in before noon and yesterday still counts." tint="#5E9AC9" onPress={() => setCareOpen(true)} />
+                      <HomeSlot kind="rr_day" icon="🌦️" title="R&R day" sub="Rain and rest. Check in before noon and yesterday still counts." tint="#5E9AC9" onPress={() => (trackStreakCareOpened({ from: "slot" }), setCareOpen(true))} />
                     )}
                     {!resume && !care?.rainWaiting && streak >= 2 && new Date().getHours() >= 17 && (
                       <HomeSlot
+                        kind="keep_streak"
                         icon={<SeedIcon size={22} />}
                         title={`Keep your ${streak}-day streak`}
                         sub={care?.seeds ? "Check in tonight. A saved seed covers a missed day." : "Check in before midnight."}
                         tint="#6E9A5F"
-                        onPress={() => setCareOpen(true)}
+                        onPress={() => (trackStreakCareOpened({ from: "slot" }), setCareOpen(true))}
                       />
                     )}
                     {resume && (
@@ -784,10 +817,17 @@ function CornerButton({
 
 
 /** The one quiet slot under the greeting (2026-12-15). */
-function HomeSlot({ icon, title, sub, tint, onPress }: { icon: string | React.ReactNode; title: string; sub: string; tint: string; onPress: () => void }) {
+function HomeSlot({ kind, icon, title, sub, tint, onPress }: { kind: HomeSlotKind; icon: string | React.ReactNode; title: string; sub: string; tint: string; onPress: () => void }) {
+  // Seen once each time it appears; tapped on press (2026-12-16).
+  useEffect(() => {
+    trackHomeSlotSeen(kind);
+  }, [kind]);
   return (
     <Pressable
-      onPress={onPress}
+      onPress={() => {
+        trackHomeSlotTapped(kind);
+        onPress();
+      }}
       accessibilityRole="button"
       className="mt-5 w-full max-w-sm flex-row items-center rounded-2xl px-3.5 py-3 hover:scale-[1.02]"
       style={{ gap: 12, backgroundColor: "rgba(255,255,255,0.85)", borderWidth: 1.5, borderColor: `${tint}40` }}

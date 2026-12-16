@@ -4,6 +4,7 @@ import { Pressable, Switch, Text, View } from "react-native";
 
 import { FadeIn } from "@/components/FadeIn";
 import { Scene } from "@/components/Scene";
+import { trackReminderToggle } from "@/lib/analytics";
 import { remindersSupported } from "@/lib/notifications";
 import { currentScene } from "@/lib/scene";
 import { useReminderStore } from "@/store/useReminderStore";
@@ -48,6 +49,7 @@ export default function Reminders() {
   const onToggle = async (val: boolean) => {
     setNotice(null);
     const ok = await setEnabled(val);
+    trackReminderToggle({ channel: "push", on: val && ok });
     if (val && !ok) {
       setNotice(
         "Notifications are turned off for crystal. Enable them in your phone's Settings to get reminders."

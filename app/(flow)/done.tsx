@@ -8,7 +8,7 @@ import { FadeIn } from "@/components/FadeIn";
 import { GrapeCompanion } from "@/components/GrapeCompanion";
 import { Scene } from "@/components/Scene";
 import { currentScene } from "@/lib/scene";
-import { trackCelebrationSeen, trackCheckinSaved, trackCheckinStep } from "@/lib/analytics";
+import { trackCelebrationSeen, trackCheckinSaved, trackCheckinStep, trackStickerPicked, trackStickerPickShown } from "@/lib/analytics";
 import {
   findPrimary,
   findSecondary,
@@ -92,7 +92,10 @@ export default function Done() {
       setUnlock(u);
       const p = picks[dayId(today)];
       if (p != null) setKept(p === UNLOCK_PICK && u ? unlockSticker(today, u).id : dailyFor(today, p).id);
-      else if (earned.isNew) setPicking(true);
+      else if (earned.isNew) {
+        setPicking(true);
+        trackStickerPickShown();
+      }
     });
   }, [earned, user]);
   const keep = (idx: number) => {
@@ -101,6 +104,8 @@ export default function Done() {
     const today = new Date();
     setKept(choiceId(idx));
     setPicking(false);
+    const choices = dailyChoices(today, unlock);
+    trackStickerPicked({ choice_index: choices.indexOf(idx), is_days_own: idx === choices[0], is_decor: idx === UNLOCK_PICK });
     void setDailyPick(user.id, dayId(today), idx);
   };
   const authError = useAuthStore((s) => s.error);

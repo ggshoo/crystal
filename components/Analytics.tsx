@@ -1,8 +1,10 @@
 import { useRouter } from "expo-router";
+import { useEffect } from "react";
 import { Pressable, Text, View } from "react-native";
 import Svg, { Circle, Path, Text as SvgText } from "react-native-svg";
 
 import { glassSurface } from "@/components/Glass";
+import { trackPatternsShown } from "@/lib/analytics";
 import { findPrimary } from "@/lib/emotions";
 import type { HistoryEntry } from "@/lib/history";
 import type { Scene } from "@/lib/scene";
@@ -420,6 +422,12 @@ export function Patterns({ entries, scene }: { entries: HistoryEntry[]; scene: S
   }
 
   const nothing = !helped.length && !weighed.length && !lowTop.length && !heartLine && !facts.length;
+  // How many pattern lines showed, never what they say (2026-12-16).
+  const shown = facts.length + (helped.length ? 1 : 0) + (weighed.length ? 1 : 0) + (lowTop.length ? 1 : 0) + (heartLine ? 1 : 0);
+  useEffect(() => {
+    trackPatternsShown(shown);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   return (
     <Card>
       <Heading scene={scene}>Patterns</Heading>
