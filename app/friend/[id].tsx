@@ -152,6 +152,20 @@ export default function FriendPage() {
               </Text>
             </Pressable>
           )}
+          {isFriend && (
+            <Pressable
+              onPress={() => router.push(`/stickers?give=${id}`)}
+              accessibilityRole="button"
+              accessibilityLabel={`Give ${name ?? "your friend"} a sticker`}
+              className="ml-2 flex-row items-center gap-1.5 rounded-full px-3 py-1.5 hover:scale-105"
+              style={{ backgroundColor: "rgba(255,255,255,0.75)" }}
+            >
+              <Text style={{ fontSize: 16 }}>🎁</Text>
+              <Text className="font-body text-xs font-bold" style={{ color: "#2E2416" }}>
+                Give a sticker
+              </Text>
+            </Pressable>
+          )}
         </View>
 
         {isFriend === null ? (

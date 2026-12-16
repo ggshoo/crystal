@@ -22,7 +22,7 @@ import { Popup, PopupText } from "@/components/StickerPopup";
 import { GrapeCompanion } from "@/components/GrapeCompanion";
 import { Scene } from "@/components/Scene";
 import { CountBadge, FriendsIcon, MailboxIcon, StickerBookIcon, WineGlassIcon } from "@/components/NavIcons";
-import { type Friend, mailSeenAt, myFriends, notesForMe, openedGifts, openGift, publishStats, takePendingInvite } from "@/lib/social";
+import { type Friend, giftsForMe, mailSeenAt, myFriends, notesForMe, openedGifts, openGift, publishStats, takePendingInvite } from "@/lib/social";
 import { type Gift, giftWaiting, setOpenedGifts } from "@/lib/gifts";
 import { haptic } from "@/lib/haptics";
 
@@ -94,6 +94,7 @@ function Home() {
   // Christmas package (2026-12-15): waiting gift, and the open/reveal popup.
   const [gift, setGift] = useState<Gift | null>(null);
   const [giftStage, setGiftStage] = useState<"closed" | "box" | "seed">("closed");
+  const [stickerGift, setStickerGift] = useState<{ id: string; from: string } | null>(null);
   const [unreadNotes, setUnreadNotes] = useState(0);
   // Friend requests waiting for me (2026-12-10).
   const [requests, setRequests] = useState<Friend[]>([]);
@@ -129,7 +130,7 @@ function Home() {
       // Gift seeds count toward every streak from here on.
       setOpenedGifts(gifts);
       if (!cancelled) setGift(giftWaiting(gifts));
-      const [seenSet, cs, es, mail, notes, friendList, mailSeen] = await Promise.all([
+      const [seenSet, cs, es, mail, notes, friendList, mailSeen, gotGifts] = await Promise.all([
         loadSeen(user.id),
         fetchChallenges(),
         fetchEntries(user.id),
@@ -137,6 +138,7 @@ function Home() {
         notesForMe(user.id),
         myFriends(),
         mailSeenAt(user.id),
+        giftsForMe(user.id),
       ]);
       // Rewards ready to claim: finished challenges with a physical sticker
       // that hasn't been mailed yet.
@@ -172,6 +174,9 @@ function Home() {
         // "You got mail" shows for notes that came after the mailbox was
         // last opened (2026-12-10).
         setUnreadNotes(notes.filter((n) => !n.read_at && new Date(n.created_at).getTime() > mailSeen).length);
+        // A wrapped sticker from a friend (2026-12-16).
+        const wrapped = gotGifts.find((g) => !g.opened_at);
+        setStickerGift(wrapped ? { id: wrapped.id, from: friendList.find((f) => f.id === wrapped.from_user)?.name ?? "A friend" } : null);
         setRequests(friendList.filter((f) => f.status === "pending" && f.incoming));
         let seenNow = seenSet ?? new Set<string>();
         if (![...seenNow].some((k) => k.startsWith("ms:") || k === "ms-migrated")) {
@@ -624,6 +629,15 @@ function Home() {
                         sub={`For you. Open it any time until ${gift.until.getMonth() === 11 ? "Dec" : ""} ${new Date(gift.until.getTime() - 1).getDate()}.`}
                         tint="#B5443A"
                         onPress={() => setGiftStage("box")}
+                      />
+                    )}
+                    {stickerGift && (
+                      <HomeSlot
+                        icon="🎁"
+                        title={`A sticker from ${stickerGift.from}`}
+                        sub="Tap to open it in your sticker book."
+                        tint="#B5443A"
+                        onPress={() => router.push(`/stickers?gift=${stickerGift.id}`)}
                       />
                     )}
                     {/* One quiet slot (2026-12-15): only when it matters. */}

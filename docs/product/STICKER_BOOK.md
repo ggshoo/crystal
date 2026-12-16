@@ -66,3 +66,10 @@ Decided with Gigi on 2026-12-07, updated 2026-12-15. Live at crystal.gigihsu.com
 - Final challenge list for each pack; more packs (Seaside, Night garden, Snowy cabin, Orchard).
 - Whether physical ★ stickers stay as separate challenges or fold into packs.
 - Advent stickers are set for 2026's dates; later years would need the Sundays recalculated.
+
+## Giving stickers (2026-12-16)
+- Anyone can give one of their daily stickers to a friend. It leaves the giver's book and goes to the friend.
+- Ways in: "Give one" on the Daily row, "Give" on a selected daily sticker, or "Give a sticker" on a friend's page.
+- The friend sees a wrapped gift on home and in "Gifts from friends". Opening it adds the sticker to their collection.
+- Data: `sticker_gifts` table, migration `019_sticker_gifts.sql`. Each sticker can be given once.
+- Streak challenges show the current streak beside the best-run progress.
