@@ -361,16 +361,23 @@ function StickerBook() {
   };
 
   // ── Sizes ───────────────────────────────────────────────────────────────
-  const WIDE_PANEL = 380;
-  const WIDE = !IS_PHONE && !full && winW >= 760 + WIDE_PANEL + 72;
-  const wideLeft = WIDE ? Math.max(0, Math.floor((winW - WIDE_PANEL - 24 - 760) / 2)) : 0;
+  // The collection always stays on screen on computers (2026-12-16), so a
+  // sticker never has to be found by scrolling down and dragged back up.
+  // Most windows: a panel beside the book (the book shrinks to fit).
+  // Narrow windows: a dock along the bottom of the screen.
+  const WIDE_PANEL = Math.min(380, Math.max(280, Math.floor(winW * 0.3)));
+  const WIDE = !IS_PHONE && !full && winW >= 720;
+  const DOCK = !IS_PHONE && !full && !WIDE;
+  const DOCK_H = Math.round(winH * 0.36);
+  const bookArea = WIDE ? Math.min(760, winW - WIDE_PANEL - 24 - 24) : Math.min(winW, 760);
+  const wideLeft = WIDE ? Math.max(0, Math.floor((winW - WIDE_PANEL - 24 - bookArea) / 2)) : 0;
   // Full screen (phones, 2026-12-09): the book takes the whole screen.
   // Phone layout A (2026-12-11): the book runs nearly edge to edge.
   // One page shape everywhere (2026-12-15): 3 wide by 4 tall. Phones show one
   // page, computers two side by side; stickers are a share of the page width,
   // so a book looks the same on every screen.
-  const maxW = ONE ? winW - 28 : full ? Math.floor((winW - 40) / 2) : Math.floor((Math.min(winW, 760) - 40 - 14) / 2);
-  const maxH = full ? winH - (ONE ? 170 : 200) : ONE ? winH - 330 : winH * 0.68;
+  const maxW = ONE ? winW - 28 : full ? Math.floor((winW - 40) / 2) : Math.floor((bookArea - 40 - 14) / 2);
+  const maxH = full ? winH - (ONE ? 170 : 200) : ONE ? winH - 330 : DOCK ? winH - DOCK_H - 150 : winH * 0.68;
   const pageW = Math.max(200, Math.floor(Math.min(maxW, maxH / PAGE_RATIO)));
   const pageH = Math.round(pageW * PAGE_RATIO);
   const placedSize = Math.max(30, Math.round(pageW * STICKER_FRAC));
@@ -1629,9 +1636,9 @@ function StickerBook() {
           contentContainerStyle={{
             paddingHorizontal: full || IS_PHONE ? 8 : 20,
             paddingTop: full ? 8 : IS_PHONE ? 12 : 20,
-            paddingBottom: 40,
+            paddingBottom: DOCK ? DOCK_H + 24 : 40,
             width: "100%",
-            maxWidth: full ? undefined : 760,
+            maxWidth: full ? undefined : bookArea,
             alignSelf: WIDE ? "flex-start" : "center",
             marginLeft: WIDE ? wideLeft : undefined,
           }}
@@ -2115,7 +2122,7 @@ function StickerBook() {
                     <Text className="font-body text-base font-bold text-white">Add stickers</Text>
                   </Pressable>
                 )
-              ) : WIDE ? null : (
+              ) : WIDE || DOCK ? null : (
                 collectionCard()
               )}
 
@@ -2169,6 +2176,13 @@ function StickerBook() {
         {WIDE && settings && (
           <View style={{ position: "absolute", top: 20, bottom: 20, right: 24, width: WIDE_PANEL }}>
             <ScrollView contentContainerStyle={{ paddingBottom: 20 }} showsVerticalScrollIndicator={false}>
+              {collectionCard()}
+            </ScrollView>
+          </View>
+        )}
+        {DOCK && settings && (
+          <View style={{ position: "absolute", left: 8, right: 8, bottom: 8, height: DOCK_H, borderRadius: 24, overflow: "hidden" }}>
+            <ScrollView contentContainerStyle={{ paddingBottom: 16 }} showsVerticalScrollIndicator={false}>
               {collectionCard()}
             </ScrollView>
           </View>

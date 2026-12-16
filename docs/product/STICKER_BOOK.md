@@ -26,7 +26,7 @@ Decided with Gigi on 2026-12-07, updated 2026-12-15. Live at crystal.gigihsu.com
 - "+ Add stickers" opens the collection as a sheet with tabs (Decor, each pack, Daily, Milestones, Notes). Tap a sticker to drop it on the page on screen.
 
 ## Computer layout
-- Two facing pages. On wide screens the collection sits beside the book and scrolls on its own; elsewhere it sits under the book. Click a sticker to place it, or drag it.
+- Two facing pages. The collection is always on screen (2026-12-16): in most windows it's a panel beside the book that scrolls on its own (the book shrinks to fit); in narrow windows it's a dock along the bottom. Click a sticker to place it on the open page, or drag it.
 
 ## Decor (2026-12-15, earned from 2026-12-16)
 - Grass, frame, tape, squiggle, speech bubble, corner, plus A to Z and 0 to 9 tiles for spelling words.
