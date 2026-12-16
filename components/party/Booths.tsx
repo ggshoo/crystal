@@ -5,6 +5,7 @@ import { SvgXml } from "react-native-svg";
 
 import { ArtSticker } from "@/components/ArtSticker";
 import { BoothShell, EarnedSticker, FriendPicker, useEarn, useFriendsHere } from "@/components/party/BoothShell";
+import { WearingGrape, type Outfit } from "@/components/WearingGrape";
 import { MayorGuide } from "@/components/party/MayorGuide";
 import { Body, Btn, Card, GOLD, INK, Kicker, NAVY, RED, SUB } from "@/components/party/ui";
 import { earnedDaily, stickerById } from "@/lib/book";
@@ -12,6 +13,7 @@ import { fetchAllEntries } from "@/lib/history";
 import { addEvent, communityDonations, donatePoints, donateSticker, events, hangOrnament, hasSoupCraftToday, makeSoupSticker, myCard, myDonations, myGifts, myPoints, myTrades, openGift, treeOrnaments, type PartyEvent, type SantaGift, thankSanta, trade } from "@/lib/party";
 import { PARTY_STICKER } from "@/lib/partyArt";
 import { setQuiet } from "@/lib/partySound";
+import { myGrape, type Grape } from "@/lib/grape";
 import { useAuthStore } from "@/store/useAuthStore";
 
 const useMe = () => useAuthStore((s) => s.user);
@@ -418,26 +420,65 @@ export function Fondue() {
   );
 }
 
-// ─── Sticker Booth: four timed photos, two props, and eight expressions ─────
-const PROPS = ["🎅", "🦌", "🎀", "⛄️", "🧣"];
-const EXPRESSIONS = ["😊", "😄", "😮", "😎", "🤭", "🥳", "😴", "🤗"];
+// ─── Sticker Booth: dressing room, then four timed photos ──────────────────
+const PHOTO_PROPS = [
+  { id: "santa-hat", label: "Santa hat", icon: "🎩", outfit: ["santa"] as Outfit[] },
+  { id: "gold-chain", label: "Gold chain", icon: "⛓️", outfit: ["chain"] as Outfit[] },
+  { id: "round-glasses", label: "Round glasses", icon: "👓", outfit: ["glasses"] as Outfit[] },
+  { id: "reindeer-headband", label: "Reindeer headband", icon: "🦌", outfit: ["antlers"] as Outfit[] },
+  { id: "red-nose", label: "Reindeer red nose", icon: "🔴", outfit: ["nose"] as Outfit[] },
+] as const;
+type PhotoPropId = (typeof PHOTO_PROPS)[number]["id"];
+
+const PHOTO_EXPRESSIONS = [
+  { id: "happy", label: "Happy", emoji: "😊", primary: "happy" },
+  { id: "excited", label: "Excited", emoji: "🥳", primary: "anticipation" },
+  { id: "surprised", label: "Surprised", emoji: "😮", primary: "surprise" },
+  { id: "trusting", label: "Trusting", emoji: "🤗", primary: "trust" },
+  { id: "nervous", label: "Nervous", emoji: "😬", primary: "fear" },
+  { id: "grumpy", label: "Grumpy", emoji: "😠", primary: "anger" },
+  { id: "pensive", label: "Pensive", emoji: "😔", primary: "sad", intensity: "pensiveness" },
+  { id: "silly", label: "Silly", emoji: "😝", primary: "disgust" },
+] as const;
+type PhotoExpressionId = (typeof PHOTO_EXPRESSIONS)[number]["id"];
+
 const BACKS = ["#B5443A", "#4E7E5C", "#2B2A5E", "#F2D27A"];
 export function StickerBooth() {
   const me = useMe();
   const { got, claim } = useEarn();
   const friends = useFriendsHere(me?.id);
-  const [prop, setProp] = useState(PROPS[0]);
-  const [props, setProps] = useState<string[]>([PROPS[0]]);
-  const [expression, setExpression] = useState(EXPRESSIONS[0]);
+  const [profile, setProfile] = useState<Grape | null>(null);
+  const [props, setProps] = useState<PhotoPropId[]>([]);
+  const [expression, setExpression] = useState<PhotoExpressionId>(PHOTO_EXPRESSIONS[0].id);
   const [back, setBack] = useState(BACKS[0]);
-  const [photos, setPhotos] = useState<{ prop: string; expression: string; friend: string | null }[]>([]);
+  const [photos, setPhotos] = useState<{ props: PhotoPropId[]; expression: PhotoExpressionId; friend: string | null }[]>([]);
   const [countdown, setCountdown] = useState<number | null>(null);
   const [keepLook, setKeepLook] = useState<boolean | null>(null);
+  const propsRef = useRef<PhotoPropId[]>([]);
+  const expressionRef = useRef<PhotoExpressionId>(PHOTO_EXPRESSIONS[0].id);
+
+  useEffect(() => {
+    if (!me) return;
+    void myGrape(me.id).then(setProfile);
+  }, [me]);
+
   if (!me) return null;
-  const chooseProp = (p: string) => {
-    setProp(p);
-    setProps((current) => current.includes(p) ? current.filter((x) => x !== p) : current.length < 2 ? [...current, p] : [current[1], p]);
+
+  const chooseProp = (id: PhotoPropId) => {
+    const current = propsRef.current;
+    if (!current.includes(id) && current.length >= 2) return;
+    const next = current.includes(id)
+      ? current.filter((item) => item !== id)
+      : [...current, id];
+    propsRef.current = next;
+    setProps(next);
   };
+
+  const chooseExpression = (id: PhotoExpressionId) => {
+    expressionRef.current = id;
+    setExpression(id);
+  };
+
   const take = async () => {
     if (countdown !== null || photos.length === 4) return;
     setPhotos([]);
@@ -453,36 +494,65 @@ export function StickerBooth() {
         }, 1000);
       });
       const friend = friends.length ? friends[Math.floor(Math.random() * friends.length)] : null;
-      setPhotos((current) => [...current, { prop: props[Math.floor(Math.random() * props.length)] ?? prop, expression: EXPRESSIONS[Math.floor(Math.random() * EXPRESSIONS.length)] ?? expression, friend: friend?.name ?? null }]);
+      setPhotos((current) => [...current, { props: propsRef.current, expression: expressionRef.current, friend: friend?.name ?? null }]);
     }
-    await addEvent(me.id, "booth_strip", "booth", null, { props, expression, back, friends: friends.map((f) => f.id), photos: 4 });
+    await addEvent(me.id, "booth_strip", "booth", null, { props: propsRef.current, expression: expressionRef.current, back, friends: friends.map((f) => f.id), photos: 4 });
     await claim("booth");
   };
+
+  const selectedExpression = PHOTO_EXPRESSIONS.find((item) => item.id === expression) ?? PHOTO_EXPRESSIONS[0];
+  const selectedOutfit = props.flatMap((id) => PHOTO_PROPS.find((item) => item.id === id)?.outfit ?? []);
+
   return (
-    <BoothShell booth="booth" line="Say cheese! Choose up to two props and an expression. Four photos, three seconds apart, make your sticker strip.">
+    <BoothShell booth="booth" line="Welcome to the dressing room! Start with your grape, choose up to two props, then pick an expression before your four-photo strip.">
       {got && <EarnedSticker slot="booth" />}
       <Card>
         <Kicker color={RED}>{photos.length === 4 ? "Your sticker strip" : countdown ? `Photo ${photos.length + 1} in ${countdown}…` : "Strike a pose"}</Kicker>
+        {photos.length < 4 && (
+          <View className="mt-3 items-center rounded-3xl" style={{ backgroundColor: "#FFF8EA", borderWidth: 2, borderColor: "#F0DDBB", paddingTop: 12, paddingBottom: 12 }}>
+            <Text className="font-body text-[11px] font-bold uppercase tracking-widest" style={{ color: SUB }}>Your dressing room</Text>
+            <View className="mt-2 items-center justify-center" style={{ width: 180, height: 184 }}>
+              <WearingGrape
+                color={profile?.color}
+                sticker={profile?.sticker}
+                x={profile?.x}
+                y={profile?.y}
+                size={142}
+                outfit={selectedOutfit}
+                emotionPrimary={selectedExpression.primary}
+                plutchikEmotion={"intensity" in selectedExpression ? selectedExpression.intensity : undefined}
+              />
+            </View>
+            <Text className="font-display text-xl" style={{ color: INK }}>{profile?.name ?? "Your grape"}</Text>
+            <Text className="mt-1 px-5 text-center font-body text-xs" style={{ color: SUB }}>
+              {props.length ? `${props.length} prop${props.length === 1 ? "" : "s"} on` : "Choose a prop to dress your grape"} · {selectedExpression.label}
+            </Text>
+          </View>
+        )}
         <View className="mt-3 flex-row justify-center" style={{ gap: 6 }}>
           {[0, 1, 2, 3].map((i) => (
             <View key={i} style={{ width: 62, height: 78, borderRadius: 10, backgroundColor: back, alignItems: "center", justifyContent: "center", borderWidth: 3, borderColor: "#fff", transform: [{ rotate: `${(i - 1.5) * 2}deg` }] }}>
-              <Text style={{ fontSize: 26 }}>{photos[i]?.expression ?? (i % 2 ? prop : "🍇")}</Text>
+              <Text style={{ fontSize: 25 }}>{photos[i] ? PHOTO_EXPRESSIONS.find((item) => item.id === photos[i].expression)?.emoji : selectedExpression.emoji}</Text>
+              {!!photos[i]?.props.length && <Text className="mt-1 font-body text-[11px]" numberOfLines={1}>{photos[i].props.map((id) => PHOTO_PROPS.find((item) => item.id === id)?.icon).join("")}</Text>}
               {!!photos[i]?.friend && <Text className="mt-1 font-body text-[8px] font-bold text-white" numberOfLines={1}>{photos[i].friend}</Text>}
             </View>
           ))}
         </View>
         {photos.length < 4 && (
           <>
-            <View className="mt-4 flex-row flex-wrap justify-center" style={{ gap: 6 }}>
-              {PROPS.map((p) => (
-                <Pressable key={p} onPress={() => chooseProp(p)} className="items-center justify-center rounded-xl" style={{ width: 44, height: 44, backgroundColor: props.includes(p) ? "#EFE7F8" : "#fff", borderWidth: 2, borderColor: props.includes(p) ? "#8E5CB8" : "#EFE6D6" }}>
-                  <Text style={{ fontSize: 22 }}>{p}</Text>
+            <Text className="mt-4 text-center font-body text-xs font-bold" style={{ color: INK }}>Choose up to 2 props</Text>
+            <View className="mt-2 flex-row flex-wrap justify-center" style={{ gap: 7 }}>
+              {PHOTO_PROPS.map((item) => (
+                <Pressable key={item.id} onPress={() => chooseProp(item.id)} className="items-center justify-center rounded-xl px-1" style={{ width: 88, minHeight: 64, backgroundColor: props.includes(item.id) ? "#EFE7F8" : "#fff", borderWidth: 2, borderColor: props.includes(item.id) ? "#8E5CB8" : "#EFE6D6" }}>
+                  <Text style={{ fontSize: 22 }}>{item.icon}</Text>
+                  <Text className="mt-1 text-center font-body text-[10px] font-bold" style={{ color: INK }}>{item.label}</Text>
                 </Pressable>
               ))}
             </View>
             <Text className="mt-2 text-center font-body text-xs font-semibold" style={{ color: SUB }}>Up to two props · {props.length}/2 selected</Text>
+            <Text className="mt-3 text-center font-body text-xs font-bold" style={{ color: INK }}>Choose an expression</Text>
             <View className="mt-3 flex-row flex-wrap justify-center" style={{ gap: 6 }}>
-              {EXPRESSIONS.map((e) => <Pressable key={e} onPress={() => setExpression(e)} className="items-center justify-center rounded-xl" style={{ width: 38, height: 38, backgroundColor: expression === e ? "#FFF3DD" : "#fff", borderWidth: 2, borderColor: expression === e ? GOLD : "#EFE6D6" }}><Text style={{ fontSize: 20 }}>{e}</Text></Pressable>)}
+              {PHOTO_EXPRESSIONS.map((item) => <Pressable key={item.id} onPress={() => chooseExpression(item.id)} className="items-center justify-center rounded-xl px-1" style={{ width: 66, minHeight: 54, backgroundColor: expression === item.id ? "#FFF3DD" : "#fff", borderWidth: 2, borderColor: expression === item.id ? GOLD : "#EFE6D6" }}><Text style={{ fontSize: 20 }}>{item.emoji}</Text><Text className="mt-1 text-center font-body text-[9px] font-bold" style={{ color: INK }}>{item.label}</Text></Pressable>)}
             </View>
             <View className="mt-3 flex-row justify-center" style={{ gap: 8 }}>
               {BACKS.map((b) => (
