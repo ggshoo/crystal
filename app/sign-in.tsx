@@ -1,3 +1,4 @@
+import { isAdmin } from "@/lib/party";
 import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import {
@@ -122,6 +123,10 @@ export default function SignIn() {
   const [error, setError] = useState<string | null>(null);
 
   const signedIn = isSignedIn(user);
+  const [admin, setAdmin] = useState(false);
+  useEffect(() => {
+    if (signedIn) void isAdmin().then(setAdmin);
+  }, [signedIn]);
   // Using crystal without an account (anonymous session on this device).
   const isGuest = !!user && !signedIn;
 
@@ -284,6 +289,19 @@ export default function SignIn() {
                   there.
                 </Text>
               </FadeIn>
+              {/* Admins only (2026-12-16): launch and test the party. */}
+              {admin && (
+                <FadeIn delay={300} duration={500}>
+                  <Pressable onPress={() => router.push("/admin")} className="mb-3 w-full max-w-sm flex-row items-center rounded-2xl px-4 py-3" style={{ backgroundColor: "#2B2A5E", gap: 12 }}>
+                    <Text className="flex-1 font-body text-sm font-bold" style={{ color: "#fff" }}>
+                      Admin: Sticker Party
+                    </Text>
+                    <Text className="font-body text-sm font-extrabold" style={{ color: "#FFD86B" }}>
+                      Open →
+                    </Text>
+                  </Pressable>
+                </FadeIn>
+              )}
               {/* Your grape (2026-12-16): color and one worn sticker. */}
               <FadeIn delay={330} duration={500}>
                 <Pressable
