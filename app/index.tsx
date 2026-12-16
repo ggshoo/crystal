@@ -19,6 +19,7 @@ import { stickerStats } from "@/lib/stickers";
 import { ArtSticker } from "@/components/ArtSticker";
 import { earnedMilestones, stickerById } from "@/lib/book";
 import { Popup, PopupText } from "@/components/StickerPopup";
+import { PartyHomeCard } from "@/components/party/PartyHomeCard";
 import { WearingGrape } from "@/components/WearingGrape";
 import { GrapeCompanion } from "@/components/GrapeCompanion";
 import { Scene } from "@/components/Scene";
@@ -533,6 +534,13 @@ function Home() {
                     equipped={equippedSlugs}
                   />
                 </View>
+              </FadeIn>
+            )}
+
+            {/* The Sticker Party (2026-12-16): invitation, Secret Santa, doors. */}
+            {user && (
+              <FadeIn delay={90} duration={500}>
+                <PartyHomeCard userId={user.id} checkedIn={hasCheckinToday} isGuest={isAnonymous} />
               </FadeIn>
             )}
 

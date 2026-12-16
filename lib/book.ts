@@ -10,6 +10,7 @@
  * - Any background can be used at any time; placed stickers stay put.
  */
 
+import { PARTY_STICKER } from "@/lib/partyArt";
 import { type DecorKind, decorInfo, decorSvg, UNLOCKS, unlockName } from "@/lib/decor";
 import type { HistoryEntry } from "@/lib/history";
 import { BACKGROUND_ART, DAILY, MILESTONES, MOTIFS, PACK_STICKERS, SPARKLE } from "@/lib/stickerArt";
@@ -337,6 +338,12 @@ export function stickerById(id: string): ArtSticker | null {
     const [y, m, d] = date.split("-").map(Number);
     if (!y || !m || !d) return null;
     return dailyFor(new Date(y, m - 1, d), pick != null ? Number(pick) : undefined);
+  }
+  // Sticker Party stickers (2026-12-16): "party:<party id>:<slug>".
+  if (id.startsWith("party:")) {
+    const slug = id.split(":")[2] ?? "";
+    const a = PARTY_STICKER[slug];
+    return a ? { id, name: a.name, svg: a.svg, how: "From The Christmas Sticker Party" } : null;
   }
   if (id.startsWith("ms:")) {
     const m = MILESTONES.find((x) => x.id === id);
