@@ -3,6 +3,7 @@ import Svg, { Circle, G, Path, Rect } from "react-native-svg";
 
 import { ArtSticker } from "@/components/ArtSticker";
 import { GrapeCompanion } from "@/components/GrapeCompanion";
+import type { ItemSlug } from "@/lib/inventory";
 import { DEFAULT_SPOT } from "@/lib/grape";
 
 export type Outfit = "santa" | "scarf" | "skates" | "antlers" | "gift";
@@ -21,6 +22,7 @@ export function WearingGrape({
   size = 56,
   still = true,
   outfit,
+  equipped,
 }: {
   color?: string | null;
   sticker?: string | null;
@@ -29,6 +31,8 @@ export function WearingGrape({
   size?: number;
   still?: boolean;
   outfit?: Outfit[];
+  /** Backpack items, passed on to the grape (e.g. the hat). */
+  equipped?: ItemSlug[];
 }) {
   const h = size * 1.3;
   const s = Math.round(size * 0.3);
@@ -44,7 +48,7 @@ export function WearingGrape({
           </G>
         </Svg>
       )}
-      <GrapeCompanion size={size} color={color} still={still} />
+      <GrapeCompanion size={size} color={color} still={still} equipped={equipped} />
       {(has("santa") || has("scarf") || has("antlers")) && (
         <Svg width={size} height={h} viewBox="0 0 100 130" style={{ position: "absolute", left: 0, top: 0 }}>
           {has("antlers") && (

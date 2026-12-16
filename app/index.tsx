@@ -527,13 +527,30 @@ function Home() {
                 The grape ALWAYS shows its pleasant default face here
                 regardless of today's emotion. Emotion-mirroring lives inside
                 the flow (Welcome → Check-in → Wheel) and on Done/Journal. */}
-            {grapeUnlocked && (
+            {/* Once you've dressed your grape (2026-12-16), the home grape is
+                yours: your color and sticker, in place of Crystal's. It shows
+                even before the streak unlock, since you made it yourself. */}
+            {(grapeUnlocked || (!isAnonymous && grapeLook)) && (
               <FadeIn delay={0} duration={900}>
-                <View className="mb-6">
-                  <GrapeCompanion
-                    size={isReturning ? 82 : 104}
-                    equipped={equippedSlugs}
-                  />
+                <View className="mb-6 items-center">
+                  {!isAnonymous && grapeLook ? (
+                    // The whole grape floats, so the sticker moves with it.
+                    <View className="grape-float">
+                      <WearingGrape
+                        color={grapeLook.color}
+                        sticker={grapeLook.sticker}
+                        x={grapeLook.x}
+                        y={grapeLook.y}
+                        size={isReturning ? 82 : 104}
+                        equipped={equippedSlugs}
+                      />
+                    </View>
+                  ) : (
+                    <GrapeCompanion
+                      size={isReturning ? 82 : 104}
+                      equipped={equippedSlugs}
+                    />
+                  )}
                 </View>
               </FadeIn>
             )}
