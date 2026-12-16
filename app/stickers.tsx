@@ -768,6 +768,19 @@ function StickerBook() {
       </View>
     </View>
   );
+  // A decor tool: tap to add one to the open page (use it again and again).
+  const decorBtn = (d: { kind: DecorKind; name: string; aspect: number; stretch: boolean }) => (
+    <Pressable
+      key={d.kind}
+      onPress={() => addDecor(d.kind)}
+      accessibilityRole="button"
+      accessibilityLabel={`Add ${d.name.toLowerCase()}`}
+      className="items-center justify-center rounded-2xl hover:scale-105"
+      style={{ width: TRAY + 24, height: TRAY + 18, backgroundColor: "rgba(142,92,184,0.08)" }}
+    >
+      <ArtSticker id={`decor:${d.kind}:x`} size={TRAY - 4} wide={d.stretch && d.aspect < 0.7 ? 1.4 : 1} />
+    </Pressable>
+  );
   const placeAllBtn = (ids: string[], section: string) =>
     ids.length > 1 ? (
       <Pressable onPress={() => placeIds(ids, section)} accessibilityRole="button" accessibilityLabel={`Place all ${section} stickers`} className="rounded-full px-2.5 py-1 hover:scale-105" style={{ backgroundColor: "rgba(255,255,255,0.8)" }}>
@@ -1529,7 +1542,7 @@ function StickerBook() {
         </ScrollView>
       )}
 
-      {show("decor") && ownedDecor.size === 0 && !PACK_DECOR.some((d) => openPacks.some((pk) => pk.id === d.pack)) &&
+      {show("decor") && ownedDecor.size === 0 &&
         row(
           "Decor, letters and numbers",
           null,
@@ -1538,24 +1551,13 @@ function StickerBook() {
           </Text>
         )}
 
-      {show("decor") && [...DECOR.filter((d) => ownedDecor.has(d.kind)), ...PACK_DECOR.filter((d) => openPacks.some((pk) => pk.id === d.pack))].length > 0 &&
+      {show("decor") && DECOR.some((d) => ownedDecor.has(d.kind)) &&
         row(
           "Decor",
           <Text className="font-body text-xs font-semibold" style={{ color: scene.subInk }}>
             Yours · use again and again
           </Text>,
-          [...DECOR.filter((d) => ownedDecor.has(d.kind)), ...PACK_DECOR.filter((d) => openPacks.some((pk) => pk.id === d.pack))].map((d) => (
-            <Pressable
-              key={d.kind}
-              onPress={() => addDecor(d.kind)}
-              accessibilityRole="button"
-              accessibilityLabel={`Add ${d.name.toLowerCase()}`}
-              className="items-center justify-center rounded-2xl hover:scale-105"
-              style={{ width: TRAY + 24, height: TRAY + 18, backgroundColor: "rgba(142,92,184,0.08)" }}
-            >
-              <ArtSticker id={`decor:${d.kind}:x`} size={TRAY - 4} wide={d.stretch && d.aspect < 0.7 ? 1.4 : 1} />
-            </Pressable>
-          ))
+          DECOR.filter((d) => ownedDecor.has(d.kind)).map((d) => decorBtn(d))
         )}
 
       {show("decor") && [...LETTERS, ...DIGITS].some((ch) => ownedDecor.has(`ch_${ch}` as DecorKind)) &&
@@ -1585,8 +1587,10 @@ function StickerBook() {
       {openPacks.map((pk) => {
         if (!show(`pack:${pk.id}`)) return null;
         const left = packStickers(pk.id).filter((s) => !onPage.has(s.id));
-        if (IS_PHONE && !left.length) return <View key={pk.id}>{row(`${pk.name} pack`, null, <Text className="font-body text-xs" style={{ color: scene.subInk }}>All on your pages</Text>)}</View>;
-        return left.length > 0 ? <View key={pk.id}>{row(`${pk.name} pack`, placeAllBtn(left.map((s) => s.id), pk.id), left.map((s) => trayItem(s)))}</View> : null;
+        // Stretchable scenery from the pack (vine row, grass): always there to use again.
+        const tools = PACK_DECOR.filter((d) => d.pack === pk.id);
+        if (IS_PHONE && !left.length && !tools.length) return <View key={pk.id}>{row(`${pk.name} pack`, null, <Text className="font-body text-xs" style={{ color: scene.subInk }}>All on your pages</Text>)}</View>;
+        return left.length || tools.length ? <View key={pk.id}>{row(`${pk.name} pack`, placeAllBtn(left.map((s) => s.id), pk.id), <>{tools.map((d) => decorBtn(d))}{left.map((s) => trayItem(s))}</>)}</View> : null;
       })}
 
       {show("daily") && row(

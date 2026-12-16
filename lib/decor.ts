@@ -11,20 +11,33 @@
 
 const INK = "#4A3448";
 
-export type DecorKind = "grass" | "tape" | "squiggle" | "frame" | "bubble" | "corner" | "vinerow" | `ch_${string}`;
+export type DecorKind =
+  | "line" | "dash" | "dot" | "wave" | "zigzag" | "scallop" | "stitch" | "double"
+  | "grass" | "tape" | "squiggle" | "frame" | "bubble" | "corner" | "vinerow" | `ch_${string}`;
 
+/** Decor (2026-12-16): plain lines and shapes to build with, not scenery.
+ *  Lines stretch (Wider / Narrower), turn to any angle and copy. */
 export const DECOR: { kind: DecorKind; name: string; aspect: number; stretch: boolean }[] = [
-  { kind: "grass", name: "Grass", aspect: 0.38, stretch: true },
-  { kind: "frame", name: "Frame", aspect: 0.8, stretch: true },
-  { kind: "tape", name: "Tape", aspect: 0.3, stretch: true },
+  { kind: "line", name: "Line", aspect: 0.16, stretch: true },
+  { kind: "dash", name: "Dashed line", aspect: 0.16, stretch: true },
+  { kind: "dot", name: "Dotted line", aspect: 0.16, stretch: true },
+  { kind: "wave", name: "Wavy line", aspect: 0.2, stretch: true },
+  { kind: "zigzag", name: "Zigzag", aspect: 0.2, stretch: true },
+  { kind: "scallop", name: "Scallop", aspect: 0.18, stretch: true },
+  { kind: "stitch", name: "Stitched line", aspect: 0.16, stretch: true },
+  { kind: "double", name: "Double line", aspect: 0.18, stretch: true },
   { kind: "squiggle", name: "Squiggle", aspect: 0.28, stretch: true },
+  { kind: "tape", name: "Tape", aspect: 0.3, stretch: true },
+  { kind: "frame", name: "Frame", aspect: 0.8, stretch: true },
   { kind: "bubble", name: "Bubble", aspect: 0.62, stretch: false },
   { kind: "corner", name: "Corner", aspect: 1, stretch: false },
 ];
 
 /** Decor that comes with a pack, shown once the pack is earned (2026-12-15). */
+// Stretchable scenery lives in its pack, not in Decor (2026-12-16).
 export const PACK_DECOR: { kind: DecorKind; name: string; aspect: number; stretch: boolean; pack: string }[] = [
   { kind: "vinerow", name: "Vine row", aspect: 0.62, stretch: true, pack: "vineyard" },
+  { kind: "grass", name: "Grass", aspect: 0.38, stretch: true, pack: "farm" },
 ];
 
 /** Letters and numbers (2026-12-15): free tiles for spelling words, A to Z
@@ -40,7 +53,8 @@ const CH_COLORS = ["#F7A8B8", "#CDB6EA", "#A8CC8C", "#FFD86B", "#8FC1E3", "#F2B4
  * possible sooner.
  */
 export const UNLOCKS: DecorKind[] = [
-  "tape", "ch_A", "frame", "ch_E", "grass", "ch_I", "bubble", "ch_O", "squiggle", "ch_U", "corner",
+  "line", "ch_A", "wave", "ch_E", "dash", "ch_I", "dot", "ch_O", "zigzag", "ch_U",
+  "tape", "scallop", "frame", "stitch", "double", "squiggle", "bubble", "corner",
   ...("BCDFGHJKLMNPQRSTVWXYZ".split("").map((c) => `ch_${c}` as DecorKind)),
   ...DIGITS.map((c) => `ch_${c}` as DecorKind),
 ];
@@ -77,7 +91,35 @@ export function decorSvg(kind: DecorKind, wide = 1): string {
   const W = Math.round(100 * (d.stretch ? wide : 1));
   const H = Math.round(100 * d.aspect);
   const open = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">`;
+  const mid = H / 2;
+  const ends = `x1="4" x2="${W - 4}" y1="${mid}" y2="${mid}"`;
   switch (kind) {
+    case "line":
+      return `${open}<line ${ends} stroke="#8E5CB8" stroke-width="3.4" stroke-linecap="round"/></svg>`;
+    case "dash":
+      return `${open}<line ${ends} stroke="#E8826F" stroke-width="3.4" stroke-linecap="round" stroke-dasharray="9 7"/></svg>`;
+    case "dot":
+      return `${open}<line ${ends} stroke="#5E9AC9" stroke-width="5" stroke-linecap="round" stroke-dasharray="0.1 9"/></svg>`;
+    case "wave": {
+      let p = `M4 ${mid}`;
+      for (let x = 4; x < W - 14; x += 20) p += ` q5 -${H * 0.36} 10 0 t10 0`;
+      return `${open}<path d="${p}" fill="none" stroke="#5E9AC9" stroke-width="3" stroke-linecap="round"/></svg>`;
+    }
+    case "zigzag": {
+      let p = `M4 ${mid}`;
+      let up = true;
+      for (let x = 10; x < W - 2; x += 6, up = !up) p += ` L${x} ${up ? H * 0.2 : H * 0.8}`;
+      return `${open}<path d="${p}" fill="none" stroke="#E8A13A" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+    }
+    case "scallop": {
+      let p = `M4 ${H * 0.3}`;
+      for (let x = 4; x < W - 13; x += 10) p += ` a5 5 0 0 0 10 0`;
+      return `${open}<path d="${p}" fill="none" stroke="#F28FA6" stroke-width="2.8" stroke-linecap="round"/></svg>`;
+    }
+    case "stitch":
+      return `${open}<line ${ends} stroke="#E9DDC8" stroke-width="1.2"/><line ${ends} stroke="#A0647F" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="6 5"/></svg>`;
+    case "double":
+      return `${open}<line x1="4" x2="${W - 4}" y1="${H * 0.3}" y2="${H * 0.3}" stroke="#6E9A5F" stroke-width="2.6" stroke-linecap="round"/><line x1="4" x2="${W - 4}" y1="${H * 0.7}" y2="${H * 0.7}" stroke="#6E9A5F" stroke-width="2.6" stroke-linecap="round"/></svg>`;
     case "grass": {
       let blades = "";
       for (let x = 2; x < W - 4; x += 9) {

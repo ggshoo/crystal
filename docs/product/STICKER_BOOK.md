@@ -28,12 +28,12 @@ Decided with Gigi on 2026-12-07, updated 2026-12-15. Live at crystal.gigihsu.com
 ## Computer layout
 - Two facing pages. The collection is always on screen (2026-12-16): in most windows it's a panel beside the book that scrolls on its own (the book shrinks to fit); in narrow windows it's a dock along the bottom. Click a sticker to place it on the open page, or drag it.
 
-## Decor (2026-12-15, earned from 2026-12-16)
-- Grass, frame, tape, squiggle, speech bubble, corner, plus A to Z and 0 to 9 tiles for spelling words.
-- **Earned one a day** (2026-12-16): from Dec 16 the day's pick 1 of 3 is two daily stickers plus the next decor, letter or number. Picking it unlocks that item to use again and again; it doesn't add a daily sticker that day. Order: tape, A, frame, E, grass, I, bubble, O, squiggle, U, corner, then the other letters, then 0 to 9.
+## Decor (2026-12-15; earned and reworked 2026-12-16)
+- Decor is plain lines and shapes to build with, never scenery: line, dashed, dotted, wavy, zigzag, scallop, stitched, double, squiggle, tape, frame, speech bubble, corner, plus A to Z and 0 to 9 tiles for spelling words.
+- Lines stretch (Wider / Narrower), turn to any angle and copy, for borders, dividers, frames and underlines. Decor sits behind stickers.
+- **Earned one a day** (from Dec 16): the day's pick 1 of 3 is two daily stickers plus the next decor, letter or number. Picking it unlocks that piece for good; it doesn't add a daily sticker that day. Order: line, A, wavy, E, dashed, I, dotted, O, zigzag, U, tape, scallop, frame, stitched, double, squiggle, bubble, corner, then the other letters, then 0 to 9.
+- Stretchable scenery lives in its pack: the Vine row is in the Vineyard pack and Grass in the Farm pack, shown at the start of that pack's row and usable again and again once the pack is earned.
 - Decor already placed on pages before Dec 16 stays where it is.
-- Decor sits behind stickers. Grass, tape, squiggles and frames get Wider / Narrower; decor also has Copy and Remove.
-- Packs can bring decor: Vineyard owners get a stretchable Vine row.
 
 ## Daily sticker
 - One sticker for every day you check in, never tied to which feeling you pick. A second check-in the same day doesn't earn another.
