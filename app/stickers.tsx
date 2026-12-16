@@ -808,7 +808,9 @@ function StickerBook() {
   // Phone collection tab: fall back to Daily if the chosen tab went away.
   const tabKeys = ["decor", ...openPacks.map((pk) => `pack:${pk.id}`), "daily", "ms", "notes", "physical"];
   const tab = tabKeys.includes(collTab) ? collTab : "daily";
-  const show = (key: string) => !IS_PHONE || tab === key;
+  // Tabs on phones and in the narrow-window dock (2026-12-16).
+  const TABS = IS_PHONE || DOCK;
+  const show = (key: string) => !TABS || tab === key;
   const doneCount = (pk: Pack) => (progressNow ? pk.challenges.filter((c) => challengeValue(c, progressNow, settings?.done) >= c.goal).length : 0);
 
   // ── Sheets ──────────────────────────────────────────────────────────────
@@ -1496,12 +1498,13 @@ function StickerBook() {
         {IS_PHONE ? "Tap a sticker to put it on this page." : "Click a sticker to put it on the open page, or drag it."}
       </Text>
 
-      {/* Phones: tabs instead of one long list (2026-12-11). */}
-      {IS_PHONE && (
+      {/* Phones and narrow windows: tabs instead of one long list (2026-12-11, 2026-12-16). */}
+      {TABS && (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} className="mt-3" contentContainerStyle={{ gap: 6 }}>
           {[
             ...openPacks.map((pk) => ({ key: `pack:${pk.id}`, label: pk.name })),
             { key: "daily", label: "Daily" },
+            { key: "decor", label: "Decor" },
             { key: "ms", label: "Milestones" },
             ...(noteTray.length ? [{ key: "notes", label: "Notes" }] : []),
             ...(physical.length ? [{ key: "physical", label: "Physical ★" }] : []),
