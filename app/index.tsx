@@ -633,6 +633,7 @@ function Home() {
                     )}
                     {stickerGift && (
                       <HomeSlot
+                        kind="sticker_gift"
                         icon="🎁"
                         title={`A sticker from ${stickerGift.from}`}
                         sub="Tap to open it in your sticker book."
