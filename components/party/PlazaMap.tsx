@@ -12,12 +12,10 @@ export const dayName = (n: number) => (n === 2 ? "Sunday" : n === 3 ? "Monday" :
 export function PlazaMap({ plaza, party, onBooth, still }: { plaza: number; party?: PartyState | null; onBooth?: (b: Booth) => void; still?: boolean }) {
   const { width } = useWindowDimensions();
   const W = Math.min(width - 36, 524) * (still ? 0.86 : 1);
-  const H = W * 1.12;
   const P = PLAZAS[plaza];
+  const n = P.ring.length + 1; // every booth sits along one winding lane
+  const H = W * (0.42 + n * 0.2);
   const cx = W / 2;
-  const cy = H * 0.5;
-  const rx = W * 0.36;
-  const ry = H * 0.36;
   const icon = W * 0.27;
   const bob = useRef(new Animated.Value(0)).current;
   useEffect(() => {
@@ -27,23 +25,44 @@ export function PlazaMap({ plaza, party, onBooth, still }: { plaza: number; part
   }, [bob]);
   const ty = bob.interpolate({ inputRange: [0, 1], outputRange: [0, -4] });
 
-  const bg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}">
-<ellipse cx="${cx}" cy="${cy}" rx="${W * 0.49}" ry="${H * 0.47}" fill="${plaza === 0 ? "#3E3A72" : "#36406E"}"/>
-<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="none" stroke="#EDE4D3" stroke-width="${W * 0.085}" opacity=".9"/>
-<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="none" stroke="#D9CDB8" stroke-width="2" stroke-dasharray="6 9"/>
-${Array.from({ length: 28 }, (_, i) => {
-  const a = (i / 28) * Math.PI * 2;
-  const x = cx + Math.cos(a) * W * 0.47;
-  const y = cy + Math.sin(a) * H * 0.45;
-  return `<circle cx="${x}" cy="${y}" r="3.2" fill="${["#FFD86B", "#F28FA6", "#8FC1E3", "#A8CC8C"][i % 4]}"/>`;
-}).join("")}
-</svg>`;
-
-  const spots: { b: Booth; x: number; y: number; size: number }[] = [{ b: P.center, x: cx, y: cy, size: icon * 1.35 }];
-  P.ring.forEach((b, i) => {
-    const a = -Math.PI / 2 + (i / P.ring.length) * Math.PI * 2;
-    spots.push({ b, x: cx + Math.cos(a) * rx, y: cy + Math.sin(a) * ry, size: icon });
+  // The lane: an S-curve that winds down the plaza.
+  const top = H * 0.05;
+  const bot = H * 0.97;
+  const amp = W * 0.22;
+  // One bend per booth, so each booth sits at the outside of a bend, left then right.
+  const lane = (t: number) => ({ x: cx + Math.sin(t * Math.PI * n + (plaza ? Math.PI : 0)) * amp, y: top + t * (bot - top) });
+  const pts = Array.from({ length: 80 }, (_, i) => lane(i / 79));
+  const path = pts.map((q, i) => `${i ? "L" : "M"}${q.x.toFixed(1)} ${q.y.toFixed(1)}`).join(" ");
+  const lights = Array.from({ length: 34 }, (_, i) => {
+    const q = lane((i + 0.5) / 34);
+    const side = i % 2 ? 1 : -1;
+    return `<circle cx="${(q.x + side * W * 0.07).toFixed(1)}" cy="${q.y.toFixed(1)}" r="3" fill="${["#FFD86B", "#F28FA6", "#8FC1E3", "#A8CC8C"][i % 4]}"/>`;
+  }).join("");
+  const tree = (x: number, y: number, s: number) =>
+    `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${s})"><path d="M0 -26 L14 -4 L8 -4 L18 12 L-18 12 L-8 -4 L-14 -4 Z" fill="#4E7E5C" stroke="#2A1E30" stroke-width="2" stroke-linejoin="round"/><rect x="-3" y="12" width="6" height="6" fill="#8A6446"/><path d="M-8 -6 h16 M-12 6 h24" stroke="#fff" stroke-width="2.5" opacity=".75"/></g>`;
+  const lamp = (x: number, y: number) =>
+    `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)})"><circle cy="-22" r="12" fill="#FFD86B" opacity=".25"/><path d="M0 0 V-20" stroke="#2A1E30" stroke-width="2.5"/><circle cy="-22" r="4.5" fill="#FFD86B" stroke="#2A1E30" stroke-width="1.5"/></g>`;
+  // Booths alternate sides of the lane; trees and lamps fill the other side.
+  const spots: { b: Booth; x: number; y: number; size: number }[] = [];
+  const decor: string[] = [];
+  const order: Booth[] = [...P.ring.slice(0, Math.ceil(P.ring.length / 2)), P.center, ...P.ring.slice(Math.ceil(P.ring.length / 2))];
+  order.forEach((b, i) => {
+    const q = lane((i + 0.5) / n);
+    const big = b === P.center;
+    spots.push({ b, x: q.x, y: q.y, size: big ? icon * 1.25 : icon });
+    const side = q.x >= cx ? 1 : -1;
+    const ox = cx - side * W * 0.27;
+    decor.push(i % 2 ? lamp(ox, q.y + 12) : tree(ox, q.y + 4, 0.9));
   });
+  const bg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}">
+<rect x="0" y="0" width="${W}" height="${H}" rx="${W * 0.08}" fill="${plaza === 0 ? "#3E3A72" : "#36406E"}"/>
+<path d="${path}" fill="none" stroke="#2A2858" stroke-width="${W * 0.14}" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/>
+<path d="${path}" fill="none" stroke="#EDE4D3" stroke-width="${W * 0.11}" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="${path}" fill="none" stroke="#D9CDB8" stroke-width="2" stroke-dasharray="5 10"/>
+${lights}
+${decor.join("")}
+${tree(W * 0.08, H * 0.03 + 24, 0.8)}${tree(W * 0.93, H * 0.98 - 14, 0.8)}
+</svg>`;
 
   return (
     <View style={{ width: W, height: H, alignSelf: "center", marginTop: 8 }} pointerEvents={still ? "none" : "auto"}>
