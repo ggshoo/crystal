@@ -72,7 +72,7 @@ export default function PromoScreen() {
         <Kicker>3. The entry movie</Kicker>
       </View>
       <Card style={{ marginTop: 6 }}>
-        <Body>It plays the first time someone walks in: the tree grows in the snow, then "Welcome to The Christmas Sticker Party". Then the Mayor gives them their card and map.</Body>
+        <Body>It plays the first time someone walks in: the tree grows in the snow, then "Welcome to The Christmas Sticker Party". Then Mayor Vienka gives them their card and map.</Body>
         <View style={{ marginTop: 10 }}>
           <Btn label="Watch it (pretend it's Dec 26 first)" color={RED} onPress={() => router.push("/party")} />
         </View>

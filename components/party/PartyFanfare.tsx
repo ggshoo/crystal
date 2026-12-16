@@ -115,7 +115,7 @@ export function PartyFanfare({ visible, name, cta, onGo, onClose }: { visible: b
         <Animated.View style={{ alignItems: "center", maxWidth: 420, zIndex: 2, transform: [{ scale: pop }] }}>
           <Text style={{ fontSize: 30 }}>🎺 🎉 🎺</Text>
           <Text className="mt-2 font-body text-xs font-bold uppercase" style={{ color: "#FFD86B", letterSpacing: 2.4 }}>
-            Hear ye, hear ye!
+            Ahoj! Hear ye, hear ye!
           </Text>
           <Text className="mt-2 text-center font-display" style={{ color: "#FFF7EC", fontSize: 32, lineHeight: 38 }}>
             {name} is open!

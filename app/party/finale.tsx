@@ -148,11 +148,11 @@ function MayorAsk({ me, onDone }: { me: string; onDone: (sent: boolean) => void 
   };
   return (
     <PartyScreen backLabel="Skip" back={() => onDone(false)}>
-      <Kicker center>A word from the Mayor</Kicker>
+      <Kicker center>A word from Mayor Vienka</Kicker>
       <View className="mt-2 flex-row items-end" style={{ gap: 8 }}>
         <Host booth="mayor" size={100} />
         <View style={{ flex: 1, marginBottom: 22 }}>
-          <Bubble>Thank you for coming! Before you go, may I ask you a few quick things?</Bubble>
+          <Bubble>Ahoj! Thank you for coming! Before you go, may I ask you a few quick things?</Bubble>
         </View>
       </View>
       <Card style={{ marginTop: 6 }}>
@@ -196,7 +196,7 @@ function MayorAsk({ me, onDone }: { me: string; onDone: (sent: boolean) => void 
           style={{ backgroundColor: "#fff", borderWidth: 1.5, borderColor: "#E2D7C4", color: INK, minHeight: 64, textAlignVertical: "top" }}
         />
         <View style={{ marginTop: 14 }}>
-          <Btn label={busy ? "Sending…" : "Send to the Mayor"} onPress={() => void send()} disabled={busy} />
+          <Btn label={busy ? "Sending…" : "Send to Mayor Vienka"} onPress={() => void send()} disabled={busy} />
         </View>
         <Text className="mt-2 text-center font-body text-[11px]" style={{ color: SUB }}>
           Only the Crystal team sees your answers.

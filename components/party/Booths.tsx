@@ -425,9 +425,9 @@ export function CommunityCenter() {
       />
     );
   return (
-    <BoothShell booth="center" line={n === null ? "Welcome back!" : n >= 9 ? "You filled your card! Come get your prize." : `You've filled ${n} of 9. Keep going, friend!`}>
+    <BoothShell booth="center" line={n === null ? "Ahoj! Welcome back!" : n >= 9 ? "You filled your card! Come get your prize." : `You've filled ${n} of 9. Keep going, friend!`}>
       <Btn label="🎟 Your party card" color={GOLD} text={INK} onPress={() => router.push("/party/card")} />
-      <Btn label="The Mayor's guide" color="#fff" text={INK} onPress={() => setGuide(true)} />
+      <Btn label="Mayor Vienka's guide" color="#fff" text={INK} onPress={() => setGuide(true)} />
       <Card>
         <Kicker color={RED}>How the party works</Kicker>
         {[
