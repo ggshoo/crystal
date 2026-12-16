@@ -6,8 +6,8 @@ import type { HistoryEntry } from "@/lib/history";
  *
  * - Saved seed: every 7 check-in days in a row tucks a seed away (hold up
  *   to 2). A missed day plants one on its own, so the row keeps growing.
- * - R&R day 🌦️ (rain & rest): every 7 check-ins in total (in a row or not)
- *   earns one, hold up to 2 (2026-12-15). A missed day still counts if you
+ * - R&R day 🌦️ (rain & rest): every 7 days with a check-in (in a row or
+ *   not; two check-ins on one day count once) earns one, hold up to 2. A missed day still counts if you
  *   check in the next morning before noon; that uses one.
  *
  * Covered days keep the streak alive but don't add to the count.

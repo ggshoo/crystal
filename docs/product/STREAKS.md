@@ -10,7 +10,7 @@ Both are worked out from check-in times every time, on every device. Nothing ext
 - Icon: a small brown seed (`components/SeedIcon.tsx`), not the 🌱 sprout emoji.
 
 ## R&R days (rain and rest) 🌦️
-- Earn one for every **7 check-ins in total**, in a row or not (changed 2026-12-15; it used to be one free per week). Hold up to 2.
+- Earn one for every **7 days you check in**, in a row or not. Two check-ins on the same day count as one day (changed 2026-12-15; it used to be one free per week). Hold up to 2.
 - If you miss a day and check in **before noon the next morning**, the missed day counts and uses one.
 - Until noon, the home page shows an "R&R day" card when one can still save yesterday.
 
