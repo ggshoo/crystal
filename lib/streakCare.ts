@@ -1,3 +1,4 @@
+import { openedGiftSeeds } from "@/lib/gifts";
 import type { HistoryEntry } from "@/lib/history";
 
 /**
@@ -49,7 +50,7 @@ const addDays = (d: Date, n: number) => {
   return x;
 };
 
-export function streakCare(entries: HistoryEntry[], now = new Date()): StreakCare {
+export function streakCare(entries: HistoryEntry[], now = new Date(), giftSeeds: Date[] = openedGiftSeeds()): StreakCare {
   const empty: StreakCare = { streak: 0, seeds: 0, nextSeedIn: SEED_EVERY, rains: 0, nextRainIn: RAIN_EVERY, rainReady: false, covered: new Map(), rainWaiting: false, checkedToday: false };
   if (!entries.length) return empty;
 
@@ -72,13 +73,17 @@ export function streakCare(entries: HistoryEntry[], now = new Date()): StreakCar
   const covered = new Map<string, Cover>();
   let rainWaiting = false;
 
+  const giftDays = new Set(giftSeeds.map((g) => key(startOf(g))));
   for (let d = first, i = 0; d <= today; d = addDays(d, 1), i++) {
     const k = key(d);
+    // A gift seed (Christmas package) lands the day it's opened, and can go
+    // one over the usual limit so it's never wasted.
+    if (giftDays.has(k)) seeds = Math.min(SEED_MAX + 1, seeds + 1);
     if (earliest.has(k)) {
       run++;
       inRow++;
       total++;
-      if (inRow % SEED_EVERY === 0) seeds = Math.min(SEED_MAX, seeds + 1);
+      if (inRow % SEED_EVERY === 0 && seeds < SEED_MAX) seeds++;
       if (total % RAIN_EVERY === 0) rains = Math.min(RAIN_MAX, rains + 1);
       continue;
     }

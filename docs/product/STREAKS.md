@@ -25,3 +25,9 @@ A covered day keeps the streak alive but doesn't add to the count.
 - Seeds beside the streak on home; tap the streak for the popup: this week (covered days marked), seeds and days to the next, R&R days and check-ins to the next.
 - Evening card ("Keep your N-day streak") after 5 PM if you haven't checked in.
 - Reminder emails mention a saved seed when you have one.
+
+## Christmas package 🎁 (2026)
+- Every user (guests too) sees "A Christmas package" on home from **Dec 22** through **Dec 26** (`lib/gifts.ts`, gift id `xmas-2026`).
+- Tapping it opens the box, then reveals a seed: "A seed for you 🎄". "Later" leaves it for another time; after Dec 26 it's gone.
+- The seed lands the day it's opened and can go one over the usual limit (up to 3), so it's never wasted.
+- Opened gifts are saved in the book settings (`gifts`), which sync across devices; the reminder emails read them too.

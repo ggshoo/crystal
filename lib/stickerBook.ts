@@ -63,6 +63,8 @@ export type BookSettings = {
   share?: Record<string, number[]>;
   /** Pick 1 of 3: the sticker kept for a day, by date "YYYY-MM-DD" (2026-12-15). */
   picks?: Record<string, number>;
+  /** Holiday gifts opened, by gift id, with when (2026-12-15). */
+  gifts?: Record<string, string>;
 };
 export const MAX_PAGES = 10;
 const settingsKey = (userId: string) => `crystal.bookSettings.${userId}`;

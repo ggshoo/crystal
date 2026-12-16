@@ -26,7 +26,7 @@ const addDay = (d: string, n: number) => {
 };
 
 /** Same rules as the app's streak care: saved seeds and R&R days. */
-function streakOf(times: Date[], tz: string, now: Date) {
+function streakOf(times: Date[], tz: string, now: Date, giftDays: string[] = []) {
   const earliestHour = new Map<string, number>();
   for (const t of times) {
     const d = dayIn(t, tz);
@@ -39,9 +39,11 @@ function streakOf(times: Date[], tz: string, now: Date) {
   // R&R days (2026-12-15): one per 7 check-ins in total, hold up to 2.
   let run = 0, inRow = 0, seeds = 0, rains = 0, total = 0, bestBefore = 0;
   for (let d = days[0]; d <= today; d = addDay(d, 1)) {
+    // A gift seed (Christmas package) lands the day it was opened; it may go one over the limit.
+    if (giftDays.includes(d)) seeds = Math.min(3, seeds + 1);
     if (earliestHour.has(d)) {
       run++; inRow++; total++;
-      if (inRow % 7 === 0) seeds = Math.min(2, seeds + 1);
+      if (inRow % 7 === 0 && seeds < 2) seeds++;
       if (total % 7 === 0) rains = Math.min(2, rains + 1);
       continue;
     }
@@ -104,6 +106,17 @@ async function send(to: string, e: { subject: string; html: string; text: string
     body: JSON.stringify({ from: FROM, to: [to], subject: e.subject, html: e.html, text: e.text, ...(unsub ? { headers: { "List-Unsubscribe": `<${unsub}>` } } : {}) }),
   });
   return r;
+}
+
+/** Days (in their time zone) the person opened a gift with a seed inside. */
+async function giftSeedDays(userId: string, tz: string): Promise<string[]> {
+  const { data } = await SB.from("sticker_pages").select("placed").eq("user_id", userId).maybeSingle();
+  const book = ((data?.placed ?? []) as { id?: string; gifts?: Record<string, string> }[]).find((p) => p?.id === "__book");
+  return Object.entries(book?.gifts ?? {})
+    .filter(([id]) => id.startsWith("xmas-"))
+    .map(([, at]) => new Date(at))
+    .filter((d) => !Number.isNaN(d.getTime()))
+    .map((d) => dayIn(d, tz));
 }
 
 /** Unread notes not yet mentioned in an email (last 7 days), with sender first names. */
@@ -186,7 +199,7 @@ Deno.serve(async (req) => {
     let notesLine: string | null = null;
     if (me) {
       const { data: rows } = await SB.from("daily_checkins").select("occurred_at").eq("user_id", me.id);
-      const s = streakOf((rows ?? []).map((r: { occurred_at: string }) => new Date(r.occurred_at)), tz, now);
+      const s = streakOf((rows ?? []).map((r: { occurred_at: string }) => new Date(r.occurred_at)), tz, now, await giftSeedDays(me.id, tz));
       m = pick({ ...s, today: false }) ?? { subject: "Don't forget to check in.", extra: null };
       notesLine = (await unreadNotes(me.id)).line; // shown, not marked as emailed
     }
@@ -212,7 +225,7 @@ Deno.serve(async (req) => {
 
     const { data: rows } = await SB.from("daily_checkins").select("occurred_at").eq("user_id", p.id).gte("occurred_at", new Date(now.getTime() - 400 * 86_400_000).toISOString());
     const times = (rows ?? []).map((r: { occurred_at: string }) => new Date(r.occurred_at));
-    const s = streakOf(times, tz, now);
+    const s = streakOf(times, tz, now, await giftSeedDays(p.id, tz));
     const notes = await unreadNotes(p.id);
 
     // Streak or milestone nudge, only if they haven't checked in today.
