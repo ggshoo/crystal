@@ -635,7 +635,11 @@ function Home() {
                         kind="mail_goal"
                         icon="★"
                         title={`Physical Sticker Challenge (${mailGoal.kind === "total" ? `${mailGoal.goal} check-ins` : `${mailGoal.goal}-day streak`})`}
-                        sub={`${Math.min(mailGoal.value, mailGoal.goal)} of ${mailGoal.goal} · ${Math.max(0, mailGoal.goal - mailGoal.value)} to go`}
+                        sub={
+                          mailGoal.kind === "total"
+                            ? `${Math.min(mailGoal.value, mailGoal.goal)} of ${mailGoal.goal} · ${Math.max(0, mailGoal.goal - mailGoal.value)} to go`
+                            : `Current streak: ${streak} ${streak === 1 ? "day" : "days"} · ${Math.max(0, mailGoal.goal - streak)} to go`
+                        }
                         tint="#C9962E"
                         onPress={() => router.push(`/stickers?challenge=${mailGoal.id}`)}
                       />
