@@ -117,7 +117,7 @@ const INK = "#2E2416";
 const SUB = "#6B5B44";
 
 type Drag = { id: string; from: "tray" | "page" };
-type Sheet = null | { type: "bg" } | { type: "packs" } | { type: "pack"; id: string } | { type: "all" } | { type: "mail" } | { type: "menu" } | { type: "add" } | { type: "arrange" };
+type Sheet = null | { type: "bg" } | { type: "packs" } | { type: "pack"; id: string } | { type: "all" } | { type: "mail" } | { type: "menu" } | { type: "add" } | { type: "arrange" } | { type: "challenge"; id: string };
 
 /**
  * Sticker book (2026-12-07): an open book, two facing pages at a time, four
@@ -162,9 +162,11 @@ function StickerBook() {
   // A note just opened: shown big, ready to stick in the book.
   const [openedNote, setOpenedNote] = useState<string | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
-  const params = useLocalSearchParams<{ pack?: string }>();
+  const params = useLocalSearchParams<{ pack?: string; challenge?: string }>();
   // Opened from home's "N more days to unlock …": show that pack's challenges.
-  const [sheet, setSheet] = useState<Sheet>(params.pack ? { type: "pack", id: params.pack } : null);
+  const [sheet, setSheet] = useState<Sheet>(
+    params.pack ? { type: "pack", id: params.pack } : params.challenge ? { type: "challenge", id: params.challenge } : null
+  );
   const [editingTitle, setEditingTitle] = useState(false);
   const [showAllDaily, setShowAllDaily] = useState(false);
   // Phone layout A (2026-12-11): the collection shows one tab at a time.
@@ -864,6 +866,50 @@ function StickerBook() {
     );
   };
 
+  // One physical ★ challenge: sticker, what to do, progress, and Join / Claim.
+  // Used in the list under the book and in the details sheet (2026-12-15).
+  const challengeRow = (c: Challenge, big = false) => {
+    const e = entryFor(c.id);
+                    const p = prog.get(c.id)!;
+                    const done = !!e?.completed_at || (!!e && p.done);
+                    return (
+                      <View key={c.id} className="mb-2 flex-row items-center gap-3 rounded-2xl px-3 py-3" style={{ backgroundColor: "rgba(255,255,255,0.6)" }}>
+                        <Sticker kind={c.sticker as StickerKind} size={44} mystery={!done} />
+                        <View className="flex-1">
+                          <Text className="font-body text-sm font-bold" style={{ color: INK }}>
+                            {c.title} <Text style={{ color: c.reward === "shareable" ? SHARE_STAR : "#D9A400" }}>★</Text>
+                          </Text>
+                          <Text className="font-body text-xs" style={{ color: SUB }}>
+                            {c.description}
+                          </Text>
+                          {e && !done && big && (
+                            <Text className="mt-1 font-body text-xs font-bold" style={{ color: INK }}>
+                              {Math.min(p.value, c.goal)} of {c.goal} {c.kind === "total" ? "check-ins" : "days in a row"} · your best run counts
+                            </Text>
+                          )}
+                          {e && !done && (
+                            <View className="mt-1.5 h-2 overflow-hidden rounded-full" style={{ backgroundColor: "rgba(46,36,22,0.1)" }}>
+                              <View style={{ width: `${(p.value / c.goal) * 100}%`, height: "100%", backgroundColor: PURPLE, borderRadius: 99 }} />
+                            </View>
+                          )}
+                        </View>
+                        {!e ? (
+                          <Pressable onPress={() => join(c)} className="rounded-full px-4 py-2 hover:scale-105" style={{ backgroundColor: PURPLE }}>
+                            <Text className="font-body text-xs font-bold text-white">Join</Text>
+                          </Pressable>
+                        ) : done && !claimed.has(c.id) ? (
+                          <Pressable onPress={() => router.push(`/mail?c=${c.id}`)} className="rounded-full px-4 py-2 hover:scale-105" style={{ backgroundColor: "#E8826F" }}>
+                            <Text className="font-body text-xs font-bold text-white">Claim</Text>
+                          </Pressable>
+                        ) : (
+                          <Text className="font-body text-xs font-bold" style={{ color: done ? "#3E7D3A" : SUB }}>
+                            {claimed.has(c.id) ? "Mailing ✓" : done ? "Done ✓" : "Joined"}
+                          </Text>
+                        )}
+                      </View>
+                    );
+  };
+
   const renderSheet = () => {
     if (!sheet || !settings) return null;
     if (sheet.type === "bg") {
@@ -1191,6 +1237,21 @@ function StickerBook() {
     }
     // Phones: the collection opens here (2026-12-15).
     if (sheet.type === "add") return sheetFrame("Add stickers", collectionCard(true));
+    if (sheet.type === "challenge") {
+      const c = challenges.find((x) => x.id === sheet.id);
+      if (!c) return sheetFrame("Physical sticker challenge ★", <Text className="font-body text-sm" style={{ color: SUB }}>Loading…</Text>);
+      return sheetFrame(
+        "Physical sticker challenge ★",
+        <View>
+          {challengeRow(c, true)}
+          <Text className="mt-2 font-body text-xs" style={{ color: SUB }}>
+            {c.reward === "shareable"
+              ? "Finish it and we'll mail a real sticker to someone you choose, with your note."
+              : "Finish it and we'll mail a real sticker to you. It goes in your sticker book too."}
+          </Text>
+        </View>
+      );
+    }
     if (sheet.type === "menu") {
       const item = (icon: string, label: string, onPress: () => void, hint?: string) => (
         <Pressable
@@ -1337,7 +1398,7 @@ function StickerBook() {
     }
     if (!claimed.has(c.id)) {
       return (
-        <Pressable key={c.id} onPress={() => setInfo(`★ ${c.title}: ${c.description}`)} className="items-center" style={{ width: 64 }}>
+        <Pressable key={c.id} onPress={() => setSheet({ type: "challenge", id: c.id })} className="items-center" style={{ width: 64 }}>
           <Sticker kind={kind} size={TRAY} mystery />
           <Text className="text-center font-body text-xs font-bold leading-tight" style={{ color: scene.ink, opacity: 0.75 }} numberOfLines={2}>
             {c.title}
@@ -1995,42 +2056,7 @@ function StickerBook() {
                   <Text className="mb-2 font-body text-xs font-bold uppercase tracking-widest" style={{ color: scene.ink }}>
                     Physical sticker challenges ★
                   </Text>
-                  {physical.map((c) => {
-                    const e = entryFor(c.id);
-                    const p = prog.get(c.id)!;
-                    const done = !!e?.completed_at || (!!e && p.done);
-                    return (
-                      <View key={c.id} className="mb-2 flex-row items-center gap-3 rounded-2xl px-3 py-3" style={{ backgroundColor: "rgba(255,255,255,0.6)" }}>
-                        <Sticker kind={c.sticker as StickerKind} size={44} mystery={!done} />
-                        <View className="flex-1">
-                          <Text className="font-body text-sm font-bold" style={{ color: INK }}>
-                            {c.title} <Text style={{ color: c.reward === "shareable" ? SHARE_STAR : "#D9A400" }}>★</Text>
-                          </Text>
-                          <Text className="font-body text-xs" style={{ color: SUB }}>
-                            {c.description}
-                          </Text>
-                          {e && !done && (
-                            <View className="mt-1.5 h-2 overflow-hidden rounded-full" style={{ backgroundColor: "rgba(46,36,22,0.1)" }}>
-                              <View style={{ width: `${(p.value / c.goal) * 100}%`, height: "100%", backgroundColor: PURPLE, borderRadius: 99 }} />
-                            </View>
-                          )}
-                        </View>
-                        {!e ? (
-                          <Pressable onPress={() => join(c)} className="rounded-full px-4 py-2 hover:scale-105" style={{ backgroundColor: PURPLE }}>
-                            <Text className="font-body text-xs font-bold text-white">Join</Text>
-                          </Pressable>
-                        ) : done && !claimed.has(c.id) ? (
-                          <Pressable onPress={() => router.push(`/mail?c=${c.id}`)} className="rounded-full px-4 py-2 hover:scale-105" style={{ backgroundColor: "#E8826F" }}>
-                            <Text className="font-body text-xs font-bold text-white">Claim</Text>
-                          </Pressable>
-                        ) : (
-                          <Text className="font-body text-xs font-bold" style={{ color: done ? "#3E7D3A" : SUB }}>
-                            {claimed.has(c.id) ? "Mailing ✓" : done ? "Done ✓" : "Joined"}
-                          </Text>
-                        )}
-                      </View>
-                    );
-                  })}
+                  {physical.map((c) => challengeRow(c))}
                 </View>
               )}
               </>)}

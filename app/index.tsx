@@ -74,7 +74,7 @@ function Home() {
   // check-in is the stale one from before it (often 0).
   const [refreshTick, setRefreshTick] = useState(0);
   const [claimable, setClaimable] = useState<string | null>(null);
-  const [mailGoal, setMailGoal] = useState<{ title: string; value: number; goal: number } | null>(null);
+  const [mailGoal, setMailGoal] = useState<{ id: string; kind: string; value: number; goal: number } | null>(null);
   const [careOpen, setCareOpen] = useState(false);
   const [unreadNotes, setUnreadNotes] = useState(0);
   // Friend requests waiting for me (2026-12-10).
@@ -143,7 +143,7 @@ function Home() {
       const going = cs.find((c) => c.reward !== "digital" && es.some((e) => e.challenge_id === c.id && !e.completed_at));
       if (going && !cancelled) {
         const p = progress(going, es.find((e) => e.challenge_id === going.id), all);
-        setMailGoal({ title: going.title, value: p.value, goal: going.goal });
+        setMailGoal({ id: going.id, kind: going.kind, value: p.value, goal: going.goal });
       } else if (!cancelled) setMailGoal(null);
       if (!cancelled) {
         setClaimable(ready?.id ?? null);
@@ -550,10 +550,10 @@ function Home() {
                     {mailGoal && (
                       <HomeSlot
                         icon="★"
-                        title="A real sticker in the mail"
+                        title={`Physical Sticker Challenge (${mailGoal.kind === "total" ? `${mailGoal.goal} check-ins` : `${mailGoal.goal}-day streak`})`}
                         sub={`${Math.min(mailGoal.value, mailGoal.goal)} of ${mailGoal.goal} · ${Math.max(0, mailGoal.goal - mailGoal.value)} to go`}
                         tint="#C9962E"
-                        onPress={() => router.push("/stickers")}
+                        onPress={() => router.push(`/stickers?challenge=${mailGoal.id}`)}
                       />
                     )}
                     <Pressable
