@@ -190,9 +190,6 @@ function Friends() {
                     </Pressable>
                   ))}
                 </View>
-                <Text className="mb-2 font-body text-xs font-semibold" style={{ color: scene.subInk }}>
-                  Only showing up counts. Feelings stay private.
-                </Text>
                 {rows.map((r, i) => (
                   <Row
                     key={r.user_id}

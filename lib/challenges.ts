@@ -159,7 +159,9 @@ export function progress(c: Challenge, entry: Entry | undefined, checkins: Histo
   const from = c.counts_history ? undefined : new Date(entry!.joined_at);
   const ds = days(checkins, from);
   if (c.kind === "total") return { value: Math.min(c.goal, ds.length), done: ds.length >= c.goal };
+  // Streak challenges count the longest run so far (2026-12-15), so a missed
+  // day doesn't wipe out progress already made.
   const r = runs(ds);
   const done = r.longest >= c.goal;
-  return { value: done ? c.goal : r.current, done };
+  return { value: done ? c.goal : r.longest, done };
 }
