@@ -1,16 +1,31 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Animated, Easing, Pressable, Text, useWindowDimensions, View } from "react-native";
 import { SvgXml } from "react-native-svg";
 
 import { CREAM, INK } from "@/components/party/ui";
 import { type Outfit, WearingGrape } from "@/components/WearingGrape";
 import { BOOTH_NAME, type Booth, boothDay, boothOpen, type PartyState, PLAZAS } from "@/lib/party";
-import { PARTY_ICON, PARTY_ICON_GREY } from "@/lib/partyArt";
+import { PARTY_HOST, PARTY_ICON, PARTY_ICON_GREY } from "@/lib/partyArt";
 
 export const dayName = (n: number) => (n === 2 ? "Sunday" : n === 3 ? "Monday" : `day ${n}`);
 
 /** The two round plazas. Booths sit on a ring around the center. */
-export function PlazaMap({ plaza, party, onBooth, still, reveal }: { plaza: number; party?: PartyState | null; onBooth?: (b: Booth) => void; still?: boolean; reveal?: boolean }) {
+type Look = { color: string | null; sticker: string | null; x?: number; y?: number } | null;
+
+export function PlazaMap({ plaza, party, onBooth, still, reveal, me }: { plaza: number; party?: PartyState | null; onBooth?: (b: Booth) => void; still?: boolean; reveal?: boolean; me?: Look }) {
+  // Tapping an open booth: your grape walks over from the square's entrance
+  // first, then you go in (2026-12-16).
+  const [go, setGo] = useState<{ b: Booth; x: number; y: number } | null>(null);
+  const walk = useRef(new Animated.Value(0)).current;
+  const walkTo = (b: Booth, x: number, y: number) => {
+    if (go) return;
+    setGo({ b, x, y });
+    walk.setValue(0);
+    Animated.timing(walk, { toValue: 1, duration: 950, easing: Easing.inOut(Easing.quad), useNativeDriver: true }).start(() => {
+      onBooth?.(b);
+      setTimeout(() => setGo(null), 400);
+    });
+  };
   // Opening scene: booths pop in one by one, from the middle of the lane outward.
   const pops = useRef(Array.from({ length: 8 }, () => new Animated.Value(reveal ? 0 : 1))).current;
   const { width } = useWindowDimensions();
@@ -111,7 +126,7 @@ ${lamps.join("")}
         return (
           <Pressable
             key={b}
-            onPress={() => onBooth?.(b)}
+            onPress={() => (open && !still && onBooth ? walkTo(b, x, y) : onBooth?.(b))}
             disabled={still}
             accessibilityRole="button"
             accessibilityLabel={open || !party ? BOOTH_NAME[b] : `A surprise booth. Opens ${dayName(boothDay(party.party, b))}.`}
@@ -134,8 +149,100 @@ ${lamps.join("")}
           </Pressable>
         );
       })}
+      {!still && <MayorStroll lane={lane} W={W} />}
+      {go && (() => {
+        const from = lane(0.5);
+        const size = W * 0.1;
+        return (
+          <Animated.View
+            pointerEvents="none"
+            style={{
+              position: "absolute",
+              left: -size / 2,
+              top: -size * 1.3,
+              transform: [
+                { translateX: walk.interpolate({ inputRange: [0, 1], outputRange: [from.x, go.x] }) },
+                { translateY: walk.interpolate({ inputRange: [0, 1], outputRange: [from.y + size * 0.4, go.y + size * 0.35] }) },
+                { rotate: walk.interpolate({ inputRange: [0, 0.2, 0.4, 0.6, 0.8, 1], outputRange: ["-5deg", "5deg", "-5deg", "5deg", "-5deg", "0deg"] }) },
+              ],
+            }}
+          >
+            <WearingGrape color={me?.color} sticker={me?.sticker} x={me?.x} y={me?.y} size={size} outfit={["scarf"]} />
+          </Animated.View>
+        );
+      })()}
       <Sky W={W} H={H} />
     </View>
+  );
+}
+
+/**
+ * Mayor Vienka strolls round the square now and then (2026-12-16): she walks
+ * part of the ring, says "Ahoj!", and leaves, then comes back a while later.
+ */
+function MayorStroll({ lane, W }: { lane: (t: number) => { x: number; y: number }; W: number }) {
+  const t = useRef(new Animated.Value(0)).current;
+  const step = useRef(new Animated.Value(0)).current;
+  const say = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    const a = Animated.loop(
+      Animated.sequence([
+        Animated.delay(7000),
+        Animated.parallel([
+          Animated.timing(t, { toValue: 1, duration: 16000, easing: Easing.linear, useNativeDriver: true }),
+          Animated.sequence([
+            Animated.delay(4500),
+            Animated.timing(say, { toValue: 1, duration: 300, useNativeDriver: true }),
+            Animated.delay(2600),
+            Animated.timing(say, { toValue: 0, duration: 300, useNativeDriver: true }),
+          ]),
+        ]),
+        Animated.timing(t, { toValue: 0, duration: 0, useNativeDriver: true }),
+        Animated.delay(30000),
+      ])
+    );
+    const b = Animated.loop(
+      Animated.sequence([
+        Animated.timing(step, { toValue: 1, duration: 320, useNativeDriver: true }),
+        Animated.timing(step, { toValue: 0, duration: 320, useNativeDriver: true }),
+      ])
+    );
+    a.start();
+    b.start();
+    return () => {
+      a.stop();
+      b.stop();
+    };
+  }, [t, step, say]);
+  const size = W * 0.15;
+  const h = size * (128 / 120);
+  const N = 16;
+  const ins = Array.from({ length: N + 1 }, (_, i) => i / N);
+  // She walks the lower half of the ring, left to right, past the front booths.
+  const pts = ins.map((u) => lane(0.75 - u * 0.5));
+  return (
+    <Animated.View
+      pointerEvents="none"
+      style={{
+        position: "absolute",
+        left: -size / 2,
+        top: -h * 0.95,
+        opacity: t.interpolate({ inputRange: [0, 0.04, 0.96, 1], outputRange: [0, 1, 1, 0] }),
+        transform: [
+          { translateX: t.interpolate({ inputRange: ins, outputRange: pts.map((p) => p.x) }) },
+          { translateY: t.interpolate({ inputRange: ins, outputRange: pts.map((p) => p.y) }) },
+          { translateY: step.interpolate({ inputRange: [0, 1], outputRange: [0, -2] }) },
+          { rotate: step.interpolate({ inputRange: [0, 1], outputRange: ["-3deg", "3deg"] }) },
+        ],
+      }}
+    >
+      <Animated.View style={{ position: "absolute", left: size * 0.55, top: -size * 0.3, opacity: say, backgroundColor: CREAM, borderRadius: 12, paddingHorizontal: 8, paddingVertical: 3, borderWidth: 1.5, borderColor: INK }}>
+        <Text className="font-body text-[11px] font-extrabold" style={{ color: INK }}>
+          Ahoj!
+        </Text>
+      </Animated.View>
+      <SvgXml xml={PARTY_HOST.mayor} width={size} height={h} />
+    </Animated.View>
   );
 }
 
