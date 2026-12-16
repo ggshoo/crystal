@@ -19,6 +19,7 @@ import { stickerStats } from "@/lib/stickers";
 import { ArtSticker } from "@/components/ArtSticker";
 import { earnedMilestones, stickerById } from "@/lib/book";
 import { Popup, PopupText } from "@/components/StickerPopup";
+import { WearingGrape } from "@/components/WearingGrape";
 import { GrapeCompanion } from "@/components/GrapeCompanion";
 import { Scene } from "@/components/Scene";
 import { CountBadge, FriendsIcon, MailboxIcon, StickerBookIcon, WineGlassIcon } from "@/components/NavIcons";
@@ -72,6 +73,8 @@ function Home() {
 
   const [entries, setEntries] = useState<HistoryEntry[] | null>(null);
   const [displayName, setDisplayName] = useState<string | null>(null);
+  // Your grape's look (2026-12-16): shown on the account button once set.
+  const [grapeLook, setGrapeLook] = useState<{ color: string | null; sticker: string | null; x?: number; y?: number } | null>(null);
   const [loading, setLoading] = useState(true);
 
   const scene = currentScene();
@@ -122,7 +125,7 @@ function Home() {
         fetchAllEntries(user.id),
         supabase
           .from("profiles")
-          .select("display_name")
+          .select("display_name, grape_color, grape_sticker, grape_x, grape_y")
           .eq("id", user.id)
           .single(),
         openedGifts(user.id).catch(() => ({}) as Record<string, string>),
@@ -192,6 +195,10 @@ function Home() {
         setSeen(seenNow);
         setEntries(all);
         setDisplayName(profileRes.data?.display_name ?? null);
+        {
+          const g = profileRes.data as { grape_color?: string | null; grape_sticker?: string | null; grape_x?: number | null; grape_y?: number | null } | null;
+          setGrapeLook(g?.grape_color || g?.grape_sticker ? { color: g.grape_color ?? null, sticker: g.grape_sticker ?? null, x: g.grape_x ?? undefined, y: g.grape_y ?? undefined } : null);
+        }
         setLoading(false);
       }
     })();
@@ -479,17 +486,24 @@ function Home() {
                 isAnonymous ? "px-4" : "w-11"
               }`}
               style={{
-                backgroundColor: isAnonymous ? "#FFF6E3" : "#E97451",
+                backgroundColor: isAnonymous ? "#FFF6E3" : grapeLook ? "#FFF6E3" : "#E97451",
                 borderWidth: 2,
-                borderColor: isAnonymous ? "#C3C7CB" : "#B9502E",
+                borderColor: isAnonymous ? "#C3C7CB" : grapeLook ? "#E2D7C4" : "#B9502E",
+                overflow: "hidden",
               }}
             >
-              <Text
-                className="font-display text-sm font-semibold"
-                style={{ color: isAnonymous ? "#6B5B44" : "#FFFFFF" }}
-              >
-                {isAnonymous ? "sign in" : avatarLetter}
-              </Text>
+              {!isAnonymous && grapeLook ? (
+                <View style={{ marginTop: 2 }}>
+                  <WearingGrape color={grapeLook.color} sticker={grapeLook.sticker} x={grapeLook.x} y={grapeLook.y} size={30} />
+                </View>
+              ) : (
+                <Text
+                  className="font-display text-sm font-semibold"
+                  style={{ color: isAnonymous ? "#6B5B44" : "#FFFFFF" }}
+                >
+                  {isAnonymous ? "sign in" : avatarLetter}
+                </Text>
+              )}
             </Pressable>
           </View>
         </FadeIn>

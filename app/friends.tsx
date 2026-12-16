@@ -6,6 +6,8 @@ import { usePullRefresh, withPullRefresh } from "@/lib/pullRefresh";
 
 import { FadeIn } from "@/components/FadeIn";
 import { NewFriendPages } from "@/components/NewFriendPages";
+import { WearingGrape } from "@/components/WearingGrape";
+import { friendGrapes, type Grape } from "@/lib/grape";
 import { glassSurface } from "@/components/Glass";
 import { Scene } from "@/components/Scene";
 import { currentScene } from "@/lib/scene";
@@ -38,6 +40,10 @@ function Friends() {
   const router = useRouter();
   const user = useAuthStore((s) => s.user);
   const scene = currentScene();
+  const [grapes, setGrapes] = useState<Map<string, Grape>>(new Map());
+  useEffect(() => {
+    if (user) void friendGrapes().then(setGrapes);
+  }, [user]);
 
   const [friends, setFriends] = useState<Friend[] | null>(null);
   const [stats, setStats] = useState<Stats[]>([]);
@@ -112,13 +118,18 @@ function Friends() {
       </Text>
     </Pressable>
   );
-  const Row = ({ name, code, right, onPress }: { name: string; code?: string | null; right?: React.ReactNode; onPress?: () => void }) => (
+  const Row = ({ name, code, right, onPress, grape }: { name: string; code?: string | null; right?: React.ReactNode; onPress?: () => void; grape?: Grape | null }) => (
     <Pressable
       onPress={onPress}
       disabled={!onPress}
       className="mb-2 flex-row items-center justify-between rounded-2xl px-3 py-2.5 hover:opacity-90"
-      style={{ backgroundColor: "rgba(255,255,255,0.6)" }}
+      style={{ backgroundColor: "rgba(255,255,255,0.6)", gap: 10 }}
     >
+      {grape !== undefined && (
+        <View style={{ marginVertical: -6 }}>
+          <WearingGrape color={grape?.color} sticker={grape?.sticker} x={grape?.x} y={grape?.y} size={34} />
+        </View>
+      )}
       <Text className="flex-1 font-body text-sm font-bold" style={{ color: "#2E2416" }} numberOfLines={1}>
         {name}
         {code ? (
@@ -234,6 +245,7 @@ function Friends() {
                   key={f.id}
                   name={f.name}
                   code={f.code}
+                  grape={grapes.get(f.id) ?? null}
                   onPress={() => router.push(`/friend/${f.id}`)}
                   right={
                     // Current streak beside each friend (2026-12-16).

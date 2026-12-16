@@ -1,0 +1,263 @@
+import { useRouter } from "expo-router";
+import { useEffect, useMemo, useState } from "react";
+import { ActivityIndicator, Pressable, ScrollView, Text, TextInput, View } from "react-native";
+
+import { ArtSticker } from "@/components/ArtSticker";
+import { Scene } from "@/components/Scene";
+import { WearingGrape } from "@/components/WearingGrape";
+import { earnedDaily, earnedMilestones, stickerById } from "@/lib/book";
+import { isDecor } from "@/lib/decor";
+import { DEFAULT_SPOT, GRAPE_COLORS, myGrape, saveGrape } from "@/lib/grape";
+import { fetchAllEntries } from "@/lib/history";
+import { currentScene } from "@/lib/scene";
+import { fetchBook } from "@/lib/social";
+import { loadPage, loadSettings } from "@/lib/stickerBook";
+import { useAuthStore } from "@/store/useAuthStore";
+
+/**
+ * Crystal — your grape (2026-12-16). Pick a name, a grape color, and one
+ * sticker from your book to wear. Drag (or tap) on the grape to place it.
+ */
+export default function ProfileScreen() {
+  const router = useRouter();
+  const user = useAuthStore((s) => s.user);
+  const scene = currentScene();
+  const [loading, setLoading] = useState(true);
+  const [name, setName] = useState("");
+  const [color, setColor] = useState<string | null>(null);
+  const [sticker, setSticker] = useState<string | null>(null);
+  const [spot, setSpot] = useState(DEFAULT_SPOT);
+  const [owned, setOwned] = useState<string[]>([]);
+  const [picking, setPicking] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState<null | boolean>(null);
+
+  useEffect(() => {
+    if (!user) return;
+    let off = false;
+    (async () => {
+      const [g, entries, settings, local, remote] = await Promise.all([
+        myGrape(user.id),
+        fetchAllEntries(user.id).catch(() => []),
+        loadSettings(user.id),
+        loadPage(user.id),
+        fetchBook(user.id).catch(() => null),
+      ]);
+      if (off) return;
+      if (g) {
+        setName(g.name === "A friend" ? "" : g.name);
+        setColor(g.color);
+        setSticker(g.sticker);
+        setSpot({ x: g.x, y: g.y });
+      }
+      // Stickers you have: those on your pages, plus daily stickers and milestones.
+      const ids = new Set<string>();
+      for (const p of [...(remote?.placed ?? []), ...local]) ids.add(p.id);
+      for (const a of earnedDaily(entries, settings?.picks)) ids.add(a.id);
+      for (const a of earnedMilestones(entries)) ids.add(a.id);
+      setOwned([...ids].filter((id) => !id.startsWith("note:") && !isDecor(id) && !!stickerById(id)).reverse());
+      setLoading(false);
+    })();
+    return () => {
+      off = true;
+    };
+  }, [user]);
+
+  const SIZE = 200;
+  const H = SIZE * 1.3;
+  const place = (lx: number, ly: number) => setSpot({ x: Math.min(0.92, Math.max(0.08, lx / SIZE)), y: Math.min(0.94, Math.max(0.12, ly / H)) });
+
+  const save = async () => {
+    if (!user) return;
+    setSaving(true);
+    const ok = await saveGrape(user.id, { name, color, sticker, x: spot.x, y: spot.y });
+    setSaving(false);
+    setSaved(ok);
+  };
+
+  const stickerName = useMemo(() => (sticker ? stickerById(sticker)?.name ?? "A sticker" : null), [sticker]);
+
+  if (!user) return null;
+  return (
+    <Scene edges={["top", "bottom"]}>
+      <ScrollView contentContainerStyle={{ paddingHorizontal: 24, paddingTop: 24, paddingBottom: 56, width: "100%", maxWidth: 560, alignSelf: "center" }}>
+        <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))} className="mb-4 self-start px-2 py-2 hover:opacity-70">
+          <Text className="font-body text-sm font-bold" style={{ color: scene.subInk }}>
+            ← Back
+          </Text>
+        </Pressable>
+        <Text className="mb-1 font-display text-4xl font-medium tracking-tight" style={{ color: scene.ink }}>
+          Your grape
+        </Text>
+        <Text className="mb-5 font-body text-sm font-semibold" style={{ color: scene.subInk }}>
+          Friends see your grape in Friends, at parties and on leaderboards.
+        </Text>
+
+        {loading ? (
+          <ActivityIndicator color="#E97451" />
+        ) : (
+          <>
+            <View className="items-center">
+              <View
+                style={{ width: SIZE, height: H }}
+                onStartShouldSetResponder={() => !!sticker}
+                onMoveShouldSetResponder={() => !!sticker}
+                onResponderGrant={(e) => place(e.nativeEvent.locationX, e.nativeEvent.locationY)}
+                onResponderMove={(e) => place(e.nativeEvent.locationX, e.nativeEvent.locationY)}
+                accessibilityLabel="Your grape. Drag to move your sticker."
+              >
+                <WearingGrape color={color} sticker={sticker} x={spot.x} y={spot.y} size={SIZE} still />
+              </View>
+              {!!sticker && (
+                <Text className="mt-1 font-body text-xs font-semibold" style={{ color: scene.subInk }}>
+                  Drag on your grape to move the sticker.
+                </Text>
+              )}
+            </View>
+
+            <View className="mt-5 rounded-3xl px-4 py-4" style={{ backgroundColor: "rgba(255,255,255,0.7)" }}>
+              <Text className="font-body text-xs font-bold uppercase tracking-widest" style={{ color: "#8A7A66" }}>
+                Name
+              </Text>
+              <TextInput
+                value={name}
+                onChangeText={(t) => {
+                  setName(t);
+                  setSaved(null);
+                }}
+                maxLength={40}
+                placeholder="Your name"
+                className="mt-2 rounded-2xl px-3 py-2.5 font-body text-base font-semibold"
+                style={{ backgroundColor: "#fff", borderWidth: 1.5, borderColor: "#E2D7C4", color: "#2E2416" }}
+              />
+
+              <Text className="mt-4 font-body text-xs font-bold uppercase tracking-widest" style={{ color: "#8A7A66" }}>
+                Grape color
+              </Text>
+              <View className="mt-3 flex-row flex-wrap" style={{ gap: 12 }}>
+                {GRAPE_COLORS.map((c) => {
+                  const on = (color ?? GRAPE_COLORS[0].hex).toLowerCase() === c.hex.toLowerCase();
+                  return (
+                    <Pressable
+                      key={c.hex}
+                      accessibilityRole="radio"
+                      accessibilityState={{ checked: on }}
+                      accessibilityLabel={c.name}
+                      onPress={() => {
+                        setColor(c.hex);
+                        setSaved(null);
+                      }}
+                      className="items-center"
+                      style={{ width: 58 }}
+                    >
+                      <View
+                        style={{
+                          width: 40,
+                          height: 40,
+                          borderRadius: 20,
+                          backgroundColor: c.hex,
+                          borderWidth: on ? 3 : 1.5,
+                          borderColor: on ? "#2E2416" : "rgba(46,36,22,0.15)",
+                        }}
+                      />
+                      <Text className="mt-1 font-body text-[10px] font-bold" style={{ color: "#6B5B44" }}>
+                        {c.name}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+
+              <Text className="mt-4 font-body text-xs font-bold uppercase tracking-widest" style={{ color: "#8A7A66" }}>
+                Your sticker
+              </Text>
+              <Pressable
+                onPress={() => setPicking((v) => !v)}
+                className="mt-2 flex-row items-center rounded-2xl px-3 py-2"
+                style={{ backgroundColor: "#fff", borderWidth: 1.5, borderColor: "#E2D7C4", gap: 12 }}
+              >
+                <View style={{ width: 44, height: 44, borderRadius: 12, backgroundColor: "#F7F1E7", alignItems: "center", justifyContent: "center" }}>
+                  {sticker ? <ArtSticker id={sticker} size={36} bare plain /> : <Text style={{ fontSize: 18, color: "#B8A98F" }}>+</Text>}
+                </View>
+                <View className="flex-1">
+                  <Text className="font-body text-sm font-bold" style={{ color: "#2E2416" }}>
+                    {stickerName ?? "No sticker yet"}
+                  </Text>
+                  <Text className="font-body text-xs font-semibold" style={{ color: "#6B5B44" }}>
+                    One sticker from your book
+                  </Text>
+                </View>
+                <Text className="font-body text-sm font-extrabold" style={{ color: "#8E5CB8" }}>
+                  {picking ? "Done" : sticker ? "Change" : "Pick"}
+                </Text>
+              </Pressable>
+
+              {picking && (
+                <View className="mt-3">
+                  {owned.length === 0 ? (
+                    <Text className="font-body text-sm" style={{ color: "#6B5B44" }}>
+                      Check in to earn your first sticker.
+                    </Text>
+                  ) : (
+                    <View className="flex-row flex-wrap" style={{ gap: 8 }}>
+                      {sticker && (
+                        <Pressable
+                          onPress={() => {
+                            setSticker(null);
+                            setSaved(null);
+                          }}
+                          style={{ width: 64, height: 64, borderRadius: 16, backgroundColor: "#fff", alignItems: "center", justifyContent: "center", borderWidth: 1.5, borderColor: "#E2D7C4" }}
+                        >
+                          <Text className="font-body text-xs font-bold" style={{ color: "#6B5B44" }}>
+                            None
+                          </Text>
+                        </Pressable>
+                      )}
+                      {owned.slice(0, 60).map((id) => (
+                        <Pressable
+                          key={id}
+                          accessibilityLabel={stickerById(id)?.name ?? "Sticker"}
+                          onPress={() => {
+                            setSticker(id);
+                            setSaved(null);
+                            if (!sticker) setSpot(DEFAULT_SPOT);
+                          }}
+                          style={{
+                            width: 64,
+                            height: 64,
+                            borderRadius: 16,
+                            backgroundColor: "#fff",
+                            alignItems: "center",
+                            justifyContent: "center",
+                            borderWidth: sticker === id ? 3 : 1,
+                            borderColor: sticker === id ? "#8E5CB8" : "#EFE6D6",
+                          }}
+                        >
+                          <ArtSticker id={id} size={48} bare plain />
+                        </Pressable>
+                      ))}
+                    </View>
+                  )}
+                </View>
+              )}
+
+              <Pressable
+                onPress={() => void save()}
+                disabled={saving}
+                className="mt-5 items-center rounded-full py-3.5"
+                style={{ backgroundColor: "#8E5CB8", opacity: saving ? 0.6 : 1 }}
+              >
+                <Text className="font-body text-base font-bold text-white">{saving ? "Saving…" : saved ? "Saved ✓" : "Save"}</Text>
+              </Pressable>
+              {saved === false && (
+                <Text className="mt-2 text-center font-body text-xs font-semibold" style={{ color: "#B5443A" }}>
+                  That didn't save. Please try again.
+                </Text>
+              )}
+            </View>
+          </>
+        )}
+      </ScrollView>
+    </Scene>
+  );
+}

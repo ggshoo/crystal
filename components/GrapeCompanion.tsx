@@ -2,6 +2,7 @@ import { ReactNode } from "react";
 import { Text, View } from "react-native";
 import { Circle, Ellipse, G, Path, Rect, Svg } from "react-native-svg";
 
+import { shadeHex } from "@/lib/color";
 import { ItemSlug } from "@/lib/inventory";
 
 /**
@@ -50,6 +51,10 @@ type Props = {
   message?: string;
   /** Backpack items equipped on the grape (e.g. "hat" → knit beanie). */
   equipped?: ItemSlug[];
+  /** The person's chosen grape color (2026-12-16). Defaults to lavender. */
+  color?: string | null;
+  /** Skip the gentle float (for small grapes in lists). */
+  still?: boolean;
 };
 
 function moodFromPrimary(primary?: string, intensity?: string): Mood {
@@ -90,7 +95,11 @@ export function GrapeCompanion({
   size = 80,
   message,
   equipped,
+  color,
+  still,
 }: Props) {
+  const fill = color && /^#[0-9a-fA-F]{6}$/.test(color) ? color : FILL;
+  const shade = color && /^#[0-9a-fA-F]{6}$/.test(color) ? shadeHex(color, 30) : SHADE;
   const hasHat = !!equipped?.includes("hat");
   const mood = moodFromPrimary(emotionPrimary, plutchikEmotion);
 
@@ -112,7 +121,7 @@ export function GrapeCompanion({
         </View>
       )}
 
-      <View className="grape-float">
+      <View className={still ? undefined : "grape-float"}>
         <Svg width={size} height={size * 1.3} viewBox="0 0 100 130">
           {/* Stem and leaf (hidden under the hat) */}
           {!hasHat && (
@@ -139,10 +148,10 @@ export function GrapeCompanion({
           <Path d={BODY} fill="none" stroke="#FFF6E3" strokeWidth={8} opacity={0.6} strokeLinejoin="round" />
 
           {/* Body: flat fill, a soft lower curve, one small shine, outline */}
-          <Path d={BODY} fill={FILL} />
+          <Path d={BODY} fill={fill} />
           <Path
             d="M 22 104 C 32 114 42 117 50 117 C 60 117 70 113 78 104"
-            stroke={SHADE}
+            stroke={shade}
             strokeWidth={9}
             fill="none"
             strokeLinecap="round"
