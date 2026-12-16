@@ -3,7 +3,7 @@
 Built 2026-12-16. Full design notes: "crystal/STICKER_PARTIES.md" in the Build project.
 
 ## The first party
-The Christmas Sticker Party: invites Sat Dec 19, wrap by Wed Dec 23, party Sat Dec 26 to Mon Dec 28, finale Tue Dec 29. Surprise booths: Trivia Tent and Chocolate Fondue open day 2, Sticker Booth and Glühwein Station day 3 (`parties.booth_days`).
+The Christmas Sticker Party: invites Sat Dec 19, wrap by Wed Dec 23, party Sat Dec 26 to Mon Dec 28, finale Tue Dec 29. Surprise booths: Sticker Booth and Secret Santa open day 2 (Sunday), Chocolate Fondue day 3 (Monday). Every other booth, Trivia Tent included, is open all 3 days (`parties.booth_days`, migration 023).
 
 ## Admin
 - `profiles.is_admin` (set by hand in SQL). Admins see the Admin button on the account page (`app/admin.tsx`).

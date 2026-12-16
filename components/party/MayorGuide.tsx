@@ -34,7 +34,7 @@ export function MayorGuide({ at, setAt, onDone, day, replay, party }: { at: numb
     { title: "Give a little", text: "Open your Secret Santa gift, serve soup to a friend, raise a mug, and light a candle for someone you love." },
     {
       title: "And here's your map!",
-      text: `Use it to walk into every booth. Swipe between Market Square and Village Green. 2 surprise booths open Sunday and 2 more on Monday. We close Monday night.`,
+      text: `Use it to walk into every booth. Swipe between Market Square and Village Green. 2 surprise booths open Sunday and 1 more on Monday. We close Monday night.`,
       give: { svg: MAP_ICON, label: "Party map is yours" },
       isMap: true,
     },
