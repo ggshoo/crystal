@@ -5,9 +5,10 @@ import { SvgXml } from "react-native-svg";
 
 import { MayorGuide } from "@/components/party/MayorGuide";
 import { PlazaMap } from "@/components/party/PlazaMap";
+import { StreetWalk } from "@/components/party/StreetWalk";
 import { Body, Bubble, Btn, Card, CREAM, FriendBar, GOLD, Host, INK, Kicker, Loading, NAVY, PartyScreen, RED, Title } from "@/components/party/ui";
 import { WearingGrape } from "@/components/WearingGrape";
-import { friendGrapes, type Grape } from "@/lib/grape";
+import { friendGrapes, type Grape, myGrape } from "@/lib/grape";
 import { fetchAllEntries } from "@/lib/history";
 import {
   BOOTH_NAME,
@@ -52,6 +53,17 @@ export default function PartyHome() {
   const [feed, setFeed] = useState<PartyEvent[]>([]);
   const [toast, setToast] = useState<string | null>(null);
   const [sound, setSound] = useState(isSoundOn());
+  // Walking between the squares, and your own grape for the walk.
+  const [walking, setWalking] = useState<{ to: number; dir: 1 | -1 } | null>(null);
+  const [myLook, setMe] = useState<Grape | null>(null);
+  // Browsers and phones allow sound only after a tap, so the first tap
+  // anywhere in the market starts the music.
+  const soundStarted = useRef(false);
+  const firstTap = () => {
+    if (soundStarted.current) return;
+    soundStarted.current = true;
+    void startPartySound();
+  };
 
   const load = useCallback(async () => {
     if (!user) return;
@@ -66,6 +78,7 @@ export default function PartyHome() {
     setPoints(pts);
     setGrapes(gr);
     setFeed(ev);
+    void myGrape(user.id).then(setMe).catch(() => {});
     const mine = g.find((x) => x.user_id === user.id);
     if (mine && !mine.guide_seen) setStep((cur) => (cur === "map" ? "movie" : cur));
   }, [user]);
@@ -174,7 +187,7 @@ export default function PartyHome() {
   };
 
   return (
-    <View style={{ flex: 1, backgroundColor: NAVY }}>
+    <View style={{ flex: 1, backgroundColor: NAVY }} onTouchStart={firstTap}>
     <PartyScreen backLabel="← Home" back={() => router.replace("/")} bg={NAVY}>
       <View className="flex-row items-center justify-between" style={{ marginTop: -4 }}>
         <View>
@@ -210,12 +223,12 @@ export default function PartyHome() {
       </Text>
 
       <ZoomIn>
-        <PlazaMap plaza={plaza} party={st} onBooth={openBooth} reveal />
+        <PlazaMap key={plaza} plaza={plaza} party={st} onBooth={openBooth} reveal me={myLook} />
       </ZoomIn>
 
       <View className="mt-2 flex-row justify-center" style={{ gap: 8 }}>
         {PLAZAS.map((p, i) => (
-          <Pressable key={p.name} onPress={() => setPlaza(i)} className="rounded-full px-4 py-2" style={{ backgroundColor: plaza === i ? GOLD : "rgba(255,255,255,0.14)" }}>
+          <Pressable key={p.name} onPress={() => i !== plaza && !walking && setWalking({ to: i, dir: i > plaza ? 1 : -1 })} className="rounded-full px-4 py-2" style={{ backgroundColor: plaza === i ? GOLD : "rgba(255,255,255,0.14)" }}>
             <Text className="font-body text-sm font-bold" style={{ color: plaza === i ? INK : "#fff" }}>
               {i === 0 ? "← " : ""}
               {p.name}
@@ -251,6 +264,15 @@ export default function PartyHome() {
       )}
     </PartyScreen>
     <SceneOpen title={P.name} />
+    {walking && (
+      <StreetWalk
+        to={PLAZAS[walking.to].name}
+        dir={walking.dir}
+        me={myLook}
+        onHalf={() => setPlaza(walking.to)}
+        onDone={() => setWalking(null)}
+      />
+    )}
     </View>
   );
 }
