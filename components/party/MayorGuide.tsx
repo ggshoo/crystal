@@ -11,7 +11,7 @@ const CARD_ICON = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 56 56"><
 /** The Mayor's guide: 5 steps. She hands you your party card and your map. */
 export function MayorGuide({ at, setAt, onDone, day, replay }: { at: number; setAt: (n: number) => void; onDone: () => void; day: number; replay?: boolean }) {
   const steps: { title: string; text: string; give?: { svg: string; label: string } }[] = [
-    { title: "Ahoj! Welcome to The Christmas Sticker Party!", text: "I'm Mayor Vienka. It's three days only, Saturday to Monday. Let me give you what you need." },
+    { title: "First, the things you'll need.", text: "Here's your tour. Every guest gets a party card and a map from me. Let's go!" },
     { title: "Here's your party card!", text: `Fill it with a sticker from every booth to earn the annual "${PRIZE_NAME}" sticker prize.`, give: { svg: CARD_ICON, label: "Party card is yours" } },
     { title: "Play games, win points", text: "This year we have exciting booths full of games and activities for you to earn points or stickers. You can trade in points for prizes at the Cocoa Cabin. At the close of the Christmas Party, we will crown this year's top party scorers!" },
     { title: "Give a little", text: "Open your Secret Santa gift, serve soup to a friend, raise a mug, and light a candle for someone you love." },
