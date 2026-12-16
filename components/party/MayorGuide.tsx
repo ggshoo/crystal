@@ -11,7 +11,7 @@ const CARD_ICON = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 56 56"><
 /** The Mayor's guide: 5 steps. She hands you your party card and your map. */
 export function MayorGuide({ at, setAt, onDone, day, replay }: { at: number; setAt: (n: number) => void; onDone: () => void; day: number; replay?: boolean }) {
   const steps: { title: string; text: string; give?: { svg: string; label: string } }[] = [
-    { title: "Welcome to The Christmas Sticker Party!", text: "I'm the Mayor. It's three days only, Saturday to Monday. Let me give you what you need." },
+    { title: "Ahoj! Welcome to The Christmas Sticker Party!", text: "I'm Mayor Vienka. It's three days only, Saturday to Monday. Let me give you what you need." },
     { title: "Here's your party card!", text: `Fill it with a sticker from every booth to earn the annual "${PRIZE_NAME}" sticker prize.`, give: { svg: CARD_ICON, label: "Party card is yours" } },
     { title: "Play games, win points", text: "This year we have exciting booths full of games and activities for you to earn points or stickers. You can trade in points for prizes at the Cocoa Cabin. At the close of the Christmas Party, we will crown this year's top party scorers!" },
     { title: "Give a little", text: "Open your Secret Santa gift, serve soup to a friend, raise a mug, and light a candle for someone you love." },
@@ -29,7 +29,12 @@ export function MayorGuide({ at, setAt, onDone, day, replay }: { at: number; set
         Community Center · {at + 1} of {steps.length}
       </Kicker>
       <View className="mt-3 flex-row items-end" style={{ gap: 10 }}>
-        <Host booth="mayor" size={120} />
+        <View className="items-center">
+          <Host booth="mayor" size={120} />
+          <Text className="font-body text-[11px] font-extrabold" style={{ color: GOLD, marginTop: -4 }}>
+            Mayor Vienka
+          </Text>
+        </View>
         <View style={{ flex: 1, marginBottom: 30 }}>
           <Bubble>{s.title}</Bubble>
         </View>

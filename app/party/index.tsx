@@ -151,7 +151,7 @@ export default function PartyHome() {
         onDone={async () => {
           await markGuideSeen(user.id);
           setStep("map");
-          setToast("You got your party card and map! The Mayor's guide stays at the Community Center.");
+          setToast("You got your party card and map! Mayor Vienka's guide stays at the Community Center.");
           setTimeout(() => setToast(null), 3200);
         }}
       />

@@ -68,7 +68,7 @@ export default function AdminScreen() {
     { label: fmtDay(p.starts_on), day: p.starts_on, hint: "Party day 1" },
     { label: "Sun, Dec 27", day: "2026-12-27", hint: "Day 2: 2 new booths" },
     { label: fmtDay(p.ends_on), day: p.ends_on, hint: "Last day: 2 more" },
-    { label: "Tue, Dec 29", day: "2026-12-29", hint: "Finale and the Mayor" },
+    { label: "Tue, Dec 29", day: "2026-12-29", hint: "Finale and Mayor Vienka" },
   ];
 
   const pick = async (d: string | null) => {
@@ -224,7 +224,7 @@ export default function AdminScreen() {
               ["Gifts wrapped", stats.wrapped],
               ["Things done at booths", stats.events],
               ["Played a game", stats.players],
-              ["Answered the Mayor", stats.answers],
+              ["Answered Mayor Vienka", stats.answers],
             ].map(([k, v]) => (
               <View key={k as string} className="mt-2 flex-row justify-between">
                 <Text className="font-body text-sm font-semibold" style={{ color: "#2E2416" }}>
