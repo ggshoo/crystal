@@ -1,5 +1,6 @@
 import { useFocusEffect, useRouter } from "expo-router";
 import { Circle, Path, Svg } from "react-native-svg";
+import { SeedIcon } from "@/components/SeedIcon";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { ActivityIndicator, Dimensions, Platform, Pressable, ScrollView, Text, View } from "react-native";
 import { usePullRefresh, withPullRefresh } from "@/lib/pullRefresh";
@@ -403,9 +404,13 @@ function Home() {
             {isReturning && (
               <Pressable onPress={() => setCareOpen(true)} accessibilityRole="button" accessibilityHint="Shows saved seeds and R&R days" className="items-end hover:opacity-80">
                 {/* The streak is the number that matters; total sits quietly below.
-                    Saved seeds show as 🌱 beside it (2026-12-15). */}
+                    Saved seeds show as small seeds beside it (2026-12-15). */}
                 <View className="flex-row items-center" style={{ gap: 4 }}>
-                  {!!care?.seeds && <Text style={{ fontSize: 13 }}>{"🌱".repeat(care.seeds)}</Text>}
+                  {!!care?.seeds && (
+                    <View className="flex-row" style={{ gap: 1 }}>
+                      {Array.from({ length: care.seeds }, (_, i) => <SeedIcon key={i} size={15} />)}
+                    </View>
+                  )}
                   <CornerStat value={streak} label="day streak" color={scene.ink} sub={scene.subInk} />
                 </View>
                 <Text
@@ -577,7 +582,7 @@ function Home() {
                     )}
                     {!resume && !care?.rainWaiting && streak >= 2 && new Date().getHours() >= 17 && (
                       <HomeSlot
-                        icon="🌱"
+                        icon={<SeedIcon size={22} />}
                         title={`Keep your ${streak}-day streak`}
                         sub={care?.seeds ? "Check in tonight. A saved seed covers a missed day." : "Check in before midnight."}
                         tint="#6E9A5F"
@@ -663,7 +668,7 @@ function Home() {
               return (
                 <View key={i} className="items-center justify-center rounded-lg" style={{ width: 32, height: 32, backgroundColor: did ? "#8FB98A" : cov ? "#E3F0F8" : "rgba(46,36,22,0.07)" }}>
                   <Text style={{ fontSize: cov ? 15 : 11, fontWeight: "800", color: did ? "#fff" : "#6B5B44" }}>
-                    {cov === "seed" ? "🌱" : cov === "rain" ? "🌦️" : "SMTWTFS"[d.getDay()]}
+                    {cov === "seed" ? <SeedIcon size={16} /> : cov === "rain" ? "🌦️" : "SMTWTFS"[d.getDay()]}
                   </Text>
                 </View>
               );
@@ -671,7 +676,7 @@ function Home() {
           </View>
           <View className="mb-2 rounded-2xl px-4 py-3" style={{ backgroundColor: "#EEF6E8" }}>
             <Text className="font-body text-sm font-bold" style={{ color: "#2E2416" }}>
-              🌱 {care.seeds ? `${care.seeds} saved ${care.seeds === 1 ? "seed" : "seeds"}` : "No saved seeds yet"}
+              <SeedIcon size={14} /> {care.seeds ? `${care.seeds} saved ${care.seeds === 1 ? "seed" : "seeds"}` : "No saved seeds yet"}
             </Text>
             <Text className="mt-0.5 font-body text-xs font-semibold" style={{ color: "#5C6E4E" }}>
               Every {SEED_EVERY} days in a row saves a seed (up to 2). A missed day plants one, so your streak keeps growing.
@@ -680,10 +685,11 @@ function Home() {
           </View>
           <View className="rounded-2xl px-4 py-3" style={{ backgroundColor: "#EAF4FB" }}>
             <Text className="font-body text-sm font-bold" style={{ color: "#2E2416" }}>
-              🌦️ R&R day {care.rainReady ? "ready" : "used this week"}
+              🌦️ {care.rains ? `${care.rains} R&R ${care.rains === 1 ? "day" : "days"} saved` : "No R&R days yet"}
             </Text>
             <Text className="mt-0.5 font-body text-xs font-semibold" style={{ color: "#4E6A80" }}>
-              Rain and rest. Once a week, if you miss a day, check in before noon the next morning and it still counts.
+              Rain and rest. Every 7 check-ins earns one (up to 2). If you miss a day, check in before noon the next morning and it still counts.
+              {care.rains < 2 ? ` Next one in ${care.nextRainIn} ${care.nextRainIn === 1 ? "check-in" : "check-ins"}.` : ""}
             </Text>
           </View>
         </Popup>
@@ -725,7 +731,7 @@ function CornerButton({
 
 
 /** The one quiet slot under the greeting (2026-12-15). */
-function HomeSlot({ icon, title, sub, tint, onPress }: { icon: string; title: string; sub: string; tint: string; onPress: () => void }) {
+function HomeSlot({ icon, title, sub, tint, onPress }: { icon: string | React.ReactNode; title: string; sub: string; tint: string; onPress: () => void }) {
   return (
     <Pressable
       onPress={onPress}
@@ -734,7 +740,7 @@ function HomeSlot({ icon, title, sub, tint, onPress }: { icon: string; title: st
       style={{ gap: 12, backgroundColor: "rgba(255,255,255,0.85)", borderWidth: 1.5, borderColor: `${tint}40` }}
     >
       <View className="items-center justify-center rounded-full" style={{ width: 40, height: 40, backgroundColor: `${tint}22` }}>
-        <Text style={{ fontSize: 19, color: tint, fontWeight: "800" }}>{icon}</Text>
+        {typeof icon === "string" ? <Text style={{ fontSize: 19, color: tint, fontWeight: "800" }}>{icon}</Text> : icon}
       </View>
       <View className="flex-1">
         <Text className="font-body text-sm font-bold" style={{ color: "#2E2416" }}>

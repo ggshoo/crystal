@@ -36,16 +36,18 @@ function streakOf(times: Date[], tz: string, now: Date) {
   const today = dayIn(now, tz);
   const days = [...earliestHour.keys()].sort();
   if (!days.length) return { streak: 0, seeds: 0, total: 0, today: false };
-  let run = 0, inRow = 0, seeds = 0, i = 0, lastRain = -99, bestBefore = 0;
-  for (let d = days[0]; d <= today; d = addDay(d, 1), i++) {
+  // R&R days (2026-12-15): one per 7 check-ins in total, hold up to 2.
+  let run = 0, inRow = 0, seeds = 0, rains = 0, total = 0, bestBefore = 0;
+  for (let d = days[0]; d <= today; d = addDay(d, 1)) {
     if (earliestHour.has(d)) {
-      run++; inRow++;
+      run++; inRow++; total++;
       if (inRow % 7 === 0) seeds = Math.min(2, seeds + 1);
+      if (total % 7 === 0) rains = Math.min(2, rains + 1);
       continue;
     }
     if (d === today || run === 0) continue;
     const nextH = earliestHour.get(addDay(d, 1));
-    if (i - lastRain >= 7 && nextH != null && nextH < 12) { lastRain = i; continue; }
+    if (rains > 0 && nextH != null && nextH < 12) { rains--; continue; }
     if (seeds > 0) { seeds--; continue; }
     bestBefore = Math.max(bestBefore, run);
     run = 0; inRow = 0;
@@ -148,7 +150,7 @@ async function mailNotices(now: Date) {
 /** Pick the message: milestone first, then streak. Null means no email today. */
 function pick(s: ReturnType<typeof streakOf>) {
   const ms = STREAK_MS[s.streak + 1] ?? TOTAL_MS[s.total + 1];
-  const seedNote = s.seeds ? "And if today gets away from you, a saved seed \u{1F331} has you covered." : null;
+  const seedNote = s.seeds ? "And if today gets away from you, a saved seed has you covered." : null;
   if (ms) return { subject: "Don't forget to check in.", extra: `One more and your ${ms} sticker is yours \u2728` };
   if (s.streak >= 2) {
     return { subject: s.record ? `Don't lose your record ${s.streak}-day streak.` : `Don't lose your ${s.streak}-day streak.`, extra: seedNote };
