@@ -1,6 +1,6 @@
 import { useRouter } from "expo-router";
-import { useEffect, useState } from "react";
-import { Pressable, Text, TextInput, View } from "react-native";
+import { useEffect, useRef, useState } from "react";
+import { Animated, Easing, Pressable, Text, TextInput, View } from "react-native";
 import { SvgXml } from "react-native-svg";
 
 import { ArtSticker } from "@/components/ArtSticker";
@@ -304,11 +304,12 @@ export function SoupKitchen() {
   );
 }
 
-const HOPES = ["Peace in your heart this Christmas", "Rest and joy in the new year", "Good health for you and yours", "May you feel loved"];
+const DEFAULT_WISH = "God of the Incarnation, shine your light within us, and help us face the world, love it deeply, take it into ourselves, and let our hearts be enfleshed. Amen.";
+
 export function ChristmasWish() {
   const me = useMe();
   const { got, claim } = useEarn();
-  const [message, setMessage] = useState("");
+  const [message, setMessage] = useState(DEFAULT_WISH);
   const [candles, setCandles] = useState<PartyEvent[]>([]);
   const [selected, setSelected] = useState<string | null>(null);
   const [placing, setPlacing] = useState(false);
@@ -356,7 +357,7 @@ export function ChristmasWish() {
     const text = message.trim().slice(0, 240);
     setCandles((cs) => [{ id: `new-${spot}`, user_id: me.id, kind: "candle", booth: "wish", target: null, data: { message: text, spot }, created_at: new Date().toISOString() } as PartyEvent, ...cs]);
     if (await addEvent(me.id, "candle", "wish", null, { message: text, spot })) {
-      setMessage("");
+      setMessage(DEFAULT_WISH);
       await claim("wish");
       await reload();
     }
