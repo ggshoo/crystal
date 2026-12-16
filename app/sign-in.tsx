@@ -13,6 +13,7 @@ import { ChunkyButton } from "@/components/ChunkyButton";
 import { FadeIn } from "@/components/FadeIn";
 import { Scene } from "@/components/Scene";
 import { Popup, PopupText } from "@/components/StickerPopup";
+import { trackReminderToggle } from "@/lib/analytics";
 import { emailRedirectUrl } from "@/lib/authLinking";
 import { TAGLINE } from "@/lib/copy";
 import { currentScene } from "@/lib/scene";
@@ -94,6 +95,7 @@ export default function SignIn() {
     if (!meId || emailOn === null) return;
     const next = !emailOn;
     setEmailOn(next);
+    trackReminderToggle({ channel: "email", on: next });
     void supabase.from("profiles").update({ email_reminders: next }).eq("id", meId);
   };
   const scene = currentScene();

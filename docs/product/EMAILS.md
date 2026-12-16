@@ -44,3 +44,6 @@ Pause everything: `select cron.unschedule('crystal-reminders');`
 ## Not built yet
 - A `?ref=reminder` tag on the email's button, to see if emails bring people back.
 - A friend sending a seed. Push notifications on the phone.
+
+## Link tag (2026-12-16)
+The button link carries `?ref=reminder&kind=` (streak, milestone, notes, mail_sent, gift_recipient) so PostHog can count visits from emails. Takes effect once the function is deployed.

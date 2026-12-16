@@ -19,11 +19,12 @@ import {
 } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useState } from "react";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { AppState, Platform, useColorScheme, View } from "react-native";
 import { TAB_ROUTES, TabBar } from "@/components/TabBar";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
-import { identifyUser, initAnalytics, trackScreen } from "@/lib/analytics";
+import { identifyUser, initAnalytics, trackAccountLinked, trackOpenedFromReminder, trackScreen } from "@/lib/analytics";
 import { useRefreshPendingEmail } from "@/lib/authLinking";
 import { currentScene, refreshScene, sceneIsStale } from "@/lib/scene";
 import { savePendingInvite } from "@/lib/social";
@@ -79,13 +80,39 @@ export default function RootLayout() {
   // session if one is already persisted in AsyncStorage.
   useEffect(() => {
     initAnalytics();
+    // Opened from a reminder email's Check in link (?ref=reminder&kind=...):
+    // count it, then take the tag out of the address (2026-12-16).
+    if (Platform.OS === "web" && typeof window !== "undefined") {
+      const q = new URLSearchParams(window.location.search);
+      if (q.get("ref") === "reminder") {
+        trackOpenedFromReminder(q.get("kind") ?? "unknown");
+        q.delete("ref");
+        q.delete("kind");
+        const rest = q.toString();
+        window.history.replaceState(null, "", window.location.pathname + (rest ? `?${rest}` : "") + window.location.hash);
+      }
+    }
     useAuthStore.getState().initialize();
   }, []);
 
   // Attach the analytics identity as soon as the Supabase user resolves. Same user_id across sessions.
   const user = useAuthStore((s) => s.user);
   useEffect(() => {
-    if (user) identifyUser(user.id, !user.email);
+    if (!user) return;
+    identifyUser(user.id, !user.email);
+    // A guest who signs up keeps the same ID; remember guests so the switch
+    // is counted once, on whichever visit first sees the email (2026-12-16).
+    const key = `crystal.analytics.wasGuest.${user.id}`;
+    if (!user.email) void AsyncStorage.setItem(key, "1").catch(() => undefined);
+    else
+      void AsyncStorage.getItem(key)
+        .then((v) => {
+          if (v) {
+            trackAccountLinked();
+            return AsyncStorage.removeItem(key);
+          }
+        })
+        .catch(() => undefined);
   }, [user]);
 
   // Anyone with no session goes to /sign-in. Sign-in is the main path; a

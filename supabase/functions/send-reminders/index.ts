@@ -80,7 +80,9 @@ const LINES: { text: string; by: string }[] = [
 const lineFor = (day: string) => LINES[Math.floor(Date.parse(day) / 86_400_000) % LINES.length];
 const firstName = (n: string | null) => (n ?? "").trim().split(/\s+/)[0] || null;
 
-function email(name: string | null, subject: string, extra: string | null, day: string, unsub: string | null, button = "Check in") {
+function email(name: string | null, subject: string, extra: string | null, day: string, unsub: string | null, button = "Check in", kind?: string) {
+  // ?ref=reminder&kind=... lets the app count visits from emails (2026-12-16).
+  const link = kind ? `${APP}/?ref=reminder&kind=${kind}` : APP;
   const first = firstName(name);
   const hi = first ? `Hi ${first},` : "Hi,";
   const l = lineFor(day);
@@ -92,10 +94,10 @@ function email(name: string | null, subject: string, extra: string | null, day: 
 ${extra ? `<p style="font-size:15px;line-height:1.5;color:#6B5B45;margin:0 0 18px">${extra}</p>` : ""}
 <p style="font-size:16px;line-height:1.55;font-style:italic;color:#4A3B28;margin:0 0 4px;padding-left:12px;border-left:3px solid #D9C7E8">${l.text}</p>
 <p style="font-size:13px;color:#8A7A66;margin:0 0 22px;padding-left:15px">${l.by}</p>
-<p style="margin:0 0 24px"><a href="${APP}" style="display:inline-block;background:#8E5CB8;color:#fff;text-decoration:none;font-family:Helvetica,Arial,sans-serif;font-weight:700;padding:12px 22px;border-radius:22px">${button}</a></p>
+<p style="margin:0 0 24px"><a href="${link}" style="display:inline-block;background:#8E5CB8;color:#fff;text-decoration:none;font-family:Helvetica,Arial,sans-serif;font-weight:700;padding:12px 22px;border-radius:22px">${button}</a></p>
 <p style="font-family:Helvetica,Arial,sans-serif;font-size:12px;color:#8A7A66;margin:0">Crystal \u{1F347}${unsub ? ` \u00b7 <a href="${unsub}" style="color:#8A7A66">Stop these emails</a>` : ""}</p></div>`;
   const plainExtra = extra ? "\n" + extra.replace(/<br>/g, "\n").replace(/<[^>]+>/g, "") : "";
-  const text = `${hi}\n\n${subject}${plainExtra}\n\n${plainLine}\n(${plainBy})\n\n${button}: ${APP}${unsub ? `\n\nStop these emails: ${unsub}` : ""}`;
+  const text = `${hi}\n\n${subject}${plainExtra}\n\n${plainLine}\n(${plainBy})\n\n${button}: ${link}${unsub ? `\n\nStop these emails: ${unsub}` : ""}`;
   return { subject, html, text };
 }
 
@@ -143,13 +145,13 @@ async function mailNotices(now: Date) {
     let ok = true;
     if (m.sender_email) {
       const e = m.kind === "gift"
-        ? email(m.sender_name, `Your sticker to ${esc(m.recipient_name)} is on its way.`, `Your ${sticker} sticker is in the mail${m.recipient_email ? `, and we've let ${esc(m.recipient_name.split(" ")[0])} know it's coming` : ""} \u{1F48C}`, day, null, "Open Crystal")
-        : email(m.sender_name, "Your sticker is on its way.", `Your ${sticker} sticker is in the mail. Keep an eye on your mailbox \u{1F48C}`, day, null, "Open Crystal");
+        ? email(m.sender_name, `Your sticker to ${esc(m.recipient_name)} is on its way.`, `Your ${sticker} sticker is in the mail${m.recipient_email ? `, and we've let ${esc(m.recipient_name.split(" ")[0])} know it's coming` : ""} \u{1F48C}`, day, null, "Open Crystal", "mail_sent")
+        : email(m.sender_name, "Your sticker is on its way.", `Your ${sticker} sticker is in the mail. Keep an eye on your mailbox \u{1F48C}`, day, null, "Open Crystal", "mail_sent");
       ok = (await send(m.sender_email, e)).ok;
     }
     if (ok && m.kind === "gift" && m.recipient_email) {
       const from = sender ? esc(sender) : "A friend";
-      const e = email(m.recipient_name, `${from} sent you a sticker.`, `A ${sticker} sticker is in the mail to you${m.note ? `, with a note: \u201c${esc(m.note)}\u201d` : ""}.<br><span style="font-size:13px">${from} earned it by checking in on Crystal, a place for a minute with your feelings each day.</span>`, day, null, "See Crystal");
+      const e = email(m.recipient_name, `${from} sent you a sticker.`, `A ${sticker} sticker is in the mail to you${m.note ? `, with a note: \u201c${esc(m.note)}\u201d` : ""}.<br><span style="font-size:13px">${from} earned it by checking in on Crystal, a place for a minute with your feelings each day.</span>`, day, null, "See Crystal", "gift_recipient");
       await send(m.recipient_email, e);
     }
     if (ok) {
@@ -164,9 +166,9 @@ async function mailNotices(now: Date) {
 function pick(s: ReturnType<typeof streakOf>) {
   const ms = STREAK_MS[s.streak + 1] ?? TOTAL_MS[s.total + 1];
   const seedNote = s.seeds ? "And if today gets away from you, a saved seed has you covered." : null;
-  if (ms) return { subject: "Don't forget to check in.", extra: `One more and your ${ms} sticker is yours \u2728` };
+  if (ms) return { kind: "milestone", subject: "Don't forget to check in.", extra: `One more and your ${ms} sticker is yours \u2728` };
   if (s.streak >= 2) {
-    return { subject: s.record ? `Don't lose your record ${s.streak}-day streak.` : `Don't lose your ${s.streak}-day streak.`, extra: seedNote };
+    return { kind: "streak", subject: s.record ? `Don't lose your record ${s.streak}-day streak.` : `Don't lose your ${s.streak}-day streak.`, extra: seedNote };
   }
   return null;
 }
@@ -242,8 +244,8 @@ Deno.serve(async (req) => {
 
     const unsubUrl = `${Deno.env.get("SUPABASE_URL")}/functions/v1/send-reminders?unsub=${p.unsub_token}`;
     const msg = choice
-      ? email(p.display_name, choice.subject, [choice.extra, notes.line].filter(Boolean).join("<br>") || null, today, unsubUrl)
-      : email(p.display_name, notes.line!.replace(/ \u{1F48C}$/u, "."), null, today, unsubUrl, "Open your mailbox");
+      ? email(p.display_name, choice.subject, [choice.extra, notes.line].filter(Boolean).join("<br>") || null, today, unsubUrl, "Check in", choice.kind)
+      : email(p.display_name, notes.line!.replace(/ \u{1F48C}$/u, "."), null, today, unsubUrl, "Open your mailbox", "notes");
 
     const r = await send(p.email, msg, unsubUrl);
     if (r.ok) {

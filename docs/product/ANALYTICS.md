@@ -20,7 +20,7 @@ Check-in funnel (drop-off):
 - `celebration_seen` {new_milestones}
 
 Sticker book:
-- `sticker_placed` {kind, from: drag / place_all / note}
+- `sticker_placed` {kind, from: drag / place_all / note / tap}
 - `sticker_resized` {how: buttons / handle / pinch}
 - `pages_added` {pages}, `background_changed` {background}
 - `pack_viewed` {pack, unlocked, from}, `pack_unlocked` {pack}
@@ -32,7 +32,20 @@ Navigation:
 - `screen_viewed` {path}, `tab_tapped` {tab} (phone app)
 - `streak_snapshot` on each home load
 
-Not tracked yet (added after Dec 9): pick 1 of 3, decor and letters, arrange pages, saved seeds and R&R days, the home slot, friends tabs, Patterns, reminder emails and the Reminder emails switch.
+Added 2026-12-16:
+- `sticker_pick_shown`, `sticker_picked` {choice_index 0-2, is_days_own, is_decor}
+- `sticker_placed` {kind: decor, from: tap, decor_type: letter / digit / shape}. Never which letter.
+- `pages_arranged` {moves}, sent when the Arrange pages sheet closes
+- `streak_saved` {by: seed / rain}, `seed_earned`, `rr_day_earned`, `streak_care_opened` {from: header / slot}. Worked out on the device by comparing with the last visit; the first visit only sets a starting point.
+- `home_slot_seen` / `home_slot_tapped` {kind: rr_day, keep_streak, mail_goal, gift, sticker_gift}
+- `leaderboard_tab` {tab}
+- `patterns_shown` {count}: how many pattern lines showed, never what they say
+- `reminder_toggle` {channel: email / push, on}
+- `account_linked`: a guest signed up
+- `opened_from_reminder` {kind: streak, milestone, notes, mail_sent, gift_recipient}: from the `?ref=reminder&kind=` tag on email links. The tag is removed from the address right away.
+
+## Addresses are cleaned
+`screen_viewed` sends route patterns (`/friend/[id]`, `/invite/[id]`, `/feeling/[slug]`), so no IDs, invite codes or feeling names. PostHog's own pageview is off, and the page address PostHog adds to every event is rewritten the same way, with the query string dropped (`lib/posthogClient.ts`, `before_send`).
 
 ## PostHog views to build
 - Funnel: checkin_started → checkin_step mind → body → heart → feeling → journal_1 → saved.
