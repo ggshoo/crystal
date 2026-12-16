@@ -1,0 +1,356 @@
+/**
+ * Crystal — Sticker Parties (2026-12-16).
+ *
+ * One-time events friends join. The first is The Christmas Sticker Party,
+ * Dec 26 to 28, 2026. Nobody but admins sees a party until an admin presses
+ * Launch. Admins can also pretend it's another day, to test each step.
+ *
+ * Product notes: the "crystal/STICKER_PARTIES.md" doc in the Build project.
+ */
+
+import AsyncStorage from "@react-native-async-storage/async-storage";
+
+import { supabase } from "@/lib/supabase";
+
+export const PARTY_ID = "christmas-2026";
+
+export type Party = {
+  id: string;
+  name: string;
+  invite_on: string; // yyyy-mm-dd
+  wrap_by: string;
+  starts_on: string;
+  ends_on: string;
+  booth_days: Record<string, number>;
+  launched_at: string | null;
+};
+
+/** Every place at the party. `day` comes from the party row (surprise booths). */
+export type Booth =
+  | "gifts"
+  | "santa"
+  | "soup"
+  | "gluhwein"
+  | "fondue"
+  | "cheese"
+  | "cabin"
+  | "match"
+  | "wish"
+  | "center"
+  | "booth"
+  | "trivia"
+  | "rink";
+
+export const BOOTH_NAME: Record<Booth, string> = {
+  gifts: "Gift Tree",
+  santa: "Secret Santa",
+  soup: "Varwick Soup Kitchen",
+  gluhwein: "Glühwein Station",
+  fondue: "Chocolate Fondue",
+  cheese: "Vermont Cheese Melt",
+  cabin: "Cocoa Cabin",
+  match: "Toy Workshop",
+  wish: "Christmas Wish",
+  center: "Community Center",
+  booth: "Sticker Booth",
+  trivia: "Trivia Tent",
+  rink: "Skating Pond",
+};
+
+/** The two plazas, flipped between on the map. Center first, then the ring. */
+export const PLAZAS: { name: string; center: Booth; ring: Booth[] }[] = [
+  { name: "Market Square", center: "gifts", ring: ["santa", "soup", "gluhwein", "fondue", "cheese", "cabin"] },
+  { name: "Village Green", center: "rink", ring: ["match", "wish", "center", "booth", "trivia"] },
+];
+
+/** Party card: one sticker per booth (9), then the prize. */
+export const CARD_SLOTS: { slot: string; name: string; booth: Booth; how: string }[] = [
+  { slot: "gifts", name: "Gingerbread", booth: "gifts", how: "Open your gift" },
+  { slot: "santa", name: "Santa's Note", booth: "santa", how: "Read your note" },
+  { slot: "wish", name: "Candle", booth: "wish", how: "Light a candle for a friend" },
+  { slot: "soup", name: "Soup Bowl", booth: "soup", how: "Serve a bowl to a friend" },
+  { slot: "rink", name: "Skate Star", booth: "rink", how: "Score 300 in Rink Run" },
+  { slot: "gluhwein", name: "Prost Mug", booth: "gluhwein", how: "Clink mugs with a friend" },
+  { slot: "cheese", name: "Golden Melt", booth: "cheese", how: "Flip a golden melt" },
+  { slot: "match", name: "Nutcracker", booth: "match", how: "Win Ornament Match" },
+  { slot: "booth", name: "Snapshot", booth: "booth", how: "Take a sticker strip" },
+];
+export const PRIZE_NAME = "I Went to the 1st Christmas Party, 2026";
+
+// ─── Dates ──────────────────────────────────────────────────────────────────
+
+const pretendKey = "crystal.party.pretend";
+
+/** Admins only: a pretend "today" (yyyy-mm-dd) to test each step. */
+export async function getPretend(): Promise<string | null> {
+  try {
+    return await AsyncStorage.getItem(pretendKey);
+  } catch {
+    return null;
+  }
+}
+export async function setPretend(day: string | null): Promise<void> {
+  try {
+    if (day) await AsyncStorage.setItem(pretendKey, day);
+    else await AsyncStorage.removeItem(pretendKey);
+  } catch {
+    // best effort
+  }
+}
+
+const pad = (n: number) => String(n).padStart(2, "0");
+export const ymd = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+export const fromYmd = (s: string) => {
+  const [y, m, d] = s.split("-").map(Number);
+  return new Date(y, m - 1, d);
+};
+const addDays = (s: string, n: number) => {
+  const d = fromYmd(s);
+  d.setDate(d.getDate() + n);
+  return ymd(d);
+};
+
+export type Phase = "hidden" | "before" | "invite" | "open" | "after" | "over";
+
+/**
+ * Where we are, by the person's own local day.
+ * - invite: from invite_on until the day before the party
+ * - open: the party days (day 1..n)
+ * - after: the week after (finale, the Mayor's questions)
+ */
+export function phaseOf(p: Party, today: string): { phase: Phase; day: number; days: number } {
+  const days = Math.round((fromYmd(p.ends_on).getTime() - fromYmd(p.starts_on).getTime()) / 86400000) + 1;
+  if (today < p.invite_on) return { phase: "before", day: 0, days };
+  if (today < p.starts_on) return { phase: "invite", day: 0, days };
+  if (today <= p.ends_on) {
+    const day = Math.round((fromYmd(today).getTime() - fromYmd(p.starts_on).getTime()) / 86400000) + 1;
+    return { phase: "open", day, days };
+  }
+  if (today <= addDays(p.ends_on, 8)) return { phase: "after", day: days + 1, days };
+  return { phase: "over", day: days + 1, days };
+}
+
+/** The day of the party a booth opens (1 unless it's a surprise booth). */
+export const boothDay = (p: Party, b: Booth) => p.booth_days?.[b] ?? 1;
+export const boothOpen = (p: Party, b: Booth, day: number) => day >= boothDay(p, b);
+
+export const fmtDay = (s: string) => fromYmd(s).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
+export const fmtShort = (s: string) => fromYmd(s).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+
+// ─── Loading ────────────────────────────────────────────────────────────────
+
+export type PartyState = {
+  party: Party;
+  admin: boolean;
+  /** Today as the party sees it (an admin's pretend day, if set). */
+  today: string;
+  pretend: string | null;
+  phase: Phase;
+  day: number;
+  days: number;
+};
+
+/** The current party, or null if there's none this person can see. */
+export async function loadParty(): Promise<PartyState | null> {
+  const [{ data, error }, adminRes, pretend] = await Promise.all([
+    supabase.from("parties").select("*").eq("id", PARTY_ID).maybeSingle(),
+    supabase.rpc("is_admin"),
+    getPretend(),
+  ]);
+  if (error || !data) return null;
+  const party = data as Party;
+  const admin = !!adminRes.data;
+  const real = ymd(new Date());
+  const today = admin && pretend ? pretend : real;
+  const ph = phaseOf(party, today);
+  return { party, admin, today, pretend: admin ? pretend : null, ...ph };
+}
+
+export async function isAdmin(): Promise<boolean> {
+  const { data } = await supabase.rpc("is_admin");
+  return !!data;
+}
+
+export async function setLaunched(on: boolean): Promise<string | null | false> {
+  const { data, error } = await supabase.rpc("party_set_launched", { p_party: PARTY_ID, p_on: on });
+  if (error) return false;
+  return (data as string | null) ?? null;
+}
+
+export type AdminStats = { guests: number; invites: number; wrapped: number; events: number; players: number; answers: number };
+export async function adminStats(): Promise<AdminStats | null> {
+  const { data, error } = await supabase.rpc("party_admin_stats", { p_party: PARTY_ID });
+  if (error || !data) return null;
+  const r = (data as AdminStats[])[0];
+  return r ? { guests: +r.guests, invites: +r.invites, wrapped: +r.wrapped, events: +r.events, players: +r.players, answers: +r.answers } : null;
+}
+
+// ─── Guests ─────────────────────────────────────────────────────────────────
+
+export type Guest = { user_id: string; rsvp_at: string; wish: string | null; guide_seen: boolean };
+
+/** Me and my friends who said yes. */
+export async function guests(): Promise<Guest[]> {
+  const { data, error } = await supabase.from("party_guests").select("user_id, rsvp_at, wish, guide_seen").eq("party_id", PARTY_ID);
+  if (error || !data) return [];
+  return data as Guest[];
+}
+
+export async function rsvp(me: string): Promise<boolean> {
+  const { error } = await supabase.from("party_guests").insert({ party_id: PARTY_ID, user_id: me });
+  return !error || error.code === "23505";
+}
+
+export async function setWish(me: string, wish: string): Promise<boolean> {
+  const { error } = await supabase
+    .from("party_guests")
+    .update({ wish: wish.trim().slice(0, 80) || null })
+    .eq("party_id", PARTY_ID)
+    .eq("user_id", me);
+  return !error;
+}
+
+export async function markGuideSeen(me: string): Promise<void> {
+  await supabase.from("party_guests").update({ guide_seen: true }).eq("party_id", PARTY_ID).eq("user_id", me);
+}
+
+export const DEFAULT_INVITE = "Come join me at The Christmas Sticker Party! I'll be there!";
+
+export async function sendInvites(me: string, to: string[], message: string): Promise<number> {
+  const rows = to.map((t) => ({ party_id: PARTY_ID, from_user: me, to_user: t, message: message.trim().slice(0, 200) || DEFAULT_INVITE }));
+  if (!rows.length) return 0;
+  const { error } = await supabase.from("party_invites").upsert(rows, { onConflict: "party_id,from_user,to_user", ignoreDuplicates: true });
+  return error ? 0 : rows.length;
+}
+
+export type Invite = { id: string; from_user: string; message: string | null; created_at: string };
+export async function invitesForMe(me: string): Promise<Invite[]> {
+  const { data } = await supabase
+    .from("party_invites")
+    .select("id, from_user, message, created_at")
+    .eq("party_id", PARTY_ID)
+    .eq("to_user", me)
+    .order("created_at", { ascending: false });
+  return (data as Invite[]) ?? [];
+}
+export async function invitesFromMe(me: string): Promise<string[]> {
+  const { data } = await supabase.from("party_invites").select("to_user").eq("party_id", PARTY_ID).eq("from_user", me);
+  return ((data as { to_user: string }[]) ?? []).map((r) => r.to_user);
+}
+
+// ─── Secret Santa ───────────────────────────────────────────────────────────
+
+export type Santa = { receiver: string; receiver_name: string | null; receiver_wish: string | null; sticker: string | null; note: string | null; wrapped_at: string | null };
+
+/** My pairing (made once 3 of my friends have said yes). Null until then. */
+export async function mySanta(): Promise<Santa | null> {
+  const { data, error } = await supabase.rpc("party_my_santa", { p_party: PARTY_ID });
+  if (error || !data) return null;
+  return (data as Santa[])[0] ?? null;
+}
+
+export async function wrapGift(sticker: string, note: string): Promise<string | null> {
+  const { error } = await supabase.rpc("party_wrap", { p_party: PARTY_ID, p_sticker: sticker, p_note: note });
+  return error ? error.message : null;
+}
+
+export type SantaGift = { giver: string; giver_name: string | null; sticker: string; note: string | null; opened_at: string | null; thanked_at: string | null };
+export async function myGifts(): Promise<SantaGift[]> {
+  const { data } = await supabase.rpc("party_my_gifts", { p_party: PARTY_ID });
+  return (data as SantaGift[]) ?? [];
+}
+export async function openGift(giver: string): Promise<string | null> {
+  const { data, error } = await supabase.rpc("party_open_gift", { p_party: PARTY_ID, p_giver: giver });
+  return error ? null : (data as string);
+}
+export async function thankSanta(giver: string): Promise<void> {
+  await supabase.rpc("party_thank", { p_party: PARTY_ID, p_giver: giver });
+}
+
+// ─── At the party ───────────────────────────────────────────────────────────
+
+export type PartyEvent = { id: string; user_id: string; kind: string; booth: string | null; target: string | null; data: Record<string, unknown>; created_at: string };
+
+export async function addEvent(me: string, kind: string, booth: Booth | null, target?: string | null, data?: Record<string, unknown>): Promise<boolean> {
+  const { error } = await supabase.from("party_events").insert({ party_id: PARTY_ID, user_id: me, kind, booth, target: target ?? null, data: data ?? {} });
+  return !error;
+}
+
+/** Things my friends and I did, newest first. */
+export async function events(limit = 200): Promise<PartyEvent[]> {
+  const { data } = await supabase
+    .from("party_events")
+    .select("id, user_id, kind, booth, target, data, created_at")
+    .eq("party_id", PARTY_ID)
+    .order("created_at", { ascending: false })
+    .limit(limit);
+  return (data as PartyEvent[]) ?? [];
+}
+
+export type Game = "rink" | "match" | "cheese" | "trivia";
+export async function submitScore(game: Game, level: "" | "easy" | "hard", result: number): Promise<{ best: number; points_earned: number; points_total: number } | null> {
+  const { data, error } = await supabase.rpc("party_submit_score", { p_party: PARTY_ID, p_game: game, p_level: level, p_result: result });
+  if (error || !data) return null;
+  const r = (data as { best: number; points_earned: number; points_total: number }[])[0];
+  return r ? { best: +r.best, points_earned: +r.points_earned, points_total: +r.points_total } : null;
+}
+
+export type LeaderRow = { rank: number; first_name: string; best: number; mine: boolean; friend: boolean; grape_color: string | null; grape_sticker: string | null };
+export async function leaderboard(game: Game, level: "" | "easy" | "hard" = ""): Promise<LeaderRow[]> {
+  const { data } = await supabase.rpc("party_leaderboard", { p_party: PARTY_ID, p_game: game, p_level: level });
+  return ((data as LeaderRow[]) ?? []).map((r) => ({ ...r, rank: +r.rank, best: +r.best }));
+}
+
+export async function myPoints(): Promise<number> {
+  const { data } = await supabase.from("party_points").select("delta").eq("party_id", PARTY_ID);
+  return ((data as { delta: number }[]) ?? []).reduce((a, r) => a + r.delta, 0);
+}
+export async function myTrades(): Promise<string[]> {
+  const { data } = await supabase.from("party_points").select("reason").eq("party_id", PARTY_ID).like("reason", "trade:%");
+  return ((data as { reason: string }[]) ?? []).map((r) => r.reason.slice(6));
+}
+export async function trade(item: string, cost: number): Promise<number | string> {
+  const { data, error } = await supabase.rpc("party_trade", { p_party: PARTY_ID, p_item: item, p_cost: cost });
+  return error ? error.message : (data as number);
+}
+
+export async function myCard(): Promise<Set<string>> {
+  const { data } = await supabase.from("party_card").select("slot").eq("party_id", PARTY_ID);
+  return new Set(((data as { slot: string }[]) ?? []).map((r) => r.slot));
+}
+export async function earn(slot: string): Promise<number | null> {
+  const { data, error } = await supabase.rpc("party_earn", { p_party: PARTY_ID, p_slot: slot });
+  return error ? null : (data as number);
+}
+
+export type Standing = { place: number; user_id: string; first_name: string; score: number; stickers: number; game_bonus: number; mine: boolean; friend: boolean; grape_color: string | null; grape_sticker: string | null };
+export async function standings(): Promise<Standing[]> {
+  const { data } = await supabase.rpc("party_standings", { p_party: PARTY_ID });
+  return ((data as Standing[]) ?? []).map((r) => ({ ...r, place: +r.place, score: +r.score, stickers: +r.stickers, game_bonus: +r.game_bonus }));
+}
+
+export async function answerMayor(me: string, a: { rating: number | null; booth: string | null; theme: string | null; idea: string }): Promise<boolean> {
+  const { error } = await supabase
+    .from("party_mayor")
+    .insert({ party_id: PARTY_ID, user_id: me, rating: a.rating, booth: a.booth, theme: a.theme, idea: a.idea.trim().slice(0, 200) || null });
+  return !error || error.code === "23505";
+}
+
+// ─── Small local flags (per device) ─────────────────────────────────────────
+
+const flagKey = (me: string, k: string) => `crystal.party.${PARTY_ID}.${me}.${k}`;
+export async function getFlag(me: string, k: string): Promise<boolean> {
+  try {
+    return (await AsyncStorage.getItem(flagKey(me, k))) === "1";
+  } catch {
+    return false;
+  }
+}
+export async function setFlag(me: string, k: string, on = true): Promise<void> {
+  try {
+    if (on) await AsyncStorage.setItem(flagKey(me, k), "1");
+    else await AsyncStorage.removeItem(flagKey(me, k));
+  } catch {
+    // best effort
+  }
+}
