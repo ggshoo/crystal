@@ -741,8 +741,8 @@ function Home() {
               🌦️ {care.rains ? `${care.rains} R&R ${care.rains === 1 ? "day" : "days"} saved` : "No R&R days yet"}
             </Text>
             <Text className="mt-0.5 font-body text-xs font-semibold" style={{ color: "#4E6A80" }}>
-              Rain and rest. Every 7 check-ins earns one (up to 2). If you miss a day, check in before noon the next morning and it still counts.
-              {care.rains < 2 ? ` Next one in ${care.nextRainIn} ${care.nextRainIn === 1 ? "check-in" : "check-ins"}.` : ""}
+              Rain and rest. Every 7 days you check in earns one (up to 2). If you miss a day, check in before noon the next morning and it still counts.
+              {care.rains < 2 ? ` Next one in ${care.nextRainIn} ${care.nextRainIn === 1 ? "day" : "days"} of checking in.` : ""}
             </Text>
           </View>
         </Popup>
