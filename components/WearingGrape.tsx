@@ -6,7 +6,7 @@ import { GrapeCompanion } from "@/components/GrapeCompanion";
 import type { ItemSlug } from "@/lib/inventory";
 import { DEFAULT_SPOT } from "@/lib/grape";
 
-export type Outfit = "santa" | "scarf" | "skates" | "antlers" | "gift";
+export type Outfit = "santa" | "scarf" | "skates" | "antlers" | "gift" | "chain" | "glasses" | "nose";
 
 /**
  * Crystal — a person's grape in their color, wearing one sticker (2026-12-16).
@@ -23,6 +23,8 @@ export function WearingGrape({
   still = true,
   outfit,
   equipped,
+  emotionPrimary,
+  plutchikEmotion,
 }: {
   color?: string | null;
   sticker?: string | null;
@@ -33,6 +35,8 @@ export function WearingGrape({
   outfit?: Outfit[];
   /** Backpack items, passed on to the grape (e.g. the hat). */
   equipped?: ItemSlug[];
+  emotionPrimary?: string;
+  plutchikEmotion?: string;
 }) {
   const h = size * 1.3;
   const s = Math.round(size * 0.3);
@@ -48,13 +52,14 @@ export function WearingGrape({
           </G>
         </Svg>
       )}
-      <GrapeCompanion size={size} color={color} still={still} equipped={equipped} />
-      {(has("santa") || has("scarf") || has("antlers")) && (
+      <GrapeCompanion size={size} color={color} still={still} equipped={equipped} emotionPrimary={emotionPrimary} plutchikEmotion={plutchikEmotion} />
+      {(has("santa") || has("scarf") || has("antlers") || has("chain") || has("glasses") || has("nose")) && (
         <Svg width={size} height={h} viewBox="0 0 100 130" style={{ position: "absolute", left: 0, top: 0 }}>
           {has("antlers") && (
             <G stroke="#8A6446" strokeWidth={4} strokeLinecap="round" fill="none">
               <Path d="M34 36 L26 14 M29 22 L18 18 M27 16 L30 6" />
               <Path d="M66 36 L74 14 M71 22 L82 18 M73 16 L70 6" />
+              <Path d="M22 38 Q50 48 78 38" stroke="#B5443A" strokeWidth={3.5} />
             </G>
           )}
           {has("santa") && (
@@ -71,6 +76,15 @@ export function WearingGrape({
               <Path d="M30 110 L32 118 M46 113 L46 121 M62 113 L60 121" stroke="#4E7E5C" strokeWidth={3} />
             </G>
           )}
+          {has("chain") && <Path d="M22 104 Q50 122 78 104" fill="none" stroke="#E1B84C" strokeWidth={4} strokeLinecap="round" strokeDasharray="3 3" />}
+          {has("glasses") && (
+            <G stroke="#2A1E30" strokeWidth={2.4} fill="none">
+              <Circle cx="35" cy="81" r="12" />
+              <Circle cx="65" cy="81" r="12" />
+              <Path d="M47 81 H53" />
+            </G>
+          )}
+          {has("nose") && <Circle cx="50" cy="96" r="6" fill="#C8352E" stroke="#2A1E30" strokeWidth={1.8} />}
         </Svg>
       )}
       {has("gift") && (
