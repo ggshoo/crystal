@@ -11,8 +11,7 @@ const CARD_ICON = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 56 56"><
 /** The Mayor's guide: 5 steps. She hands you your party card and your map. */
 export function MayorGuide({ at, setAt, onDone, day, replay }: { at: number; setAt: (n: number) => void; onDone: () => void; day: number; replay?: boolean }) {
   const steps: { title: string; text: string; give?: { svg: string; label: string } }[] = [
-    { title: "First, the things you'll need.", text: "Here's your tour. Every guest gets a party card and a map from me. Let's go!" },
-    { title: "Here's your party card!", text: `Fill it with a sticker from every booth to earn the annual "${PRIZE_NAME}" sticker prize.`, give: { svg: CARD_ICON, label: "Party card is yours" } },
+    { title: "First things first. Here's your party card!", text: "Every party will have a minted edition sticker that you can earn by filling the party card with earned stickers.", give: { svg: CARD_ICON, label: "Party card is yours" } },
     { title: "Play games, win points", text: "This year we have exciting booths full of games and activities for you to earn points or stickers. You can trade in points for prizes at the Cocoa Cabin. At the close of the Christmas Party, we will crown this year's top party scorers!" },
     { title: "Give a little", text: "Open your Secret Santa gift, serve soup to a friend, raise a mug, and light a candle for someone you love." },
     {
@@ -53,11 +52,12 @@ export function MayorGuide({ at, setAt, onDone, day, replay }: { at: number; set
             </View>
           </View>
         )}
-        {at === 1 && (
-          <View className="mt-4 flex-row flex-wrap justify-center" style={{ gap: 6 }}>
-            {["gingerbread", "santa-note", "candle", "soup-bowl", "golden-melt", "prost-mug"].map((k) => (
-              <SvgXml key={k} xml={PARTY_STICKER[k].svg} width={36} height={36} />
-            ))}
+        {at === 0 && (
+          <View className="mt-4 items-center">
+            <SvgXml xml={PARTY_STICKER.prize.svg} width={70} height={84} />
+            <Text className="mt-1 text-center font-body text-xs font-bold" style={{ color: "#6B5B44" }}>
+              This party's minted edition: "{PRIZE_NAME}"
+            </Text>
           </View>
         )}
       </Card>
