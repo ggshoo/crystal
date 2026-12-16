@@ -1,0 +1,57 @@
+# Crystal sticker book: how it works
+
+Decided with Gigi on 2026-12-07, updated 2026-12-15. Live at crystal.gigihsu.com/stickers.
+
+## The book
+- Called "My Sticker Book"; tap the title to rename it ("Gigi's Sticker Book").
+- One page shape everywhere (2026-12-15): 3 wide by 4 tall. Phones show one page at a time; computers show two facing pages. Stickers are sized as a share of the page width, so a book looks the same on a phone, a computer and a friend's view.
+- Starts with 4 pages; "Add pages" adds two at a time, up to 10.
+- Each pair of pages has a background that covers both pages: Grid, Blank, Farm, Vineyard, South Island, Kitchen. Backgrounds are scenery only.
+- Grid and Blank are free. A pack's background is earned together with that pack (2026-12-09). In the picker a locked background shows a lock and opens the pack's challenges.
+- Changing a background never moves placed stickers.
+- Selecting a sticker: on computers, purple ⟳ turns it and orange ⤡ resizes it, plus − + ↺ ↻ buttons; arrow keys nudge it (Shift for bigger steps); clicking anywhere else or Escape puts it down; hovering shows its name. On phones, big buttons slide up instead of handles: Smaller, Bigger, Turn, Take off, Done; pinch also resizes; tapping the page puts it down.
+- Stickers can shrink to a fifth of their size and grow to two and a half times (2026-12-15).
+- Each page has Public / Private (🔒 / 👀). Friends see private pages as locked.
+- Per-friend pages (2026-12-10): on a friend's page, "Your pages {name} can see" sets pages just for that friend, overriding Public / Private.
+- Arrange pages (2026-12-15): small copies of every page with ‹ › arrows. Stickers, privacy and per-friend sharing move with the page; backgrounds stay with each pair of pages.
+- "Reset pages" sends every sticker on those pages back to the collection (tap twice to confirm). "✦ Place all" lays out every unplaced sticker.
+- Placed milestones drop their round gold rim (2026-12-15).
+- Title, backgrounds, pages, privacy, per-friend pages, picks, earned packs and finished challenges sync across devices with the layout.
+
+## Phone layout (phone-first, 2026-12-15)
+- Header: title with ✎, small icons for background, full screen and ⋯ (add pages, all stickers, arrange pages, reset), mailbox with a count.
+- One big page; a slim row under it with 🔒/👀, "3 of 6" and small arrows; swipe also turns pages.
+- "+ Add stickers" opens the collection as a sheet with tabs (Decor, each pack, Daily, Milestones, Notes). Tap a sticker to drop it on the page on screen.
+
+## Computer layout
+- Two facing pages. On wide screens the collection sits beside the book and scrolls on its own; elsewhere it sits under the book. Click a sticker to place it, or drag it.
+
+## Decor (2026-12-15)
+- Free tools, never counted as earned, usable again and again: grass, frame, tape, squiggle, speech bubble, corner, plus A to Z and 0 to 9 tiles for spelling words.
+- Decor sits behind stickers. Grass, tape, squiggles and frames get Wider / Narrower; decor also has Copy and Remove.
+- Packs can bring decor: Vineyard owners get a stretchable Vine row.
+
+## Daily sticker
+- One sticker for every day you check in, never tied to which feeling you pick. A second check-in the same day doesn't earn another.
+- Pick 1 of 3 (2026-12-15): after the day's first check-in, choose one of three from that month's set; the others go back in the jar.
+- Each month has 31 drawings, seasonal. December 15 to 31 follows Advent and Christmas on the Episcopal calendar: Advent III wreath, rose candle, the O Antiphons, Advent IV wreath, St. Thomas, Christmas Eve, the Nativity, St. Stephen, St. John, Holy Innocents, a shepherds' lamb, a Gloria angel and a watch-night lantern.
+
+## Milestones
+- Days in a row: 3, 5, 7, 10, 14, 21, 30, 50, 75, 100, 180, 365. Totals: 10, 25, 50, 100. First check-in: First sprout.
+
+## Notes from friends (mailbox)
+- New notes arrive sealed in the mailbox; opened notes become card stickers with the message, name and date. Home shows "You got mail!" until the mailbox is opened.
+
+## Sticker packs
+- A pack is a background plus stickers that fit it, earned by finishing all its challenges (counting from Dec 7, 2026).
+- Vineyard (Napa style, 2026-12-15): three vine rows (short, ripe, long), a row end post and a young vine to build rows of any length; château, Cabernet, glass of red, cheese board, valley balloon, cypress trees, olive branch, cork and screw, picnic basket, grape bunch, barrel, golden grape. The background keeps its sun.
+- Challenges:
+  - Farm: 2 days in a row; 3 check-ins; 5 check-ins.
+  - Vineyard: 3 days in a row; add a friend; send a note; 5 days in a row.
+  - South Island: 7 days in a row; 15 check-ins; add 2 friends; send 3 notes.
+  - Kitchen: 5 days in a row; 10 check-ins; add a friend; send a note; 7 days in a row.
+
+## Open questions
+- Final challenge list for each pack; more packs (Seaside, Night garden, Snowy cabin, Orchard).
+- Whether physical ★ stickers stay as separate challenges or fold into packs.
+- Advent stickers are set for 2026's dates; later years would need the Sundays recalculated.
