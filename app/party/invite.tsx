@@ -201,7 +201,7 @@ export default function InviteScreen() {
                 )}
               </>
             ) : (
-              <Body style={{ marginTop: 6, color: SUB }}>Once 3 friends say yes, you'll draw a friend to give a sticker to.</Body>
+              <Body style={{ marginTop: 6, color: SUB }}>Once 3 friends say yes, you'll draw a friend to give a gift to.</Body>
             )}
           </Card>
 
