@@ -73,6 +73,8 @@ Add a compact “today’s entry” preview so users can find the journal conten
 - Varwick Soup Kitchen: add server-verified 50-point/$5 donations, optional $1 sticker donations that remove the sticker from the user’s collection, a community donation total, rotating Boxing Day manager facts for December 26–27, revised station instructions, and a once-daily post-donation stew/customer soup bowl sticker craft.
 - Glühwein station: give it a visibly different layout/visual identity from the Varwick Soup Kitchen and use purple as its primary color.
 - Trivia Tent: charge 10 server-verified earned points for each game, with at least 30 questions in every difficulty level and random question selection for each play.
+- Toy Workshop: make the matching deck change every party day using the same grape image in different colors; increase the pair count and tighten the clock each day so the final day is hardest.
+- Christmas Market audio: stop and unload the shared market sound immediately when navigation leaves the `/party` routes.
 
 ## Definition of done for a launch candidate
 

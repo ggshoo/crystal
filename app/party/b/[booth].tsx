@@ -1,7 +1,7 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 
-import { ChristmasWish, CocoaCabin, CommunityCenter, Fondue, GiftTree, Gluhwein, SecretSanta, SoupKitchen, StickerBooth } from "@/components/party/Booths";
+import { ChristmasWish, CocoaCabin, CommunityCenter, Fondue, GiftTree, Gluhwein, SecretSanta, SoupKitchen, StickerBooth, StickerCraft } from "@/components/party/Booths";
 import { CheeseMelt, OrnamentMatch, RinkRun, TriviaTent } from "@/components/party/Games";
 import { Body, Btn, Card, Loading, PartyScreen } from "@/components/party/ui";
 import { fetchAllEntries } from "@/lib/history";
@@ -20,6 +20,7 @@ const SCREENS: Record<Booth, () => React.ReactElement | null> = {
   wish: ChristmasWish,
   center: CommunityCenter,
   booth: StickerBooth,
+  craft: StickerCraft,
   trivia: TriviaTent,
   rink: RinkRun,
 };

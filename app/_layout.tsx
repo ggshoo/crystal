@@ -28,6 +28,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { identifyUser, initAnalytics, trackAccountLinked, trackOpenedFromReminder, trackScreen } from "@/lib/analytics";
 import { useRefreshPendingEmail } from "@/lib/authLinking";
 import { currentScene, refreshScene, sceneIsStale } from "@/lib/scene";
+import { stopPartySound } from "@/lib/partySound";
 import { savePendingInvite } from "@/lib/social";
 import { useAuthStore } from "@/store/useAuthStore";
 
@@ -149,6 +150,12 @@ export default function RootLayout() {
   // open), switch over on the home screen only, so nobody's mid-check-in
   // screen changes under them. Remounting the stack repaints every color.
   const pathname = usePathname();
+  // Party audio is shared across the market map and booth routes. Unload it
+  // as soon as navigation leaves the party so it cannot continue behind the
+  // rest of the app (2026-12-16).
+  useEffect(() => {
+    if (pathname && !pathname.startsWith("/party")) stopPartySound();
+  }, [pathname]);
   // Which screen people are on, for paths and drop-off (2026-12-09).
   useEffect(() => {
     if (pathname) trackScreen(pathname);

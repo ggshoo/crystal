@@ -9,7 +9,7 @@
 
 ## Session result
 
-This session refreshed Crystal’s documentation, added the in-app feedback/question feature, and added the anonymous Christmas wish cathedral. The working tree contains uncommitted documentation and feature changes. No commit or push was performed.
+This session completed the Christmas Market implementation pass. The working tree contains the implementation, migration, documentation, and memory updates awaiting one commit and push.
 
 ## Documentation added or rewritten
 
@@ -53,6 +53,8 @@ This session refreshed Crystal’s documentation, added the in-app feedback/ques
 - Varwick Soup Kitchen is tracked as `F-012`. There is no booth, points economy, or donation ledger in this checkout. Requirements: spend 50 server-verified earned points for an actual $5 donation; optionally donate one owned sticker for $1 and remove it from the collection; show a server-controlled community total; rotate manager dialogue with Boxing Day facts on December 26–27; rewrite instructions; and allow one stew/customer soup bowl sticker craft per day after a donation. Do not promise real donations until the recipient’s authorization, funding source, payment processor, receipts, reconciliation, and legal/tax review are complete.
 - Glühwein station is tracked as `F-013`. No event station exists in the checkout; its future UI should be visibly distinct from Varwick Soup Kitchen and purple-led.
 - Trivia Tent is tracked as `F-014`. No Trivia Tent, question bank, or points-spending flow exists in the checkout. Each game must deduct 10 server-verified earned points, and each difficulty level must have at least 30 reviewed questions selected randomly per game. The final design should also define whether a game can repeat questions within a session and how rewards are earned.
+- Toy Workshop is tracked as `F-015`. It now reads the current party day and uses same-grape/different-color cards: day 1 has 8 pairs in 60 seconds, day 2 has 10 pairs in 52 seconds, and day 3 has 12 pairs in 45 seconds. The final day is intentionally the hardest.
+- Christmas Market sound cleanup is implemented in `app/_layout.tsx`: leaving any `/party` route calls `stopPartySound()`, while map-to-booth navigation stays within `/party` and does not interrupt audio.
 - The sign-in page now starts with an inline grape profile card. `app/sign-in.tsx` hydrates earned inventory, lets the user toggle owned stickers, stores one of four grape colors per user on-device through `lib/grapeProfile.ts`, and renders the caption “name in color sporting sticker.” This color is not yet synced to Supabase or exposed to Friends; that remains part of the broader `P-001` appearance work.
 
 ## Verification performed

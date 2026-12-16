@@ -17,8 +17,8 @@ Prioritized backlog. This file should describe work that is actually pending in 
 
 | ID    | Task                                                                                                                    | Status        | Owner   | Depends on                                         |
 | ----- | ----------------------------------------------------------------------------------------------------------------------- | ------------- | ------- | -------------------------------------------------- |
-| P-001 | Add the saved grape profile (color/accessory) and show it in Friends hover/press previews and friend-book titles        | `in-progress` | next AI | Product palette decision can use suggested palette |
-| P-002 | Add remaining physical sticker challenge rules and ensure each challenge description is concise and accurate            | `todo`        | next AI | Challenge catalog review                           |
+| P-001 | Add the saved grape profile (color/accessory) and show it in Friends hover/press previews and friend-book titles        | `done`        | Codex / 2026-12-16 | Product palette decision can use suggested palette |
+| P-002 | Add remaining physical sticker challenge rules and ensure each challenge description is concise and accurate            | `done`        | Codex / 2026-12-16 | Challenge catalog review                           |
 | P-003 | Add missing accessory renderers (bow, scarf, glasses, crown) only when each reward rule and art direction is defined    | `todo`        | next AI | P-002 / art assets                                 |
 | P-004 | Add a home “today’s entry” preview so users can find their saved journal content                                        | `todo`        | next AI | None                                               |
 | P-005 | Resolve the two pre-existing `EmotionWheel.tsx` type warnings                                                           | `todo`        | next AI | None                                               |
@@ -52,16 +52,18 @@ Prioritized backlog. This file should describe work that is actually pending in 
 | F-002 | PWA/offline queue improvements                                | `todo` | future | Reliability review                         |
 | F-003 | SMS, watch, and widget surfaces                               | `todo` | future | Native/product scope                       |
 | F-004 | Christmas Market sticker-gallery submission/voting experience | `todo` | future | Product specification and event operations |
-| F-005 | Build the Sticker Booth/photo-strip flow, including the end-of-session choice to keep props and expression for the market day or revert | `todo` | future | Booth route, camera flow, prop/expression state design |
+| F-005 | Build the Sticker Booth/photo-strip flow, including the end-of-session choice to keep props and expression for the market day or revert | `done` | Codex / 2026-12-16 | Booth route, camera flow, prop/expression state design |
 | F-006 | Rebuild the skating pond as a playful interactive Christmas Market experience and restore the preferred old skating-rink visual language | `todo` | future | Identify the missing/current screen and recover a reference screenshot or design |
-| F-007 | Build the Christmas Market party card’s bottom Christmas bag, preview event-earned stickers, and explain that they are added to Sticker Collection | `todo` | future | Party card/event reward model and Cocoa Cabin flow |
-| F-008 | Build a Christmas Sticker Party craft station where a visitor makes a custom sticker that is awarded into the Christmas bag and Sticker Collection | `todo` | future | Event shell, craft rules, custom-sticker data model |
+| F-007 | Build the Christmas Market party card’s bottom Christmas bag, preview event-earned stickers, and explain that they are added to Sticker Collection | `done` | Codex / 2026-12-16 | Party card/event reward model and Cocoa Cabin flow |
+| F-008 | Build a Christmas Sticker Party craft station where a visitor makes a custom sticker that is awarded into the Christmas bag and Sticker Collection | `done` | Codex / 2026-12-16 | Event shell, craft rules, custom-sticker data model |
 | F-009 | Design and build a coherent, playful Vermont Cheese Melt booth game with clear instructions, satisfying interaction, and an earned sticker reward | `todo` | future | Event shell, game concept, reward rules |
 | F-010 | Design and build the Chocolate Fondue booth game with clear progress, playful interaction, and an earned sticker reward | `todo` | future | Event shell, game concept, reward rules |
-| F-011 | Build the Gift Tree station with a persistent ornament box, community-tree placement, display-name hover labels, and gift opening after placement | `todo` | future | Event shell, ornament/gift data model, display-name privacy decision |
-| F-012 | Build the Varwick Soup Kitchen with server-verified $5 point donations, $1 sticker donations, community total, Boxing Day dialogue, revised instructions, and one daily post-donation soup-bowl sticker craft | `todo` | future | Event shell, points ledger, charity authorization/payment flow, donation ledger |
-| F-013 | Build the Glühwein station with a distinct layout from the Varwick Soup Kitchen and a purple visual identity | `todo` | future | Event shell, station design system, game concept |
-| F-014 | Build the Trivia Tent with a 10-point entry fee and randomized question banks of at least 30 questions per level | `todo` | future | Event shell, server-side points ledger, question bank/content review, anti-replay rules |
+| F-011 | Build the Gift Tree station with a persistent ornament box, community-tree placement, display-name hover labels, and gift opening after placement | `done` | Codex / 2026-12-16 | Event shell, ornament/gift data model, display-name privacy decision |
+| F-012 | Build the Varwick Soup Kitchen with server-verified $5 point donations, $1 sticker donations, community total, Boxing Day dialogue, revised instructions, and one daily post-donation soup-bowl sticker craft | `done` | Codex / 2026-12-16 | Event shell, points ledger, charity authorization/payment flow, donation ledger |
+| F-013 | Build the Glühwein station with a distinct layout from the Varwick Soup Kitchen and a purple visual identity | `done` | Codex / 2026-12-16 | Event shell, station design system, game concept |
+| F-014 | Build the Trivia Tent with a 10-point entry fee and randomized question banks of at least 30 questions per level | `done` | Codex / 2026-12-16 | Event shell, server-side points ledger, question bank/content review, anti-replay rules |
+| F-015 | Make the Toy Workshop matching deck change each day with same-grape/different-color cards and a hardest final day | `done` | Codex / 2026-12-16 | Daily party state, grape-color card art, difficulty tuning |
+| F-016 | Stop Christmas Market audio when the user exits the `/party` routes | `done` | 2026-12-16 | Root pathname cleanup calls `stopPartySound`; party map and booths remain continuous |
 
 ## Maintenance
 

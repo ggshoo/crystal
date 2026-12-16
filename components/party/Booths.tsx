@@ -7,7 +7,9 @@ import { ArtSticker } from "@/components/ArtSticker";
 import { BoothShell, EarnedSticker, FriendPicker, useEarn, useFriendsHere } from "@/components/party/BoothShell";
 import { MayorGuide } from "@/components/party/MayorGuide";
 import { Body, Btn, Card, GOLD, INK, Kicker, NAVY, RED, SUB } from "@/components/party/ui";
-import { addEvent, events, myCard, myGifts, myPoints, myTrades, openGift, type PartyEvent, type SantaGift, thankSanta, trade } from "@/lib/party";
+import { earnedDaily, stickerById } from "@/lib/book";
+import { fetchAllEntries } from "@/lib/history";
+import { addEvent, communityDonations, donatePoints, donateSticker, events, hangOrnament, hasSoupCraftToday, makeSoupSticker, myCard, myDonations, myGifts, myPoints, myTrades, openGift, treeOrnaments, type PartyEvent, type SantaGift, thankSanta, trade } from "@/lib/party";
 import { PARTY_STICKER } from "@/lib/partyArt";
 import { setQuiet } from "@/lib/partySound";
 import { useAuthStore } from "@/store/useAuthStore";
@@ -24,28 +26,53 @@ function useBoothEvents(kind: string) {
   return { list, reload };
 }
 
-// ─── Gift Tree: a free gift sticker for every guest ─────────────────────────
+// ─── Gift Tree: place an ornament, then open the community gift ──────────────
+const ORNAMENTS = [
+  ["star", "⭐"], ["bell", "🔔"], ["heart", "❤️"], ["snowflake", "❄️"], ["candy", "🍭"], ["moon", "🌙"],
+] as const;
 export function GiftTree() {
   const { got, claim } = useEarn();
   const [had, setHad] = useState<boolean | null>(null);
-  useEffect(() => {
-    void myCard().then((c) => setHad(c.has("gifts")));
-  }, []);
+  const [tree, setTree] = useState<Awaited<ReturnType<typeof treeOrnaments>>>([]);
+  const [mine, setMine] = useState<string | null>(null);
+  const [selected, setSelected] = useState<string | null>(null);
+  const [revealed, setRevealed] = useState<string | null>(null);
+  const me = useMe();
+  const reload = async () => {
+    if (!me) return;
+    const [c, ornaments] = await Promise.all([myCard(), treeOrnaments()]);
+    setHad(c.has("gifts"));
+    setTree(ornaments);
+    setMine(ornaments.find((o) => o.user_id === me.id)?.id ?? null);
+  };
+  useEffect(() => { void reload(); }, [me]);
+  const hang = async () => {
+    if (!selected) return;
+    const id = await hangOrnament(selected);
+    if (id) { setMine(id); setSelected(null); await reload(); }
+  };
   return (
-    <BoothShell booth="gifts" line="Woof! Merry Christmas! There's a present under the tree with your name on it.">
-      {got || had ? (
-        <EarnedSticker slot="gifts" />
-      ) : (
-        <Card style={{ alignItems: "center" }}>
-          <Text style={{ fontSize: 64 }}>🎁</Text>
-          <Body center style={{ marginTop: 6 }}>
-            Everyone gets one gift from the tree.
-          </Body>
-          <View style={{ marginTop: 12, alignSelf: "stretch" }}>
-            <Btn label="Open your gift" onPress={() => void claim("gifts")} disabled={had === null} />
-          </View>
-        </Card>
+    <BoothShell booth="gifts" line="You are an important part of this community. Thank you for showing up. Choose an ornament to place on the community tree and receive your gift">
+      {got || had ? <EarnedSticker slot="gifts" /> : (
+        <>
+          <Card>
+            <Kicker color={RED}>Choose an ornament</Kicker>
+            <Body style={{ marginTop: 6 }}>Your ornament will stay on the shared tree. Tap one already hanging to see who placed it.</Body>
+            <View className="mt-3 flex-row flex-wrap" style={{ gap: 8 }}>
+              {ORNAMENTS.map(([id, icon]) => <Pressable key={id} onPress={() => setSelected(id)} className="items-center justify-center rounded-2xl" style={{ width: 58, height: 58, backgroundColor: selected === id ? "#FFF3DD" : "#fff", borderWidth: 2, borderColor: selected === id ? GOLD : "#EFE6D6" }}><Text style={{ fontSize: 28 }}>{icon}</Text></Pressable>)}
+            </View>
+            <View style={{ marginTop: 12 }}><Btn label={selected ? "Hang my ornament" : "Choose an ornament"} onPress={() => void hang()} disabled={!selected} /></View>
+          </Card>
+          <Card>
+            <Kicker color={RED}>The community tree</Kicker>
+            <View className="mt-3 flex-row flex-wrap" style={{ gap: 8 }}>
+              {tree.map((o) => <Pressable key={o.id} onPress={() => setRevealed(revealed === o.id ? null : o.id)} className="items-center justify-center rounded-full" style={{ width: 52, height: 52, backgroundColor: mine === o.id ? "#FFF3DD" : "#EFE7F8" }}><Text style={{ fontSize: 24 }}>{ORNAMENTS.find(([id]) => id === o.ornament)?.[1] ?? "✨"}</Text>{revealed === o.id && <Text className="absolute -bottom-5 font-body text-[10px] font-bold" style={{ color: INK }}>{o.first_name}</Text>}</Pressable>)}
+            </View>
+            {!tree.length && <Body style={{ marginTop: 6, color: SUB }}>The tree is waiting for its first ornament.</Body>}
+          </Card>
+        </>
       )}
+      {mine && !had && <Card><Kicker color={RED}>Your gift is ready</Kicker><Body style={{ marginTop: 6 }}>Your ornament is on the tree. Open your community gift.</Body><View style={{ marginTop: 12 }}><Btn label="Open my gift 🎁" onPress={() => void claim("gifts")} /></View></Card>}
     </BoothShell>
   );
 }
@@ -130,6 +157,7 @@ function ForAFriend({
   done,
   extra,
   quiet,
+  bg,
 }: {
   booth: "soup" | "wish" | "gluhwein";
   line: string;
@@ -139,6 +167,7 @@ function ForAFriend({
   done: (name: string) => string;
   extra?: (v: string, set: (v: string) => void) => React.ReactNode;
   quiet?: boolean;
+  bg?: string;
 }) {
   const me = useMe();
   const friends = useFriendsHere(me?.id);
@@ -166,7 +195,7 @@ function ForAFriend({
   };
   const forMe = list.filter((e) => e.target === me.id);
   return (
-    <BoothShell booth={booth} line={line} bg={quiet ? "#1A1830" : undefined}>
+    <BoothShell booth={booth} line={line} bg={bg ?? (quiet ? "#1A1830" : undefined)}>
       {got && <EarnedSticker slot={slot} />}
       <Card>
         <Kicker color={RED}>{verb}</Kicker>
@@ -195,42 +224,124 @@ function ForAFriend({
   );
 }
 
-export const SoupKitchen = () => (
-  <ForAFriend booth="soup" line="Soup's on! Pick a friend and I'll ladle them a warm bowl." kind="soup" slot="soup" verb="Serve a bowl" done={(n) => `A warm bowl is on its way to ${n} 🍲`} />
-);
+const BOXING_DAY_FACTS = [
+  "Boxing Day is December 26, the day after Christmas.",
+  "In the UK and several Commonwealth countries, Boxing Day is a public holiday.",
+  "The name may refer to historic gift boxes given to workers and people in need.",
+  "Some countries observe Boxing Day on December 26 and continue celebrations on December 27.",
+];
+
+export function SoupKitchen() {
+  const me = useMe();
+  const { got, claim } = useEarn();
+  const [points, setPoints] = useState<number | null>(null);
+  const [community, setCommunity] = useState(0);
+  const [donated, setDonated] = useState(false);
+  const [crafted, setCrafted] = useState(false);
+  const [owned, setOwned] = useState<string[]>([]);
+  const [selected, setSelected] = useState<string | null>(null);
+  const [msg, setMsg] = useState<string | null>(null);
+  const fact = BOXING_DAY_FACTS[new Date().getDate() % BOXING_DAY_FACTS.length];
+  const reload = async () => {
+    if (!me) return;
+    const [p, total, donations, entries, craft] = await Promise.all([myPoints(), communityDonations(), myDonations(), fetchAllEntries(me.id), hasSoupCraftToday()]);
+    setPoints(p);
+    setCommunity(total);
+    setDonated(donations.length > 0);
+    setCrafted(craft);
+    setOwned(earnedDaily(entries).map((s) => s.id));
+  };
+  useEffect(() => { void reload(); }, [me]);
+  if (!me) return null;
+  const givePoints = async () => {
+    const r = await donatePoints();
+    if (typeof r === "number") { setDonated(true); setCommunity(r); setPoints((points ?? 0) - 50); setMsg("You turned 50 points into a $5 donation to the Varwick Warming Center."); }
+    else setMsg(r.includes("enough") ? "You need 50 points first. Play a game at the market." : r.includes("already") ? "You already made the points donation." : r);
+  };
+  const giveSticker = async () => {
+    if (!selected) return;
+    const r = await donateSticker(selected);
+    if (typeof r === "number") { setDonated(true); setCommunity(r); setOwned((v) => v.filter((id) => id !== selected)); setSelected(null); setMsg("Your sticker became a $1 donation to the Varwick Warming Center."); }
+    else setMsg(r.includes("owned") ? "That sticker is no longer available to donate." : r);
+  };
+  const craft = async () => {
+    if (await makeSoupSticker()) { setCrafted(true); await claim("soup"); setMsg("You made the customer soup bowl sticker! It is in your party card and sticker collection."); }
+    else setMsg("You can make one customer soup bowl sticker each day after donating.");
+  };
+  return (
+    <BoothShell booth="soup" line="Welcome to the Varwick Soup Kitchen. Give what you can, warm the community, and make a soup sticker after you donate.">
+      {got && <EarnedSticker slot="soup" />}
+      <Card>
+        <Kicker color={RED}>Today at the kitchen</Kicker>
+        <Body style={{ marginTop: 6 }}>50 points becomes $5 for the Varwick Warming Center. Or donate one sticker for $1. Donations are recorded in the community total.</Body>
+        <Body style={{ marginTop: 8, color: SUB, fontStyle: "italic" }}>Did you know? {fact}</Body>
+      </Card>
+      <Card>
+        <View className="flex-row items-center justify-between">
+          <Kicker color={RED}>Community total</Kicker>
+          <Text className="font-display text-2xl" style={{ color: INK }}>${(community / 100).toFixed(2)}</Text>
+        </View>
+        <Body style={{ marginTop: 5, color: SUB }}>Every donation helps fill the warming center pot.</Body>
+        <View style={{ marginTop: 12, gap: 8 }}>
+          <Btn label={`Donate 50 points → $5 (you have ${points ?? "…"})`} onPress={() => void givePoints()} disabled={!points || points < 50 || donated} />
+        </View>
+      </Card>
+      <Card>
+        <Kicker color={RED}>Donate a sticker → $1</Kicker>
+        <Body style={{ marginTop: 6, color: SUB }}>Choose one earned daily sticker. It leaves your collection when donated.</Body>
+        <View className="mt-3 flex-row flex-wrap" style={{ gap: 8 }}>
+          {owned.slice(0, 12).map((id) => {
+            const a = stickerById(id);
+            return <Pressable key={id} onPress={() => setSelected(id)} className="items-center rounded-2xl px-2 py-2" style={{ width: 68, backgroundColor: selected === id ? "#EFE7F8" : "#fff", borderWidth: 2, borderColor: selected === id ? "#8E5CB8" : "#EFE6D6" }}>{a && <SvgXml xml={a.svg} width={42} height={42} />}<Text numberOfLines={1} className="mt-1 font-body text-[10px] font-bold" style={{ color: INK }}>{a?.name ?? "Sticker"}</Text></Pressable>;
+          })}
+        </View>
+        <View style={{ marginTop: 12 }}><Btn label={selected ? "Donate selected sticker" : "Choose a sticker"} onPress={() => void giveSticker()} disabled={!selected} /></View>
+      </Card>
+      {donated && <Card><Kicker color={RED}>Make a customer soup bowl</Kicker><Body style={{ marginTop: 6 }}>After donating, make one stew bowl sticker each day for a customer.</Body><View style={{ marginTop: 12 }}><Btn label={crafted ? "Today's soup sticker made ✓" : "Make today's soup bowl sticker 🍲"} onPress={() => void craft()} disabled={crafted} /></View></Card>}
+      {!!msg && <Body center style={{ color: "#3F6B4C", fontWeight: "700" }}>{msg}</Body>}
+    </BoothShell>
+  );
+}
 
 const HOPES = ["Peace in your heart this Christmas", "Rest and joy in the new year", "Good health for you and yours", "May you feel loved"];
-export const ChristmasWish = () => (
-  <ForAFriend
-    booth="wish"
-    line="Welcome. This is a quiet place. Light a candle and say a hope or a prayer for a friend."
-    kind="candle"
-    slot="wish"
-    verb="Light a candle"
-    quiet
-    done={(n) => `Your candle for ${n} is lit 🕯`}
-    extra={(v, set) => (
-      <View style={{ marginTop: 12 }}>
-        <Text className="font-body text-xs font-bold" style={{ color: SUB }}>
-          A hope or prayer (optional)
-        </Text>
-        <View className="mt-2 flex-row flex-wrap" style={{ gap: 6 }}>
-          {HOPES.map((h) => (
-            <Pressable key={h} onPress={() => set(h)} className="rounded-full px-3 py-1.5" style={{ backgroundColor: v === h ? "#2B2A5E" : "#fff", borderWidth: 1, borderColor: "#E2D7C4" }}>
-              <Text className="font-body text-xs font-bold" style={{ color: v === h ? "#fff" : INK }}>
-                {h}
-              </Text>
-            </Pressable>
-          ))}
+export function ChristmasWish() {
+  const me = useMe();
+  const { got, claim } = useEarn();
+  const [message, setMessage] = useState("");
+  const [candles, setCandles] = useState<PartyEvent[]>([]);
+  const [selected, setSelected] = useState<PartyEvent | null>(null);
+  const reload = async () => setCandles((await events(200)).filter((e) => e.kind === "candle"));
+  useEffect(() => { void reload(); }, []);
+  const light = async () => {
+    if (!me || !message.trim()) return;
+    if (await addEvent(me.id, "candle", "wish", null, { message: message.trim().slice(0, 240) })) {
+      setMessage("");
+      await claim("wish");
+      await reload();
+    }
+  };
+  return (
+    <BoothShell booth="wish" bg="#1A1830" line="Welcome to the Christmas Wish Cathedral. Write a prayer or wish, then light a candle. Every message is anonymous.">
+      {got && <EarnedSticker slot="wish" />}
+      <Card>
+        <Kicker color={RED}>Light a candle</Kicker>
+        <TextInput value={message} onChangeText={setMessage} maxLength={240} multiline placeholder="A prayer or wish…" className="mt-3 rounded-2xl px-3 py-3 font-body text-base" style={{ minHeight: 90, backgroundColor: "#fff", borderWidth: 1.5, borderColor: "#E2D7C4", color: INK, textAlignVertical: "top" }} />
+        <View style={{ marginTop: 12 }}><Btn label="Light a candle 🕯" onPress={() => void light()} disabled={!message.trim()} /></View>
+      </Card>
+      <Card>
+        <Kicker color={RED}>The candle wall</Kicker>
+        <Body style={{ marginTop: 6 }}>Tap a candle to read its anonymous message.</Body>
+        <View className="mt-4 flex-row flex-wrap" style={{ gap: 10 }}>
+          {candles.map((c) => <Pressable key={c.id} onPress={() => setSelected(selected?.id === c.id ? null : c)} className="items-center justify-center rounded-full" style={{ width: 48, height: 58, backgroundColor: selected?.id === c.id ? "#FFF3DD" : "#F2E8F6" }}><Text style={{ fontSize: 27 }}>🕯</Text></Pressable>)}
         </View>
-        <TextInput value={v} onChangeText={set} maxLength={120} placeholder="Or write your own" className="mt-2 rounded-2xl px-3 py-2.5 font-body text-base" style={{ backgroundColor: "#fff", borderWidth: 1.5, borderColor: "#E2D7C4", color: INK }} />
-      </View>
-    )}
-  />
-);
+        {selected && <Body style={{ marginTop: 16, fontStyle: "italic" }}>{String((selected.data as { message?: string } | null)?.message ?? "A quiet wish.")}</Body>}
+      </Card>
+    </BoothShell>
+  );
+}
 
 export const Gluhwein = () => (
-  <ForAFriend booth="gluhwein" line="Ah, a cold night! Have a warm mug, my friend, and raise it to someone." kind="toast" slot="gluhwein" verb="Raise a mug" done={(n) => `Prost! You raised a mug to ${n} 🍷`} />
+  <ForAFriend booth="gluhwein" bg="#3B2358" line="Welcome to the purple Glühwein hall. Choose a friend, clink your mugs, and share a warm moment." kind="toast" slot="gluhwein" verb="Clink purple mugs" done={(n) => `Prost! You raised a purple mug to ${n} 🍷`} />
 );
 
 // ─── Chocolate Fondue: dip a stick, it becomes a sticker ────────────────────
@@ -282,41 +393,71 @@ export function Fondue() {
   );
 }
 
-// ─── Sticker Booth: props and a backdrop, then a strip of 4 ─────────────────
-const PROPS = ["🎅", "🦌", "🎀", "⛄️", "🧣", "👓"];
+// ─── Sticker Booth: four timed photos, two props, and eight expressions ─────
+const PROPS = ["🎅", "🦌", "🎀", "⛄️", "🧣"];
+const EXPRESSIONS = ["😊", "😄", "😮", "😎", "🤭", "🥳", "😴", "🤗"];
 const BACKS = ["#B5443A", "#4E7E5C", "#2B2A5E", "#F2D27A"];
 export function StickerBooth() {
   const me = useMe();
   const { got, claim } = useEarn();
+  const friends = useFriendsHere(me?.id);
   const [prop, setProp] = useState(PROPS[0]);
+  const [props, setProps] = useState<string[]>([PROPS[0]]);
+  const [expression, setExpression] = useState(EXPRESSIONS[0]);
   const [back, setBack] = useState(BACKS[0]);
-  const [snap, setSnap] = useState(false);
+  const [photos, setPhotos] = useState<{ prop: string; expression: string; friend: string | null }[]>([]);
+  const [countdown, setCountdown] = useState<number | null>(null);
+  const [keepLook, setKeepLook] = useState<boolean | null>(null);
   if (!me) return null;
+  const chooseProp = (p: string) => {
+    setProp(p);
+    setProps((current) => current.includes(p) ? current.filter((x) => x !== p) : current.length < 2 ? [...current, p] : [current[1], p]);
+  };
   const take = async () => {
-    setSnap(true);
-    await addEvent(me.id, "booth_strip", "booth", null, { prop, back });
+    if (countdown !== null || photos.length === 4) return;
+    setPhotos([]);
+    setKeepLook(null);
+    for (let i = 0; i < 4; i += 1) {
+      setCountdown(3);
+      await new Promise<void>((resolve) => {
+        let left = 3;
+        const timer = setInterval(() => {
+          left -= 1;
+          setCountdown(left > 0 ? left : null);
+          if (left <= 0) { clearInterval(timer); resolve(); }
+        }, 1000);
+      });
+      const friend = friends.length ? friends[Math.floor(Math.random() * friends.length)] : null;
+      setPhotos((current) => [...current, { prop: props[Math.floor(Math.random() * props.length)] ?? prop, expression: EXPRESSIONS[Math.floor(Math.random() * EXPRESSIONS.length)] ?? expression, friend: friend?.name ?? null }]);
+    }
+    await addEvent(me.id, "booth_strip", "booth", null, { props, expression, back, friends: friends.map((f) => f.id), photos: 4 });
     await claim("booth");
   };
   return (
-    <BoothShell booth="booth" line="Say cheese! Pick a prop and a backdrop. I'll print you a strip.">
+    <BoothShell booth="booth" line="Say cheese! Choose up to two props and an expression. Four photos, three seconds apart, make your sticker strip.">
       {got && <EarnedSticker slot="booth" />}
       <Card>
-        <Kicker color={RED}>{snap ? "Your sticker strip" : "Strike a pose"}</Kicker>
+        <Kicker color={RED}>{photos.length === 4 ? "Your sticker strip" : countdown ? `Photo ${photos.length + 1} in ${countdown}…` : "Strike a pose"}</Kicker>
         <View className="mt-3 flex-row justify-center" style={{ gap: 6 }}>
           {[0, 1, 2, 3].map((i) => (
             <View key={i} style={{ width: 62, height: 78, borderRadius: 10, backgroundColor: back, alignItems: "center", justifyContent: "center", borderWidth: 3, borderColor: "#fff", transform: [{ rotate: `${(i - 1.5) * 2}deg` }] }}>
-              <Text style={{ fontSize: 30 }}>{i % 2 ? prop : "🍇"}</Text>
+              <Text style={{ fontSize: 26 }}>{photos[i]?.expression ?? (i % 2 ? prop : "🍇")}</Text>
+              {!!photos[i]?.friend && <Text className="mt-1 font-body text-[8px] font-bold text-white" numberOfLines={1}>{photos[i].friend}</Text>}
             </View>
           ))}
         </View>
-        {!snap && (
+        {photos.length < 4 && (
           <>
             <View className="mt-4 flex-row flex-wrap justify-center" style={{ gap: 6 }}>
               {PROPS.map((p) => (
-                <Pressable key={p} onPress={() => setProp(p)} className="items-center justify-center rounded-xl" style={{ width: 44, height: 44, backgroundColor: prop === p ? "#EFE7F8" : "#fff", borderWidth: 2, borderColor: prop === p ? "#8E5CB8" : "#EFE6D6" }}>
+                <Pressable key={p} onPress={() => chooseProp(p)} className="items-center justify-center rounded-xl" style={{ width: 44, height: 44, backgroundColor: props.includes(p) ? "#EFE7F8" : "#fff", borderWidth: 2, borderColor: props.includes(p) ? "#8E5CB8" : "#EFE6D6" }}>
                   <Text style={{ fontSize: 22 }}>{p}</Text>
                 </Pressable>
               ))}
+            </View>
+            <Text className="mt-2 text-center font-body text-xs font-semibold" style={{ color: SUB }}>Up to two props · {props.length}/2 selected</Text>
+            <View className="mt-3 flex-row flex-wrap justify-center" style={{ gap: 6 }}>
+              {EXPRESSIONS.map((e) => <Pressable key={e} onPress={() => setExpression(e)} className="items-center justify-center rounded-xl" style={{ width: 38, height: 38, backgroundColor: expression === e ? "#FFF3DD" : "#fff", borderWidth: 2, borderColor: expression === e ? GOLD : "#EFE6D6" }}><Text style={{ fontSize: 20 }}>{e}</Text></Pressable>)}
             </View>
             <View className="mt-3 flex-row justify-center" style={{ gap: 8 }}>
               {BACKS.map((b) => (
@@ -324,13 +465,47 @@ export function StickerBooth() {
               ))}
             </View>
             <View style={{ marginTop: 14 }}>
-              <Btn label="Snap! 📸" onPress={() => void take()} />
+              <Btn label="Start the 4-photo strip 📸" onPress={() => void take()} disabled={countdown !== null} />
             </View>
           </>
         )}
+        {photos.length === 4 && keepLook === null && <View className="mt-4" style={{ gap: 8 }}><Body center>Keep these props and expression on for the rest of the market day?</Body><View className="flex-row justify-center" style={{ gap: 8 }}><Btn label="Keep the look" onPress={() => setKeepLook(true)} /><Btn label="Just the strip" color={NAVY} onPress={() => setKeepLook(false)} /></View></View>}
+        {keepLook !== null && <Body center style={{ marginTop: 10, fontSize: 12, color: SUB }}>{keepLook ? "Your market-day look is set." : "Your look stays in the photo strip only."}</Body>}
         <Body center style={{ marginTop: 10, fontSize: 12, color: SUB }}>
           One strip a day during the party.
         </Body>
+      </Card>
+    </BoothShell>
+  );
+}
+
+// ─── Christmas Sticker Craft: make a one-of-a-kind market sticker ──────────
+const CRAFT_SHAPES = ["⭐", "❤️", "🎄", "☃️", "🍲"];
+const CRAFT_COLORS = ["#F2A7BD", "#F2D27A", "#A9CFEA", "#B5D68E", "#CDB6EA"];
+export function StickerCraft() {
+  const me = useMe();
+  const [shape, setShape] = useState(CRAFT_SHAPES[0]);
+  const [color, setColor] = useState(CRAFT_COLORS[0]);
+  const [made, setMade] = useState(false);
+  const make = async () => {
+    if (!me) return;
+    setMade(await addEvent(me.id, "custom_sticker", "craft", null, { shape, color }));
+  };
+  return (
+    <BoothShell booth="craft" line="Design a little sticker of your own. Pick a shape and color, then press print!">
+      <Card style={{ alignItems: "center" }}>
+        <Kicker color={RED}>{made ? "Your sticker is ready" : "Sticker maker"}</Kicker>
+        <View className="mt-4 items-center justify-center rounded-3xl" style={{ width: 150, height: 150, backgroundColor: color, borderWidth: 5, borderColor: "#fff", shadowColor: "#000", shadowOpacity: 0.12, shadowRadius: 8 }}>
+          <Text style={{ fontSize: 84 }}>{shape}</Text>
+        </View>
+        {!made && <>
+          <Text className="mt-4 font-body text-xs font-bold" style={{ color: SUB }}>Choose a shape</Text>
+          <View className="mt-2 flex-row" style={{ gap: 8 }}>{CRAFT_SHAPES.map((x) => <Pressable key={x} onPress={() => setShape(x)} className="items-center justify-center rounded-xl" style={{ width: 42, height: 42, backgroundColor: shape === x ? "#FFF3DD" : "#fff", borderWidth: 2, borderColor: shape === x ? GOLD : "#EFE6D6" }}><Text style={{ fontSize: 22 }}>{x}</Text></Pressable>)}</View>
+          <Text className="mt-3 font-body text-xs font-bold" style={{ color: SUB }}>Choose a color</Text>
+          <View className="mt-2 flex-row" style={{ gap: 8 }}>{CRAFT_COLORS.map((x) => <Pressable key={x} onPress={() => setColor(x)} style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: x, borderWidth: color === x ? 3 : 1, borderColor: color === x ? INK : "#EFE6D6" }} />)}</View>
+          <View className="mt-4 self-stretch"><Btn label="Print my sticker ✨" onPress={() => void make()} /></View>
+        </>}
+        {made && <Body center style={{ marginTop: 12 }}>A custom sticker was added to your Christmas market keepsakes.</Body>}
       </Card>
     </BoothShell>
   );
@@ -444,4 +619,3 @@ export function CommunityCenter() {
     </BoothShell>
   );
 }
-

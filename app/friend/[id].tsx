@@ -18,6 +18,8 @@ import { fetchFriendBook, friendStats, myFriends, removeFriend, sendNote, type S
 import { PAGE_RATIO, type Placed, STICKER_FRAC } from "@/lib/stickerBook";
 import { useAuthStore } from "@/store/useAuthStore";
 import { lengthBucket, trackNoteSent } from "@/lib/analytics";
+import { friendGrapes, type Grape } from "@/lib/grape";
+import { WearingGrape } from "@/components/WearingGrape";
 
 /**
  * A friend's sticker book page (read-only): how they've laid out their
@@ -36,6 +38,7 @@ export default function FriendPage() {
   const [placed, setPlaced] = useState<Placed[] | null>(null);
   const [stats, setStats] = useState<Stats | null>(null);
   const [code, setCode] = useState<string | null>(null);
+  const [grape, setGrape] = useState<Grape | null>(null);
   const [bgs, setBgs] = useState<string[]>(["grid"]);
   // Every spread of their book, not just the first (2026-12-09).
   const [spread, setSpread] = useState(0);
@@ -74,7 +77,7 @@ export default function FriendPage() {
     if (!user || !id) return;
     let cancelled = false;
     void pagesForFriend(user.id, id).then((m) => !cancelled && setMine(m));
-    Promise.all([myFriends(), fetchFriendBook(id), friendStats()]).then(([fs, book, st]) => {
+    Promise.all([myFriends(), fetchFriendBook(id), friendStats(), friendGrapes()]).then(([fs, book, st, grapes]) => {
       const page = book?.placed ?? null;
       for (const x of page ?? []) if (x.note) registerNote(x.id, x.note);
       setBgs(book?.settings?.bgs ?? ["grid"]);
@@ -89,6 +92,7 @@ export default function FriendPage() {
       setIsFriend(!!f);
       setName(f?.name ?? null);
       setCode(f?.code ?? null);
+      setGrape(grapes.get(id) ?? null);
       setPlaced(page ?? []);
       setStats(st.find((s) => s.user_id === id) ?? null);
     });
@@ -176,9 +180,12 @@ export default function FriendPage() {
           </Text>
         ) : (
           <>
-            <Text className="mb-1 font-display text-3xl font-medium" style={{ color: scene.ink }}>
-              {name}'s sticker book
-            </Text>
+            <View className="mb-1 flex-row items-center" style={{ gap: 10 }}>
+              {grape && <WearingGrape color={grape.color} sticker={grape.sticker} x={grape.x} y={grape.y} size={44} />}
+              <Text className="font-display text-3xl font-medium" style={{ color: scene.ink }}>
+                {name}'s sticker book
+              </Text>
+            </View>
             {code && (
               <Text className="mb-1 font-body text-xs font-semibold" style={{ color: scene.subInk }}>
                 {tag(code)}

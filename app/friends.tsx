@@ -7,7 +7,8 @@ import { usePullRefresh, withPullRefresh } from "@/lib/pullRefresh";
 import { FadeIn } from "@/components/FadeIn";
 import { NewFriendPages } from "@/components/NewFriendPages";
 import { WearingGrape } from "@/components/WearingGrape";
-import { friendGrapes, type Grape } from "@/lib/grape";
+import { friendGrapes, GRAPE_COLORS, type Grape } from "@/lib/grape";
+import { stickerById } from "@/lib/book";
 import { glassSurface } from "@/components/Glass";
 import { Scene } from "@/components/Scene";
 import { currentScene } from "@/lib/scene";
@@ -93,6 +94,13 @@ function Friends() {
   const ahead = meAt > 0 ? rows[meAt - 1] : null;
   const gap = ahead ? score(ahead) - score(rows[meAt]) : 0;
 
+  const grapeCaption = (g: Grape | null | undefined, fallback: string) => {
+    if (!g) return fallback;
+    const color = GRAPE_COLORS.find((c) => c.hex.toLowerCase() === (g.color ?? "").toLowerCase())?.name ?? "grape";
+    const sticker = g.sticker ? stickerById(g.sticker)?.name ?? "a sticker" : "no sticker";
+    return `${fallback} in ${color} sporting ${sticker}`;
+  };
+
   const copy = async () => {
     await Clipboard.setStringAsync(inviteLink(user.id));
     setCopied(true);
@@ -130,15 +138,22 @@ function Friends() {
           <WearingGrape color={grape?.color} sticker={grape?.sticker} x={grape?.x} y={grape?.y} size={34} />
         </View>
       )}
-      <Text className="flex-1 font-body text-sm font-bold" style={{ color: "#2E2416" }} numberOfLines={1}>
-        {name}
-        {code ? (
-          <Text className="font-body text-xs font-semibold" style={{ color: "#9A8B76" }}>
-            {"  "}
-            {tag(code)}
+      <View className="flex-1">
+        <Text className="font-body text-sm font-bold" style={{ color: "#2E2416" }} numberOfLines={1}>
+          {name}
+          {code ? (
+            <Text className="font-body text-xs font-semibold" style={{ color: "#9A8B76" }}>
+              {"  "}
+              {tag(code)}
+            </Text>
+          ) : null}
+        </Text>
+        {grape && (
+          <Text className="font-body text-[10px] font-semibold" style={{ color: "#8B7661" }} numberOfLines={1}>
+            {grapeCaption(grape, name)}
           </Text>
-        ) : null}
-      </Text>
+        )}
+      </View>
       {right}
     </Pressable>
   );
@@ -245,7 +260,7 @@ function Friends() {
                   key={f.id}
                   name={f.name}
                   code={f.code}
-                  grape={grapes.get(f.id) ?? null}
+                    grape={grapes.get(f.id) ?? null}
                   onPress={() => router.push(`/friend/${f.id}`)}
                   right={
                     // Current streak beside each friend (2026-12-16).

@@ -38,6 +38,7 @@ export type Booth =
   | "wish"
   | "center"
   | "booth"
+  | "craft"
   | "trivia"
   | "rink";
 
@@ -50,9 +51,10 @@ export const BOOTH_NAME: Record<Booth, string> = {
   cheese: "Vermont Cheese Melt",
   cabin: "Cocoa Cabin",
   match: "Toy Workshop",
-  wish: "Christmas Wish",
+  wish: "Christmas Wish Cathedral",
   center: "Community Center",
   booth: "Sticker Booth",
+  craft: "Christmas Sticker Craft",
   trivia: "Trivia Tent",
   rink: "Skating Pond",
 };
@@ -60,7 +62,7 @@ export const BOOTH_NAME: Record<Booth, string> = {
 /** The two plazas, flipped between on the map. Center first, then the ring. */
 export const PLAZAS: { name: string; center: Booth; ring: Booth[] }[] = [
   { name: "Market Square", center: "gifts", ring: ["santa", "soup", "gluhwein", "fondue", "cheese", "cabin"] },
-  { name: "Village Green", center: "rink", ring: ["match", "wish", "center", "booth", "trivia"] },
+  { name: "Village Green", center: "rink", ring: ["match", "wish", "center", "booth", "craft", "trivia"] },
 ];
 
 /** Party card: one sticker per booth (9), then the prize. */
@@ -308,6 +310,43 @@ export async function leaderboard(game: Game, level: "" | "easy" | "hard" = ""):
 export async function myPoints(): Promise<number> {
   const { data } = await supabase.from("party_points").select("delta").eq("party_id", PARTY_ID);
   return ((data as { delta: number }[]) ?? []).reduce((a, r) => a + r.delta, 0);
+}
+export async function startTrivia(level: "easy" | "hard"): Promise<number | string> {
+  const { data, error } = await supabase.rpc("party_start_trivia", { p_party: PARTY_ID, p_level: level });
+  return error ? error.message : Number(data);
+}
+export async function communityDonations(): Promise<number> {
+  const { data } = await supabase.rpc("party_community_donations", { p_party: PARTY_ID });
+  return Number(data ?? 0);
+}
+export async function myDonations(): Promise<{ method: string; amount_cents: number; sticker: string | null }[]> {
+  const { data } = await supabase.from("party_donations").select("method, amount_cents, sticker").eq("party_id", PARTY_ID).eq("user_id", (await supabase.auth.getUser()).data.user?.id ?? "");
+  return (data as { method: string; amount_cents: number; sticker: string | null }[]) ?? [];
+}
+export async function donatePoints(): Promise<number | string> {
+  const { data, error } = await supabase.rpc("party_donate_points", { p_party: PARTY_ID });
+  return error ? error.message : Number(data);
+}
+export async function donateSticker(sticker: string): Promise<number | string> {
+  const { data, error } = await supabase.rpc("party_donate_sticker", { p_party: PARTY_ID, p_sticker: sticker });
+  return error ? error.message : Number(data);
+}
+export async function makeSoupSticker(): Promise<boolean> {
+  const { data, error } = await supabase.rpc("party_make_soup_sticker", { p_party: PARTY_ID });
+  return !error && !!data;
+}
+export type TreeOrnament = { id: string; ornament: string; first_name: string; user_id: string };
+export async function treeOrnaments(): Promise<TreeOrnament[]> {
+  const { data } = await supabase.rpc("party_tree_ornaments", { p_party: PARTY_ID });
+  return (data as TreeOrnament[]) ?? [];
+}
+export async function hangOrnament(ornament: string): Promise<string | null> {
+  const { data, error } = await supabase.rpc("party_hang_ornament", { p_party: PARTY_ID, p_ornament: ornament });
+  return error ? null : String(data);
+}
+export async function hasSoupCraftToday(): Promise<boolean> {
+  const { data } = await supabase.from("party_soup_crafts").select("craft_day").eq("party_id", PARTY_ID).eq("craft_day", new Date().toISOString().slice(0, 10)).maybeSingle();
+  return !!data;
 }
 export async function myTrades(): Promise<string[]> {
   const { data } = await supabase.from("party_points").select("reason").eq("party_id", PARTY_ID).like("reason", "trade:%");

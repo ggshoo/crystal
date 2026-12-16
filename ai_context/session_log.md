@@ -4,6 +4,24 @@ Append-only historical record of major work sessions. Newest entries at the top.
 
 Each entry should answer: what changed, what was decided, what's left.
 
+## 2026-12-16 · Christmas Market implementation pass
+
+**Agent:** Codex
+**Branch:** main
+
+### Completed
+
+- Added server-owned station flows in migration `024_party_station_flows.sql`: Varwick donation ledger, one-per-day soup craft, trivia entry fee, and persistent community-tree ornaments.
+- Built the Soup Kitchen donation/craft UI, Gift Tree ornament placement, purple Glühwein identity, 30-question-per-level Trivia Tent, Christmas bag, and routed Christmas Sticker Craft booth.
+- Reworked the Sticker Booth into four timed photos with five props, a two-prop limit, eight expressions, random participating friends, and a market-day appearance choice.
+- Changed the Wish station to the anonymous Christmas Wish Cathedral with candle messages, updated Friends grape captions/book title presentation, and kept challenge copy concise.
+- Toy Workshop day difficulty and party audio exit cleanup remain in the same implementation set.
+
+### Open at log-off
+
+- Typecheck and ESLint did not finish within the available command window; `git diff --check` passed.
+- The donation ledger records the community obligation; real-world $5/$1 settlement still needs charity authorization, funding, receipts, reconciliation, and legal/tax review.
+
 ## 2026-12-16 · Sticker Booth appearance retention decision
 
 **Agent:** Codex
@@ -541,3 +559,30 @@ This log entry consolidates ~6 months of pre-framework work that was previously 
 ### Open
 
 - Build the event station, curate the question banks, and define within-session repeat rules and game rewards.
+## 2026-12-16 · Toy Workshop daily matching
+
+**Agent:** Codex
+**Branch:** `main`
+
+### Completed
+
+- Replaced the static emoji matching deck with three party-day-specific grape-color decks.
+- Day 1 uses 8 pairs/60 seconds, day 2 uses 10 pairs/52 seconds, and day 3 uses 12 pairs/45 seconds.
+- Cards now reveal the same grape artwork in different colors; the final day is labeled as the hardest deck.
+
+### Open
+
+- Tune the exact colors and time limits after visual playtesting.
+## 2026-12-16 · Christmas Market sound exit cleanup
+
+**Agent:** Codex
+**Branch:** `main`
+
+### Completed
+
+- Added root pathname cleanup that stops and unloads the shared party audio whenever navigation leaves `/party`.
+- Kept audio continuous while moving between the market map and individual booths.
+
+### Open
+
+- Verify audio behavior on web and native devices during final party playtesting.
