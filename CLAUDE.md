@@ -1,0 +1,46 @@
+# Crystal: notes for Claude Code
+
+Crystal is Gigi's daily emotional check-in app: Mind/Body/Heart, a feelings wheel, optional journal, then streaks, a sticker book, friends and notes. Expo Router + NativeWind + react-native-svg, Supabase for data and auth. Website: crystal.gigihsu.com. Phone: Expo Go.
+
+Last updated 2026-12-15. Keep this file current when the way we work changes.
+
+## Read first
+- `docs/product/` holds the current product docs: STICKER_BOOK, EMAILS, ANALYTICS, ACCOUNT_DELETION, APP_STORE. When you change a feature, update its doc in the same commit.
+- `ai_context/` is the older agent guide. `current_state.md` there was last fully updated Nov 30, so use it for background and trust the code and `docs/product/` when they disagree.
+
+## How Gigi works (follow these)
+- **Ideas are not tasks.** "Maybe", "what if", "help me think about" means discuss or mock up, never build or push. Build only when she says to. If unsure, ask in one line.
+- **Ask before publishing.** Pushing to `main` puts it on the live website. Ask every time, as the last line of your reply, on its own, naming the action and target (for example: "Publish the gift form change to crystal.gigihsu.com?"). A yes covers that one publish only.
+- **Secrets:** never ask her to paste API keys or passwords in chat, and never put them in code or git. Tell her where to add them (Supabase secrets or Vault, Vercel env vars) and she does it.
+- **Writing style for anything she reads or users see:** plain and specific, short words, no em dashes, no filler, few "not X but Y" lines or lists of three.
+- When done, say what changed in a few lines. Don't recap every step.
+
+## Branches
+- **`sdk58`**: Expo SDK 58, the phone version she tests in Expo Go. Do all work here first. Pushing to `sdk58` is fine without asking.
+- **`main`**: SDK 54, the website. Vercel deploys every push to `main` to crystal.gigihsu.com in about 2 minutes.
+- The two branches have different `package.json` / `node_modules`. After switching branches, run `npm ci`.
+- **To publish** (only after she says yes): `git fetch origin`, make a branch from `origin/main`, cherry-pick the new commits from `sdk58`, `npm ci`, run the checks below, then push it to `main`. Other Claude sessions also push to both branches, so always fetch first and never force-push.
+
+## Checks before you say it's done
+1. `npx tsc --noEmit` (errors in the old EmotionWheel file are known; ignore those only)
+2. `npx expo export --platform ios --output-dir /tmp/ios-out` on `sdk58`
+3. `npx expo export --platform web --output-dir /tmp/web-out` on the branch you publish
+4. For the email function: `deno check supabase/functions/send-reminders/index.ts`
+5. Look at the screen you changed when you can (Expo Go on her phone, or the web build).
+
+## Supabase
+- Project ref `mtnallsztrulbrmbvbpf` (named "krystal" in the dashboard). Separate from KYNW's project.
+- Migrations live in `supabase/migrations/` and are run by hand in the SQL Editor. The latest is `018`, so the next one is `019`. Write them so they can be run twice safely (`if not exists`, `create or replace`).
+- Ask before any change that deletes or rewrites data. For analytics, read-only aggregate queries only.
+- Edge Function `send-reminders` (emails): deploy with `supabase functions deploy send-reminders --no-verify-jwt --project-ref mtnallsztrulbrmbvbpf`. Keep `--no-verify-jwt`; the unsubscribe link needs it.
+- Hourly jobs (pg_cron): `crystal-reminders` (emails) and `crystal-posthog-deletions`.
+
+## Privacy rules
+- Analytics (`lib/analytics.ts`, PostHog) records what people do, never what they feel or write: no journal text, feeling names, Mind/Body/Heart scores or note text.
+- Friends see display names and what pages people share, never emails, time zones or check-in content.
+- Guests (anonymous accounts) never get emails.
+
+## Other services
+- **Resend** sends email from `hello@crystal.gigihsu.com`.
+- **DNS** for gigihsu.com is at Porkbun. Use the domain's own DNS editor there, not the bulk DNS page.
+- **GitHub:** `ggshoo/crystal` (the old name `ggshoo/krystal` redirects).
