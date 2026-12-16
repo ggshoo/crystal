@@ -176,7 +176,7 @@ export function BoothLife({ booth, size, children }: { booth: Booth; size: numbe
           style={{ position: "absolute", left: size * 0.15, top: size * 0.05, width: size * 0.7, height: size * 0.7, borderRadius: size, backgroundColor: "#FFD86B", opacity: fast.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0.08, 0.32, 0.08] }) }}
         />
       )}
-      <Animated.View style={{ transform: transforms }}>{children}</Animated.View>
+      <Animated.View style={{ transform: transforms as never }}>{children}</Animated.View>
       {has("steam") && [0, 1, 2].map((i) => <Puff key={i} size={size} x={size * (0.42 + i * 0.07)} color="#FFFFFF" delay={i * 600} />)}
       {has("smoke") && [0, 1].map((i) => <Puff key={i} size={size} x={size * 0.62} color="#E8E2F2" delay={i * 1000} rise={0.4} />)}
       {has("bubble") && [0, 1, 2].map((i) => <Puff key={i} size={size} x={size * (0.38 + i * 0.1)} color="#8A5A3A" delay={i * 500} rise={0.18} />)}
