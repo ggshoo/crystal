@@ -6,6 +6,25 @@ Each entry should answer: what changed, what was decided, what's left.
 
 ---
 
+## 2026-12-15 · Corrected sticker earning rules
+
+**Agent:** Codex
+**Branch:** main
+
+### Completed
+- Changed the sticker book to derive one ordinary sticker per unique check-in day, including repeated feelings.
+- Kept milestone and physical stickers separate from ordinary daily stickers and only include them after they are earned.
+- Stopped the collection from rendering the full sticker catalog as if those items were owned.
+- Added stable daily sticker IDs so repeated sticker art can be placed separately on the page.
+- Kept old placed-page data readable by making the new `Placed.id` field optional.
+
+### Verification
+- Targeted `git diff --check` passes.
+- TypeScript verification was attempted but the local `tsc` process stalled without producing diagnostics and was stopped; no code error output was returned.
+
+### Open context
+- The current codebase has no number/letter sticker definitions. If those are intended as a future sticker family, they need designs and explicit earning rules before being added.
+
 ## 2026-11-30 · Feelings wheel motion
 
 **Agent:** Codex

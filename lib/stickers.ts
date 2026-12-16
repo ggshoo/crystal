@@ -57,6 +57,8 @@ export const SHARE_NAME: Record<ShareSticker, string> = { "share-heart": "Thinki
 
 export type StickerKind = FeelingSticker | SpecialSticker | MailSticker | ShareSticker;
 
+export type DailySticker = { id: string; kind: FeelingSticker; earned: Date };
+
 /** Physical stickers: yellow ★ (yours) or pink ★ (to send). */
 export const isPhysical = (k: string) => k.startsWith("mail-") || k.startsWith("share-");
 
@@ -186,6 +188,24 @@ export function stickerTimeline(entries: HistoryEntry[]): Map<StickerKind, Date>
     if (!out.has("first")) out.set("first", d);
     if (run >= 3 && !out.has("streak3")) out.set("streak3", d);
     // Physical stickers now come only from challenges (2026-12-03).
+  }
+  return out;
+}
+
+/** One ordinary sticker per checked-in day, including repeated feelings. */
+export function dailyStickers(entries: HistoryEntry[]): DailySticker[] {
+  const sorted = [...entries].sort(
+    (a, b) => new Date(a.occurred_at).getTime() - new Date(b.occurred_at).getTime()
+  );
+  const seen = new Set<string>();
+  const out: DailySticker[] = [];
+
+  for (const entry of sorted) {
+    const date = new Date(entry.occurred_at);
+    const day = dayKey(date);
+    if (seen.has(day)) continue;
+    seen.add(day);
+    out.push({ id: `day:${day}`, kind: stickerForEntry(entry), earned: date });
   }
   return out;
 }

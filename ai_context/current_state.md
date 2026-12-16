@@ -5,8 +5,8 @@
 >
 > Every AI agent must read this file first and update it after meaningful work.
 
-**Last Updated By:** Codex (feelings wheel motion, combined journal intro, and typography)
-**Last Updated Date:** 2026-11-30
+**Last Updated By:** Codex (earned sticker model)
+**Last Updated Date:** 2026-12-15
 
 ---
 
@@ -197,6 +197,7 @@ Newest first. See `ai_context/session_log.md` for full history.
 
 | Date | Change | Files |
 |---|---|---|
+| 2026-12-15 | Sticker book now derives one earned daily sticker per check-in day; unearned catalog items are no longer presented as owned, and placed stickers support stable daily IDs. | `app/stickers.tsx`, `lib/stickers.ts`, `lib/stickerBook.ts` |
 | 2026-11-30 | Matched the journal saved screen to the opening glass card and button. | `app/(flow)/journal.tsx` |
 | 2026-11-30 | Combined the journal outcome and similar words into one screen with a sequential reveal. | `components/JournalIntro.tsx`, `app/(flow)/journal.tsx` |
 | 2026-11-30 | Standardized text on Roboto and bundled the weighted font files for web. | `app/_layout.tsx`, `tailwind.config.js`, app screens |
