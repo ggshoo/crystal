@@ -53,6 +53,8 @@ import {
 } from "@/lib/book";
 import {
   type Challenge,
+  challengeLine,
+  challengeTitle,
   type Entry,
   fetchChallenges,
   fetchEntries,
@@ -877,10 +879,10 @@ function StickerBook() {
                         <Sticker kind={c.sticker as StickerKind} size={44} mystery={!done} />
                         <View className="flex-1">
                           <Text className="font-body text-sm font-bold" style={{ color: INK }}>
-                            {c.title} <Text style={{ color: c.reward === "shareable" ? SHARE_STAR : "#D9A400" }}>★</Text>
+                            {challengeTitle(c)} <Text style={{ color: c.reward === "shareable" ? SHARE_STAR : "#D9A400" }}>★</Text>
                           </Text>
                           <Text className="font-body text-xs" style={{ color: SUB }}>
-                            {c.description}
+                            {challengeLine(c)}
                           </Text>
                           {e && !done && big && (
                             <Text className="mt-1 font-body text-xs font-bold" style={{ color: INK }}>
@@ -969,8 +971,10 @@ function StickerBook() {
       const packHave = PACKS.filter((pk) => unlocked(pk)).reduce((n, pk) => n + packStickers(pk.id).length, 0);
       const dayTotal = designs.reduce((n, m) => n + m.days.length, 0);
       const dayHave = designs.reduce((n, m, mi) => n + m.days.filter((_, di) => have.has(`${mi}-${di + 1}`)).length, 0);
-      const totalAll = dayTotal + MILESTONE_LIST.length + packCount;
-      const haveAll = dayHave + msHave.size + packHave;
+      // Physical ★ stickers count too (2026-12-16).
+      const physHave = physical.filter((c) => !!entryFor(c.id)?.completed_at).length;
+      const totalAll = dayTotal + MILESTONE_LIST.length + packCount + physical.length;
+      const haveAll = dayHave + msHave.size + packHave + physHave;
       const checkedToday = have.has(`${today.getMonth()}-${today.getDate()}`) && (entries ?? []).some((e) => dayKeyLocal(new Date(e.occurred_at)) === dayKeyLocal(today));
       const todays = dailyFor(today, settings?.picks?.[dayId(today)]);
       const cell = (a: Art, got: boolean, label: string, ring?: boolean) => (
@@ -1026,6 +1030,25 @@ function StickerBook() {
         {section("Milestones", `${msHave.size} of ${MILESTONE_LIST.length}`, (
           <View className="flex-row flex-wrap">
             {MILESTONE_LIST.map((m) => cell({ id: m.id, name: m.name, svg: m.svg }, msHave.has(m.id), m.kind === "streak" ? `${m.n} in a row` : m.n === 1 ? "First" : `${m.n} total`))}
+          </View>
+        ))}
+
+        {/* Physical ★ stickers: real ones, mailed to you or a friend (2026-12-16). */}
+        {physical.length > 0 && section("Physical ★", `${physHave} of ${physical.length}`, (
+          <View className="flex-row flex-wrap">
+            {physical.map((c) => {
+              const got = !!entryFor(c.id)?.completed_at;
+              return (
+                <Pressable key={c.id} onPress={() => setSheet({ type: "challenge", id: c.id })} style={{ width: 58, alignItems: "center", marginBottom: 6 }}>
+                  <View style={{ width: 50, height: 50, alignItems: "center", justifyContent: "center" }}>
+                    <Sticker kind={c.sticker as StickerKind} size={40} mystery={!got} />
+                  </View>
+                  <Text className="mt-0.5 text-center font-body text-xs font-semibold" style={{ color: got ? INK : "#A89A86" }} numberOfLines={2}>
+                    {challengeTitle(c)}
+                  </Text>
+                </Pressable>
+              );
+            })}
           </View>
         ))}
 
@@ -1401,7 +1424,7 @@ function StickerBook() {
         <Pressable key={c.id} onPress={() => setSheet({ type: "challenge", id: c.id })} className="items-center" style={{ width: 64 }}>
           <Sticker kind={kind} size={TRAY} mystery />
           <Text className="text-center font-body text-xs font-bold leading-tight" style={{ color: scene.ink, opacity: 0.75 }} numberOfLines={2}>
-            {c.title}
+            {challengeTitle(c)}
           </Text>
         </Pressable>
       );

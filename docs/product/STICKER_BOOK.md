@@ -51,6 +51,11 @@ Decided with Gigi on 2026-12-07, updated 2026-12-15. Live at crystal.gigihsu.com
   - South Island: 7 days in a row; 15 check-ins; add 2 friends; send 3 notes.
   - Kitchen: 5 days in a row; 10 check-ins; add a friend; send a note; 7 days in a row.
 
+## Physical ★ stickers
+- Real stickers, mailed by hand. Two challenges, stored in the `challenges` table: a 7-day streak (yellow ★, mailed to you; days before joining count) and a 14-day streak (pink ★, counted from the day you join, mailed to a friend).
+- The app names them from the goal ("7-day streak", "14-day streak") with a one-line description (2026-12-16). The old titles in the table ("First week", "Two weeks of showing up") are no longer shown.
+- They show in their own card under the book, in the Physical ★ tab of the collection, and in All stickers (2026-12-16).
+
 ## Open questions
 - Final challenge list for each pack; more packs (Seaside, Night garden, Snowy cabin, Orchard).
 - Whether physical ★ stickers stay as separate challenges or fold into packs.

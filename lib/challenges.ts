@@ -165,3 +165,18 @@ export function progress(c: Challenge, entry: Entry | undefined, checkins: Histo
   const done = r.longest >= c.goal;
   return { value: done ? c.goal : r.longest, done };
 }
+
+// ─── Names shown in the app (2026-12-16) ────────────────────────────────────
+// Built from the goal so the name says what it takes ("7-day streak", not
+// "First week"). The rows in the challenges table keep their old text.
+
+export function challengeTitle(c: Challenge): string {
+  return c.kind === "streak" ? `${c.goal}-day streak` : `${c.goal} check-ins`;
+}
+
+export function challengeLine(c: Challenge): string {
+  const what = c.kind === "streak" ? `Check in ${c.goal} days in a row` : `Check in ${c.goal} times`;
+  const when = c.counts_history ? "." : " after you join.";
+  const gift = c.reward === "shareable" ? " Mail the sticker to a friend." : "";
+  return what + when + gift;
+}
