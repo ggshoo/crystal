@@ -19,6 +19,7 @@ import { stickerStats } from "@/lib/stickers";
 import { ArtSticker } from "@/components/ArtSticker";
 import { earnedMilestones, stickerById } from "@/lib/book";
 import { Popup, PopupText } from "@/components/StickerPopup";
+import { GrapeNewsCard } from "@/components/GrapeNewsCard";
 import { PartyHomeCard } from "@/components/party/PartyHomeCard";
 import { WearingGrape } from "@/components/WearingGrape";
 import { GrapeCompanion } from "@/components/GrapeCompanion";
@@ -534,6 +535,13 @@ function Home() {
                     equipped={equippedSlugs}
                   />
                 </View>
+              </FadeIn>
+            )}
+
+            {/* News (Dec 16 and 17, 2026): dress up your grape. */}
+            {user && !loading && (
+              <FadeIn delay={80} duration={500}>
+                <GrapeNewsCard hasGrape={!!grapeLook} isGuest={isAnonymous} />
               </FadeIn>
             )}
 

@@ -17,7 +17,7 @@ The Christmas Sticker Party: invites Sat Dec 19, wrap by Wed Dec 23, party Sat D
 - `app/party/index.tsx`: doors (said yes, 3 friends, checked in today), entry movie, the Mayor's guide (gives card and map), the two plazas.
 - `app/party/b/[booth].tsx` → `components/party/Booths.tsx` and `Games.tsx`.
 - `card.tsx`, `prize.tsx`, `finale.tsx` (top 3 movie, then the Mayor's 4 questions), `promo.tsx`.
-- Your grape: `app/profile.tsx`, `components/WearingGrape.tsx`, `lib/grape.ts`.
+- Your grape: `app/profile.tsx`, `components/WearingGrape.tsx`, `lib/grape.ts`. A "Dress up your grape" home card (`components/GrapeNewsCard.tsx`) shows Dec 16 and 17, 2026 to people who haven't set a grape; closing it hides it on that device.
 
 ## Data (migrations 021, 022)
 `parties`, `party_guests`, `party_invites`, `party_santa`, `party_events`, `party_scores`, `party_points` (ledger), `party_card`, `party_mayor` (admins only). Scores, points, card stickers and trades go through server functions. Leaderboards and standings show first names only.
