@@ -1,6 +1,6 @@
 import { useRouter } from "expo-router";
-import { useEffect, useState } from "react";
-import { Pressable, Text, TextInput, View } from "react-native";
+import { useEffect, useRef, useState } from "react";
+import { Animated, Easing, Pressable, Text, TextInput, View } from "react-native";
 import { SvgXml } from "react-native-svg";
 
 import { ArtSticker } from "@/components/ArtSticker";
@@ -303,11 +303,38 @@ export function SoupKitchen() {
   );
 }
 
-const HOPES = ["Peace in your heart this Christmas", "Rest and joy in the new year", "Good health for you and yours", "May you feel loved"];
+const DEFAULT_WISH = "God of the Incarnation, shine your light within us, and help us face the world, love it deeply, take it into ourselves, and let our hearts be enfleshed. Amen.";
+
+function LitCandle({ selected, onPress, delay }: { selected: boolean; onPress: () => void; delay: number }) {
+  const flicker = useRef(new Animated.Value(1)).current;
+  useEffect(() => {
+    const animation = Animated.loop(
+      Animated.sequence([
+        Animated.timing(flicker, { toValue: 0.72, duration: 520 + delay, easing: Easing.inOut(Easing.sin), useNativeDriver: false }),
+        Animated.timing(flicker, { toValue: 1, duration: 640 + delay, easing: Easing.inOut(Easing.sin), useNativeDriver: false }),
+      ])
+    );
+    animation.start();
+    return () => animation.stop();
+  }, [delay, flicker]);
+  return (
+    <Pressable onPress={onPress} className="items-center justify-end" style={{ width: 52, height: 78 }} accessibilityLabel="Lit anonymous candle">
+      <Animated.View style={{ position: "absolute", top: 1, width: 42, height: 42, borderRadius: 21, backgroundColor: "#FFD86B", opacity: flicker.interpolate({ inputRange: [0.72, 1], outputRange: [0.12, 0.3] }) }} />
+      <Animated.View style={{ position: "absolute", top: 7, transform: [{ scale: flicker }], opacity: flicker }}>
+        <Text style={{ fontSize: 24 }}>🔥</Text>
+      </Animated.View>
+      <View style={{ width: 22, height: 35, borderRadius: 5, backgroundColor: selected ? "#FFF3DD" : "#F2D7A2", borderWidth: 1.5, borderColor: selected ? GOLD : "#D5B87A", shadowColor: "#FFD86B", shadowOpacity: 0.65, shadowRadius: 7 }}>
+        <View style={{ alignSelf: "center", width: 2, height: 8, backgroundColor: "#6B4A3A" }} />
+      </View>
+      <View style={{ width: 34, height: 5, borderRadius: 3, backgroundColor: "#C59B63", marginTop: 3 }} />
+    </Pressable>
+  );
+}
+
 export function ChristmasWish() {
   const me = useMe();
   const { got, claim } = useEarn();
-  const [message, setMessage] = useState("");
+  const [message, setMessage] = useState(DEFAULT_WISH);
   const [candles, setCandles] = useState<PartyEvent[]>([]);
   const [selected, setSelected] = useState<PartyEvent | null>(null);
   const reload = async () => setCandles((await events(200)).filter((e) => e.kind === "candle"));
@@ -315,7 +342,7 @@ export function ChristmasWish() {
   const light = async () => {
     if (!me || !message.trim()) return;
     if (await addEvent(me.id, "candle", "wish", null, { message: message.trim().slice(0, 240) })) {
-      setMessage("");
+      setMessage(DEFAULT_WISH);
       await claim("wish");
       await reload();
     }
@@ -331,9 +358,16 @@ export function ChristmasWish() {
       <Card>
         <Kicker color={RED}>The candle wall</Kicker>
         <Body style={{ marginTop: 6 }}>Tap a candle to read its anonymous message.</Body>
-        <View className="mt-4 flex-row flex-wrap" style={{ gap: 10 }}>
-          {candles.map((c) => <Pressable key={c.id} onPress={() => setSelected(selected?.id === c.id ? null : c)} className="items-center justify-center rounded-full" style={{ width: 48, height: 58, backgroundColor: selected?.id === c.id ? "#FFF3DD" : "#F2E8F6" }}><Text style={{ fontSize: 27 }}>🕯</Text></Pressable>)}
+        <View className="mt-4" style={{ gap: 8 }}>
+          {Array.from({ length: Math.ceil(candles.length / 5) }, (_, row) => (
+            <View key={row} className="flex-row justify-center" style={{ gap: 10 }}>
+              {candles.slice(row * 5, row * 5 + 5).map((c, index) => (
+                <LitCandle key={c.id} delay={(row * 5 + index) * 35} selected={selected?.id === c.id} onPress={() => setSelected(selected?.id === c.id ? null : c)} />
+              ))}
+            </View>
+          ))}
         </View>
+        {!candles.length && <Body style={{ marginTop: 14, color: SUB }}>The first candle is waiting for a prayer or wish.</Body>}
         {selected && <Body style={{ marginTop: 16, fontStyle: "italic" }}>{String((selected.data as { message?: string } | null)?.message ?? "A quiet wish.")}</Body>}
       </Card>
     </BoothShell>
