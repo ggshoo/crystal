@@ -65,7 +65,13 @@ export default function ProfileScreen() {
 
   const SIZE = 200;
   const H = SIZE * 1.3;
-  const place = (lx: number, ly: number) => setSpot({ x: Math.min(0.92, Math.max(0.08, lx / SIZE)), y: Math.min(0.94, Math.max(0.12, ly / H)) });
+  // Keep stickers off the face: anywhere on the body except the eyes, cheeks and mouth.
+  const place = (lx: number, ly: number) => {
+    let x = Math.min(0.9, Math.max(0.1, lx / SIZE));
+    let y = Math.min(0.93, Math.max(0.3, ly / H));
+    if (y > 0.58 && y < 0.82 && x > 0.18 && x < 0.82) y = y < 0.7 ? 0.56 : 0.84;
+    setSpot({ x, y });
+  };
 
   const save = async () => {
     if (!user) return;

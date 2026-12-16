@@ -29,7 +29,9 @@ export type Grape = {
   y: number;
 };
 
-export const DEFAULT_SPOT = { x: 0.66, y: 0.72 };
+// Lower middle of the grape, below the face (2026-12-16; was 0.66, 0.72, over the cheek).
+export const DEFAULT_SPOT = { x: 0.5, y: 0.88 };
+const OLD_SPOT = { x: 0.66, y: 0.72 };
 
 type Row = { id: string; display_name: string | null; grape_color: string | null; grape_sticker: string | null; grape_x: number | null; grape_y: number | null };
 
@@ -38,8 +40,9 @@ const toGrape = (r: Row): Grape => ({
   name: r.display_name || "A friend",
   color: r.grape_color,
   sticker: r.grape_sticker,
-  x: r.grape_x ?? DEFAULT_SPOT.x,
-  y: r.grape_y ?? DEFAULT_SPOT.y,
+  // Grapes saved with the old default spot move off the face.
+  x: r.grape_x == null || (Math.abs(r.grape_x - OLD_SPOT.x) < 0.01 && Math.abs((r.grape_y ?? 0) - OLD_SPOT.y) < 0.01) ? DEFAULT_SPOT.x : r.grape_x,
+  y: r.grape_y == null || (Math.abs((r.grape_x ?? 0) - OLD_SPOT.x) < 0.01 && Math.abs(r.grape_y - OLD_SPOT.y) < 0.01) ? DEFAULT_SPOT.y : r.grape_y,
 });
 
 /** My grape and my friends' grapes, by user id. */
