@@ -1,0 +1,32 @@
+# Sticker Parties
+
+Built 2026-12-16. Full design notes: "crystal/STICKER_PARTIES.md" in the Build project.
+
+## The first party
+The Christmas Sticker Party: invites Sat Dec 19, wrap by Wed Dec 23, party Sat Dec 26 to Mon Dec 28, finale Tue Dec 29. Surprise booths: Trivia Tent and Chocolate Fondue open day 2, Sticker Booth and Glühwein Station day 3 (`parties.booth_days`).
+
+## Admin
+- `profiles.is_admin` (set by hand in SQL). Admins see the Admin button on the account page (`app/admin.tsx`).
+- Nobody else sees a party until an admin presses Launch (`parties.launched_at`).
+- "Pretend it's another day" is per device (AsyncStorage) and admin-only. Server checks let admins play any day.
+- "Send me test emails" posts `{ party_test: true }` to `send-reminders`; the function checks the caller is an admin.
+
+## Screens
+- Home card: `components/party/PartyHomeCard.tsx` (quiet on Dec 24 and 25).
+- `app/party/invite.tsx` (who's going, 3-friend rule, RSVP, wish, Secret Santa), `forward.tsx`, `wrap.tsx`.
+- `app/party/index.tsx`: doors (said yes, 3 friends, checked in today), entry movie, the Mayor's guide (gives card and map), the two plazas.
+- `app/party/b/[booth].tsx` → `components/party/Booths.tsx` and `Games.tsx`.
+- `card.tsx`, `prize.tsx`, `finale.tsx` (top 3 movie, then the Mayor's 4 questions), `promo.tsx`.
+- Your grape: `app/profile.tsx`, `components/WearingGrape.tsx`, `lib/grape.ts`.
+
+## Data (migrations 021, 022)
+`parties`, `party_guests`, `party_invites`, `party_santa`, `party_events`, `party_scores`, `party_points` (ledger), `party_card`, `party_mayor` (admins only). Scores, points, card stickers and trades go through server functions. Leaderboards and standings show first names only.
+
+## Stickers
+Party stickers are `party:christmas-2026:<slug>` (art in `lib/partyArt.ts`, made from the mockups by `/tmp/gen/export_art.py`). The Santa gift moves through `sticker_gifts` when opened.
+
+## Emails
+`send-reminders` sends at most one party email a day in place of the 3 PM reminder: invite (Dec 19), nudge (Dec 21, not RSVP'd, friends going), Secret Santa (once 3 friends say yes), doors open (Dec 26, not checked in), last day (Dec 28). None on Dec 24 or 25.
+
+## Privacy
+The Mayor's answers are stored in Supabase for admins only, never in PostHog. Party events hold actions, never feelings.
