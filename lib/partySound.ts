@@ -1,19 +1,39 @@
 /**
- * Crystal — party sound (2026-12-16). Jingle Bells, a market crowd and kids
+ * Crystal — party sound (2026-12-16). Two songs, a market crowd and kids
  * laughing (Pixabay, see assets/audio/party/CREDITS.md). Starts after a tap
- * (phones need one), loops, goes quiet in Christmas Wish, and has one on/off.
+ * (phones need one), and has one on/off.
+ *
+ * Every hour, by the clock on the phone:
+ *   :00 to :29  the Christmas song (the main song), with the crowd and kids
+ *   :30 to :44  just the crowd and kids
+ *   :45 to :59  Jingle Bells, with the crowd and kids
+ * In the Christmas Wish chapel the music is very faint and the crowd is gone.
  */
 
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { type AudioPlayer, createAudioPlayer, setAudioModeAsync } from "expo-audio";
 
 const KEY = "crystal.party.sound";
-const LOUD = { music: 0.32, crowd: 0.55, kids: 0.22 };
-const QUIET = { music: 0.12, crowd: 0, kids: 0 };
+const LOUD = { song: 0.34, jingle: 0.3, crowd: 0.55, kids: 0.22 };
+const QUIET = { song: 0.05, jingle: 0.05, crowd: 0, kids: 0 };
 
-let players: { music: AudioPlayer; crowd: AudioPlayer; kids: AudioPlayer } | null = null;
+type Track = "song" | "jingle" | "crowd" | "kids";
+type Music = "song" | "jingle" | null;
+const TRACKS: Track[] = ["song", "jingle", "crowd", "kids"];
+
+let players: Record<Track, AudioPlayer> | null = null;
 let on = true;
 let quiet = false;
+let current: Music = null;
+let timer: ReturnType<typeof setInterval> | null = null;
+
+/** Which song plays right now, by the minute of the hour. */
+export function musicNow(d = new Date()): Music {
+  const m = d.getMinutes();
+  if (m < 30) return "song";
+  if (m >= 45) return "jingle";
+  return null;
+}
 
 export async function soundOn(): Promise<boolean> {
   try {
@@ -24,10 +44,42 @@ export async function soundOn(): Promise<boolean> {
   return on;
 }
 
+function playing(t: Track) {
+  if (t === "crowd" || t === "kids") return true;
+  return t === current;
+}
+
 function apply() {
   if (!players) return;
   const v = quiet ? QUIET : LOUD;
-  for (const k of ["music", "crowd", "kids"] as const) players[k].volume = on ? v[k] : 0;
+  for (const t of TRACKS) {
+    const p = players[t];
+    try {
+      p.volume = on && playing(t) ? v[t] : 0;
+      if (on && playing(t)) {
+        if (!p.playing) p.play();
+      } else if (p.playing) p.pause();
+    } catch {
+      // ignore
+    }
+  }
+}
+
+/** Switch songs when the hour moves on. A song starts from the top. */
+function tick() {
+  if (!players) return;
+  const next = musicNow();
+  if (next !== current) {
+    current = next;
+    if (next) {
+      try {
+        void players[next].seekTo(0);
+      } catch {
+        // ignore
+      }
+    }
+  }
+  apply();
 }
 
 /** Start the party sound. Call from a tap. */
@@ -37,20 +89,24 @@ export async function startPartySound(): Promise<void> {
     if (!players) {
       await setAudioModeAsync({ playsInSilentMode: false, shouldPlayInBackground: false }).catch(() => {});
       players = {
-        music: createAudioPlayer(require("@/assets/audio/party/jingle-bells.mp3")),
+        song: createAudioPlayer(require("@/assets/audio/party/christmas-music.mp3")),
+        jingle: createAudioPlayer(require("@/assets/audio/party/jingle-bells.mp3")),
         crowd: createAudioPlayer(require("@/assets/audio/party/market-crowd.mp3")),
         kids: createAudioPlayer(require("@/assets/audio/party/kids-laughing.mp3")),
       };
       for (const p of Object.values(players)) p.loop = true;
+      current = musicNow();
     }
     apply();
-    if (on) for (const p of Object.values(players)) p.play();
+    if (!timer) timer = setInterval(tick, 15000);
   } catch {
     // Sound is a nice-to-have.
   }
 }
 
 export function stopPartySound() {
+  if (timer) clearInterval(timer);
+  timer = null;
   if (!players) return;
   try {
     for (const p of Object.values(players)) {
@@ -61,6 +117,7 @@ export function stopPartySound() {
     // ignore
   }
   players = null;
+  current = null;
 }
 
 export async function setSoundOn(v: boolean) {
@@ -70,13 +127,11 @@ export async function setSoundOn(v: boolean) {
   } catch {
     // ignore
   }
-  if (players) {
-    apply();
-    for (const p of Object.values(players)) (v ? p.play() : p.pause());
-  } else if (v) await startPartySound();
+  if (players) apply();
+  else if (v) await startPartySound();
 }
 
-/** Christmas Wish is a quiet place: music low, crowd and kids off. */
+/** Christmas Wish is a quiet place: music very faint, crowd and kids off. */
 export function setQuiet(v: boolean) {
   quiet = v;
   apply();
