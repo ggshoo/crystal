@@ -6,7 +6,7 @@ Added 2026-12-15. **Live.** Code: `supabase/functions/send-reminders/index.ts`, 
 
 At **3 PM in the person's own time zone**, to signed-in accounts with reminders on. It says "Hi {first name}," (from their display name; "Hi," if none) and one short line:
 - **Milestone one check-in away** (wins over a streak): "Don't forget to check in." + "One more and your One week sticker is yours ✨"
-- **Streak of 2+ that would end today:** "Don't lose your 6-day streak." or "Don't lose your **record** 6-day streak." when it's their longest yet. If they have a saved seed: "And if today gets away from you, a saved seed 🌱 has you covered."
+- **Streak of 2+ that would end today:** "Don't lose your 6-day streak." or "Don't lose your **record** 6-day streak." when it's their longest yet. If they have a saved seed: "And if today gets away from you, a saved seed has you covered."
 - **Unread notes** (from friends, last 7 days, not mentioned before) ride along: "You have a note from Sam 💌". If there's no streak nudge that day, notes get the email on their own ("Open your mailbox"), even if they already checked in. Each note is mentioned once.
 - Every email ends with a short line from a public-domain writer, rotating by day: Emily Dickinson, John Milton, George Eliot. (No Maya Angelou: still under copyright.)
 - Streak and milestone nudges ease off after 3 in a row with no check-in (wait 4+ days). Notes still go out.

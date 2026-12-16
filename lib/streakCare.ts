@@ -3,10 +3,11 @@ import type { HistoryEntry } from "@/lib/history";
 /**
  * Streak care (2026-12-15): gentle ways a streak survives a missed day.
  *
- * - Saved seed 🌱: every 7 check-in days in a row tucks a seed away (hold up
+ * - Saved seed: every 7 check-in days in a row tucks a seed away (hold up
  *   to 2). A missed day plants one on its own, so the row keeps growing.
- * - R&R day 🌦️ (rain & rest): once a week, a missed day still counts if you check in the
- *   next morning before noon. A sunny shower watered the garden for you.
+ * - R&R day 🌦️ (rain & rest): every 7 check-ins in total (in a row or not)
+ *   earns one, hold up to 2 (2026-12-15). A missed day still counts if you
+ *   check in the next morning before noon; that uses one.
  *
  * Covered days keep the streak alive but don't add to the count.
  * Everything is worked out from check-in times, so it's the same on every
@@ -14,7 +15,8 @@ import type { HistoryEntry } from "@/lib/history";
  */
 export const SEED_EVERY = 7;
 export const SEED_MAX = 2;
-export const RAIN_GAP = 7;
+export const RAIN_EVERY = 7;
+export const RAIN_MAX = 2;
 export const RAIN_NOON = 12;
 
 export type Cover = "seed" | "rain";
@@ -23,6 +25,10 @@ export type StreakCare = {
   seeds: number;
   /** Days to the next seed (check-in days in a row). */
   nextSeedIn: number;
+  /** R&R days saved up (0 to RAIN_MAX). */
+  rains: number;
+  /** Check-ins until the next R&R day. */
+  nextRainIn: number;
   rainReady: boolean;
   /** Missed days that were covered, by "YYYY-M-D". */
   covered: Map<string, Cover>;
@@ -44,7 +50,7 @@ const addDays = (d: Date, n: number) => {
 };
 
 export function streakCare(entries: HistoryEntry[], now = new Date()): StreakCare {
-  const empty: StreakCare = { streak: 0, seeds: 0, nextSeedIn: SEED_EVERY, rainReady: true, covered: new Map(), rainWaiting: false, checkedToday: false };
+  const empty: StreakCare = { streak: 0, seeds: 0, nextSeedIn: SEED_EVERY, rains: 0, nextRainIn: RAIN_EVERY, rainReady: false, covered: new Map(), rainWaiting: false, checkedToday: false };
   if (!entries.length) return empty;
 
   // Earliest check-in time on each day.
@@ -61,7 +67,8 @@ export function streakCare(entries: HistoryEntry[], now = new Date()): StreakCar
   let run = 0;
   let inRow = 0;
   let seeds = 0;
-  let lastRain = -Infinity;
+  let rains = 0;
+  let total = 0;
   const covered = new Map<string, Cover>();
   let rainWaiting = false;
 
@@ -70,18 +77,20 @@ export function streakCare(entries: HistoryEntry[], now = new Date()): StreakCar
     if (earliest.has(k)) {
       run++;
       inRow++;
+      total++;
       if (inRow % SEED_EVERY === 0) seeds = Math.min(SEED_MAX, seeds + 1);
+      if (total % RAIN_EVERY === 0) rains = Math.min(RAIN_MAX, rains + 1);
       continue;
     }
     if (d.getTime() === today.getTime()) break; // today isn't over yet
     if (run === 0) continue; // nothing to protect
     const next = earliest.get(key(addDays(d, 1)));
     const isYesterday = addDays(d, 1).getTime() === today.getTime();
-    const rainOk = i - lastRain >= RAIN_GAP;
+    const rainOk = rains > 0;
     // Rain day: the next morning's check-in came before noon.
     if (rainOk && next && next.getHours() < RAIN_NOON) {
       covered.set(k, "rain");
-      lastRain = i;
+      rains--;
       continue;
     }
     // Yesterday, and this morning is still open: hold it for a rain day.
@@ -98,12 +107,13 @@ export function streakCare(entries: HistoryEntry[], now = new Date()): StreakCar
     inRow = 0;
   }
 
-  const todayIdx = Math.round((today.getTime() - first.getTime()) / 86_400_000);
   return {
     streak: run,
     seeds,
     nextSeedIn: SEED_EVERY - (inRow % SEED_EVERY),
-    rainReady: todayIdx - lastRain >= RAIN_GAP,
+    rains,
+    nextRainIn: RAIN_EVERY - (total % RAIN_EVERY),
+    rainReady: rains > 0,
     covered,
     rainWaiting,
     checkedToday: earliest.has(key(today)),
