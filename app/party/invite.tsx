@@ -158,8 +158,8 @@ export default function InviteScreen() {
           </View>
 
           <Card style={{ marginTop: 14 }}>
-            <Kicker color={RED}>Your sticker wish</Kicker>
-            <Body style={{ marginTop: 6, color: SUB, fontSize: 13 }}>Your Secret Santa sees this. Under 10 words.</Body>
+            <Kicker color={RED}>Secret Santa</Kicker>
+            <Body style={{ marginTop: 6 }}>We're hosting a Secret Santa for The Christmas Sticker Party. Share your sticker wish with your Secret Santa.</Body>
             <TextInput
               value={wish}
               onChangeText={(t) => {
@@ -167,7 +167,7 @@ export default function InviteScreen() {
                 setWishSaved(false);
               }}
               maxLength={80}
-              placeholder="Something cozy and warm"
+              placeholder="I would love a hotdog sticker"
               className="mt-2 rounded-2xl px-3 py-2.5 font-body text-base"
               style={{ backgroundColor: "#fff", borderWidth: 1.5, borderColor: words > 10 ? RED : "#E2D7C4", color: INK }}
             />
@@ -179,10 +179,7 @@ export default function InviteScreen() {
                 <Text className="font-body text-sm font-bold text-white">{wishSaved ? "Saved ✓" : "Save wish"}</Text>
               </Pressable>
             </View>
-          </Card>
-
-          <Card style={{ marginTop: 14 }}>
-            <Kicker color={RED}>Secret Santa</Kicker>
+            <View style={{ height: 1, backgroundColor: "#EFE6D6", marginVertical: 14 }} />
             {santa ? (
               <>
                 <Body style={{ marginTop: 6 }}>
