@@ -41,6 +41,7 @@ The Mayor's answers are stored in Supabase for admins only, never in PostHog. Pa
 - Inside every booth, the booth itself is shown big (with its animation) and its grape host stands in front, then the host's line.
 
 ## Map and grapes (2026-12-16)
-- Each plaza is a round market square, a little uneven, with string lights and lamps on the ring. Market Square has the Gift Tree in the middle. Village Green has the Community Center (a white New England town hall) in the middle; the Skating Pond moved to the ring and the Toy Workshop is a red barn.
+- Each plaza is a round market square, a little uneven, with string lights and lamps on the ring. Market Square has the Gift Tree in the middle. Village Green has the Skating Pond in the middle; the Community Center (a white New England town hall) sits on the ring and the Toy Workshop is a red barn.
 - Four party grapes stroll the ring in Christmas clothes (Santa hat, scarf, antlers). Two wear skates and glide; one carries a gift.
 - A worn sticker now sits on the lower middle of the grape, below the face. Grapes saved at the old cheek spot move there, and the "Your grape" editor won't place a sticker over the eyes, cheeks or mouth.
+- No check-in today, no market. The market door and every booth page (even opened by a direct link) send people to check in first. Admins skip this for testing.
