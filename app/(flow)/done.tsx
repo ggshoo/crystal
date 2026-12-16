@@ -19,8 +19,9 @@ import { Sticker } from "@/components/Sticker";
 import { type Celebration, setCelebration, takeCelebration } from "@/lib/celebration";
 import { computeStreak, fetchAllEntries, fetchTodaysEntry } from "@/lib/history";
 import { ArtSticker } from "@/components/ArtSticker";
-import { dailyChoices, dailyFor, dayId, earnedMilestones, stickerById } from "@/lib/book";
-import { dailyPick, setDailyPick } from "@/lib/social";
+import { dailyChoices, dailyFor, dayId, earnedMilestones, stickerById, UNLOCK_PICK, unlockFor, unlockSticker } from "@/lib/book";
+import type { DecorKind } from "@/lib/decor";
+import { allPicks, setDailyPick } from "@/lib/social";
 import { supabase } from "@/lib/supabase";
 import { uuid } from "@/lib/uuid";
 import { useAuthStore } from "@/store/useAuthStore";
@@ -80,11 +81,17 @@ export default function Done() {
   // sticker to keep. Only once a day; after that the kept one shows.
   const [picking, setPicking] = useState(false);
   const [kept, setKept] = useState<string | null>(null);
+  // The decor, letter or number on offer today (earned one a day, 2026-12-16).
+  const [unlock, setUnlock] = useState<DecorKind | null>(null);
+  const choiceId = (idx: number) => (idx === UNLOCK_PICK && unlock ? unlockSticker(new Date(), unlock).id : dailyFor(new Date(), idx).id);
   useEffect(() => {
     if (!earned || !user) return;
     const today = new Date();
-    void dailyPick(user.id, dayId(today)).then((p) => {
-      if (p != null) setKept(dailyFor(today, p).id);
+    void Promise.all([allPicks(user.id), fetchAllEntries(user.id)]).then(([picks, all]) => {
+      const u = unlockFor(all, picks, today);
+      setUnlock(u);
+      const p = picks[dayId(today)];
+      if (p != null) setKept(p === UNLOCK_PICK && u ? unlockSticker(today, u).id : dailyFor(today, p).id);
       else if (earned.isNew) setPicking(true);
     });
   }, [earned, user]);
@@ -92,7 +99,7 @@ export default function Done() {
     if (!user) return;
     haptic.press();
     const today = new Date();
-    setKept(dailyFor(today, idx).id);
+    setKept(choiceId(idx));
     setPicking(false);
     void setDailyPick(user.id, dayId(today), idx);
   };
@@ -396,8 +403,8 @@ export default function Done() {
                 </Text>
                 <View className="mb-4" />
                 <View className="flex-row" style={{ gap: 10 }}>
-                  {dailyChoices(new Date()).map((idx, i) => {
-                    const art = dailyFor(new Date(), idx);
+                  {dailyChoices(new Date(), unlock).map((idx, i) => {
+                    const art = idx === UNLOCK_PICK && unlock ? unlockSticker(new Date(), unlock) : dailyFor(new Date(), idx);
                     return (
                       <Animated.View key={idx} entering={ZoomIn.delay(1100 + i * 180).duration(380).easing(Easing.out(Easing.cubic))}>
                         <Pressable

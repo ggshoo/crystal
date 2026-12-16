@@ -251,6 +251,12 @@ export async function dailyPick(me: string, day: string): Promise<number | undef
   return settings.picks?.[day];
 }
 
+/** Every day's pick, for working out which decor has been earned. */
+export async function allPicks(me: string): Promise<Record<string, number>> {
+  const { settings } = await mySettings(me);
+  return settings.picks ?? {};
+}
+
 /** Keep one of the day's three stickers. Saved with the book so it syncs. */
 export async function setDailyPick(me: string, day: string, pick: number): Promise<void> {
   const { settings, placed } = await mySettings(me);

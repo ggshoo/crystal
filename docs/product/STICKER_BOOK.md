@@ -14,7 +14,9 @@ Decided with Gigi on 2026-12-07, updated 2026-12-15. Live at crystal.gigihsu.com
 - Each page has Public / Private (🔒 / 👀). Friends see private pages as locked.
 - Per-friend pages (2026-12-10): on a friend's page, "Your pages {name} can see" sets pages just for that friend, overriding Public / Private.
 - Arrange pages (2026-12-15): small copies of every page with ‹ › arrows. Stickers, privacy and per-friend sharing move with the page; backgrounds stay with each pair of pages.
-- "Reset pages" sends every sticker on those pages back to the collection (tap twice to confirm). "✦ Place all" lays out every unplaced sticker.
+- "Reset pages" sends every sticker on those pages back to the collection (tap twice to confirm).
+- "✦ Place all" is per section (2026-12-16): each pack, Daily, Milestones and Notes has its own button. There's no button that places everything at once.
+- Tap (phone) or click (computer) a sticker to put it on the open page; dragging still works.
 - Placed milestones drop their round gold rim (2026-12-15).
 - Title, backgrounds, pages, privacy, per-friend pages, picks, earned packs and finished challenges sync across devices with the layout.
 
@@ -26,14 +28,17 @@ Decided with Gigi on 2026-12-07, updated 2026-12-15. Live at crystal.gigihsu.com
 ## Computer layout
 - Two facing pages. On wide screens the collection sits beside the book and scrolls on its own; elsewhere it sits under the book. Click a sticker to place it, or drag it.
 
-## Decor (2026-12-15)
-- Free tools, never counted as earned, usable again and again: grass, frame, tape, squiggle, speech bubble, corner, plus A to Z and 0 to 9 tiles for spelling words.
+## Decor (2026-12-15, earned from 2026-12-16)
+- Grass, frame, tape, squiggle, speech bubble, corner, plus A to Z and 0 to 9 tiles for spelling words.
+- **Earned one a day** (2026-12-16): from Dec 16 the day's pick 1 of 3 is two daily stickers plus the next decor, letter or number. Picking it unlocks that item to use again and again; it doesn't add a daily sticker that day. Order: tape, A, frame, E, grass, I, bubble, O, squiggle, U, corner, then the other letters, then 0 to 9.
+- Decor already placed on pages before Dec 16 stays where it is.
 - Decor sits behind stickers. Grass, tape, squiggles and frames get Wider / Narrower; decor also has Copy and Remove.
 - Packs can bring decor: Vineyard owners get a stretchable Vine row.
 
 ## Daily sticker
 - One sticker for every day you check in, never tied to which feeling you pick. A second check-in the same day doesn't earn another.
-- Pick 1 of 3 (2026-12-15): after the day's first check-in, choose one of three from that month's set; the others go back in the jar.
+- Pick 1 of 3 (2026-12-15): after the day's first check-in, choose one of three; the others go back in the jar. From Dec 16 the third choice is the next decor, letter or number (see Decor).
+- All stickers shows today's sticker and tomorrow's, and the month grid marks Today and Tomorrow, as a reason to come back.
 - Each month has 31 drawings, seasonal. December 15 to 31 follows Advent and Christmas on the Episcopal calendar: Advent III wreath, rose candle, the O Antiphons, Advent IV wreath, St. Thomas, Christmas Eve, the Nativity, St. Stephen, St. John, Holy Innocents, a shepherds' lamb, a Gloria angel and a watch-night lantern.
 
 ## Milestones
@@ -43,7 +48,7 @@ Decided with Gigi on 2026-12-07, updated 2026-12-15. Live at crystal.gigihsu.com
 - New notes arrive sealed in the mailbox; opened notes become card stickers with the message, name and date. Home shows "You got mail!" until the mailbox is opened.
 
 ## Sticker packs
-- A pack is a background plus stickers that fit it, earned by finishing all its challenges (counting from Dec 7, 2026).
+- A pack is a background plus stickers that fit it, earned by finishing all its challenges (counting from Dec 7, 2026). Packs stay a bigger reward: finishing the challenges gives the whole pack at once.
 - Vineyard (Napa style, 2026-12-15): three vine rows (short, ripe, long), a row end post and a young vine to build rows of any length; château, Cabernet, glass of red, cheese board, valley balloon, cypress trees, olive branch, cork and screw, picnic basket, grape bunch, barrel, golden grape. The background keeps its sun.
 - Every pack's challenges are also listed under the book in "Sticker pack challenges" (2026-12-16). Unlocked packs fold to one line; tap a pack to open it.
 - Challenges:

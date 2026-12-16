@@ -16,7 +16,7 @@ import Svg, { Path, SvgXml } from "react-native-svg";
 import { usePullRefresh, withPullRefresh } from "@/lib/pullRefresh";
 
 import { ArtSticker, artBox } from "@/components/ArtSticker";
-import { DECOR, type DecorKind, DECOR_W_MAX, DECOR_W_MIN, DIGITS, isDecor, LETTERS, newDecorId, PACK_DECOR } from "@/lib/decor";
+import { DECOR, type DecorKind, DECOR_W_MAX, DECOR_W_MIN, DIGITS, isDecor, LETTERS, newDecorId, PACK_DECOR, unlockName } from "@/lib/decor";
 import { Envelope } from "@/components/Envelope";
 import { noteInfo, registerNote } from "@/lib/noteStickers";
 import { MailboxIcon } from "@/components/NavIcons";
@@ -41,6 +41,8 @@ import {
   challengeValue,
   earnedDaily,
   earnedMilestones,
+  earnedUnlocks,
+  unlockFor,
   fmtDay,
   isUnlocked,
   nextMilestone,
@@ -283,6 +285,13 @@ function StickerBook() {
 
   const progressNow: PackProgress | null = useMemo(() => (entries ? { ...packStats(entries), ...social } : null), [entries, social]);
   const daily = useMemo(() => earnedDaily(entries ?? [], settings?.picks), [entries, settings?.picks]);
+  // Decor, letters and numbers are earned one a day (2026-12-16).
+  const ownedDecor = useMemo(() => new Set(earnedUnlocks(entries ?? [], settings?.picks).map((u) => u.kind)), [entries, settings?.picks]);
+  const nextDecor = useMemo(() => {
+    const t = new Date();
+    t.setDate(t.getDate() + 1);
+    return unlockFor(entries ?? [], settings?.picks, t);
+  }, [entries, settings?.picks]);
   const milestones = useMemo(() => earnedMilestones(entries ?? []), [entries]);
   const onPage = new Set(placed.map((p) => p.id));
   const unlocked = (pk: Pack) => isUnlocked(pk, progressNow, settings?.earned ?? [], settings?.done ?? []);
@@ -423,16 +432,10 @@ function StickerBook() {
   };
 
   // ── Place everything from the collection onto the pages ────────────────
-  const placeAll = () => {
-    trackStickerPlaced({ kind: "all", from: "place_all" });
-    const waiting = [
-      ...PACKS.filter((pk) => unlocked(pk)).flatMap((pk) => packStickers(pk.id)),
-      ...daily,
-      ...milestones,
-      ...notes.filter((n) => n.read_at).map((n) => ({ id: `note:${n.id}` })),
-    ]
-      .map((a) => a.id)
-      .filter((id, i, arr) => !onPage.has(id) && arr.indexOf(id) === i);
+  // One section at a time (2026-12-16): each pack, Daily, Milestones, Notes.
+  const placeIds = (ids: string[], section: string) => {
+    trackStickerPlaced({ kind: section, from: "place_all" });
+    const waiting = ids.filter((id, i, arr) => !onPage.has(id) && arr.indexOf(id) === i);
     if (!waiting.length) return;
     // Pages in order starting with the two on screen.
     const order = Array.from({ length: SPREADS * 2 }, (_, i) => (spread * 2 + i) % (SPREADS * 2));
@@ -758,6 +761,14 @@ function StickerBook() {
       </View>
     </View>
   );
+  const placeAllBtn = (ids: string[], section: string) =>
+    ids.length > 1 ? (
+      <Pressable onPress={() => placeIds(ids, section)} accessibilityRole="button" accessibilityLabel={`Place all ${section} stickers`} className="rounded-full px-2.5 py-1 hover:scale-105" style={{ backgroundColor: "rgba(255,255,255,0.8)" }}>
+        <Text className="font-body text-xs font-bold" style={{ color: INK }}>
+          ✦ Place all
+        </Text>
+      </Pressable>
+    ) : null;
   const more = (n: number, onPress: () => void) => (
     <Pressable onPress={onPress} style={{ width: TRAY, height: TRAY, borderRadius: TRAY, backgroundColor: "rgba(142,92,184,0.12)", alignItems: "center", justifyContent: "center" }}>
       <Text className="font-body text-xs font-bold" style={{ color: PURPLE }}>
@@ -1033,7 +1044,8 @@ function StickerBook() {
             const d = new Date(year, mi, di + 1);
             const got = have.has(`${mi}-${di + 1}`);
             const isToday = d.getTime() === today.getTime();
-            return cell(a, got, isToday && !got ? "Today" : String(di + 1), isToday && !got);
+            const isTomorrow = dayId(d) === dayId(new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1));
+            return cell(a, got, isToday && !got ? "Today" : isTomorrow ? "Tomorrow" : String(di + 1), (isToday && !got) || isTomorrow);
           })}
         </View>
       );
@@ -1064,6 +1076,25 @@ function StickerBook() {
             </Text>
           </View>
         </View>
+        {(() => {
+          // Tomorrow's sticker, as a reason to come back (2026-12-16).
+          const t = new Date(today);
+          t.setDate(t.getDate() + 1);
+          const tomorrow = dailyFor(t);
+          return (
+            <View className="-mt-3 mb-5 flex-row items-center rounded-3xl px-4 py-3" style={{ borderWidth: 1.5, borderStyle: "dashed", borderColor: "rgba(142,92,184,0.45)", gap: 12 }}>
+              <ArtSticker id={tomorrow.id} size={44} />
+              <View className="flex-1">
+                <Text className="font-body text-sm font-bold" style={{ color: INK }}>
+                  Tomorrow: {tomorrow.name}
+                </Text>
+                <Text className="font-body text-xs" style={{ color: SUB }}>
+                  {nextDecor ? `Or pick ${unlockName(nextDecor)} instead.` : "One of your three picks when you check in."}
+                </Text>
+              </View>
+            </View>
+          );
+        })()}
 
         {section(`${designs[thisM].month} · ${designs[thisM].theme}`, `${designs[thisM].days.filter((_, di) => have.has(`${thisM}-${di + 1}`)).length} of ${designs[thisM].days.length}`, monthGrid(thisM))}
 
@@ -1453,12 +1484,10 @@ function StickerBook() {
         <Text className="font-display text-xl font-medium" style={{ color: scene.ink }}>
           Sticker Collection
         </Text>
-        <Pressable onPress={placeAll} className="rounded-full px-3 py-1.5 hover:scale-105" style={{ backgroundColor: "rgba(255,255,255,0.8)" }}>
-          <Text className="font-body text-xs font-bold" style={{ color: INK }}>
-            ✦ Place all
-          </Text>
-        </Pressable>
       </View>
+      <Text className="mt-0.5 font-body text-xs font-semibold" style={{ color: scene.subInk }}>
+        {IS_PHONE ? "Tap a sticker to put it on this page." : "Click a sticker to put it on the open page, or drag it."}
+      </Text>
 
       {/* Phones: tabs instead of one long list (2026-12-11). */}
       {IS_PHONE && (
@@ -1490,13 +1519,22 @@ function StickerBook() {
         </ScrollView>
       )}
 
-      {show("decor") &&
+      {show("decor") && ownedDecor.size === 0 && !PACK_DECOR.some((d) => openPacks.some((pk) => pk.id === d.pack)) &&
+        row(
+          "Decor, letters and numbers",
+          null,
+          <Text className="font-body text-xs" style={{ color: scene.subInk }}>
+            Earn one a day: after you check in, it's one of your three picks.{nextDecor ? ` Next up: ${unlockName(nextDecor)}.` : ""}
+          </Text>
+        )}
+
+      {show("decor") && [...DECOR.filter((d) => ownedDecor.has(d.kind)), ...PACK_DECOR.filter((d) => openPacks.some((pk) => pk.id === d.pack))].length > 0 &&
         row(
           "Decor",
           <Text className="font-body text-xs font-semibold" style={{ color: scene.subInk }}>
-            Free · use again and again
+            Yours · use again and again
           </Text>,
-          [...DECOR, ...PACK_DECOR.filter((d) => openPacks.some((pk) => pk.id === d.pack))].map((d) => (
+          [...DECOR.filter((d) => ownedDecor.has(d.kind)), ...PACK_DECOR.filter((d) => openPacks.some((pk) => pk.id === d.pack))].map((d) => (
             <Pressable
               key={d.kind}
               onPress={() => addDecor(d.kind)}
@@ -1510,13 +1548,13 @@ function StickerBook() {
           ))
         )}
 
-      {show("decor") &&
+      {show("decor") && [...LETTERS, ...DIGITS].some((ch) => ownedDecor.has(`ch_${ch}` as DecorKind)) &&
         row(
           "Letters and numbers",
           <Text className="font-body text-xs font-semibold" style={{ color: scene.subInk }}>
-            Free · spell anything
+            {[...LETTERS, ...DIGITS].filter((ch) => ownedDecor.has(`ch_${ch}` as DecorKind)).length} of 36 · one a day
           </Text>,
-          [...LETTERS, ...DIGITS].map((ch) => (
+          [...LETTERS, ...DIGITS].filter((ch) => ownedDecor.has(`ch_${ch}` as DecorKind)).map((ch) => (
             <Pressable key={ch} onPress={() => addDecor(`ch_${ch}`)} accessibilityRole="button" accessibilityLabel={`Add ${ch}`} className="hover:scale-110">
               <ArtSticker id={`decor:ch_${ch}:x`} size={IS_PHONE ? 40 : 34} />
             </Pressable>
@@ -1538,12 +1576,12 @@ function StickerBook() {
         if (!show(`pack:${pk.id}`)) return null;
         const left = packStickers(pk.id).filter((s) => !onPage.has(s.id));
         if (IS_PHONE && !left.length) return <View key={pk.id}>{row(`${pk.name} pack`, null, <Text className="font-body text-xs" style={{ color: scene.subInk }}>All on your pages</Text>)}</View>;
-        return left.length > 0 ? <View key={pk.id}>{row(`${pk.name} pack`, null, left.map((s) => trayItem(s)))}</View> : null;
+        return left.length > 0 ? <View key={pk.id}>{row(`${pk.name} pack`, placeAllBtn(left.map((s) => s.id), pk.id), left.map((s) => trayItem(s)))}</View> : null;
       })}
 
       {show("daily") && row(
         "Daily",
-        null,
+        placeAllBtn(dailyTray.map((s) => s.id), "daily"),
         <>
           {dailyTray.length === 0 && (
             <Text className="font-body text-xs" style={{ color: scene.subInk }}>
@@ -1557,7 +1595,7 @@ function StickerBook() {
 
       {show("ms") && row(
         "Milestones",
-        null,
+        placeAllBtn(msTray.map((s) => s.id), "milestones"),
         <>
           {msTray.map((s) => trayItem(s))}
           {nextMs && (
@@ -1573,7 +1611,7 @@ function StickerBook() {
         </>
       )}
 
-      {show("notes") && noteTray.length > 0 && row("✉ Notes from friends", null, noteTray.map((s) => trayItem(s)))}
+      {show("notes") && noteTray.length > 0 && row("✉ Notes from friends", placeAllBtn(noteTray.map((s) => s.id), "notes"), noteTray.map((s) => trayItem(s)))}
 
       {show("physical") && physical.length > 0 && row("Physical ★", null, physical.map(physicalItem))}
     </View>

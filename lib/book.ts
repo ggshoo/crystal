@@ -10,7 +10,7 @@
  * - Any background can be used at any time; placed stickers stay put.
  */
 
-import { decorInfo, decorSvg } from "@/lib/decor";
+import { type DecorKind, decorInfo, decorSvg, UNLOCKS, unlockName } from "@/lib/decor";
 import type { HistoryEntry } from "@/lib/history";
 import { BACKGROUND_ART, DAILY, MILESTONES, MOTIFS, PACK_STICKERS, SPARKLE } from "@/lib/stickerArt";
 
@@ -32,10 +32,50 @@ function dailySvg(motif: string, color: string | null, sparkly: number) {
  * Pick 1 of 3 (2026-12-15): each day offers its own sticker plus two others
  * from that month. The one kept is saved by its place in the month's list.
  */
-export function dailyChoices(d: Date): number[] {
+export function dailyChoices(d: Date, unlock?: DecorKind | null): number[] {
   const n = DAILY[d.getMonth()].items.length;
   const i = Math.min(d.getDate(), n) - 1;
+  // From Dec 16, 2026 the third choice is the next decor, letter or number.
+  if (unlock && d >= DECOR_EARN_FROM) return [...new Set([i, (i + 11) % n])].concat(UNLOCK_PICK);
   return [...new Set([i, (i + 11) % n, (i + 22) % n])];
+}
+
+/** A pick that keeps the day's decor, letter or number instead of a sticker. */
+export const UNLOCK_PICK = 100;
+/** Decor, letters and numbers are earned one a day from this day on (they were free before). */
+export const DECOR_EARN_FROM = new Date(2026, 11, 16);
+
+/** Decor, letters and numbers earned so far, in order, with the day each came. */
+export function earnedUnlocks(entries: HistoryEntry[], picks?: Record<string, number>, before?: Date): { kind: DecorKind; day: Date }[] {
+  const out: { kind: DecorKind; day: Date }[] = [];
+  const owned = new Set<DecorKind>();
+  for (const d of checkinDays(entries)) {
+    if (d < DECOR_EARN_FROM || (before && d >= before)) continue;
+    if (picks?.[dayId(d)] !== UNLOCK_PICK) continue;
+    const k = UNLOCKS.find((u) => !owned.has(u));
+    if (!k) break;
+    owned.add(k);
+    out.push({ kind: k, day: d });
+  }
+  return out;
+}
+
+/** The decor, letter or number a day can offer: the next one not yet earned. */
+export function unlockFor(entries: HistoryEntry[], picks: Record<string, number> | undefined, d: Date): DecorKind | null {
+  const day = new Date(d);
+  day.setHours(0, 0, 0, 0);
+  if (day < DECOR_EARN_FROM) return null;
+  if (picks?.[dayId(day)] === UNLOCK_PICK) {
+    // Already kept today: say which one it was.
+    return earnedUnlocks(entries, picks).find((u) => dayId(u.day) === dayId(day))?.kind ?? null;
+  }
+  const owned = new Set(earnedUnlocks(entries, picks, day).map((u) => u.kind));
+  return UNLOCKS.find((u) => !owned.has(u)) ?? null;
+}
+
+/** The kept decor, letter or number for a day, as a sticker-like item (for the reveal). */
+export function unlockSticker(d: Date, kind: DecorKind): ArtSticker {
+  return { id: `daily:${dayId(d)}:u:${kind}`, name: unlockName(kind), svg: decorSvg(kind), how: "Decor: yours to use again and again", date: d, scale: 1 };
 }
 
 /** The day's sticker; `pick` is a month-list index from dailyChoices. The id
@@ -64,8 +104,10 @@ function checkinDays(entries: HistoryEntry[]): Date[] {
 
 /** Every daily sticker earned, newest first. */
 export function earnedDaily(entries: HistoryEntry[], picks?: Record<string, number>): ArtSticker[] {
+  // Days where the decor, letter or number was kept don't add a sticker.
   return checkinDays(entries)
     .reverse()
+    .filter((d) => !(d >= DECOR_EARN_FROM && picks?.[dayId(d)] === UNLOCK_PICK))
     .map((d) => dailyFor(d, picks?.[dayId(d)]));
 }
 
@@ -281,7 +323,11 @@ export const NOTE_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10
 export function stickerById(id: string): ArtSticker | null {
   if (id.startsWith("note:")) return { id, name: "A note from a friend", svg: NOTE_SVG, scale: 1.1 };
   if (id.startsWith("daily:")) {
-    const [date, pick] = id.slice(6).split(":");
+    const [date, pick, kind] = id.slice(6).split(":");
+    if (pick === "u" && kind) {
+      const [y, m, d] = date.split("-").map(Number);
+      return unlockSticker(new Date(y, m - 1, d), kind as DecorKind);
+    }
     const [y, m, d] = date.split("-").map(Number);
     if (!y || !m || !d) return null;
     return dailyFor(new Date(y, m - 1, d), pick != null ? Number(pick) : undefined);
