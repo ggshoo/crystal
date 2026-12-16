@@ -1,0 +1,217 @@
+import { useRouter } from "expo-router";
+import { useCallback, useEffect, useState } from "react";
+import { Pressable, Text, TextInput, View } from "react-native";
+import { SvgXml } from "react-native-svg";
+
+import { Body, Btn, Card, FriendBar, GOLD, INK, Kicker, Loading, NAVY, PartyScreen, RED, SUB, Title } from "@/components/party/ui";
+import { WearingGrape } from "@/components/WearingGrape";
+import { friendGrapes, type Grape } from "@/lib/grape";
+import { fmtDay, guests, type Guest, type Invite, invitesForMe, loadParty, mySanta, type PartyState, rsvp, type Santa, setWish } from "@/lib/party";
+import { PARTY_ICON } from "@/lib/partyArt";
+import { useAuthStore } from "@/store/useAuthStore";
+
+/**
+ * Crystal — the party invitation (2026-12-16). Shows who's going, the
+ * 3-friend rule, "I'll be there", inviting friends, your sticker wish and,
+ * once 3 friends say yes, your Secret Santa.
+ */
+export default function InviteScreen() {
+  const router = useRouter();
+  const user = useAuthStore((s) => s.user);
+  const [st, setSt] = useState<PartyState | null | undefined>(undefined);
+  const [gs, setGs] = useState<Guest[]>([]);
+  const [grapes, setGrapes] = useState<Map<string, Grape>>(new Map());
+  const [invites, setInvites] = useState<Invite[]>([]);
+  const [santa, setSanta] = useState<Santa | null>(null);
+  const [wish, setWishText] = useState("");
+  const [wishSaved, setWishSaved] = useState(false);
+  const [busy, setBusy] = useState(false);
+
+  const load = useCallback(async () => {
+    if (!user) return;
+    const s = await loadParty();
+    setSt(s);
+    if (!s) return;
+    const [g, gr, inv] = await Promise.all([guests(), friendGrapes(), invitesForMe(user.id)]);
+    setGs(g);
+    setGrapes(gr);
+    setInvites(inv);
+    const mine = g.find((x) => x.user_id === user.id);
+    if (mine) {
+      setWishText(mine.wish ?? "");
+      setSanta(await mySanta());
+    }
+  }, [user]);
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  if (!user || st === undefined) return <Loading />;
+  if (!st)
+    return (
+      <PartyScreen>
+        <Card>
+          <Body>There's no party right now. Check back soon!</Body>
+        </Card>
+      </PartyScreen>
+    );
+
+  const p = st.party;
+  const going = gs.some((g) => g.user_id === user.id);
+  const friendsGoing = gs.filter((g) => g.user_id !== user.id);
+  const words = wish.trim() ? wish.trim().split(/\s+/).length : 0;
+  const nameOf = (id: string) => grapes.get(id)?.name ?? "A friend";
+  const closed = st.phase === "after" || st.phase === "over";
+
+  const yes = async () => {
+    setBusy(true);
+    await rsvp(user.id);
+    setBusy(false);
+    await load();
+  };
+  const saveWish = async () => {
+    if (words > 10) return;
+    await setWish(user.id, wish);
+    setWishSaved(true);
+  };
+
+  return (
+    <PartyScreen backLabel="← Home" back={() => router.replace("/")}>
+      <View className="items-center" style={{ marginTop: 4 }}>
+        <Kicker center>You're invited</Kicker>
+        <View style={{ marginVertical: 6 }}>
+          <SvgXml xml={PARTY_ICON.gifts} width={150} height={125} />
+        </View>
+        <Title center size={32}>
+          {p.name}
+        </Title>
+        <Text className="mt-2 font-body text-[15px] font-bold" style={{ color: GOLD }}>
+          {fmtDay(p.starts_on)} to {fmtDay(p.ends_on)}
+        </Text>
+        <Text className="mt-3 text-center font-display text-lg" style={{ color: "#E8DDF5" }}>
+          Games, giggles, gifts, and glühwein. Come and see.
+        </Text>
+      </View>
+
+      {invites.length > 0 && (
+        <Card style={{ marginTop: 18 }}>
+          {invites.slice(0, 3).map((iv) => (
+            <View key={iv.id} className="flex-row items-center" style={{ gap: 10, marginBottom: 6 }}>
+              <WearingGrape color={grapes.get(iv.from_user)?.color} sticker={grapes.get(iv.from_user)?.sticker} size={30} />
+              <Body style={{ flex: 1 }}>
+                <Text style={{ fontWeight: "700" }}>{nameOf(iv.from_user)}:</Text> "{iv.message}"
+              </Body>
+            </View>
+          ))}
+        </Card>
+      )}
+
+      <Card style={{ marginTop: 14 }}>
+        <Kicker color={RED}>Who's going</Kicker>
+        {friendsGoing.length === 0 ? (
+          <Body style={{ marginTop: 8, color: SUB }}>None of your friends yet. Be the first!</Body>
+        ) : (
+          <View className="mt-3 flex-row flex-wrap" style={{ gap: 12 }}>
+            {friendsGoing.map((g) => (
+              <View key={g.user_id} className="items-center" style={{ width: 64 }}>
+                <WearingGrape color={grapes.get(g.user_id)?.color} sticker={grapes.get(g.user_id)?.sticker} x={grapes.get(g.user_id)?.x} y={grapes.get(g.user_id)?.y} size={40} />
+                <Text numberOfLines={1} className="mt-1 font-body text-xs font-bold" style={{ color: INK }}>
+                  {nameOf(g.user_id).split(" ")[0]}
+                </Text>
+              </View>
+            ))}
+          </View>
+        )}
+        <View style={{ marginTop: 14 }}>
+          <FriendBar have={friendsGoing.length} />
+        </View>
+        <Body style={{ marginTop: 8, color: SUB, fontSize: 13 }}>The party needs at least 3 of your friends to say yes before you can get in.</Body>
+      </Card>
+
+      {!going ? (
+        <View style={{ marginTop: 16, gap: 10 }}>
+          {closed ? (
+            <Card>
+              <Body>This party has ended.</Body>
+            </Card>
+          ) : (
+            <>
+              <Btn label={busy ? "…" : "I'll be there 🎄"} onPress={() => void yes()} disabled={busy} />
+              <Btn label="Invite friends" color="#fff" text={INK} onPress={() => router.push("/party/forward")} />
+              <Pressable onPress={() => router.replace("/")} className="items-center py-3">
+                <Text className="font-body text-sm font-bold" style={{ color: "#E8DDF5" }}>
+                  Maybe later
+                </Text>
+              </Pressable>
+            </>
+          )}
+        </View>
+      ) : (
+        <>
+          <View className="mt-4 flex-row items-center justify-center" style={{ gap: 8 }}>
+            <Text className="font-body text-base font-bold" style={{ color: "#B5D68E" }}>
+              ✓ You're going
+            </Text>
+          </View>
+          <View style={{ marginTop: 12 }}>
+            <Btn label="Invite friends" color="#fff" text={INK} onPress={() => router.push("/party/forward")} />
+          </View>
+
+          <Card style={{ marginTop: 14 }}>
+            <Kicker color={RED}>Your sticker wish</Kicker>
+            <Body style={{ marginTop: 6, color: SUB, fontSize: 13 }}>Your Secret Santa sees this. Under 10 words.</Body>
+            <TextInput
+              value={wish}
+              onChangeText={(t) => {
+                setWishText(t);
+                setWishSaved(false);
+              }}
+              maxLength={80}
+              placeholder="Something cozy and warm"
+              className="mt-2 rounded-2xl px-3 py-2.5 font-body text-base"
+              style={{ backgroundColor: "#fff", borderWidth: 1.5, borderColor: words > 10 ? RED : "#E2D7C4", color: INK }}
+            />
+            <View className="mt-2 flex-row items-center justify-between">
+              <Text className="font-body text-xs font-bold" style={{ color: words > 10 ? RED : SUB }}>
+                {words} of 10 words
+              </Text>
+              <Pressable onPress={() => void saveWish()} disabled={words > 10} className="rounded-full px-4 py-2" style={{ backgroundColor: NAVY, opacity: words > 10 ? 0.4 : 1 }}>
+                <Text className="font-body text-sm font-bold text-white">{wishSaved ? "Saved ✓" : "Save wish"}</Text>
+              </Pressable>
+            </View>
+          </Card>
+
+          <Card style={{ marginTop: 14 }}>
+            <Kicker color={RED}>Secret Santa</Kicker>
+            {santa ? (
+              <>
+                <Body style={{ marginTop: 6 }}>
+                  You drew <Text style={{ fontWeight: "700" }}>{santa.receiver_name ?? "a friend"}</Text>.
+                  {santa.receiver_wish ? ` They wished for "${santa.receiver_wish}".` : " They haven't made a wish yet."}
+                </Body>
+                {santa.wrapped_at ? (
+                  <Body style={{ marginTop: 8, color: "#3F6B4C", fontWeight: "700" }}>✓ Your gift is wrapped. They'll open it at the party.</Body>
+                ) : (
+                  <View style={{ marginTop: 12 }}>
+                    <Btn label="Wrap a gift 🎁" onPress={() => router.push("/party/wrap")} />
+                    <Body style={{ marginTop: 6, color: SUB, fontSize: 13 }} center>
+                      Wrap by {fmtDay(p.wrap_by)}.
+                    </Body>
+                  </View>
+                )}
+              </>
+            ) : (
+              <Body style={{ marginTop: 6, color: SUB }}>Once 3 friends say yes, you'll draw a friend to give a sticker to.</Body>
+            )}
+          </Card>
+
+          {st.phase === "open" && (
+            <View style={{ marginTop: 16 }}>
+              <Btn label="Go to the party" color={GOLD} text={INK} onPress={() => router.push("/party")} />
+            </View>
+          )}
+        </>
+      )}
+    </PartyScreen>
+  );
+}

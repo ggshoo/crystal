@@ -1,0 +1,157 @@
+import { useRouter } from "expo-router";
+import type { ReactNode } from "react";
+import { ActivityIndicator, Pressable, ScrollView, Text, View, type ViewStyle } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { SvgXml } from "react-native-svg";
+
+import { PARTY_HOST, PARTY_ICON } from "@/lib/partyArt";
+
+/** Crystal — shared look for the Sticker Party screens (2026-12-16). */
+
+export const NAVY = "#2B2A5E";
+export const NAVY2 = "#4A3F78";
+export const CREAM = "#FFF9EE";
+export const INK = "#2A1E30";
+export const RED = "#B5443A";
+export const GOLD = "#FFD86B";
+export const SUB = "#6B5B44";
+
+const SNOW = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 390 300" preserveAspectRatio="xMidYMin slice">${Array.from({ length: 34 }, (_, i) => {
+  const x = (i * 97) % 390;
+  const y = (i * 53) % 300;
+  const r = 1 + (i % 3);
+  return `<circle cx="${x}" cy="${y}" r="${r}" fill="#fff" opacity="${0.25 + (i % 4) * 0.12}"/>`;
+}).join("")}</svg>`;
+
+export function PartyScreen({
+  children,
+  back,
+  backLabel = "← Back",
+  scroll = true,
+  bg = NAVY,
+}: {
+  children: ReactNode;
+  back?: () => void;
+  backLabel?: string;
+  scroll?: boolean;
+  bg?: string;
+}) {
+  const router = useRouter();
+  const goBack = back ?? (() => (router.canGoBack() ? router.back() : router.replace("/")));
+  const inner = (
+    <View style={{ width: "100%", maxWidth: 560, alignSelf: "center", paddingHorizontal: 18, paddingBottom: 48 }}>
+      <Pressable onPress={goBack} className="mb-2 mt-2 self-start px-1 py-2" accessibilityRole="button">
+        <Text className="font-body text-sm font-bold" style={{ color: "#E8DDF5" }}>
+          {backLabel}
+        </Text>
+      </Pressable>
+      {children}
+    </View>
+  );
+  return (
+    <View style={{ flex: 1, backgroundColor: bg }}>
+      <View style={{ position: "absolute", left: 0, right: 0, top: 0, height: 300 }} pointerEvents="none">
+        <SvgXml xml={SNOW} width="100%" height="100%" />
+      </View>
+      <SafeAreaView style={{ flex: 1 }} edges={["top", "bottom"]}>
+        {scroll ? <ScrollView contentContainerStyle={{ flexGrow: 1 }}>{inner}</ScrollView> : inner}
+      </SafeAreaView>
+    </View>
+  );
+}
+
+export const Loading = () => (
+  <View style={{ flex: 1, backgroundColor: NAVY, alignItems: "center", justifyContent: "center" }}>
+    <ActivityIndicator color={GOLD} />
+  </View>
+);
+
+export const Kicker = ({ children, color = GOLD, center }: { children: ReactNode; color?: string; center?: boolean }) => (
+  <Text className="font-body text-[11px] font-bold uppercase" style={{ color, letterSpacing: 1.8, textAlign: center ? "center" : "left" }}>
+    {children}
+  </Text>
+);
+
+export const Title = ({ children, color = "#FFF7EC", center, size = 30 }: { children: ReactNode; color?: string; center?: boolean; size?: number }) => (
+  <Text className="font-display font-medium" style={{ color, fontSize: size, lineHeight: size * 1.15, textAlign: center ? "center" : "left" }}>
+    {children}
+  </Text>
+);
+
+export const Body = ({ children, color = INK, center, style }: { children: ReactNode; color?: string; center?: boolean; style?: object }) => (
+  <Text className="font-body text-[15px]" style={[{ color, lineHeight: 22, textAlign: center ? "center" : "left" }, style]}>
+    {children}
+  </Text>
+);
+
+export const Card = ({ children, style }: { children: ReactNode; style?: ViewStyle }) => (
+  <View style={[{ backgroundColor: CREAM, borderRadius: 26, padding: 18 }, style]}>{children}</View>
+);
+
+export function Btn({
+  label,
+  onPress,
+  color = RED,
+  text = "#fff",
+  disabled,
+  outline,
+}: {
+  label: string;
+  onPress: () => void;
+  color?: string;
+  text?: string;
+  disabled?: boolean;
+  outline?: boolean;
+}) {
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={disabled}
+      accessibilityRole="button"
+      className="items-center rounded-full"
+      style={{
+        backgroundColor: outline ? "transparent" : color,
+        borderWidth: outline ? 1.5 : 0,
+        borderColor: outline ? "#E2D7C4" : undefined,
+        paddingVertical: 14,
+        opacity: disabled ? 0.5 : 1,
+      }}
+    >
+      <Text className="font-body text-base font-bold" style={{ color: outline ? INK : text }}>
+        {label}
+      </Text>
+    </Pressable>
+  );
+}
+
+/** A grape host or booth picture from the mockups. */
+export const Host = ({ booth, size = 120 }: { booth: string; size?: number }) =>
+  PARTY_HOST[booth] ? <SvgXml xml={PARTY_HOST[booth]} width={size} height={size * (128 / 120)} /> : null;
+
+export const Icon = ({ booth, size = 120 }: { booth: string; size?: number }) =>
+  PARTY_ICON[booth] ? <SvgXml xml={PARTY_ICON[booth]} width={size} height={size * (150 / 180)} /> : null;
+
+/** A speech bubble for a host. */
+export const Bubble = ({ children }: { children: ReactNode }) => (
+  <View style={{ backgroundColor: CREAM, borderRadius: 18, borderWidth: 2, borderColor: INK, paddingHorizontal: 12, paddingVertical: 10, flexShrink: 1 }}>
+    <Text className="font-display" style={{ color: INK, fontSize: 15, lineHeight: 20 }}>
+      {children}
+    </Text>
+  </View>
+);
+
+/** Progress toward the 3 friends a party needs. */
+export function FriendBar({ have, need = 3 }: { have: number; need?: number }) {
+  return (
+    <View>
+      <View className="flex-row" style={{ gap: 6 }}>
+        {Array.from({ length: need }, (_, i) => (
+          <View key={i} style={{ flex: 1, height: 10, borderRadius: 5, backgroundColor: i < have ? "#4E7E5C" : "#E2D7C4" }} />
+        ))}
+      </View>
+      <Text className="mt-2 font-body text-[13px] font-bold" style={{ color: have >= need ? "#3F6B4C" : SUB }}>
+        {have >= need ? `${have} friends are going. The party is on!` : `${have} of ${need} friends are going.`}
+      </Text>
+    </View>
+  );
+}

@@ -1,0 +1,128 @@
+import { useRouter } from "expo-router";
+import { useEffect, useState } from "react";
+import { Pressable, Text, View } from "react-native";
+import { SvgXml } from "react-native-svg";
+
+import { BOOTH_NAME, type Booth, fmtShort, guests, loadParty, mySanta, type PartyState } from "@/lib/party";
+import { PARTY_ICON } from "@/lib/partyArt";
+
+/**
+ * Crystal — the party card on home (2026-12-16). One card, which changes with
+ * the day: invitation → Secret Santa → (quiet Dec 24 and 25) → "Check in to
+ * walk in" / new booths → "See who won".
+ */
+export function PartyHomeCard({ userId, checkedIn, isGuest }: { userId: string; checkedIn: boolean; isGuest: boolean }) {
+  const router = useRouter();
+  const [st, setSt] = useState<PartyState | null>(null);
+  const [going, setGoing] = useState(false);
+  const [friendsGoing, setFriendsGoing] = useState(0);
+  const [santaToWrap, setSantaToWrap] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (isGuest) return;
+    let off = false;
+    void (async () => {
+      const s = await loadParty();
+      if (off || !s) return;
+      setSt(s);
+      const g = await guests();
+      const mine = g.some((x) => x.user_id === userId);
+      setGoing(mine);
+      setFriendsGoing(g.filter((x) => x.user_id !== userId).length);
+      if (mine && s.phase === "invite") {
+        const sa = await mySanta();
+        if (!off && sa && !sa.wrapped_at) setSantaToWrap(sa.receiver_name ?? "a friend");
+      }
+    })();
+    return () => {
+      off = true;
+    };
+  }, [userId, isGuest]);
+
+  if (!st || isGuest) return null;
+  const p = st.party;
+  const today = st.today;
+
+  let kicker = "";
+  let title = "";
+  let sub = "";
+  let cta = "";
+  let go = "/party/invite";
+  let icon = "gifts";
+
+  if (st.phase === "invite") {
+    // Quiet on Christmas Eve and Christmas Day.
+    if (today.endsWith("-12-24") || today.endsWith("-12-25")) return null;
+    if (!going) {
+      kicker = "You're invited";
+      title = p.name;
+      sub = `${fmtShort(p.starts_on)} to ${fmtShort(p.ends_on)} · ${friendsGoing ? `${friendsGoing} friend${friendsGoing === 1 ? "" : "s"} going` : "Be the first to say yes"}`;
+      cta = "Open invitation";
+    } else if (santaToWrap) {
+      kicker = today === p.wrap_by ? "Last day to wrap" : "You have a Secret Santa";
+      title = `Wrap a gift for ${santaToWrap}`;
+      sub = `Wrap by ${fmtShort(p.wrap_by)}.`;
+      cta = "Wrap a gift";
+      go = "/party/wrap";
+      icon = "santa";
+    } else {
+      kicker = "You're going";
+      title = p.name;
+      sub = friendsGoing >= 3 ? `Doors open ${fmtShort(p.starts_on)}.` : `${friendsGoing} of 3 friends going. Invite a few more!`;
+      cta = friendsGoing >= 3 ? "See invitation" : "Invite friends";
+      go = friendsGoing >= 3 ? "/party/invite" : "/party/forward";
+    }
+  } else if (st.phase === "open") {
+    if (!going) {
+      kicker = "The party is on";
+      title = p.name;
+      sub = `Until ${fmtShort(p.ends_on)}. Say yes to join.`;
+      cta = "Open invitation";
+    } else {
+      const newToday = (Object.entries(p.booth_days ?? {}) as [Booth, number][]).filter(([, d]) => d === st.day).map(([b]) => BOOTH_NAME[b]);
+      kicker = st.day === st.days ? "Last day of the party" : `Party day ${st.day} of ${st.days}`;
+      title = newToday.length ? `${newToday.length} new booth${newToday.length === 1 ? "" : "s"} opened today!` : "The party is open";
+      sub = newToday.length ? newToday.join(" and ") : checkedIn ? "Your friends are inside." : "Check in to walk in.";
+      if (!checkedIn) sub = (newToday.length ? `${sub}. ` : "") + "Check in to walk in.";
+      cta = checkedIn ? "Walk in" : "Check in first";
+      go = checkedIn ? "/party" : "/check-in";
+      icon = newToday.length ? "fondue" : "cabin";
+    }
+  } else if (st.phase === "after") {
+    if (!going) return null;
+    kicker = "The party's over";
+    title = "See who won!";
+    sub = "A short movie of the top 3.";
+    cta = "Watch";
+    go = "/party/finale";
+    icon = "center";
+  } else return null;
+
+  return (
+    <Pressable
+      onPress={() => router.push(go as never)}
+      accessibilityRole="button"
+      accessibilityLabel={`${kicker}. ${title}. ${cta}.`}
+      className="mb-4 w-full max-w-md flex-row items-center rounded-3xl px-4 py-3"
+      style={{ backgroundColor: "#2B2A5E", gap: 12, shadowColor: "#2B2A5E", shadowOpacity: 0.25, shadowRadius: 10, shadowOffset: { width: 0, height: 4 } }}
+    >
+      <View style={{ width: 64, height: 56, alignItems: "center", justifyContent: "center" }}>
+        <SvgXml xml={PARTY_ICON[icon] ?? PARTY_ICON.gifts} width={72} height={60} />
+      </View>
+      <View style={{ flex: 1 }}>
+        <Text className="font-body text-[10.5px] font-bold uppercase" style={{ color: "#FFD86B", letterSpacing: 1.4 }}>
+          {kicker}
+        </Text>
+        <Text className="font-display text-[17px]" style={{ color: "#FFF7EC", lineHeight: 21 }} numberOfLines={2}>
+          {title}
+        </Text>
+        <Text className="mt-0.5 font-body text-xs font-semibold" style={{ color: "#D9D0EA" }} numberOfLines={2}>
+          {sub}
+        </Text>
+      </View>
+      <View className="rounded-full px-3 py-2" style={{ backgroundColor: "#B5443A" }}>
+        <Text className="font-body text-xs font-bold text-white">{cta}</Text>
+      </View>
+    </Pressable>
+  );
+}
