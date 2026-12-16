@@ -7,7 +7,7 @@ import { Envelope } from "@/components/Envelope";
 import { glassSurface } from "@/components/Glass";
 import { Scene } from "@/components/Scene";
 import { Sticker } from "@/components/Sticker";
-import { type Address, type Challenge, fetchChallenges, fetchEntries, myMail, requestMail } from "@/lib/challenges";
+import { type Address, type Challenge, challengeTitle, fetchChallenges, fetchEntries, myMail, requestMail } from "@/lib/challenges";
 import { currentScene } from "@/lib/scene";
 import { stickerName, type StickerKind } from "@/lib/stickers";
 import { useAuthStore } from "@/store/useAuthStore";
@@ -129,7 +129,7 @@ export default function Mail() {
               {stickerName(kind)}
             </Animated.Text>
             <Animated.Text entering={FadeIn.delay(1100)} className="mb-8 mt-1 text-center font-body text-sm font-semibold" style={{ color: scene.subInk }}>
-              {challenge.title} · {gift ? "a real sticker to send to someone" : "a real sticker, mailed to you"}
+              {challengeTitle(challenge)} · {gift ? "a real sticker to send to someone" : "a real sticker, mailed to you"}
             </Animated.Text>
             <Animated.View entering={FadeIn.delay(1300)}>
               <Pressable onPress={() => setState("form")} className="rounded-full px-7 py-3 hover:scale-105" style={{ backgroundColor: "#8E5CB8" }}>

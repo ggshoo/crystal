@@ -81,6 +81,7 @@ function Friends() {
   const score = (r: (typeof stats)[number]) =>
     board === "total" ? r.total_checkins : board === "longest" ? Math.max(r.longest_streak ?? 0, r.current_streak ?? 0) : (r.current_streak ?? 0);
   const rows = stats.filter((s) => names.has(s.user_id)).sort((a, b) => score(b) - score(a));
+  const streakOf = new Map(stats.map((s) => [s.user_id, s.current_streak ?? 0] as [string, number]));
   // The friend just ahead of you, for a gentle nudge (2026-12-15).
   const meAt = rows.findIndex((r) => r.user_id === user.id);
   const ahead = meAt > 0 ? rows[meAt - 1] : null;
@@ -235,9 +236,15 @@ function Friends() {
                   code={f.code}
                   onPress={() => router.push(`/friend/${f.id}`)}
                   right={
-                    <Text className="font-body text-xs font-bold" style={{ color: "#6B5B44" }}>
-                      Sticker book →
-                    </Text>
+                    // Current streak beside each friend (2026-12-16).
+                    <View className="items-end">
+                      <Text className="font-body text-sm font-bold" style={{ color: "#2E2416" }}>
+                        {streakOf.get(f.id) ? `${streakOf.get(f.id)}-day streak` : "No streak"}
+                      </Text>
+                      <Text className="font-body text-xs font-bold" style={{ color: "#6B5B44" }}>
+                        Sticker book →
+                      </Text>
+                    </View>
                   }
                 />
               ))}
