@@ -1,0 +1,69 @@
+import { Text, View } from "react-native";
+import { SvgXml } from "react-native-svg";
+
+import { Body, Bubble, Btn, Card, GOLD, Host, Kicker, PartyScreen } from "@/components/party/ui";
+import { PRIZE_NAME } from "@/lib/party";
+import { PARTY_STICKER } from "@/lib/partyArt";
+
+const MAP_ICON = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 56 56"><path d="M6 14 L20 9 L36 14 L50 9 V42 L36 47 L20 42 L6 47 Z" fill="#FFF3DD" stroke="#2A1E30" stroke-width="2.5" stroke-linejoin="round"/><path d="M20 9 V42 M36 14 V47" stroke="#2A1E30" stroke-width="2"/><path d="M10 34 q8 -10 16 -4 t16 -8" fill="none" stroke="#B5443A" stroke-width="2.4" stroke-dasharray="3 3"/><circle cx="42" cy="21" r="3.5" fill="#4E7E5C" stroke="#2A1E30" stroke-width="1.5"/></svg>`;
+const CARD_ICON = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 56 56"><rect x="6" y="8" width="44" height="40" rx="6" fill="#FFF3DD" stroke="#2A1E30" stroke-width="2.5"/>${[0, 1, 2, 3, 4, 5, 6, 7, 8].map((i) => `<circle cx="${16 + (i % 3) * 12}" cy="${19 + Math.floor(i / 3) * 10}" r="3.6" fill="#E2D7C4"/>`).join("")}</svg>`;
+
+/** The Mayor's guide: 5 steps. She hands you your party card and your map. */
+export function MayorGuide({ at, setAt, onDone, day, replay }: { at: number; setAt: (n: number) => void; onDone: () => void; day: number; replay?: boolean }) {
+  const steps: { title: string; text: string; give?: { svg: string; label: string } }[] = [
+    { title: "Welcome to The Christmas Sticker Party!", text: "I'm the Mayor. It's three days only, Saturday to Monday. Let me give you what you need." },
+    { title: "Here's your party card!", text: `Fill it with a sticker from every booth to earn the annual "${PRIZE_NAME}" sticker prize.`, give: { svg: CARD_ICON, label: "Party card is yours" } },
+    { title: "Play games, win points", text: "This year we have exciting booths full of games and activities for you to earn points or stickers. You can trade in points for prizes at the Cocoa Cabin. At the close of the Christmas Party, we will crown this year's top party scorers!" },
+    { title: "Give a little", text: "Open your Secret Santa gift, serve soup to a friend, raise a mug, and light a candle for someone you love." },
+    {
+      title: "And here's your map!",
+      text: `Use it to walk into every booth. Swipe between Market Square and Village Green. 2 surprise booths open Sunday and 2 more on Monday. We close Monday night.`,
+      give: { svg: MAP_ICON, label: "Party map is yours" },
+    },
+  ];
+  const s = steps[at];
+  const last = at === steps.length - 1;
+  return (
+    <PartyScreen backLabel={at === 0 ? (replay ? "← Back" : "Skip") : "← Back"} back={at === 0 ? onDone : () => setAt(at - 1)}>
+      <Kicker center>
+        Community Center · {at + 1} of {steps.length}
+      </Kicker>
+      <View className="mt-3 flex-row items-end" style={{ gap: 10 }}>
+        <Host booth="mayor" size={120} />
+        <View style={{ flex: 1, marginBottom: 30 }}>
+          <Bubble>{s.title}</Bubble>
+        </View>
+      </View>
+      <Card style={{ marginTop: 10 }}>
+        <Body>{s.text}</Body>
+        {s.give && (
+          <View className="mt-4 items-center">
+            <View style={{ width: 96, height: 96, borderRadius: 24, backgroundColor: "#fff", alignItems: "center", justifyContent: "center", shadowColor: "#000", shadowOpacity: 0.15, shadowRadius: 8 }}>
+              <SvgXml xml={s.give.svg} width={74} height={74} />
+            </View>
+            <View className="mt-3 rounded-xl px-3 py-1" style={{ backgroundColor: "#E5F0E6" }}>
+              <Text className="font-body text-xs font-extrabold" style={{ color: "#3F6B4C" }}>
+                ✓ {s.give.label}
+              </Text>
+            </View>
+          </View>
+        )}
+        {at === 1 && (
+          <View className="mt-4 flex-row flex-wrap justify-center" style={{ gap: 6 }}>
+            {["gingerbread", "santa-note", "candle", "soup-bowl", "golden-melt", "prost-mug"].map((k) => (
+              <SvgXml key={k} xml={PARTY_STICKER[k].svg} width={36} height={36} />
+            ))}
+          </View>
+        )}
+      </Card>
+      <View className="mt-4 flex-row justify-center" style={{ gap: 6 }}>
+        {steps.map((_, i) => (
+          <View key={i} style={{ width: i === at ? 18 : 8, height: 8, borderRadius: 4, backgroundColor: i === at ? GOLD : "rgba(255,255,255,0.3)" }} />
+        ))}
+      </View>
+      <View style={{ marginTop: 16 }}>
+        <Btn label={last ? "Let's go!" : "Next"} onPress={() => (last ? onDone() : setAt(at + 1))} />
+      </View>
+    </PartyScreen>
+  );
+}

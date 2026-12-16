@@ -1,3 +1,4 @@
+import { myPartyStickers } from "@/lib/party";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -318,6 +319,12 @@ function StickerBook() {
     [gotGifts]
   );
   const wrappedGifts = gotGifts.filter((g) => !g.opened_at);
+  // Sticker Party stickers (2026-12-16): earned at the party, kept like any other.
+  const [partyIds, setPartyIds] = useState<string[]>([]);
+  useEffect(() => {
+    if (user && !user.is_anonymous) void myPartyStickers().then(setPartyIds).catch(() => {});
+  }, [user]);
+  const partyArts = useMemo(() => partyIds.map((id) => stickerById(id)).filter((a): a is NonNullable<typeof a> => !!a), [partyIds]);
   const curStreak = useMemo(() => computeStreak(entries ?? []), [entries]);
   // Decor, letters and numbers are earned one a day (2026-12-16).
   const ownedDecor = useMemo(() => new Set(earnedUnlocks(entries ?? [], settings?.picks).map((u) => u.kind)), [entries, settings?.picks]);
@@ -1846,6 +1853,13 @@ function StickerBook() {
             ))}
             {giftArts.filter((a) => !onPage.has(a.id)).map((a) => trayItem(a))}
           </>
+        )}
+
+      {show("daily") && partyArts.some((a) => !onPage.has(a.id)) &&
+        row(
+          "🎄 The Christmas Sticker Party",
+          placeAllBtn(partyArts.filter((a) => !onPage.has(a.id)).map((a) => a.id), "party"),
+          partyArts.filter((a) => !onPage.has(a.id)).map((a) => trayItem(a))
         )}
 
       {show("physical") && physical.length > 0 && row("Physical ★", null, physical.map(physicalItem))}

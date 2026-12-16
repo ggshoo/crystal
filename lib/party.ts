@@ -354,3 +354,30 @@ export async function setFlag(me: string, k: string, on = true): Promise<void> {
     // best effort
   }
 }
+
+// ─── Party stickers in the sticker book ─────────────────────────────────────
+
+/** Which party sticker each card slot gives. */
+export const SLOT_STICKER: Record<string, string> = {
+  gifts: "gingerbread",
+  santa: "santa-note",
+  wish: "candle",
+  soup: "soup-bowl",
+  rink: "skate-star",
+  gluhwein: "prost-mug",
+  cheese: "golden-melt",
+  match: "nutcracker",
+  booth: "snapshot",
+  prize: "prize",
+  trivia: "trivia-star",
+  fondue: "fondue-stick",
+};
+export const partyStickerId = (slug: string) => `party:${PARTY_ID}:${slug}`;
+
+/** Every party sticker I've earned: card slots, the prize and Cocoa Cabin trades. */
+export async function myPartyStickers(): Promise<string[]> {
+  const [card, trades] = await Promise.all([myCard(), myTrades()]);
+  const ids = [...card].map((s) => SLOT_STICKER[s]).filter(Boolean).map(partyStickerId);
+  for (const t of trades) ids.push(partyStickerId(`cabin-${t}`));
+  return ids;
+}
