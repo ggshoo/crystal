@@ -303,16 +303,16 @@ export async function mailSeenAt(me: string): Promise<number> {
 
 // ─── Giving a daily sticker to a friend (2026-12-16, migration 019) ────────
 
-export type StickerGift = { id: string; from_user: string; to_user: string; sticker: string; created_at: string; opened_at: string | null };
+export type StickerGift = { id: string; from_user: string; to_user: string; sticker: string; created_at: string; opened_at: string | null; note?: string | null };
 
 /** Gifts I've received, newest first. */
 export async function giftsForMe(me: string): Promise<StickerGift[]> {
-  const { data, error } = await supabase
-    .from("sticker_gifts")
-    .select("id,from_user,to_user,sticker,created_at,opened_at")
-    .eq("to_user", me)
-    .order("created_at", { ascending: false });
-  return error || !data ? [] : (data as StickerGift[]);
+  const q = (cols: string) =>
+    supabase.from("sticker_gifts").select(cols).eq("to_user", me).order("created_at", { ascending: false });
+  // The note column comes with migration 020; read without it if it isn't there yet.
+  let { data, error } = await q("id,from_user,to_user,sticker,created_at,opened_at,note");
+  if (error) ({ data, error } = await q("id,from_user,to_user,sticker,created_at,opened_at"));
+  return error || !data ? [] : (data as unknown as StickerGift[]);
 }
 
 /** Daily stickers I've given away (they leave my collection). */
@@ -325,8 +325,9 @@ export async function giftsFromMe(me: string): Promise<StickerGift[]> {
 }
 
 /** Give one of my daily stickers to a friend. Returns an error message, or null. */
-export async function giveSticker(me: string, to: string, sticker: string): Promise<string | null> {
-  const { error } = await supabase.from("sticker_gifts").insert({ from_user: me, to_user: to, sticker });
+export async function giveSticker(me: string, to: string, sticker: string, note?: string): Promise<string | null> {
+  const clean = note?.trim().slice(0, 140);
+  const { error } = await supabase.from("sticker_gifts").insert({ from_user: me, to_user: to, sticker, ...(clean ? { note: clean } : {}) });
   if (!error) return null;
   if (error.code === "23505") return "You've already given that sticker.";
   return "That didn't send. Please try again.";

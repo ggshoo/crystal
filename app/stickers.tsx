@@ -171,6 +171,7 @@ function StickerBook() {
   const [gotGifts, setGotGifts] = useState<StickerGift[]>([]);
   const [givenIds, setGivenIds] = useState<Set<string>>(new Set());
   const [giving, setGiving] = useState(false);
+  const [giftNote, setGiftNote] = useState("");
   const [spread, setSpread] = useState(0);
   const [drag, setDrag] = useState<Drag | null>(null);
   const [info, setInfo] = useState<string | null>(null);
@@ -781,7 +782,7 @@ function StickerBook() {
   const give = async (sticker: string, friend: string) => {
     if (!user || giving) return;
     setGiving(true);
-    const err = await giveSticker(user.id, friend, sticker);
+    const err = await giveSticker(user.id, friend, sticker, giftNote);
     setGiving(false);
     if (err) return setInfo(err);
     haptic.win();
@@ -789,6 +790,7 @@ function StickerBook() {
     if (placed.some((p) => p.id === sticker)) persist(placed.filter((p) => p.id !== sticker));
     setSelected(null);
     setSheet(null);
+    setGiftNote("");
     setInfo(`Sent to ${friendList.find((f) => f.id === friend)?.name ?? "your friend"} 🎁`);
   };
   const unwrap = (g: StickerGift) => {
@@ -870,7 +872,7 @@ function StickerBook() {
   const lockedBgPack = bgPack && !unlocked(bgPack) ? bgPack : null;
   const dailyTray = daily.filter((s) => !onPage.has(s.id));
   // Notes from friends can be stuck in the book too (2026-12-09).
-  const unread = notes.filter((n) => !n.read_at).length;
+  const unread = notes.filter((n) => !n.read_at).length + gotGifts.filter((g) => !g.opened_at).length;
   // Everything waiting to go on a page, for the phone drawer.
   const waitingTray: Art[] = [];
   const noteArts: Art[] = notes.filter((n) => n.read_at).map((n) => stickerById(`note:${n.id}`)!);
@@ -1304,8 +1306,27 @@ function StickerBook() {
       // The mailbox (2026-12-09): sealed notes first, then opened ones as cards.
       const sealed = notes.filter((n) => !n.read_at);
       const opened = notes.filter((n) => n.read_at);
+      const wrappedNow = gotGifts.filter((g) => !g.opened_at);
       return sheetFrame("Your mailbox", <>
-        {notes.length === 0 && (
+        {wrappedNow.map((g) => (
+          <Pressable
+            key={g.id}
+            onPress={() => setSheet({ type: "gift", id: g.id })}
+            className="mb-2 flex-row items-center rounded-2xl px-3 py-3 hover:opacity-90"
+            style={{ backgroundColor: "#FBEAE4", borderWidth: 1.5, borderColor: "#B5443A", gap: 12 }}
+          >
+            <Text style={{ fontSize: 30 }}>🎁</Text>
+            <View className="flex-1">
+              <Text className="font-body text-sm font-bold" style={{ color: INK }}>
+                A sticker from {friendNames.get(g.from_user) ?? "a friend"}
+              </Text>
+              <Text className="font-body text-xs font-semibold" style={{ color: SUB }}>
+                {g.note ? "With a note · " : ""}Tap to unwrap · {fmtDay(new Date(g.created_at))}
+              </Text>
+            </View>
+          </Pressable>
+        ))}
+        {notes.length === 0 && wrappedNow.length === 0 && (
           <Text className="py-6 text-center font-body text-sm font-semibold" style={{ color: SUB }}>
             No notes yet. When a friend leaves you one, it lands here.
           </Text>
@@ -1469,9 +1490,25 @@ function StickerBook() {
         <View className="items-center">
           <ArtSticker id={chosen.id} size={96} />
           <Text className="mt-3 text-center font-body text-base font-bold" style={{ color: INK }}>Give {chosen.name} to {friend.name}?</Text>
-          <Text className="mt-1 text-center font-body text-sm" style={{ color: SUB }}>It leaves your sticker book and lands in theirs.</Text>
+          <View className="mt-3 w-full flex-row items-center rounded-2xl px-4 py-3" style={{ backgroundColor: "#FBEAE4", borderWidth: 1.5, borderColor: "#E8A89E", gap: 10 }}>
+            <Text style={{ fontSize: 18 }}>⚠️</Text>
+            <Text className="flex-1 font-body text-sm font-semibold" style={{ color: "#7A2A26" }}>
+              Once you give it, {chosen.name} is no longer in your collection. It moves to {friend.name}'s book and can't be taken back.
+            </Text>
+          </View>
+          <TextInput
+            value={giftNote}
+            onChangeText={(t) => setGiftNote(t.slice(0, 140))}
+            placeholder={`Add a note for ${friend.name} (optional)`}
+            placeholderTextColor="#A89A86"
+            multiline
+            maxLength={140}
+            className="mt-4 w-full rounded-2xl px-4 py-3 font-body text-base"
+            style={{ backgroundColor: "#FFF9EE", borderWidth: 1.5, borderColor: "#E2D7C4", color: INK, minHeight: 72, textAlignVertical: "top" }}
+          />
+          <Text className="mt-1 self-end font-body text-xs" style={{ color: SUB }}>{giftNote.length}/140</Text>
           <Pressable onPress={() => void give(chosen.id, friend.id)} disabled={giving} className="mt-4 rounded-full px-8 py-3 hover:scale-105" style={{ backgroundColor: "#B5443A", opacity: giving ? 0.6 : 1 }}>
-            <Text className="font-body text-base font-bold text-white">{giving ? "Sending…" : "Give it 🎁"}</Text>
+            <Text className="font-body text-base font-bold text-white">{giving ? "Sending…" : `Give it to ${friend.name} 🎁`}</Text>
           </Pressable>
           <Pressable onPress={() => setSheet({ type: "give", friend: sheet.friend })} className="mt-3 hover:opacity-70">
             <Text className="font-body text-sm font-bold" style={{ color: SUB }}>Pick a different sticker</Text>
@@ -1490,7 +1527,13 @@ function StickerBook() {
             <>
               <ArtSticker id={art.id} size={110} />
               <Text className="mt-3 font-body text-base font-bold" style={{ color: INK }}>{art.name}</Text>
-              <Text className="mt-1 font-body text-sm" style={{ color: SUB }}>It's in your collection now.</Text>
+              {!!g.note && (
+                <View className="mt-3 w-full rounded-2xl px-4 py-3" style={{ backgroundColor: "#FFF3DD", borderWidth: 1, borderColor: "#E8D7B8" }}>
+                  <Text className="font-display text-base italic" style={{ color: INK }}>{g.note}</Text>
+                  <Text className="mt-1 font-body text-xs font-bold" style={{ color: SUB }}>{from}</Text>
+                </View>
+              )}
+              <Text className="mt-2 font-body text-sm" style={{ color: SUB }}>It's in your collection now.</Text>
               <Pressable onPress={() => tapToPlace(art.id)} className="mt-4 rounded-full px-8 py-3 hover:scale-105" style={{ backgroundColor: PURPLE }}>
                 <Text className="font-body text-base font-bold text-white">Put it on this page</Text>
               </Pressable>
@@ -1498,7 +1541,7 @@ function StickerBook() {
           ) : (
             <>
               <Text style={{ fontSize: 84 }}>🎁</Text>
-              <Text className="mt-2 font-body text-sm" style={{ color: SUB }}>{from} gave you one of their daily stickers.</Text>
+              <Text className="mt-2 font-body text-sm" style={{ color: SUB }}>{from} gave you one of their daily stickers{g.note ? ", with a note" : ""}.</Text>
               <Pressable onPress={() => unwrap(g)} className="mt-4 rounded-full px-8 py-3 hover:scale-105" style={{ backgroundColor: "#B5443A" }}>
                 <Text className="font-body text-base font-bold text-white">Open it</Text>
               </Pressable>
