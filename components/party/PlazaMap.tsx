@@ -9,7 +9,9 @@ import { PARTY_ICON, PARTY_ICON_GREY } from "@/lib/partyArt";
 export const dayName = (n: number) => (n === 2 ? "Sunday" : n === 3 ? "Monday" : `day ${n}`);
 
 /** The two round plazas. Booths sit on a ring around the center. */
-export function PlazaMap({ plaza, party, onBooth, still }: { plaza: number; party?: PartyState | null; onBooth?: (b: Booth) => void; still?: boolean }) {
+export function PlazaMap({ plaza, party, onBooth, still, reveal }: { plaza: number; party?: PartyState | null; onBooth?: (b: Booth) => void; still?: boolean; reveal?: boolean }) {
+  // Opening scene: booths pop in one by one, from the middle of the lane outward.
+  const pops = useRef(Array.from({ length: 8 }, () => new Animated.Value(reveal ? 0 : 1))).current;
   const { width } = useWindowDimensions();
   const W = Math.min(width - 36, 524) * (still ? 0.86 : 1);
   const P = PLAZAS[plaza];
@@ -17,13 +19,6 @@ export function PlazaMap({ plaza, party, onBooth, still }: { plaza: number; part
   const H = W * (0.42 + n * 0.2);
   const cx = W / 2;
   const icon = W * 0.27;
-  const bob = useRef(new Animated.Value(0)).current;
-  useEffect(() => {
-    const a = Animated.loop(Animated.sequence([Animated.timing(bob, { toValue: 1, duration: 1400, easing: Easing.inOut(Easing.sin), useNativeDriver: true }), Animated.timing(bob, { toValue: 0, duration: 1400, easing: Easing.inOut(Easing.sin), useNativeDriver: true })]));
-    a.start();
-    return () => a.stop();
-  }, [bob]);
-  const ty = bob.interpolate({ inputRange: [0, 1], outputRange: [0, -4] });
 
   // The lane: an S-curve that winds down the plaza.
   const top = H * 0.05;
@@ -54,6 +49,16 @@ export function PlazaMap({ plaza, party, onBooth, still }: { plaza: number; part
     const ox = cx - side * W * 0.27;
     decor.push(i % 2 ? lamp(ox, q.y + 12) : tree(ox, q.y + 4, 0.9));
   });
+  useEffect(() => {
+    if (!reveal) return;
+    const mid = (spots.length - 1) / 2;
+    const order = spots.map((_, i) => i).sort((a, b) => Math.abs(a - mid) - Math.abs(b - mid));
+    Animated.stagger(
+      170,
+      order.map((i) => Animated.spring(pops[i], { toValue: 1, friction: 5, tension: 70, delay: 900, useNativeDriver: true }))
+    ).start();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [reveal, plaza]);
   const bg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}">
 <rect x="0" y="0" width="${W}" height="${H}" rx="${W * 0.08}" fill="${plaza === 0 ? "#3E3A72" : "#36406E"}"/>
 <path d="${path}" fill="none" stroke="#2A2858" stroke-width="${W * 0.14}" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/>
@@ -67,8 +72,9 @@ ${tree(W * 0.08, H * 0.03 + 24, 0.8)}${tree(W * 0.93, H * 0.98 - 14, 0.8)}
   return (
     <View style={{ width: W, height: H, alignSelf: "center", marginTop: 8 }} pointerEvents={still ? "none" : "auto"}>
       <SvgXml xml={bg} width={W} height={H} style={{ position: "absolute" }} />
-      {spots.map(({ b, x, y, size }) => {
+      {spots.map(({ b, x, y, size }, i) => {
         const open = party ? boothOpen(party.party, b, party.day) : true;
+        const pop = pops[i] ?? pops[0];
         return (
           <Pressable
             key={b}
@@ -78,14 +84,20 @@ ${tree(W * 0.08, H * 0.03 + 24, 0.8)}${tree(W * 0.93, H * 0.98 - 14, 0.8)}
             accessibilityLabel={open || !party ? BOOTH_NAME[b] : `A surprise booth. Opens ${dayName(boothDay(party.party, b))}.`}
             style={{ position: "absolute", left: x - size / 2, top: y - size * 0.62, width: size, alignItems: "center" }}
           >
-            <Animated.View style={{ transform: [{ translateY: open ? ty : 0 }] }}>
-              <SvgXml xml={(open ? PARTY_ICON : PARTY_ICON_GREY)[b]} width={size} height={size * (150 / 180)} />
+            <Animated.View style={{ opacity: pop, transform: [{ scale: pop.interpolate({ inputRange: [0, 1], outputRange: [0.2, 1] }) }] }}>
+              {open ? (
+                <BoothLife booth={b} size={size}>
+                  <SvgXml xml={PARTY_ICON[b]} width={size} height={size * (150 / 180)} />
+                </BoothLife>
+              ) : (
+                <SvgXml xml={PARTY_ICON_GREY[b]} width={size} height={size * (150 / 180)} />
+              )}
             </Animated.View>
-            <View className="rounded-full px-2.5 py-1" style={{ backgroundColor: open ? CREAM : "#D9D3E4", marginTop: -6, maxWidth: size * 1.4 }}>
+            <Animated.View style={{ opacity: pop, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4, backgroundColor: open ? CREAM : "#D9D3E4", marginTop: -6, maxWidth: size * 1.4 }}>
               <Text className="text-center font-body text-[11px] font-extrabold" style={{ color: open ? INK : "#6B6478" }} numberOfLines={2}>
                 {open || !party ? BOOTH_NAME[b] : `🔒 Opens ${dayName(boothDay(party.party, b))}`}
               </Text>
-            </View>
+            </Animated.View>
           </Pressable>
         );
       })}
@@ -93,3 +105,101 @@ ${tree(W * 0.08, H * 0.03 + 24, 0.8)}${tree(W * 0.93, H * 0.98 - 14, 0.8)}
   );
 }
 
+
+// ─── Each booth's own little animation (from the prototype) ─────────────────
+type Fx = "sway" | "steam" | "smoke" | "glide" | "flash" | "glow" | "hop" | "twinkle" | "bubble" | "wave";
+const FX: Record<Booth, Fx[]> = {
+  gifts: ["twinkle", "sway"],
+  santa: ["hop"],
+  soup: ["steam"],
+  gluhwein: ["steam"],
+  fondue: ["bubble"],
+  cheese: ["steam"],
+  cabin: ["smoke", "glow"],
+  match: ["hop"],
+  wish: ["glow"],
+  center: ["wave"],
+  booth: ["flash"],
+  trivia: ["wave"],
+  rink: ["glide"],
+};
+
+function useLoop(ms: number, delay = 0) {
+  const v = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    const l = Animated.loop(Animated.sequence([Animated.delay(delay), Animated.timing(v, { toValue: 1, duration: ms, easing: Easing.inOut(Easing.sin), useNativeDriver: true }), Animated.timing(v, { toValue: 0, duration: 0, useNativeDriver: true })]));
+    l.start();
+    return () => l.stop();
+  }, [v, ms, delay]);
+  return v;
+}
+
+function Puff({ size, x, color, delay, rise = 0.32 }: { size: number; x: number; color: string; delay: number; rise?: number }) {
+  const v = useLoop(2000, delay);
+  return (
+    <Animated.View
+      pointerEvents="none"
+      style={{
+        position: "absolute",
+        left: x,
+        top: size * 0.12,
+        width: size * 0.09,
+        height: size * 0.09,
+        borderRadius: size,
+        backgroundColor: color,
+        opacity: v.interpolate({ inputRange: [0, 0.2, 1], outputRange: [0, 0.85, 0] }),
+        transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [0, -size * rise] }) }, { scale: v.interpolate({ inputRange: [0, 1], outputRange: [0.6, 1.6] }) }],
+      }}
+    />
+  );
+}
+
+function BoothLife({ booth, size, children }: { booth: Booth; size: number; children: React.ReactNode }) {
+  const fx = FX[booth] ?? [];
+  const swing = useLoop(2600);
+  const fast = useLoop(1300);
+  const slow = useLoop(3200);
+  const has = (f: Fx) => fx.includes(f);
+  const transforms: object[] = [];
+  if (has("sway") || has("wave")) transforms.push({ rotate: swing.interpolate({ inputRange: [0, 0.5, 1], outputRange: ["-2.5deg", "2.5deg", "-2.5deg"] }) });
+  if (has("hop")) transforms.push({ translateY: fast.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0, -5, 0] }) });
+  if (has("glide")) transforms.push({ translateX: slow.interpolate({ inputRange: [0, 0.5, 1], outputRange: [-6, 6, -6] }) });
+  if (!transforms.length) transforms.push({ translateY: slow.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0, -3, 0] }) });
+  return (
+    <View style={{ width: size, height: size * (150 / 180) }}>
+      {has("glow") && (
+        <Animated.View
+          pointerEvents="none"
+          style={{ position: "absolute", left: size * 0.15, top: size * 0.05, width: size * 0.7, height: size * 0.7, borderRadius: size, backgroundColor: "#FFD86B", opacity: fast.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0.08, 0.32, 0.08] }) }}
+        />
+      )}
+      <Animated.View style={{ transform: transforms }}>{children}</Animated.View>
+      {has("steam") && [0, 1, 2].map((i) => <Puff key={i} size={size} x={size * (0.42 + i * 0.07)} color="#FFFFFF" delay={i * 600} />)}
+      {has("smoke") && [0, 1].map((i) => <Puff key={i} size={size} x={size * 0.62} color="#E8E2F2" delay={i * 1000} rise={0.4} />)}
+      {has("bubble") && [0, 1, 2].map((i) => <Puff key={i} size={size} x={size * (0.38 + i * 0.1)} color="#8A5A3A" delay={i * 500} rise={0.18} />)}
+      {has("twinkle") &&
+        [0, 1, 2, 3].map((i) => (
+          <Animated.View
+            key={i}
+            pointerEvents="none"
+            style={{
+              position: "absolute",
+              left: size * [0.38, 0.58, 0.45, 0.62][i],
+              top: size * [0.22, 0.32, 0.45, 0.52][i],
+              width: 6,
+              height: 6,
+              borderRadius: 3,
+              backgroundColor: ["#FFD86B", "#F28FA6", "#8FC1E3", "#fff"][i],
+              opacity: (i % 2 ? fast : slow).interpolate({ inputRange: [0, 0.5, 1], outputRange: [0.2, 1, 0.2] }),
+            }}
+          />
+        ))}
+      {has("flash") && (
+        <Animated.View
+          pointerEvents="none"
+          style={{ position: "absolute", left: size * 0.3, top: size * 0.1, width: size * 0.4, height: size * 0.4, borderRadius: size, backgroundColor: "#fff", opacity: slow.interpolate({ inputRange: [0, 0.82, 0.86, 0.92, 1], outputRange: [0, 0, 0.95, 0, 0] }) }}
+        />
+      )}
+    </View>
+  );
+}
