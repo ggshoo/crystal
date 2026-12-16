@@ -4,7 +4,243 @@ Append-only historical record of major work sessions. Newest entries at the top.
 
 Each entry should answer: what changed, what was decided, what's left.
 
+## 2026-12-16 · Christmas Market implementation pass
+
+**Agent:** Codex
+**Branch:** main
+
+### Completed
+
+- Added server-owned station flows in migration `024_party_station_flows.sql`: Varwick donation ledger, one-per-day soup craft, trivia entry fee, and persistent community-tree ornaments.
+- Built the Soup Kitchen donation/craft UI, Gift Tree ornament placement, purple Glühwein identity, 30-question-per-level Trivia Tent, Christmas bag, and routed Christmas Sticker Craft booth.
+- Reworked the Sticker Booth into four timed photos with five props, a two-prop limit, eight expressions, random participating friends, and a market-day appearance choice.
+- Changed the Wish station to the anonymous Christmas Wish Cathedral with candle messages, updated Friends grape captions/book title presentation, and kept challenge copy concise.
+- Toy Workshop day difficulty and party audio exit cleanup remain in the same implementation set.
+
+### Open at log-off
+
+- Typecheck and ESLint did not finish within the available command window; `git diff --check` passed.
+- The donation ledger records the community obligation; real-world $5/$1 settlement still needs charity authorization, funding, receipts, reconciliation, and legal/tax review.
+
+## 2026-12-16 · Sticker Booth appearance retention decision
+
+**Agent:** Codex
+**Branch:** main
+
+### Completed
+
+- Confirmed the current repository has no Sticker Booth/photo-strip route, camera flow, props, expressions, or completion screen to modify.
+- Recorded the requested post-photo choice in the roadmap and active tasks: after four photos, visitors choose whether the selected props and expression remain on their grape/profile for the rest of the market day or revert at session end.
+
+### Open at log-off
+
+- Build the underlying Sticker Booth flow before wiring this completion choice; tracked as `F-005`.
+
+## 2026-12-16 · Skating pond/rink audit
+
+**Agent:** Codex
+**Branch:** main
+
+### Completed
+
+- Searched the current app, assets, and Git history for the skating pond/rink.
+- Confirmed the checkout contains no skating pond/rink screen or interactive skating feature; only seasonal snow and ice-skate sticker artwork exists.
+- Recorded a rebuild task as `F-006` so the old rink look can be restored once a reference or route is identified.
+
+### Open at log-off
+
+- Need a screenshot, route name, or old implementation reference to rebuild the intended experience without guessing.
+
+## 2026-12-16 · Christmas Market party reward bag
+
+**Agent:** Codex
+**Branch:** main
+
+### Completed
+
+- Confirmed there is no Christmas Market party card, Cocoa Cabin route, or event reward flow in the current checkout.
+- Recorded the requested presentation as `F-007`: a bottom “Christmas bag” on the party card showing event-earned stickers and explaining that they will also be added to Sticker Collection.
+
+### Open at log-off
+
+- Build the event reward model and party card before wiring Cocoa Cabin and other market locations to it.
+
+## 2026-12-16 · Christmas Sticker Party craft station
+
+**Agent:** Codex
+**Branch:** main
+
+### Completed
+
+- Recorded a new Christmas Sticker Party booth where visitors make their own sticker.
+- Defined the intended reward outcome: the finished custom sticker is earned, appears in the Christmas bag, and is added to Sticker Collection.
+
+### Open at log-off
+
+- The event shell does not exist yet. Decide the craft controls, whether visitors can make one or multiple stickers, and how custom sticker art is stored before implementation; tracked as `F-008`.
+
+## 2026-12-16 · Vermont Cheese Melt game audit
+
+**Agent:** Codex
+**Branch:** main
+
+### Completed
+
+- Searched the app, assets, and Git history for the Vermont Cheese Melt booth.
+- Confirmed that no booth or game exists; only a `cheese-board` sticker asset is present.
+- Recorded a full redesign/build task as `F-009`, emphasizing clear goals, playful interaction, immediate feedback, and an earned sticker reward.
+
+### Open at log-off
+
+- Create the Christmas Market event shell and define the game concept before implementing the booth.
+
+## 2026-12-16 · Chocolate Fondue game audit
+
+**Agent:** Codex
+**Branch:** main
+
+### Completed
+
+- Searched the app, assets, and Git history for a Chocolate Fondue booth.
+- Confirmed there is no booth or game implementation.
+- Recorded a full build task as `F-010`, including clear progress, playful interaction, and an earned sticker reward.
+
+### Open at log-off
+
+- Create the Christmas Market event shell and define the fondue game concept before implementation.
+
+## 2026-12-16 · Gift Tree station requirement
+
+**Agent:** Codex
+**Branch:** main
+
+### Completed
+
+- Confirmed there is no Gift Tree station, ornament box, community-tree placement, or gift-opening flow in the current checkout.
+- Recorded the requested interaction as `F-011`: persistent ornament box, place ornament, hover for the hanger’s display name, then open the gift.
+- Recorded the required station copy: “You are an important part of this community. Thank you for showing up. Choose an ornament to place on the community tree and receive your gift”.
+
+### Open at log-off
+
+- Build the event shell and decide how ornament ownership, placement, display names, and one-time gift claims are stored and protected.
+
+## 2026-12-16 · Varwick Soup Kitchen requirements
+
+**Agent:** Codex
+**Branch:** main
+
+### Completed
+
+- Confirmed there is no Varwick Soup Kitchen booth, game-points economy, or donation implementation in the current checkout or Git history.
+- Recorded the requested donation paths: 50 earned points should fund an actual $5 donation; donating one owned sticker should represent $1 and remove that sticker from the user’s collection.
+- Recorded a server-controlled community donation total, rotating Boxing Day manager facts for December 26–27, revised station instructions, and one daily stew/customer soup bowl sticker craft after donating.
+
+### Open at log-off
+
+- Before implementation or launch copy, confirm the warming center’s authorization, who funds the dollar amounts, payment/processor flow, receipts, reconciliation, tax/legal treatment, and anti-abuse rules. Donation totals must come from an auditable server ledger, not client state.
+
+## 2026-12-16 · Sign-in grape profile
+
+**Agent:** Codex
+**Branch:** main
+
+### Completed
+
+- Added an inline grape profile card as the first content on `/sign-in`; it is not a separate customization button.
+- Added four local grape colors and the live caption “name in color sporting sticker.”
+- Reused earned/equipped inventory so only earned stickers can be toggled from the card.
+- Added `bodyColor`/`bodyShade` props to `GrapeCompanion` and device-local color persistence in `lib/grapeProfile.ts`.
+
+### Open at log-off
+
+- Color is currently device-local and is not yet synced to Supabase or shown to Friends; integrate it with the broader appearance profile work in `P-001` when that feature is built.
+
+## 2026-12-16 · Anonymous Christmas wish cathedral
+
+**Agent:** Codex
+**Branch:** main
+
+### Completed
+
+- Added `/wish-booth`, linked from the Sticker book menu and labeled “Christmas wish cathedral.”
+- Added a “light a candle” form for a general prayer or wish; there is no friend recipient.
+- Added a shared candle wall where tapping a candle reveals only its message.
+- Added `020_candle_wishes.sql` with RLS, server-owned RPCs, a five-per-hour rate limit, and no client access to `user_id`.
+- Updated the privacy page, architecture, data model, security guidance, release checklist, README, and decision log.
+
+### Open at log-off
+
+- Apply migration `020_candle_wishes.sql` in Supabase and test the guest flow on web and a physical device.
+- Verify the fifth/sixth submission boundary and confirm a direct table select is denied.
+- No commit or push was performed.
+
+## 2026-12-16 · In-app feedback and admin notification
+
+**Agent:** Codex
+**Branch:** main
+
+### Completed
+
+- Added a persistent corner `feedback` button for signed-in and anonymous sessions.
+- Added a modal form that accepts either feedback or a question, with a 4,000-character limit and mobile keyboard handling.
+- Added `feedback_submissions` with insert-only RLS and a five-submissions-per-hour server-side limit.
+- Added `send-feedback` Supabase Edge Function, which authenticates the session, stores the message, and notifies `zhsu@uci.edu` through Resend.
+- Updated the privacy page and engineering documentation to describe feedback storage, admin notification, and failure behavior.
+
+### Open at log-off
+
+- Migration `019_feedback_submissions.sql` must be applied in Supabase.
+- `send-feedback` must be deployed with the existing `RESEND_API_KEY`; optional `FEEDBACK_FROM`, `FEEDBACK_ADMIN_EMAIL`, and `APP_URL` can override defaults.
+- End-to-end email delivery still needs testing.
+
+## 2026-12-16 · Documentation refresh
+
+**Agent:** Codex
+**Branch:** main
+
+### Completed
+
+- Rewrote `README.md` around the current app rather than the early scaffold.
+- Added a documentation index plus thorough development, data-model, security, and release-checklist guides.
+- Replaced the stale architecture overview with the current route map, state ownership, reflection flow, reward model, social access model, and analytics boundary.
+- Updated the Supabase migration guide to describe the historical numbering quirks and safe verification/reset boundaries.
+- Replaced the early bootstrap roadmap with a current launch roadmap and marked the PRD as vision/history where it diverges from shipped social/sticker behavior.
+- Synchronized `current_state.md`, `active_tasks.md`, and `handoff.md` with the documentation pass.
+
+### Verification
+
+- `git diff --check` was run after the documentation edits.
+- No application code, migrations, secrets, or production systems were changed.
+
+### Open at log-off
+
+- Companion appearance work remains pending (`P-001`).
+- Production migration state and App Store readiness still need human/dashboard verification.
+- Typecheck, lint, and production export should be run after reviewing the docs.
+
 ---
+
+## 2026-12-15 · Corrected sticker earning rules
+
+**Agent:** Codex
+**Branch:** main
+
+### Completed
+
+- Changed the sticker book to derive one ordinary sticker per unique check-in day, including repeated feelings.
+- Kept milestone and physical stickers separate from ordinary daily stickers and only include them after they are earned.
+- Stopped the collection from rendering the full sticker catalog as if those items were owned.
+- Added stable daily sticker IDs so repeated sticker art can be placed separately on the page.
+- Kept old placed-page data readable by making the new `Placed.id` field optional.
+
+### Verification
+
+- Targeted `git diff --check` passes.
+- TypeScript verification was attempted but the local `tsc` process stalled without producing diagnostics and was stopped; no code error output was returned.
+
+### Open context
+
+- The current codebase has no number/letter sticker definitions. If those are intended as a future sticker family, they need designs and explicit earning rules before being added.
 
 ## 2026-11-30 · Feelings wheel motion
 
@@ -21,7 +257,7 @@ Added a soft entrance and a small outward hover lift with a stationary hit area 
 
 - **D-004 resolved** — nothing required in Quick Capture (no emotion, no note — just tap save). Updated in PRD §13.
 - **Migration `supabase/008_quick_capture.sql`** — made `mind_score / body_score / heart_score / emotion_id` nullable on `daily_checkins`; added `capture_mode` discriminator ('quick' | 'deep' with default 'deep'), `quick_emotion_primary` (constrained text), `quick_note` (text). Existing rows default to 'deep' safely.
-- **`lib/history.ts`** — HistoryEntry gains capture_mode + quick_* fields; deep fields are nullable. Switched joins from `!inner` to left joins so Quick Capture rows don't get filtered out. shapeRow handles all new fields.
+- **`lib/history.ts`** — HistoryEntry gains capture*mode + quick*\* fields; deep fields are nullable. Switched joins from `!inner` to left joins so Quick Capture rows don't get filtered out. shapeRow handles all new fields.
 - **`lib/analytics.ts`** — `trackCheckinSaved` signature updated to require `capture_mode`; mind/body/heart/emotion_primary are now optional so Quick Capture can fire without them.
 - **`app/(flow)/done.tsx`** — passes `capture_mode: 'deep'` on save.
 - **`app/quick-capture.tsx`** — new screen. 7 primary emotion buttons in a wrap grid (2 rows), optional one-line text, big save button. Saves via upsert against `daily_checkins`. Renders success state with grape mirroring picked emotion. "Take a deeper reflection instead" secondary link on success screen.
@@ -150,6 +386,7 @@ Added a soft entrance and a small outward hover lift with a stationary hit area 
 **Branch:** `main`
 
 ### Completed
+
 - Created `docs/pm_portfolio/` with 4 files: README, user_interviews, ab_testing, skills.
 - Locked in north star: % of WAU hitting 5-day journal streak.
 - Locked in 4 input metrics: day-1 retention, day-2 retention, journal completion rate, hat unlock rate.
@@ -160,14 +397,17 @@ Added a soft entrance and a small outward hover lift with a stationary hit area 
 - Added 9 PM tasks (PM-001 through PM-009) to `active_tasks.md`.
 
 ### Decisions made
+
 - Skills tracker uses traffic-light system: 🟢 evidence-backed (safe to claim), 🟡 in progress, 🔴 don't lead with this.
 - Two-moves-this-week framing: PostHog + day-2 case study skeleton first, then interviews + experiment.
 - For Crystal's traffic level, accept directional A/B tests + qualitative pairing rather than chasing statistical purity.
 
 ### Open at log-off
+
 - Same as previous entries plus the new PM-NNN tasks.
 
 ### Notable
+
 - Day-2 grape unlock is now positioned as the FIRST experiment, not just a feature. The work she's already done becomes a portfolio artifact, not just a build item.
 - The AI Generalist framework itself was marked as a 🟢 evidence-backed PM skill (AI fluency). The thing we built today is recursively useful for her job hunt.
 
@@ -179,19 +419,23 @@ Added a soft entrance and a small outward hover lift with a stationary hit area 
 **Branch:** `main`
 
 ### Completed
+
 - Created `ai_context/ai_prompts.md` with 6 standardized prompts (Kickoff, Takeover, Emergency Handoff, Continue, Audit, Recovery).
 - Rewrote `ai_context/START_HERE.md` as a 7-principle constitution: every AI is a generalist, project memory beats conversation memory, write for a competent stranger.
 - Updated `ai_context/communication_protocol.md` to add `ai_prompts.md` to the file role table.
 - Added `Prompt library` section to `START_HERE.md` so agents recognize prompt patterns even when the human paraphrases.
 
 ### Decisions made
+
 - The protocol now explicitly treats prompt templates as part of the agent infrastructure, not just documentation.
 - The constitution principles are listed in `START_HERE.md` as non-negotiable for all agents (Claude / Codex / ChatGPT / Cursor / Windsurf / Gemini).
 
 ### Open at log-off
+
 - Same as previous entry: T-001 (push pending), T-002 (migration), T-003 (streak rule), T-005 (PNG assets).
 
 ### Notable
+
 - The "Continue Working" prompt is intentionally one word. If an agent doesn't behave correctly on a bare "continue", the constitution wasn't loaded and the human should re-invoke the Kickoff prompt.
 
 ---
@@ -234,7 +478,7 @@ Added a soft entrance and a small outward hover lift with a stationary hit area 
 
 ### Notable debugging
 
-- Spent significant time on the "smile/frown" bug. The default mouth path I shipped was actually a frown. Root cause: SVG Y increases downward, so a smile needs control-point Y *larger* than endpoint Y (curve dips down in middle = ∪ = smile). The previous code had control Y *smaller* than endpoints (∩ = frown). I rendered a live preview widget in chat to confirm visually before changing code.
+- Spent significant time on the "smile/frown" bug. The default mouth path I shipped was actually a frown. Root cause: SVG Y increases downward, so a smile needs control-point Y _larger_ than endpoint Y (curve dips down in middle = ∪ = smile). The previous code had control Y _smaller_ than endpoints (∩ = frown). I rendered a live preview widget in chat to confirm visually before changing code.
 - The "nothing loads" crash had a different root cause: a Zustand selector returning a fresh array every render → infinite loop. Future agents: never select a method from a Zustand store that returns an array. Use a derived hook with `useMemo`.
 
 ---
@@ -273,15 +517,72 @@ This log entry consolidates ~6 months of pre-framework work that was previously 
 **Duration:** rough time / # of compactions
 
 ### Completed
+
 - bullet
 - bullet
 
 ### Decisions made
+
 - D-NNN reference if it touched an open decision
 
 ### Open at log-off
+
 - references to active task IDs
 
 ### Notable debugging / context worth preserving
+
 - anything the next agent will thank you for
 ```
+## 2026-12-16 · Glühwein station visual requirement
+
+**Agent:** Codex
+**Branch:** `main`
+
+### Completed
+
+- Confirmed no station/event implementation exists in the checkout.
+- Recorded the requirement that Glühwein be visually distinct from Varwick Soup Kitchen and purple-led as `F-013`.
+
+### Open
+
+- Implement the station once the event shell and station design system exist.
+## 2026-12-16 · Trivia Tent requirements
+
+**Agent:** Codex
+**Branch:** `main`
+
+### Completed
+
+- Confirmed there is no Trivia Tent screen, question bank, or points-spending flow in the checkout.
+- Recorded `F-014`: each game costs 10 server-verified earned points, and every difficulty level needs at least 30 questions selected randomly per game.
+
+### Open
+
+- Build the event station, curate the question banks, and define within-session repeat rules and game rewards.
+## 2026-12-16 · Toy Workshop daily matching
+
+**Agent:** Codex
+**Branch:** `main`
+
+### Completed
+
+- Replaced the static emoji matching deck with three party-day-specific grape-color decks.
+- Day 1 uses 8 pairs/60 seconds, day 2 uses 10 pairs/52 seconds, and day 3 uses 12 pairs/45 seconds.
+- Cards now reveal the same grape artwork in different colors; the final day is labeled as the hardest deck.
+
+### Open
+
+- Tune the exact colors and time limits after visual playtesting.
+## 2026-12-16 · Christmas Market sound exit cleanup
+
+**Agent:** Codex
+**Branch:** `main`
+
+### Completed
+
+- Added root pathname cleanup that stops and unloads the shared party audio whenever navigation leaves `/party`.
+- Kept audio continuous while moving between the market map and individual booths.
+
+### Open
+
+- Verify audio behavior on web and native devices during final party playtesting.

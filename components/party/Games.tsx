@@ -4,8 +4,8 @@ import { Animated, Easing, Pressable, Text, useWindowDimensions, View } from "re
 import { BoothShell, EarnedSticker, useEarn } from "@/components/party/BoothShell";
 import { Body, Btn, Card, GOLD, INK, Kicker, NAVY, RED, SUB } from "@/components/party/ui";
 import { WearingGrape } from "@/components/WearingGrape";
-import { type Game, leaderboard, type LeaderRow, submitScore } from "@/lib/party";
-import { TRIVIA } from "@/lib/partyTrivia";
+import { loadParty, startTrivia, type Game, leaderboard, type LeaderRow, submitScore } from "@/lib/party";
+import { TRIVIA_BANK, type TriviaQuestion } from "@/lib/partyTriviaBank";
 
 /** Crystal — the party games and their leaderboards (2026-12-16). */
 
@@ -144,13 +144,34 @@ export function CheeseMelt() {
   );
 }
 
-// ─── Toy Workshop: Ornament Match, 8 pairs in 60 seconds ────────────────────
-const ORNAMENTS = ["🎄", "⭐", "🔔", "🎁", "🦌", "⛄️", "🍭", "🧦"];
+// ─── Toy Workshop: daily grape-color matching ────────────────────────────────
+// Each party day has a different deck. The final day deliberately has the most
+// pairs and the shortest clock, so it feels like the workshop's finale.
+const MATCH_DAYS = [
+  {
+    day: 1,
+    pairs: ["#CDB6EA", "#F28FA6", "#FFD86B", "#8FC1E3", "#A8CC8C", "#F4A261", "#D98BA7", "#86C5B4"],
+    seconds: 60,
+  },
+  {
+    day: 2,
+    pairs: ["#8E5CB8", "#E8894A", "#F4C542", "#6FA8DC", "#6B9B62", "#E76F51", "#B879A6", "#5EA8A0", "#D9A15E", "#A9C7EA"],
+    seconds: 52,
+  },
+  {
+    day: 3,
+    pairs: ["#7B4BA3", "#C8352E", "#E0A82E", "#3F7CAC", "#4E7E5C", "#B5443A", "#9A4D83", "#3E8C84", "#B76E3A", "#5679A8", "#8A6446", "#D45D79"],
+    seconds: 45,
+  },
+] as const;
+
 export function OrnamentMatch() {
   const { got, claim } = useEarn();
-  const [cards, setCards] = useState<{ e: string; done: boolean }[]>([]);
+  const [partyDay, setPartyDay] = useState(1);
+  const [cards, setCards] = useState<{ color: string; done: boolean }[]>([]);
   const [open, setOpen] = useState<number[]>([]);
-  const [left, setLeft] = useState(60);
+  const config = MATCH_DAYS[Math.min(Math.max(partyDay, 1), MATCH_DAYS.length) - 1];
+  const [left, setLeft] = useState(config.seconds);
   const [playing, setPlaying] = useState(false);
   const [result, setResult] = useState<{ win: boolean; secs: number; pts: number | null } | null>(null);
   const [key, setKey] = useState(0);
@@ -158,11 +179,17 @@ export function OrnamentMatch() {
   const { width } = useWindowDimensions();
   const size = Math.min(78, (Math.min(width, 560) - 36 - 36 - 30) / 4);
 
+  useEffect(() => {
+    void loadParty().then((state) => setPartyDay(state?.day ?? 1));
+  }, []);
+
   const start = () => {
-    const deck = [...ORNAMENTS, ...ORNAMENTS].map((e) => ({ e, r: Math.random(), done: false })).sort((a, b) => a.r - b.r);
-    setCards(deck.map(({ e }) => ({ e, done: false })));
+    const deck = [...config.pairs, ...config.pairs]
+      .map((color) => ({ color, r: Math.random(), done: false }))
+      .sort((a, b) => a.r - b.r);
+    setCards(deck.map(({ color }) => ({ color, done: false })));
     setOpen([]);
-    setLeft(60);
+    setLeft(config.seconds);
     setResult(null);
     setPlaying(true);
     started.current = Date.now();
@@ -183,19 +210,19 @@ export function OrnamentMatch() {
   useEffect(() => {
     if (!playing) return;
     const t = setInterval(() => {
-      const l = 60 - Math.floor((Date.now() - started.current) / 1000);
+      const l = config.seconds - Math.floor((Date.now() - started.current) / 1000);
       setLeft(Math.max(0, l));
       if (l <= 0) void finish(false);
     }, 250);
     return () => clearInterval(t);
-  }, [playing, finish]);
+  }, [playing, finish, config.seconds]);
   const tap = (i: number) => {
     if (!playing || cards[i].done || open.includes(i) || open.length === 2) return;
     const o = [...open, i];
     setOpen(o);
     if (o.length === 2) {
       const [a, b] = o;
-      if (cards[a].e === cards[b].e) {
+      if (cards[a].color === cards[b].color) {
         const next = cards.map((c, j) => (j === a || j === b ? { ...c, done: true } : c));
         setTimeout(() => {
           setCards(next);
@@ -206,16 +233,19 @@ export function OrnamentMatch() {
     }
   };
   return (
-    <BoothShell booth="match" line="Welcome to my workshop! Match all 8 ornament pairs before the clock runs out.">
+    <BoothShell booth="match" line="Welcome to my workshop! Match today's grape-color pairs before the clock runs out.">
       {got && <EarnedSticker slot="match" />}
       <Card style={{ alignItems: "center" }}>
-        <Kicker color={RED}>{playing ? `${left} seconds left` : "8 pairs · 60 seconds"}</Kicker>
+        <Kicker color={RED}>{playing ? `${left} seconds left` : `Day ${config.day} · ${config.pairs.length} pairs · ${config.seconds} seconds`}</Kicker>
+        <Body center style={{ marginTop: 4, color: SUB }}>
+          {config.day === 3 ? "Final day · hardest deck" : `Same grape, new colors · ${config.day === 1 ? "warm-up" : "getting trickier"}`}
+        </Body>
         <View className="mt-3 flex-row flex-wrap justify-center" style={{ gap: 8, width: size * 4 + 30 }}>
-          {(cards.length ? cards : Array.from({ length: 16 }, () => ({ e: "", done: false }))).map((c, i) => {
+          {(cards.length ? cards : Array.from({ length: config.pairs.length * 2 }, () => ({ color: "", done: false }))).map((c, i) => {
             const up = c.done || open.includes(i);
             return (
               <Pressable key={i} onPress={() => tap(i)} style={{ width: size, height: size, borderRadius: 14, backgroundColor: up ? "#fff" : RED, borderWidth: 2, borderColor: c.done ? "#4E7E5C" : INK, alignItems: "center", justifyContent: "center", opacity: c.done ? 0.6 : 1 }}>
-                <Text style={{ fontSize: size * 0.45 }}>{up ? c.e : "✦"}</Text>
+                {up && c.color ? <WearingGrape color={c.color} size={size * 0.68} /> : <Text style={{ fontSize: size * 0.45 }}>✦</Text>}
               </Pressable>
             );
           })}
@@ -243,7 +273,7 @@ export function TriviaTent() {
   const [done, setDone] = useState<{ right: number; pts: number | null } | null>(null);
   const [key, setKey] = useState(0);
   const [board, setBoard] = useState<"easy" | "hard">("easy");
-  const qs = level ? TRIVIA[level] : [];
+  const [qs, setQs] = useState<TriviaQuestion[]>([]);
   const secs = level === "hard" ? 12 : 20;
 
   const finish = useCallback(
@@ -285,16 +315,24 @@ export function TriviaTent() {
   }, [level, left, picked, next]);
 
   const begin = (lv: "easy" | "hard") => {
-    setLevel(lv);
-    setQ(0);
-    setRight(0);
-    setPicked(null);
-    setDone(null);
-    setLeft(lv === "hard" ? 12 : 20);
+    void startTrivia(lv).then((r) => {
+      if (typeof r === "string") {
+        setDone({ right: -1, pts: null });
+        return;
+      }
+      const shuffled = [...TRIVIA_BANK[lv]].sort(() => Math.random() - 0.5);
+      setQs(shuffled);
+      setLevel(lv);
+      setQ(0);
+      setRight(0);
+      setPicked(null);
+      setDone(null);
+      setLeft(lv === "hard" ? 12 : 20);
+    });
   };
   const cur = qs[q];
   return (
-    <BoothShell booth="trivia" line="Step right up! How well do you know Christmas? Hard questions are worth three times as much.">
+    <BoothShell booth="trivia" line="Step right up! Each game costs 10 points. Choose a level and try a fresh random set of Christmas questions.">
       {got && <EarnedSticker slot="trivia" />}
       {level && cur ? (
         <Card>
@@ -336,13 +374,13 @@ export function TriviaTent() {
         <Card>
           <Kicker color={RED}>Pick a level</Kicker>
           <View style={{ marginTop: 10, gap: 10 }}>
-            <Btn label="Easy · 10 points each · 20 seconds" color="#4E7E5C" onPress={() => begin("easy")} />
-            <Btn label="Hard · 30 points each · 12 seconds" color={RED} onPress={() => begin("hard")} />
+            <Btn label="Easy · 10 point entry · 20 seconds" color="#4E7E5C" onPress={() => begin("easy")} />
+            <Btn label="Hard · 10 point entry · 12 seconds" color={RED} onPress={() => begin("hard")} />
           </View>
-          <Body style={{ marginTop: 8, fontSize: 13, color: SUB }}>Get 5 right at either level for the Trivia Star sticker.</Body>
+          <Body style={{ marginTop: 8, fontSize: 13, color: SUB }}>Each level has 30 questions. Get 5 right at either level for the Trivia Star sticker.</Body>
         </Card>
       )}
-      {done && <ResultCard title={`${done.right} of 7 right!`} pointsEarned={done.pts} onAgain={() => setDone(null)} />}
+      {done && <ResultCard title={done.right < 0 ? "You need 10 points to play" : `${done.right} of ${qs.length} right!`} pointsEarned={done.pts} onAgain={() => setDone(null)} />}
       <View className="flex-row justify-center" style={{ gap: 8 }}>
         {(["easy", "hard"] as const).map((l) => (
           <Pressable key={l} onPress={() => setBoard(l)} className="rounded-full px-4 py-1.5" style={{ backgroundColor: board === l ? GOLD : "rgba(255,255,255,0.14)" }}>

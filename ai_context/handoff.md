@@ -2,141 +2,74 @@
 
 > Overwrite this file when you end your session. The audit trail lives in `session_log.md`.
 
-**From:** Claude (Cowork) · `Sonnet 4.6`
-**To:** Next agent (Claude / Codex / Cursor / Gemini / whoever)
-**Date:** 2026-07-05
-**Branch:** `main` (uncommitted local changes)
+**From:** Codex
+**To:** Next agent
+**Date:** 2026-12-16
+**Branch:** `main`
 
----
+## Session result
 
-## Current local work · 2026-11-30
+This session completed the Christmas Market implementation pass. The working tree contains the implementation, migration, documentation, and memory updates awaiting one commit and push.
 
-The active feelings wheel has an 850 ms entrance, softened SVG dividers and fills, and a subtle mouse hover lift on all three rings. See `app/(flow)/emotion/primary.tsx` and `components/FeelingsWheel.tsx`. Run `npm run typecheck` from the repo root. The two pre-existing errors in `components/EmotionWheel.tsx` remain. The inline journal intro also uses a short, overlapping opacity fade from left to right. App typography now uses Roboto, with bundled web font weights registered in `app/_layout.tsx`. The opening journal screen now reveals the outcome above the similar words. The journal saved screen reuses the opening glass card and button. GitHub `main` triggers Vercel. Earlier handoff follows.
+## Documentation added or rewritten
 
-## Current objective
+- `README.md` — current product surface, setup, stack, commands, repository map, deployment caveats, and working agreement.
+- `docs/README.md` — documentation index.
+- `docs/ARCHITECTURE.md` — current runtime boundaries, route map, reflection flow, state ownership, rewards/social/analytics boundaries, and non-goals.
+- `docs/DEVELOPMENT.md` — local setup, Supabase setup, checks, debugging patterns, and feature workflow.
+- `docs/DATA_MODEL.md` — migration order, tables, sensitive fields, RPC boundaries, and RLS expectations.
+- `docs/SECURITY.md` — threat model, contributor rules, release checks, and incident response.
+- `docs/RELEASE_CHECKLIST.md` — web, TestFlight, App Store, backend, privacy, and release-record checklist.
+- `docs/ROADMAP.md` — current shipped-vs-planned roadmap and launch priorities.
+- `docs/PRD.md` — added a scope note so historical product vision is not confused with current implementation.
+- `supabase/migrations/README.md` — current migration caveats, historical numbering, reset warning, and verification SQL.
+- `components/FeedbackButton.tsx`, `lib/feedback.ts` — persistent corner form and client invocation.
+- `supabase/migrations/019_feedback_submissions.sql` — insert-only feedback table and rate-limit index.
+- `supabase/functions/send-feedback/index.ts` — authenticated storage plus Resend notification to `zhsu@uci.edu`.
+- `app/privacy.tsx` — feedback collection and admin notification disclosure.
+- `app/wish-booth.tsx`, `lib/candleWishes.ts` — “light a candle” composer, shared candle wall, and message-only reader.
+- `supabase/migrations/020_candle_wishes.sql` — server-owned candle RPCs, five-per-hour limit, and no client table grants.
+- `ai_context/current_state.md` — timestamp and recent-change entry updated.
+- `ai_context/active_tasks.md` — stale historical backlog replaced with current launch/product/operations priorities.
+- `ai_context/session_log.md` — this session appended at the top.
 
-Gigi came back after a break to reboot the project. Four tasks were teed up. Three are code-complete in the folder; one (grape PNG generation) can't be done by AI. Everything's ready for her to run the human steps.
+## Important current facts
 
----
+- The app is Expo SDK 54 + React Native + TypeScript + Expo Router + NativeWind + Zustand + Supabase.
+- The client contains TypeScript; there is no Python, C++, Java, Ruby, Go, or custom Node backend.
+- Supabase migrations are separate from web deployment. The two historical duplicate prefixes (`007` and `008`) are documented; do not infer order from names alone.
+- Current social access is relationship-scoped. Friend books must be read through `friend_book(owner)` so private/unshared pages stay filtered server-side.
+- Current sticker earning is intentionally entitlement-based: catalog items are not automatically earned, daily stickers are limited by the earning rules, and physical stickers are special challenge/mail rewards.
+- The current request in the conversation is to add saved grape appearance data and show it in Friends and friend-book titles. That work is not implemented yet; it is tracked as `P-001` in `ai_context/active_tasks.md`.
+- Feedback is visible to signed-in and anonymous Supabase sessions. It is not visible on the signed-out sign-in page. The Edge Function defaults the admin recipient to `zhsu@uci.edu`, uses the existing `RESEND_API_KEY`, and rate-limits each session to five submissions per hour.
+- The Christmas wish cathedral is linked from the Sticker book menu at `/wish-booth`. Apply migration `020_candle_wishes.sql` before testing. The UI never displays an author; only the candle message is shown when tapped. The RPC derives ownership from `auth.uid()` and limits each session to five candles per hour.
+- The Sticker Booth/photo-strip flow is not implemented yet. The requested completion behavior is now recorded: after the fourth photo, ask whether to keep the selected props and expression on the grape/profile for the rest of that market day or revert to the normal appearance at session end. Track this as `F-005`.
+- The skating pond/rink request is also not directly implementable from this checkout: there is no matching screen, and Git history contains only seasonal `ice skates`/snow sticker artwork. Track the rebuild as `F-006`; a screenshot, route name, or old design reference would identify the intended starting point.
+- The Christmas Market party card/Cocoa Cabin reward flow is not implemented in this checkout. The requested behavior is tracked as `F-007`: add a bottom “Christmas bag” that previews event-earned stickers and tells the user they will also appear in Sticker Collection.
+- A new Christmas Sticker Party craft station is also requested and tracked as `F-008`: visitors make a custom sticker at the booth, then receive it as an earned event reward in the Christmas bag and Sticker Collection. The craft controls, limits, and custom-sticker storage format still need product decisions.
+- Vermont Cheese Melt is tracked as `F-009`. There is no booth/game implementation in this checkout or Git history; only a `cheese-board` sticker exists. Design the objective, interaction, feedback, and earned reward as a complete game before implementation.
+- Chocolate Fondue is tracked as `F-010`. There is no booth/game implementation in this checkout or Git history. Design its objective, progress, interaction, feedback, and earned reward as part of the Christmas Market event shell.
+- Gift Tree is tracked as `F-011`. There is no station implementation in this checkout. Required behavior: persistent ornament box, place an ornament on the community tree, hover to see only the hanger’s display name, then open the gift. Station copy must include: “You are an important part of this community. Thank you for showing up. Choose an ornament to place on the community tree and receive your gift” (with normal sentence-case product styling if desired).
+- Varwick Soup Kitchen is tracked as `F-012`. There is no booth, points economy, or donation ledger in this checkout. Requirements: spend 50 server-verified earned points for an actual $5 donation; optionally donate one owned sticker for $1 and remove it from the collection; show a server-controlled community total; rotate manager dialogue with Boxing Day facts on December 26–27; rewrite instructions; and allow one stew/customer soup bowl sticker craft per day after a donation. Do not promise real donations until the recipient’s authorization, funding source, payment processor, receipts, reconciliation, and legal/tax review are complete.
+- Glühwein station is tracked as `F-013`. No event station exists in the checkout; its future UI should be visibly distinct from Varwick Soup Kitchen and purple-led.
+- Trivia Tent is tracked as `F-014`. No Trivia Tent, question bank, or points-spending flow exists in the checkout. Each game must deduct 10 server-verified earned points, and each difficulty level must have at least 30 reviewed questions selected randomly per game. The final design should also define whether a game can repeat questions within a session and how rewards are earned.
+- Toy Workshop is tracked as `F-015`. It now reads the current party day and uses same-grape/different-color cards: day 1 has 8 pairs in 60 seconds, day 2 has 10 pairs in 52 seconds, and day 3 has 12 pairs in 45 seconds. The final day is intentionally the hardest.
+- Christmas Market sound cleanup is implemented in `app/_layout.tsx`: leaving any `/party` route calls `stopPartySound()`, while map-to-booth navigation stays within `/party` and does not interrupt audio.
+- The sign-in page now starts with an inline grape profile card. `app/sign-in.tsx` hydrates earned inventory, lets the user toggle owned stickers, stores one of four grape colors per user on-device through `lib/grapeProfile.ts`, and renders the caption “name in color sporting sticker.” This color is not yet synced to Supabase or exposed to Friends; that remains part of the broader `P-001` appearance work.
 
-## What's in the folder, uncommitted
+## Verification performed
 
-**D-001 resolved (lenient streak).** `app/index.tsx` now uses `computeStreak` for the "N days in a row" display. `computeJournalStreak` still runs alongside and fires as an event property so PostHog can measure the strict cohort separately.
-
-**PostHog wired end-to-end.**
-- `lib/analytics.ts` — the whole event surface, single source for tracking.
-- `app/_layout.tsx` — `initAnalytics()` + `identifyUser()` on auth resolve.
-- `app/(flow)/done.tsx` — fires `trackCheckinSaved` on save.
-- `app/(flow)/journal.tsx` — fires `trackJournalSaved` with `filled_field_count`.
-- `app/index.tsx` — fires `trackStreakSnapshot` on every home load with both streak flavors.
-- `app/backpack.tsx` — fires `trackItemToggled` on equip/unequip.
-- `package.json` — added `posthog-js`.
-- `.env.example` — documented `EXPO_PUBLIC_POSTHOG_API_KEY` and `EXPO_PUBLIC_POSTHOG_HOST`.
-
-**PM portfolio prep.**
-- `docs/pm_portfolio/recruit_copy.md` — LinkedIn / Reddit / X / Discord recruit posts + follow-up DM template + recruit tracking table.
-- `docs/pm_portfolio/grape_generation_checklist.md` — 20-minute Nano Banana playbook.
-
-**Framework docs updated.**
-- `ai_context/current_state.md` — D-001 marked resolved; new Recent Changes row; timestamp bumped.
-- `ai_context/active_tasks.md` — PM-001 done, PM-001a new (Gigi runs PostHog signup), PM-010/PM-011 added.
-- `ai_context/session_log.md` — new dated entry appended.
-
-`npx tsc --noEmit` is clean except for:
-- Two pre-existing `EmotionWheel.tsx` warnings (tolerated).
-- One new `lib/analytics.ts` warning ("Cannot find module 'posthog-js'") — resolves the second Gigi runs `npm install`.
-
----
-
-## What Gigi needs to do next, in order
-
-### 1. Restore Supabase (blocks everything)
-
-Dashboard → project `mtnallsztrulbrmbvbpf` → click Restore. ~2 min.
-
-While there, check Table Editor for `user_inventory`. If absent, run `supabase/007_inventory.sql` in SQL Editor.
-
-### 2. Install the new dependency
-
-```
-cd ~/code/krystal
-npm install
-```
-
-Resolves the `posthog-js` TypeScript error and updates `package-lock.json`.
-
-### 3. Create PostHog project + paste API key
-
-- Sign up at https://app.posthog.com (free tier is fine)
-- Create a project called "krystal"
-- Copy the Project API Key from Settings → Project
-- Paste into `.env`:
-  ```
-  EXPO_PUBLIC_POSTHOG_API_KEY=phc_...
-  EXPO_PUBLIC_POSTHOG_HOST=https://us.i.posthog.com
-  ```
-
-Analytics silently no-ops if the key is blank (dev/preview builds keep working), so this is safe to do before OR after pushing.
-
-### 4. Push the pending changes
-
-```
-rm -f ~/code/krystal/.git/index.lock
-cd ~/code/krystal
-git add .
-git commit -m "feat: PostHog analytics + D-001 lenient streak + PM portfolio prep"
-git push
+```bash
+git status --short
+git diff --check
 ```
 
-### 5. Verify the live site
+The documentation change should next be reviewed for product wording, then typecheck/lint/export can be run. No Supabase dashboard checks were performed in this session.
 
-After Vercel deploys (~2 min), hard-refresh https://crystal.gigihsu.com with Cmd+Shift+R. Do one full pass through the reflection flow. Confirm nothing regressed.
+## Next recommended work
 
-### 6. Build the PostHog dashboard (10 min in the PostHog UI)
-
-Once events start flowing (fire a couple manually by using the site), create these Insights in PostHog:
-
-- **North star (metric):** cohort of unique users where `streak_snapshot.journal_streak >= 5` in the last 7 days, divided by cohort of unique users with any event in the last 7 days.
-- **Day-1 retention (funnel):** users who fired `checkin_saved` → users who fired `checkin_saved` again the next day.
-- **Day-2 retention (funnel):** same, filtered to `days_since_first_checkin = 1`.
-- **Journal completion rate (trend):** % of `journal_saved` events with `has_content = true`.
-- **Hat unlock rate (funnel):** users who reach `streak_snapshot.journal_streak >= 5`.
-
-All five feed the north star. Pin them to a dashboard called "Crystal North Star".
-
-### 7. Run the grape generation checklist (20 min external)
-
-Open `docs/pm_portfolio/grape_generation_checklist.md` and follow it step-by-step in Google AI Studio. Save the 10 PNGs to `~/code/krystal/assets/grape/`.
-
-### 8. Kick off user interview recruiting
-
-Open `docs/pm_portfolio/recruit_copy.md`, pick the LinkedIn variant, post it. Then post the Reddit variant to r/journaling (after asking mods for permission). Track responses in the table at the bottom of that file.
-
----
-
-## Blockers
-
-| Blocker | Who | What we need |
-|---|---|---|
-| Supabase paused | Gigi | Click Restore in dashboard |
-| PostHog account | Gigi | Sign up + paste API key |
-| `posthog-js` module | Gigi | Run `npm install` |
-| PNG grape assets | Gigi | Run generation checklist |
-
-None of these are dev-blocked. All are awaiting human action.
-
----
-
-## Context that's NOT obvious from the code
-
-- **Two streaks now coexist.** `computeStreak` (lenient — any check-in) drives home display and grape gating. `computeJournalStreak` (strict — journal content) drives the north-star cohort in PostHog. Don't remove either.
-- **Analytics fails open.** If the PostHog key is missing, `initAnalytics` logs a warning and every `track*` function no-ops. Dev builds don't need a key.
-- **PostHog SDK choice.** I picked `posthog-js` (web) not `posthog-react-native`. Crystal is web-only right now. If Gigi ships native later, swap `lib/analytics.ts` — the public interface (named `track*` functions) stays the same.
-- **Free-tier Supabase auto-pause is a persistent risk.** If Gigi steps away for another 7+ days, the site goes down until restored. Consider upgrading to a paid tier before the portfolio site drives traffic, OR add a scheduled task that pings the project.
-- **The framework survived first contact.** Gigi came back after a break and I reconstituted full state from `current_state.md` + `handoff.md` without asking her to re-explain anything. Preserve this — it's the whole point of the AI Generalist system.
-
----
-
-## How to update this file when you finish
-
-Overwrite this file with your own handoff. Keep the same structure. Date + name yourself at the top. Then update `current_state.md` and `session_log.md` separately. The next AI is reading this cold — make it self-contained.
+1. Review the new docs and confirm the migration order against the actual production Supabase history.
+2. Apply migrations `019_feedback_submissions.sql` and `020_candle_wishes.sql`; deploy `send-feedback`; test admin email and anonymous candle behavior end to end.
+3. Implement `P-001`: companion profile persistence, narrow friend appearance RPC, Friends hover/press preview, and friend-book title grape.
+4. Run `npm run typecheck`, `npm run lint`, `npx expo export`, and manual mobile/web smoke tests.
+5. Only push after explicit user authorization.

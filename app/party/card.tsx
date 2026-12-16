@@ -4,7 +4,7 @@ import { Pressable, Text, View } from "react-native";
 import { SvgXml } from "react-native-svg";
 
 import { Body, Btn, Card, GOLD, INK, Kicker, Loading, PartyScreen, SUB, Title } from "@/components/party/ui";
-import { BOOTH_NAME, boothOpen, CARD_SLOTS, loadParty, myCard, type PartyState, PRIZE_NAME, SLOT_STICKER } from "@/lib/party";
+import { BOOTH_NAME, boothOpen, CARD_SLOTS, loadParty, myCard, myPartyStickers, type PartyState, PRIZE_NAME, SLOT_STICKER } from "@/lib/party";
 import { PARTY_STICKER } from "@/lib/partyArt";
 
 /** Crystal — your party card: 9 sticker spots, then the prize (2026-12-16). */
@@ -12,10 +12,12 @@ export default function CardScreen() {
   const router = useRouter();
   const [card, setCard] = useState<Set<string> | null>(null);
   const [st, setSt] = useState<PartyState | null>(null);
+  const [bag, setBag] = useState<string[]>([]);
   useEffect(() => {
-    void Promise.all([myCard(), loadParty()]).then(([c, s]) => {
+    void Promise.all([myCard(), loadParty(), myPartyStickers()]).then(([c, s, stickers]) => {
       setCard(c);
       setSt(s);
+      setBag(stickers);
     });
   }, []);
   if (!card) return <Loading />;
@@ -86,6 +88,12 @@ export default function CardScreen() {
           <Btn label="See your prize" color={GOLD} text={INK} onPress={() => router.push("/party/prize")} />
         </View>
       )}
+      <Card style={{ marginTop: 16, backgroundColor: "#3B2358" }}>
+        <Text className="font-body text-[11px] font-bold uppercase" style={{ color: GOLD, letterSpacing: 1.5 }}>Christmas bag</Text>
+        <Text className="mt-1 font-display text-xl" style={{ color: "#FFF7EC" }}>{bag.length ? `${bag.length} market sticker${bag.length === 1 ? "" : "s"}` : "Your market stickers will appear here"}</Text>
+        <Body style={{ marginTop: 4, color: "#E8DDF5", fontSize: 13 }}>Stickers you earn at booths and trade for at Cocoa Cabin show up in your Sticker Collection too.</Body>
+        {!!bag.length && <View className="mt-3 flex-row flex-wrap" style={{ gap: 6 }}>{bag.slice(0, 12).map((id) => <View key={id} className="rounded-full px-2 py-1" style={{ backgroundColor: "rgba(255,255,255,0.14)" }}><Text className="font-body text-[11px] font-bold" style={{ color: "#FFF7EC" }}>{id.split(":").pop()?.replaceAll("-", " ")}</Text></View>)}</View>}
+      </Card>
       <Card style={{ marginTop: 16 }}>
         <Body style={{ fontSize: 13, color: SUB }}>
           Trivia Star and the Fondue Stick are bonus stickers. They go in your book and count toward your party score, but not the card.

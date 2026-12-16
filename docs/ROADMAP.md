@@ -1,207 +1,88 @@
-# Crystal — Build Roadmap
+# Crystal roadmap
 
-**Status:** Living doc · v1.1 · 2026-06-02
+**Status:** living planning document · **Last reviewed:** 2026-12-16
 
-A ship-first path. v0.1 gets a working app into friends' hands as fast as possible. v0.2+ adds the calmer/richer features. Each phase has clear deliverables and a definition of done so we know when to move on.
+The codebase is further along than the original bootstrap roadmap. This document separates shipped foundations from work that still requires implementation, backend verification, product decisions, or external assets.
 
-## What we're shipping when
+## Current release reality
 
-- **v0.1 — friends-can-download.** Sign in → Mind/Body/Heart → Plutchik picker → Save. EAS Internal Distribution. **Target: 1 week of focused work.**
-- **v0.2 — the calmer one.** Add Grounding screen + Reflect screen (Understanding + Journaling) + full Atlas-mapped emotion content + the grape companion.
-- **v0.3 — the smarter one.** Add Insights screen with rule-based pattern observations. Settings (sign out, delete data).
-- **v1.0 — TestFlight.** Polish, real icon/splash, App Store submission via TestFlight.
+### Implemented in code
 
----
+- Expo/React Native/TypeScript app with web support.
+- Supabase anonymous sessions, email magic-link upgrade, auth callback, privacy page, and account deletion.
+- Deep reflection flow: welcome → mind/body/heart → emotion selection → intensity → done → optional journal.
+- History, analytics summaries, streaks, dark mode, reminders settings, and a reusable grape companion.
+- Earned daily sticker rules, sticker collection, sticker-book editor, page sharing controls, and friend-book viewing.
+- Friends, friend codes, requests, leaderboard stats, notes, challenges, physical/shareable mail requests, and email bookkeeping.
+- PostHog abstraction and event instrumentation, subject to environment configuration.
 
-## Phase 1 · Bootstrap ✅
+### Exists as compatibility or infrastructure, not a complete feature
 
-**Status:** complete (`7327257 chore: bootstrap Expo project`)
+- `/quick-capture` is retained for old links but currently redirects into the available flow. Historical quick-capture rows remain supported by the schema/history model.
+- `/backpack` redirects to the sticker-book experience because the backpack became part of the sticker system.
+- Native App Store distribution is configured as a target, but a production/TestFlight launch still needs release preparation and physical-device verification.
 
-What we shipped:
-- Expo SDK 54 project with TypeScript + Expo Router + NativeWind 4
-- Zustand store stub for reflection draft
-- Supabase client stub
-- Placeholder home screen rendering on phone via Expo Go
-- `.env.example`, `.gitignore`, `README`
+## Priority 0 — launch readiness
 
----
+1. Verify the production Supabase project and migration history through migration `018`, including the separately located `supabase/007_inventory.sql`.
+2. Run a two-account RLS/social test: own data, friend data, private sticker pages, guest restrictions, notes, challenges, and mail eligibility.
+3. Complete the App Store/TestFlight checklist: identifiers, icon/splash, metadata, screenshots, privacy labels, support URL, account deletion, and review notes.
+4. Run a clean install and upgrade test on a physical iPhone, then verify the production web deployment independently.
+5. Add a repeatable automated test suite for the highest-risk boundaries: auth, earning, RLS/RPC access, and account deletion.
 
-## Phase 2 · Architecture docs ⬅ current
+## Priority 1 — active product work
 
-**Status:** in progress
+### Companion profile
 
-Deliverables:
-- [x] `docs/PRD.md` — product spec
-- [x] `docs/ARCHITECTURE.md` — folder structure, data flow, decisions
-- [x] `docs/ROADMAP.md` — this file
-- [x] `docs/DECISIONS.md` — append-only decision log
-- [ ] Updated `README.md` (SDK 54, link to docs)
+Add a saved grape appearance profile with a small curated color palette and earned/equipped accessories. Show it in Friends hover/press previews and next to a friend’s sticker-book title. Store the profile server-side and expose it to accepted friends through a narrow relationship-checked RPC.
 
-Definition of done:
-- All four docs committed
-- Gigi has read each one and pushed back where wrong
-- README reflects current stack
+### Sticker earning clarity
 
----
+Keep the rule explicit in both UI and code: every ordinary sticker is earned, a person receives one eligible daily sticker, and special physical stickers come from their own challenge/reward paths. Add missing physical challenge definitions only after the copy and earning condition are clear.
 
-## Phase 3 · Database schema + Row Level Security ⬅ current
+### Remaining reward art
 
-**Goal:** A Supabase project with all v1 tables, RLS policies, and a smoke-test seed.
+Add bow, scarf, glasses, and crown only when each has an explicit unlock rule, catalog entry, persistence path, rendering case, and verification step. An accessory name in a planning note is not an earned item.
 
-Deliverables:
-- [x] Mermaid ER diagram (in chat — to be archived in `docs/ARCHITECTURE.md` if needed)
-- [x] `supabase/migrations/001_init.sql` — `profiles`, `daily_checkins`, `journal_entries`, `emotion_categories`, `emotion_subcategories`, `emotion_details`, auth-trigger
-- [x] `supabase/migrations/002_rls.sql` — RLS policies on every user-owned table
-- [x] `supabase/migrations/003_seed_smoke.sql` — Fear → Anxiety → Overwhelmed smoke test
-- [x] `supabase/migrations/004_simplify_checkin_emotion.sql` — collapse 3 emotion FKs to 1
-- [x] `supabase/migrations/README.md` — how to run them in the dashboard
-- [ ] **Gigi runs all four in Supabase SQL Editor**
-- [ ] Manual verification: tables visible in Table Editor, RLS confirmed by test query
+### Home comprehension
 
-Definition of done:
-- Schema runs cleanly on a fresh Supabase project
-- A test user can only read their own rows
-- The smoke-test emotion appears in `emotion_details`
+Add a compact “today’s entry” preview so users can find the journal content they just saved without navigating to History.
 
-Estimated work: ~1.5 hours
+## Priority 2 — reliability and operations
 
----
+- Adopt a migration ledger/CLI workflow so production schema state is auditable.
+- Confirm the reminder Edge Function, Vault secrets, scheduling, unsubscribe path, and failure monitoring—or remove reminders from launch scope.
+- Resolve the two known `EmotionWheel.tsx` type warnings.
+- Add end-to-end coverage for web auth callbacks, account deletion, daily earning, and friend privacy.
+- Verify PostHog configuration and dashboard definitions before using analytics for product decisions.
+- Generate final grape image assets and complete the planned hybrid PNG/SVG rendering only after visual QA.
 
-## Phase 4 · Emotion taxonomy — minimal seed (v0.1 scope)
+## Priority 3 — future surfaces
 
-**Goal:** Enough emotion names to make the picker work. Atlas content is deferred to v0.2 when the Reflect screen exists to surface it.
+- Data export for a user’s own reflections.
+- PWA/offline queue improvements.
+- SMS check-in, home-screen widget, Apple Watch, and other low-friction surfaces.
+- Christmas Market sticker-gallery submissions, two-page snapshots, title/author/year/art cards, voting, and award stickers. This should be a separate event workflow with immutable pre-market submissions rather than a live view of editable friend books.
+- Sticker Booth/photo-strip experience: after the fourth photo, let the visitor choose whether to keep the selected props and expression on their grape/profile for the rest of that market day, or return to their normal appearance when the session ends.
+- Skating pond/rink experience: restore the preferred rink visual language and make the pond interactive/playful once the intended screen or reference is available.
+- Christmas Market party card rewards: add a bottom “Christmas bag” section that previews stickers earned at event locations such as the Cocoa Cabin, with copy explaining that earned stickers will also appear in the user’s Sticker Collection.
+- Christmas Sticker Party craft station: add a dedicated booth where visitors assemble and make a custom sticker, with the finished sticker becoming an earned event reward and appearing in the Christmas bag and Sticker Collection.
+- Vermont Cheese Melt booth: redesign the game so its objective, interaction, feedback, and reward are immediately understandable and genuinely fun; the current checkout has no implementation to tune yet.
+- Chocolate Fondue booth: design and build a playful, understandable fondue game with satisfying interaction, clear progress, and an earned sticker reward tied to the Christmas bag and Sticker Collection.
+- Gift Tree station: add a persistent ornament box, let each visitor place an ornament on the community tree, show only the hanger’s display name on hover, and unlock the gift after the ornament is placed.
+- Varwick Soup Kitchen: add server-verified 50-point/$5 donations, optional $1 sticker donations that remove the sticker from the user’s collection, a community donation total, rotating Boxing Day manager facts for December 26–27, revised station instructions, and a once-daily post-donation stew/customer soup bowl sticker craft.
+- Glühwein station: give it a visibly different layout/visual identity from the Varwick Soup Kitchen and use purple as its primary color.
+- Trivia Tent: charge 10 server-verified earned points for each game, with at least 30 questions in every difficulty level and random question selection for each play.
+- Toy Workshop: make the matching deck change every party day using the same grape image in different colors; increase the pair count and tighten the clock each day so the final day is hardest.
+- Christmas Market audio: stop and unload the shared market sound immediately when navigation leaves the `/party` routes.
 
-Deliverables:
-- [x] `supabase/migrations/005_seed_plutchik_minimal.sql` — 8 × 3 × 3 = 72 emotions (names only)
-- [x] Adds `sort_order` column to `emotion_details` (lets the picker order tertiaries by intensity)
-- [ ] **Gigi runs `005` in Supabase SQL Editor**
+## Definition of done for a launch candidate
 
-Definition of done:
-- `select count(*) from public.emotion_categories` returns 8
-- `select count(*) from public.emotion_subcategories` returns 24
-- `select count(*) from public.emotion_details` returns 72
+A launch candidate is not just a successful web build. It has:
 
-### Phase 4b · Atlas content backfill (deferred to v0.2)
-
-For each tertiary, edit-in: similar_words, sensations, what_it_tells_you, how_it_helps_you. Done by Gigi after Plutchik mapping; Cowork drafts copy that Gigi refines for tone.
-
----
-
-## Phase 5 · v0.1 screens (ship-first)
-
-**Goal:** A working daily flow that friends can use. Check-in → Picker → Save. No grounding screen, no Reflect screen, no insights — those come in v0.2.
-
-Built **one screen at a time**, each as its own focused work session. Each commits separately.
-
-- [ ] **5.1 Check-in** — `app/(flow)/check-in.tsx` · three sliders (Mind, Body, Heart) with anchor examples · ~1 hr
-- [ ] **5.2 Emotion picker** — `app/(flow)/emotion/{primary,secondary,specific}.tsx` · 3 sub-screens · color-coded tiles drawn from Plutchik seed · **2–3 hrs (the hardest screen)**
-- [ ] **5.3 Done / confirmation** — `app/(flow)/done.tsx` · save handler · simple "saved" message · ~45 min
-- [ ] **5.4 Home wired up** — Home's "Begin" button navigates into the flow · ~15 min
-
-Definition of done:
-- Full flow runs end-to-end in Expo Go
-- All draft state preserved across screen transitions via `useReflectionStore`
-- A reflection saves successfully to Supabase
-
-Estimated work: ~5 hours.
-
-## Phase 5.5 (v0.2) · The calmer screens
-
-After v0.1 ships, layered on:
-
-- [ ] **Grounding** — `app/(flow)/grounding.tsx` · three-breath animation · ~1 hr
-- [ ] **Reflect** — `app/(flow)/reflect.tsx` · Understanding + Journaling merged · ~2 hrs
-- [ ] **Atlas content backfill** for all 72 emotions
-- [ ] **Grape companion** — sketch, then implement
-
----
-
-## Phase 6 · Auth, persistence, insights
-
-**Goal:** A real, usable app — sign in, save reflections, see patterns.
-
-Sub-phases done in order:
-
-### 6.1 Auth
-- [ ] `app/(auth)/sign-in.tsx` — email magic-link UI
-- [ ] `lib/auth.ts` — sign in / out / current user helpers
-- [ ] Deep-link callback handling (`crystal://auth/callback`)
-- [ ] Protected `(flow)` group — redirect to sign-in if no session
-
-### 6.2 Persistence
-- [ ] Submit handler in `done.tsx` writes `daily_checkins` + `journal_entries` to Supabase
-- [ ] RLS verification: confirm test user A cannot read user B's data
-- [ ] Idempotent inserts (UUIDv4 from client)
-
-### 6.3 Offline sync
-- [ ] `lib/sync.ts` — queue in AsyncStorage, NetInfo listener, flush on reconnect
-- [ ] Failed submit falls back to queue silently
-- [ ] Manual test: airplane mode → reflect → return online → row appears in DB
-
-### 6.4 Insights
-- [ ] `lib/insights.ts` — 5–8 rule functions
-- [ ] `app/insights.tsx` — list of `InsightCard`s
-- [ ] Empty state if user has <5 entries
-- [ ] Verified each rule produces sensible output on test data
-
-### 6.5 Settings
-- [ ] `app/settings.tsx` — sign out + delete all data + privacy info
-
-Definition of done:
-- A fresh test user can sign up, complete 7 days of reflections, see at least one insight
-- All RLS verified by attempting cross-user reads (should fail)
-- Offline submission demonstrably works
-
-Estimated work: ~1.5–2 weeks part-time
-
----
-
-## Phase 7 · Ship — EAS Internal Distribution (v0.1 finish line)
-
-**Prerequisite:** None. Free Expo account is enough.
-
-Deliverables:
-- [ ] `eas.json` configured for `internal` distribution
-- [ ] First successful `eas build --platform ios --profile preview`
-- [ ] Install link shared with at least 3 friends
-- [ ] At least 1 friend completes a real reflection on their own phone
-
-Definition of done:
-- Friend taps a link, gets the app on their phone, signs in, completes a reflection — without you helping.
-
-## Phase 8 · TestFlight (v1.0)
-
-**Prerequisite:** Apple Developer account ($99/yr) active.
-
-Deliverables:
-- [ ] App icon + splash (replace defaults)
-- [ ] Real app metadata (name, description, screenshots)
-- [ ] First successful `eas build --platform ios --profile production`
-- [ ] First TestFlight upload
-- [ ] PostHog wired up (post-launch — only after we know what we want to measure)
-
-Definition of done:
-- Crystal is installable from TestFlight
-- A tester completes a full reflection on a TestFlight build
-
----
-
-## Things NOT on this roadmap (and why)
-
-- **Android version** — focusing iOS for v1; Expo lets us pivot when wanted.
-- **Push notifications** — explicitly out of scope per PRD philosophy.
-- **Apple Health / Watch integration** — defer until we know the user pattern.
-- **AI-generated reflections** — would change the product fundamentally; revisit only after seeing real usage.
-- **Web app** — different product. Stay focused.
-- **Multi-language** — important eventually, not v1.
-
----
-
-## How to use this roadmap
-
-- One phase active at a time. Don't multitask phases.
-- Check off boxes as you go.
-- When a phase completes, commit with `feat(phaseN): ...` and update this doc.
-- When something planned turns out wrong, edit this doc and note in `DECISIONS.md`.
-
-Plans are useful, not sacred.
+- A known commit and migration version.
+- A verified clean install and returning-account path.
+- Tested privacy boundaries with at least two accounts and a guest.
+- Working account deletion and aligned privacy/App Store disclosures.
+- No staged secrets or user data.
+- A recorded production smoke test and rollback/hotfix plan.
