@@ -31,3 +31,9 @@ A covered day keeps the streak alive but doesn't add to the count.
 - Tapping it opens the box, then reveals a seed: "A seed for you 🎄". "Later" leaves it for another time; after Dec 26 it's gone.
 - The seed lands the day it's opened and can go one over the usual limit (up to 3), so it's never wasted.
 - Opened gifts are saved in the book settings (`gifts`), which sync across devices; the reminder emails read them too.
+
+## Friends see a lost streak as 0 (2026-12-17)
+`user_stats.current_streak` is saved when someone opens the app, so on its own it can be stale. Each save now also stores `streak_alive_until` (migration 025): the last check-in day, plus one day of grace, plus one day per saved seed. The friends list and leaderboard show 0 once that day has passed (`liveStreak` in `lib/social.ts`). Rows saved before this use the day they were saved plus one.
+
+## Grape descriptions on the friends list (2026-12-17)
+"Audrey in rose sporting scarf" no longer sits under the name. It shows in a small bubble when you hover a friend's grape on the web, or tap it on a phone.

@@ -25,7 +25,7 @@ import { WearingGrape } from "@/components/WearingGrape";
 import { GrapeCompanion } from "@/components/GrapeCompanion";
 import { Scene } from "@/components/Scene";
 import { CountBadge, FriendsIcon, MailboxIcon, StickerBookIcon, WineGlassIcon } from "@/components/NavIcons";
-import { type Friend, giftsForMe, mailSeenAt, myFriends, notesForMe, openedGifts, openGift, publishStats, takePendingInvite } from "@/lib/social";
+import { aliveUntil, type Friend, giftsForMe, mailSeenAt, myFriends, notesForMe, openedGifts, openGift, publishStats, takePendingInvite } from "@/lib/social";
 import { type Gift, giftWaiting, setOpenedGifts } from "@/lib/gifts";
 import { haptic } from "@/lib/haptics";
 
@@ -164,6 +164,8 @@ function Home() {
         // raw longest run, so the longest is never less than the current.
         longest_streak: Math.max(st.longestRun, computeStreak(all)),
         current_streak: computeStreak(all),
+        // So friends see 0 once this streak is lost, even if I don't open the app.
+        streak_alive_until: all.length ? aliveUntil(new Date(Math.max(...all.map((e) => new Date(e.occurred_at).getTime()))), streakCare(all).seeds) : null,
       });
       // An invite link opened before signing in: finish it now.
       const invite = await takePendingInvite();

@@ -15,7 +15,44 @@ export type Person = { id: string; name: string; code: string | null };
 /** "#K7Q2MX", or "" before migration 013 has run. */
 export const tag = (code: string | null | undefined) => (code ? `#${code}` : "");
 export type Note = { id: string; from_user: string; to_user: string; body: string; created_at: string; read_at: string | null };
-export type Stats = { user_id: string; total_checkins: number; longest_streak: number; current_streak: number };
+export type Stats = {
+  user_id: string;
+  total_checkins: number;
+  longest_streak: number;
+  current_streak: number;
+  /** Last day (YYYY-MM-DD) the current streak lives on without a new check-in. */
+  streak_alive_until?: string | null;
+  updated_at?: string | null;
+};
+
+const ymd = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+
+/** Days after `day` (a Date) by `n`, as YYYY-MM-DD in this device's time. */
+export function aliveUntil(lastCheckIn: Date, seeds: number): string {
+  const d = new Date(lastCheckIn);
+  d.setHours(12, 0, 0, 0);
+  d.setDate(d.getDate() + 1 + Math.max(0, seeds));
+  return ymd(d);
+}
+
+/**
+ * The streak to show for someone (2026-12-17). A saved streak is only as fresh
+ * as the last time they opened the app, so once its last alive day has
+ * passed, it shows 0. Rows saved before this have no alive day: those use the
+ * day they were saved, plus one day of grace.
+ */
+export function liveStreak(s: Pick<Stats, "current_streak" | "streak_alive_until" | "updated_at">, now = new Date()): number {
+  const n = s.current_streak ?? 0;
+  if (!n) return 0;
+  let until = s.streak_alive_until ?? null;
+  if (!until && s.updated_at) {
+    const d = new Date(s.updated_at);
+    d.setDate(d.getDate() + 1);
+    until = ymd(d);
+  }
+  if (!until) return n;
+  return ymd(now) > until ? 0 : n;
+}
 
 export async function myFriends(): Promise<Friend[]> {
   const { data, error } = await supabase.rpc("my_friends");
@@ -88,17 +125,23 @@ export async function setDiscoverable(me: string, on: boolean): Promise<boolean>
 
 // ─── Stats ──────────────────────────────────────────────────────────────────
 
-export async function publishStats(me: string, s: Omit<Stats, "user_id">): Promise<void> {
-  await supabase
-    .from("user_stats")
-    .upsert({ user_id: me, ...s, updated_at: new Date().toISOString() })
-    .then(() => undefined, () => undefined);
+export async function publishStats(me: string, s: Omit<Stats, "user_id" | "updated_at">): Promise<void> {
+  const row = { user_id: me, ...s, updated_at: new Date().toISOString() };
+  const { error } = await supabase.from("user_stats").upsert(row);
+  // Before migration 025 the alive day column doesn't exist: save the rest.
+  if (error && "streak_alive_until" in row) {
+    const { streak_alive_until: _skip, ...rest } = row;
+    await supabase.from("user_stats").upsert(rest).then(() => undefined, () => undefined);
+  }
 }
 
 /** Stats for me and my friends (RLS limits it to those). */
 export async function friendStats(): Promise<Stats[]> {
-  const { data, error } = await supabase.from("user_stats").select("user_id,total_checkins,longest_streak,current_streak");
-  return error || !data ? [] : (data as Stats[]);
+  const { data, error } = await supabase.from("user_stats").select("user_id,total_checkins,longest_streak,current_streak,streak_alive_until,updated_at");
+  if (!error && data) return data as Stats[];
+  // Before migration 025 the alive day doesn't exist yet.
+  const old = await supabase.from("user_stats").select("user_id,total_checkins,longest_streak,current_streak,updated_at");
+  return old.error || !old.data ? [] : (old.data as Stats[]);
 }
 
 // ─── Sticker pages ──────────────────────────────────────────────────────────
