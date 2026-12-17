@@ -39,57 +39,50 @@ export function BoothShell({
   children: ReactNode;
   bg?: string;
 }) {
-  const { width } = useWindowDimensions();
-  const W = Math.min(width - 36, 524);
-  const big = W * 0.78;
-  return (
-    <PartyScreen backLabel="← Party map" bg={bg}>
-      {/* The booth itself, big, with its host in front (2026-12-16). */}
-      <View style={{ height: big * 0.83 + 40, marginTop: -4 }}>
+  const { width, height } = useWindowDimensions();
+  // The booth is the backdrop (2026-12-17): big, behind the page, and it stays
+  // put while you scroll, so the activity starts near the top of the screen.
+  const big = Math.min(width * 1.05, 620);
+  const artH = big * (150 / 180);
+  const backdrop = (
+    <View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0, alignItems: "center", overflow: "hidden" }}>
+      {/* Anchored to the bottom of the screen, like the booth stands behind you. */}
+      <View style={{ position: "absolute", top: Math.max(120, height - artH - 24), width: big, height: artH, opacity: 0.85 }}>
         <View
           style={{
             position: "absolute",
-            left: W * 0.5 - big * 0.38,
-            top: 0,
-            width: big,
-            height: big * 0.83 + 20,
+            left: big * 0.1,
+            top: big * 0.12,
+            width: big * 0.8,
+            height: big * 0.6,
+            borderRadius: big,
+            backgroundColor: "#FFD86B",
+            opacity: 0.18,
           }}
-        >
-          <View
-            style={{
-              position: "absolute",
-              left: big * 0.1,
-              top: big * 0.12,
-              width: big * 0.8,
-              height: big * 0.6,
-              borderRadius: big,
-              backgroundColor: "#FFD86B",
-              opacity: 0.12,
-            }}
-          />
-          <BoothLife booth={booth} size={big}>
-            {booth === "craft" ? (
-              <CraftTableArt width={big} height={big * (150 / 180)} />
-            ) : PARTY_ICON[booth] ? (
-              <SvgXml
-                xml={PARTY_ICON[booth]}
-                width={big}
-                height={big * (150 / 180)}
-              />
-            ) : null}
-          </BoothLife>
+        />
+        <BoothLife booth={booth} size={big}>
+          {booth === "craft" ? (
+            <CraftTableArt width={big} height={artH} />
+          ) : PARTY_ICON[booth] ? (
+            <SvgXml xml={PARTY_ICON[booth]} width={big} height={artH} />
+          ) : null}
+        </BoothLife>
+      </View>
+    </View>
+  );
+  return (
+    <PartyScreen backLabel="← Party map" bg={bg} backdrop={backdrop}>
+      <MarketSign>{BOOTH_NAME[booth]}</MarketSign>
+      {/* The host, small, with what they say beside them. */}
+      <View style={{ flexDirection: "row", alignItems: "flex-end", marginTop: 6 }}>
+        <View style={{ marginLeft: -8, marginBottom: -4 }}>
+          <Host booth={booth} size={72} />
         </View>
-        <View style={{ position: "absolute", left: -6, bottom: 0 }}>
-          <Host booth={booth} size={116} />
+        <View style={{ flex: 1, marginLeft: -2, marginBottom: 18 }}>
+          <Bubble>{line}</Bubble>
         </View>
       </View>
-      <View style={{ marginTop: -8, marginLeft: 70 }}>
-        <Bubble>{line}</Bubble>
-      </View>
-      <View style={{ marginTop: 14 }}>
-        <MarketSign>{BOOTH_NAME[booth]}</MarketSign>
-      </View>
-      <View style={{ marginTop: 12, gap: 12 }}>{children}</View>
+      <View style={{ marginTop: 10, gap: 12 }}>{children}</View>
     </PartyScreen>
   );
 }

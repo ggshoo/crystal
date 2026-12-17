@@ -29,12 +29,15 @@ export function PartyScreen({
   backLabel = "← Back",
   scroll = true,
   bg = NAVY,
+  backdrop,
 }: {
   children: ReactNode;
   back?: () => void;
   backLabel?: string;
   scroll?: boolean;
   bg?: string;
+  /** Art that stays put behind the page while it scrolls (2026-12-17). */
+  backdrop?: ReactNode;
 }) {
   const router = useRouter();
   const goBack = back ?? (() => (router.canGoBack() ? router.back() : router.replace("/")));
@@ -53,6 +56,7 @@ export function PartyScreen({
       <View style={{ position: "absolute", left: 0, right: 0, top: 0, height: 300 }} pointerEvents="none">
         <SvgXml xml={SNOW} width="100%" height="100%" />
       </View>
+      {backdrop}
       <SafeAreaView style={{ flex: 1 }} edges={["top", "bottom"]}>
         {scroll ? <ScrollView contentContainerStyle={{ flexGrow: 1 }}>{inner}</ScrollView> : inner}
       </SafeAreaView>
