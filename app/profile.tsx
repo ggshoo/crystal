@@ -5,7 +5,8 @@ import { ActivityIndicator, Pressable, ScrollView, Text, TextInput, View } from 
 import { ArtSticker } from "@/components/ArtSticker";
 import { Scene } from "@/components/Scene";
 import { WearingGrape } from "@/components/WearingGrape";
-import { earnedDaily, earnedMilestones, stickerById } from "@/lib/book";
+import { earnedDaily, earnedMilestones, stickerById, stickerDayOf } from "@/lib/book";
+import { donatedStickerDays } from "@/lib/party";
 import { isDecor } from "@/lib/decor";
 import { DEFAULT_SPOT, GRAPE_COLORS, myGrape, saveGrape } from "@/lib/grape";
 import { fetchAllEntries } from "@/lib/history";
@@ -52,8 +53,10 @@ export default function ProfileScreen() {
       }
       // Stickers you have: those on your pages, plus daily stickers and milestones.
       const ids = new Set<string>();
-      for (const p of [...(remote?.placed ?? []), ...local]) ids.add(p.id);
-      for (const a of earnedDaily(entries, settings?.picks)) ids.add(a.id);
+      // Donated stickers (2026-12-17) aren't yours to wear any more.
+      const donated = await donatedStickerDays();
+      for (const p of [...(remote?.placed ?? []), ...local]) if (!donated.has(stickerDayOf(p.id) ?? "")) ids.add(p.id);
+      for (const a of earnedDaily(entries, settings?.picks)) if (!donated.has(stickerDayOf(a.id) ?? "")) ids.add(a.id);
       for (const a of earnedMilestones(entries)) ids.add(a.id);
       setOwned([...ids].filter((id) => !id.startsWith("note:") && !isDecor(id) && !!stickerById(id)).reverse());
       setLoading(false);

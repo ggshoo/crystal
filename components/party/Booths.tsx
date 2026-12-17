@@ -10,9 +10,10 @@ import { BoothShell, EarnedSticker, FriendPicker, useEarn, useFriendsHere } from
 import { WearingGrape, type Outfit } from "@/components/WearingGrape";
 import { MayorGuide } from "@/components/party/MayorGuide";
 import { Body, Btn, Card, GOLD, INK, Kicker, NAVY, RED, SUB } from "@/components/party/ui";
-import { earnedDaily, stickerById } from "@/lib/book";
+import { earnedDaily, stickerById, stickerDayOf } from "@/lib/book";
+import { giftsFromMe } from "@/lib/social";
 import { fetchAllEntries } from "@/lib/history";
-import { addEvent, communityDonations, donatePoints, donateSticker, events, getMarketLook, hangOrnament, hasCustomStickerToday, hasSoupCraftToday, loadParty, makeCustomSticker, makeSoupSticker, myCard, myDonations, myGifts, myPoints, myTrades, openGift, setMarketLook, treeOrnaments, type PartyEvent, type SantaGift, thankSanta, trade } from "@/lib/party";
+import { addEvent, donatePoints, donateSticker, donationError, events, getMarketLook, hangOrnament, hasCustomStickerToday, loadParty, makeCustomSticker, makeSoupSticker, myCard, myGifts, myPoints, mySanta, myTrades, openGift, setMarketLook, soupState, treeOrnaments, type PartyEvent, type SantaGift, thankSanta, trade } from "@/lib/party";
 import { PARTY_STICKER } from "@/lib/partyArt";
 import { COCOA_SHOP } from "@/lib/partyEconomy";
 import { setQuiet } from "@/lib/partySound";
@@ -234,39 +235,103 @@ export function SoupKitchen() {
   const { got, claim } = useEarn();
   const [points, setPoints] = useState<number | null>(null);
   const [community, setCommunity] = useState(0);
-  const [donated, setDonated] = useState(false);
+  const [pointsDonated, setPointsDonated] = useState(false);
+  const [donatedAny, setDonatedAny] = useState(false);
   const [crafted, setCrafted] = useState(false);
   const [owned, setOwned] = useState<string[]>([]);
   const [selected, setSelected] = useState<string | null>(null);
-  const [msg, setMsg] = useState<string | null>(null);
+  const [msg, setMsg] = useState<{ text: string; good: boolean } | null>(null);
+  // One action at a time, so a double tap can't send two donations.
+  const [busy, setBusy] = useState<null | "points" | "sticker" | "craft">(null);
+  const [loadError, setLoadError] = useState(false);
+
+  // Everything comes from the server (2026-12-17): points, donations, the
+  // community total and today's bowl. Stickers you donated, gave to a friend
+  // or wrapped for Secret Santa don't show.
   const reload = async () => {
     if (!me) return;
-    const [p, total, donations, entries, craft] = await Promise.all([myPoints(), communityDonations(), myDonations(), fetchAllEntries(me.id), hasSoupCraftToday()]);
-    setPoints(p);
-    setCommunity(total);
-    setDonated(donations.length > 0);
-    setCrafted(craft);
-    setOwned(earnedDaily(entries).map((s) => s.id));
+    const [state, entries, gifts, santa] = await Promise.all([
+      soupState(),
+      fetchAllEntries(me.id).catch(() => []),
+      giftsFromMe(me.id).catch(() => []),
+      mySanta().catch(() => null),
+    ]);
+    if (!state) {
+      setLoadError(true);
+      return;
+    }
+    setLoadError(false);
+    setPoints(state.points);
+    setCommunity(state.communityCents);
+    setPointsDonated(state.pointsDonated);
+    setDonatedAny(state.donatedAny);
+    setCrafted(state.craftedToday);
+    const goneDays = new Set(state.donatedDays);
+    for (const g of gifts) {
+      const d = stickerDayOf(g.sticker);
+      if (d) goneDays.add(d);
+    }
+    const wrapped = santa?.sticker ? stickerDayOf(santa.sticker) : null;
+    if (wrapped) goneDays.add(wrapped);
+    const usable = earnedDaily(entries)
+      .map((s) => s.id)
+      .filter((id) => {
+        const d = stickerDayOf(id);
+        return !!d && !goneDays.has(d);
+      });
+    setOwned(usable);
+    setSelected((cur) => (cur && usable.includes(cur) ? cur : null));
   };
-  useEffect(() => { void reload(); }, [me]);
+  useEffect(() => {
+    void reload();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [me]);
   if (!me) return null;
+
   const givePoints = async () => {
+    if (busy) return;
+    setBusy("points");
+    setMsg(null);
     const r = await donatePoints();
-    if (typeof r === "number") { setDonated(true); setCommunity(r); setPoints((points ?? 0) - 50); setMsg("You turned 50 points into a $5 donation to the Varwick Warming Center."); }
-    else setMsg(r.includes("enough") ? "You need 50 points first. Play a game at the market." : r.includes("already") ? "You already made the points donation." : r);
+    if (r.ok) {
+      setCommunity(r.totalCents);
+      setMsg({ text: "You turned 50 points into a $5 donation to the Varwick Warming Center.", good: true });
+    } else setMsg({ text: r.message, good: false });
+    await reload();
+    setBusy(null);
   };
   const giveSticker = async () => {
-    if (!selected) return;
-    const r = await donateSticker(selected);
-    if (typeof r === "number") { setDonated(true); setCommunity(r); setOwned((v) => v.filter((id) => id !== selected)); setSelected(null); setMsg("Your sticker became a $1 donation to the Varwick Warming Center."); }
-    else setMsg(r.includes("owned") ? "That sticker is no longer available to donate." : r);
+    if (busy || !selected) return;
+    setBusy("sticker");
+    setMsg(null);
+    const id = selected;
+    const r = await donateSticker(id);
+    if (r.ok) {
+      setOwned((v) => v.filter((x) => x !== id));
+      setSelected(null);
+      setCommunity(r.totalCents);
+      setMsg({ text: "Your sticker became a $1 donation to the Varwick Warming Center.", good: true });
+    } else setMsg({ text: r.message, good: false });
+    await reload();
+    setBusy(null);
   };
   const craft = async () => {
-    if (await makeSoupSticker()) { setCrafted(true); await claim("soup"); setMsg("You made the customer soup bowl sticker! It is in your party card and sticker collection."); }
-    else setMsg("You can make one customer soup bowl sticker each day after donating.");
+    if (busy) return;
+    setBusy("craft");
+    setMsg(null);
+    const r = await makeSoupSticker();
+    if (r === "made") {
+      await claim("soup");
+      setMsg({ text: "You made the customer soup bowl sticker! It is in your party card and sticker collection.", good: true });
+    } else if (r === "already") setMsg({ text: "You already made today's soup bowl. Come back tomorrow for another.", good: false });
+    else setMsg({ text: r.message, good: false });
+    await reload();
+    setBusy(null);
   };
+
+  const pointsLabel = busy === "points" ? "Donating…" : pointsDonated ? "Points donation made ✓" : `Donate 50 points → $5 (you have ${points ?? "…"})`;
   return (
-    <BoothShell booth="soup" line={donated ? "Did you know? Boxing Day is December 26, the day after Christmas." : "Welcome to the Varwick Soup Kitchen. Give what you can, warm the community, and make a soup sticker after you donate."}>
+    <BoothShell booth="soup" line={donatedAny ? "Did you know? Boxing Day is December 26, the day after Christmas." : "Welcome to the Varwick Soup Kitchen. Give what you can, warm the community, and make a soup sticker after you donate."}>
       {got && <EarnedSticker slot="soup" />}
       <Card>
         <View className="flex-row items-center justify-between">
@@ -274,31 +339,34 @@ export function SoupKitchen() {
           <Text className="font-display text-2xl" style={{ color: INK }}>${(community / 100).toFixed(2)}</Text>
         </View>
         <Body style={{ marginTop: 5, color: SUB }}>Total donated to the Varwick Warming Center.</Body>
-        <View style={{ marginTop: 12 }}>
-          <Kicker color={RED}>Today at the kitchen</Kicker>
-          <Body style={{ marginTop: 6 }}>50 points becomes $5 for the Varwick Warming Center. Or donate one sticker for $1. Donations are recorded in the community total.</Body>
-        </View>
+      </Card>
+      <Card>
+        <Kicker color={RED}>Today at the kitchen</Kicker>
+        <Body style={{ marginTop: 6 }}>50 points becomes $5 for the Varwick Warming Center, once per guest. Or donate a sticker for $1. Donations are recorded in the community total.</Body>
+        {loadError && <Body style={{ marginTop: 8, color: RED }}>{donationError("schema cache")}</Body>}
       </Card>
       <Card>
         <Kicker color={RED}>Make a donation</Kicker>
         <Body style={{ marginTop: 5, color: SUB }}>Every donation helps fill the warming center pot.</Body>
         <View style={{ marginTop: 12, gap: 8 }}>
-          <Btn label={`Donate 50 points → $5 (you have ${points ?? "…"})`} onPress={() => void givePoints()} disabled={!points || points < 50 || donated} />
+          <Btn label={pointsLabel} onPress={() => void givePoints()} disabled={!!busy || loadError || pointsDonated || points === null || points < 50} />
+          {!pointsDonated && points !== null && points < 50 && <Body style={{ color: SUB }}>You need {50 - points} more points. Play a game at the market to earn them.</Body>}
         </View>
       </Card>
       <Card>
         <Kicker color={RED}>Donate a sticker → $1</Kicker>
         <Body style={{ marginTop: 6, color: SUB }}>Choose one earned daily sticker. It leaves your collection when donated.</Body>
+        {!owned.length && <Body style={{ marginTop: 8, color: SUB }}>No daily stickers to donate right now. Check in to earn one.</Body>}
         <View className="mt-3 flex-row flex-wrap" style={{ gap: 8 }}>
           {owned.slice(0, 12).map((id) => {
             const a = stickerById(id);
-            return <Pressable key={id} onPress={() => setSelected(id)} className="items-center rounded-2xl px-2 py-2" style={{ width: 68, backgroundColor: selected === id ? "#EFE7F8" : "#fff", borderWidth: 2, borderColor: selected === id ? "#8E5CB8" : "#EFE6D6" }}>{a && <SvgXml xml={a.svg} width={42} height={42} />}<Text numberOfLines={1} className="mt-1 font-body text-[10px] font-bold" style={{ color: INK }}>{a?.name ?? "Sticker"}</Text></Pressable>;
+            return <Pressable key={id} disabled={!!busy} onPress={() => setSelected(id)} className="items-center rounded-2xl px-2 py-2" style={{ width: 68, backgroundColor: selected === id ? "#EFE7F8" : "#fff", borderWidth: 2, borderColor: selected === id ? "#8E5CB8" : "#EFE6D6" }}>{a && <SvgXml xml={a.svg} width={42} height={42} />}<Text numberOfLines={1} className="mt-1 font-body text-[10px] font-bold" style={{ color: INK }}>{a?.name ?? "Sticker"}</Text></Pressable>;
           })}
         </View>
-        <View style={{ marginTop: 12 }}><Btn label={selected ? "Donate selected sticker" : "Choose a sticker"} onPress={() => void giveSticker()} disabled={!selected} /></View>
+        <View style={{ marginTop: 12 }}><Btn label={busy === "sticker" ? "Donating…" : selected ? "Donate selected sticker" : "Choose a sticker"} onPress={() => void giveSticker()} disabled={!selected || !!busy || loadError} /></View>
       </Card>
-      {donated && <Card><Kicker color={RED}>Make a customer soup bowl</Kicker><Body style={{ marginTop: 6 }}>After donating, make one stew bowl sticker each day for a customer.</Body><View style={{ marginTop: 12 }}><Btn label={crafted ? "Today's soup sticker made ✓" : "Make today's soup bowl sticker 🍲"} onPress={() => void craft()} disabled={crafted} /></View></Card>}
-      {!!msg && <Body center style={{ color: "#3F6B4C", fontWeight: "700" }}>{msg}</Body>}
+      {donatedAny && <Card><Kicker color={RED}>Make a customer soup bowl</Kicker><Body style={{ marginTop: 6 }}>After donating, make one stew bowl sticker each market day for a customer.</Body><View style={{ marginTop: 12 }}><Btn label={busy === "craft" ? "Making…" : crafted ? "Today's soup sticker made ✓" : "Make today's soup bowl sticker 🍲"} onPress={() => void craft()} disabled={crafted || !!busy} /></View></Card>}
+      {!!msg && <Body center style={{ color: msg.good ? "#3F6B4C" : RED, fontWeight: "700" }}>{msg.text}</Body>}
     </BoothShell>
   );
 }
