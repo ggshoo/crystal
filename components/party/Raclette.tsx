@@ -7,6 +7,7 @@ import { Leaderboard, ResultCard } from "@/components/party/Games";
 import { Body, Btn, Card, INK, Kicker, RED, SUB } from "@/components/party/ui";
 import { WearingGrape } from "@/components/WearingGrape";
 import { type Grape, myGrape } from "@/lib/grape";
+import { PARTY_ECONOMY } from "@/lib/partyEconomy";
 import { submitScore } from "@/lib/party";
 import { useAuthStore } from "@/store/useAuthStore";
 
@@ -23,7 +24,7 @@ import { useAuthStore } from "@/store/useAuthStore";
  *                          then raclette
  * The base goes first and the raclette goes last. The wheel melts under the
  * heater, and you can only scrape it once it has melted again.
- * Scores go to the server as the "cheese" game (5 points an order).
+ * Scores go to the server as the "cheese" game (3 points an order, up to 60).
  */
 
 type Part = "potatoes" | "baguette" | "flatbread" | "meat" | "jam" | "raclette";
@@ -344,7 +345,7 @@ export function Raclette() {
               <Text style={{ fontWeight: "800" }}>{DISH[d].name}</Text>: {DISH[d].parts.map((p) => PART[p].label.toLowerCase()).join(", ")}
             </Body>
           ))}
-          <Body style={{ marginTop: 8, color: SUB }}>Meat and jam go on the flatbread in either order. The wheel has to melt again after each scrape. Made a mistake? Tap the bin.</Body>
+          <Body style={{ marginTop: 8, color: SUB }}>Each order is worth {PARTY_ECONOMY.raclettePerOrder} points, up to {PARTY_ECONOMY.racletteRunCap} per run. Meat and jam go on the flatbread in either order. The wheel has to melt again after each scrape. Made a mistake? Tap the bin.</Body>
         </Card>
       )}
 

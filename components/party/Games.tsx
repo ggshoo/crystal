@@ -4,6 +4,7 @@ import { Animated, Easing, Platform, Pressable, Text, useWindowDimensions, View 
 import { BoothShell, EarnedSticker, useEarn } from "@/components/party/BoothShell";
 import { Body, Btn, Card, GOLD, INK, Kicker, NAVY, RED, SUB } from "@/components/party/ui";
 import { WearingGrape } from "@/components/WearingGrape";
+import { PARTY_ECONOMY } from "@/lib/partyEconomy";
 import { loadParty, startTrivia, type Game, leaderboard, type LeaderRow, submitScore } from "@/lib/party";
 import { TRIVIA_BANK, type TriviaQuestion } from "@/lib/partyTriviaBank";
 
@@ -172,6 +173,9 @@ export function OrnamentMatch() {
         <Body center style={{ marginTop: 4, color: SUB }}>
           {config.day === 3 ? "Final day · hardest deck" : `Same grape, new colors · ${config.day === 1 ? "warm-up" : "getting trickier"}`}
         </Body>
+        <Body center style={{ marginTop: 4, color: SUB }}>
+          A completed match earns {PARTY_ECONOMY.matchMinimum}–{PARTY_ECONOMY.matchMaximum} points based on speed.
+        </Body>
         <View className="mt-3 flex-row flex-wrap justify-center" style={{ gap: 8, width: size * 4 + 30 }}>
           {(cards.length ? cards : Array.from({ length: config.pairs.length * 2 }, () => ({ color: "", done: false }))).map((c, i) => {
             const up = c.done || open.includes(i);
@@ -194,7 +198,7 @@ export function OrnamentMatch() {
   );
 }
 
-// ─── Trivia Tent: Easy (10 points, 20 s) or Hard (30 points, 12 s) ──────────
+// ─── Trivia Tent: Easy (5 points, 20 s) or Hard (10 points, 12 s) ──────────
 export function TriviaTent() {
   const { got, claim } = useEarn();
   const [level, setLevel] = useState<"easy" | "hard" | null>(null);
@@ -264,7 +268,7 @@ export function TriviaTent() {
   };
   const cur = qs[q];
   return (
-    <BoothShell booth="trivia" line="Step right up! Each game costs 10 points. Choose a level and try a fresh random set of Christmas questions.">
+    <BoothShell booth="trivia" line={`Step right up! Each game costs ${PARTY_ECONOMY.triviaEntry} points. Choose a level and try a fresh random set of Christmas questions.`}>
       {got && <EarnedSticker slot="trivia" />}
       {level && cur ? (
         <Card>
@@ -306,10 +310,10 @@ export function TriviaTent() {
         <Card>
           <Kicker color={RED}>Pick a level</Kicker>
           <View style={{ marginTop: 10, gap: 10 }}>
-            <Btn label="Easy · 10 point entry · 20 seconds" color="#4E7E5C" onPress={() => begin("easy")} />
-            <Btn label="Hard · 10 point entry · 12 seconds" color={RED} onPress={() => begin("hard")} />
+            <Btn label={`Easy · ${PARTY_ECONOMY.triviaEntry} point entry · 20 seconds`} color="#4E7E5C" onPress={() => begin("easy")} />
+            <Btn label={`Hard · ${PARTY_ECONOMY.triviaEntry} point entry · 12 seconds`} color={RED} onPress={() => begin("hard")} />
           </View>
-          <Body style={{ marginTop: 8, fontSize: 13, color: SUB }}>Each level has 30 questions. Get 5 right at either level for the Trivia Star sticker.</Body>
+          <Body style={{ marginTop: 8, fontSize: 13, color: SUB }}>Each level has 30 questions. Get 5 right at either level for the Trivia Star sticker. All market games share a {PARTY_ECONOMY.dailyGameCap}-point rolling 24-hour cap.</Body>
         </Card>
       )}
       {!level && (
@@ -318,17 +322,17 @@ export function TriviaTent() {
           <View className="mt-3 flex-row" style={{ gap: 8 }}>
             <View className="flex-1 rounded-2xl px-3 py-3" style={{ backgroundColor: "#E5F0E6" }}>
               <Text className="font-body text-sm font-extrabold" style={{ color: "#3F6B4C" }}>Easy</Text>
-              <Text className="mt-1 font-body text-xs font-bold" style={{ color: INK }}>+10 points per correct answer</Text>
+              <Text className="mt-1 font-body text-xs font-bold" style={{ color: INK }}>+{PARTY_ECONOMY.triviaEasyPerAnswer} points per correct answer</Text>
             </View>
             <View className="flex-1 rounded-2xl px-3 py-3" style={{ backgroundColor: "#F8E1DE" }}>
               <Text className="font-body text-sm font-extrabold" style={{ color: RED }}>Hard</Text>
-              <Text className="mt-1 font-body text-xs font-bold" style={{ color: INK }}>+30 points per correct answer</Text>
+              <Text className="mt-1 font-body text-xs font-bold" style={{ color: INK }}>+{PARTY_ECONOMY.triviaHardPerAnswer} points per correct answer</Text>
             </View>
           </View>
           <Body style={{ marginTop: 10, fontSize: 13, color: SUB }}>Answer 5 questions correctly at either level to earn the Trivia Star sticker.</Body>
         </Card>
       )}
-      {done && <ResultCard title={done.right < 0 ? "You need 10 points to play" : `${done.right} of ${qs.length} right!`} pointsEarned={done.pts} onAgain={() => setDone(null)} />}
+      {done && <ResultCard title={done.right < 0 ? `You need ${PARTY_ECONOMY.triviaEntry} points to play` : `${done.right} of ${qs.length} right!`} pointsEarned={done.pts} onAgain={() => setDone(null)} />}
       <View className="flex-row justify-center" style={{ gap: 8 }}>
         {(["easy", "hard"] as const).map((l) => (
           <Pressable key={l} onPress={() => setBoard(l)} className="rounded-full px-4 py-1.5" style={{ backgroundColor: board === l ? GOLD : "rgba(255,255,255,0.14)" }}>
@@ -338,7 +342,7 @@ export function TriviaTent() {
           </Pressable>
         ))}
       </View>
-      <Leaderboard game="trivia" level={board} unit={(n) => `${n * (board === "hard" ? 30 : 10)} pts`} refreshKey={key} />
+      <Leaderboard game="trivia" level={board} unit={(n) => `${n * (board === "hard" ? PARTY_ECONOMY.triviaHardPerAnswer : PARTY_ECONOMY.triviaEasyPerAnswer)} pts`} refreshKey={key} />
     </BoothShell>
   );
 }
@@ -436,7 +440,7 @@ export function RinkRun() {
     document.addEventListener("keydown", onKeyDown);
     return () => document.removeEventListener("keydown", onKeyDown);
   }, [move, playing, start]);
-  const tips = useMemo(() => "Dodge kids, cones, instructors, couples, ballerinas, costumes and twirling dogs. Grab pretzels and curly fries for +25!", []);
+  const tips = useMemo(() => `Dodge kids, cones, instructors, couples, ballerinas, costumes and twirling dogs. Grab pretzels and curly fries for +25! Score points at 1 per 25 rink score, up to ${PARTY_ECONOMY.rinkRunCap} per run.`, []);
   return (
     <BoothShell booth="rink" line="Wheee! Help me skate past everyone. Score 300 for the Skate Star!">
       {got && <EarnedSticker slot="rink" />}
@@ -466,6 +470,9 @@ export function RinkRun() {
             </View>
           )}
         </View>
+        <Text className="mt-2 text-center font-body text-xs font-bold" style={{ color: SUB }}>
+          1 point per 25 score · up to {PARTY_ECONOMY.rinkRunCap} points per run
+        </Text>
         {playing ? (
           <View className="mt-3 flex-row" style={{ gap: 10 }}>
             <View style={{ flex: 1 }}>
