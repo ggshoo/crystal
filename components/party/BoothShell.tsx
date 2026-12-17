@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Pressable, Text, useWindowDimensions, View } from "react-native";
-import { SvgXml } from "react-native-svg";
+import Svg, { Defs, LinearGradient, Rect, Stop, SvgXml } from "react-native-svg";
 
 import {
   Body,
@@ -48,7 +48,7 @@ export function BoothShell({
   const backdrop = (
     <View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0, alignItems: "center", overflow: "hidden" }}>
       {/* Near the top, so it shows behind the sign and the host (2026-12-17). */}
-      <View style={{ width: big, height: artH, marginTop: Math.max(36, height * 0.05) }}>
+      <View style={{ width: big, height: artH, marginTop: Math.max(28, height * 0.04) }}>
         <View
           style={{
             position: "absolute",
@@ -69,12 +69,25 @@ export function BoothShell({
           ) : null}
         </BoothLife>
       </View>
-      {/* A soft dark wash so the cards stay easy to read. */}
-      <View style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0, backgroundColor: "rgba(20,18,50,0.18)" }} />
+      {/* A dark wash that starts clear at the top, so the top of the booth
+          shows in full, and deepens lower down where the cards are. */}
+      <Svg style={{ position: "absolute", left: 0, top: 0 }} width={width} height={height}>
+        <Defs>
+          <LinearGradient id="wash" x1="0" y1="0" x2="0" y2="1">
+            <Stop offset="0" stopColor="#141232" stopOpacity={0} />
+            <Stop offset="0.3" stopColor="#141232" stopOpacity={0} />
+            <Stop offset="0.6" stopColor="#141232" stopOpacity={0.3} />
+            <Stop offset="1" stopColor="#141232" stopOpacity={0.4} />
+          </LinearGradient>
+        </Defs>
+        <Rect x={0} y={0} width={width} height={height} fill="url(#wash)" />
+      </Svg>
     </View>
   );
   return (
     <PartyScreen backLabel="← Party map" bg={bg} backdrop={backdrop}>
+      {/* Room at the top for the booth to peek out above the sign (2026-12-17). */}
+      <View style={{ height: Math.min(150, height * 0.17) }} />
       <MarketSign>{BOOTH_NAME[booth]}</MarketSign>
       {/* The host, small, with what they say beside them. */}
       <View style={{ flexDirection: "row", alignItems: "flex-end", marginTop: 6 }}>
