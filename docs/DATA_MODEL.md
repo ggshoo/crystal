@@ -36,7 +36,8 @@ The database is intentionally split between private reflection data, relationshi
 | `024_party_station_flows.sql`      | Donations, trivia entry fees, ornaments, and station-specific server flows               |
 | `025_streak_alive_until.sql`       | Server-backed streak grace window                                                         |
 | `026_daily_custom_stickers.sql`    | One Christmas Sticker Craft per guest per market day                                      |
-| `027_party_points_balance.sql`     | Shared 120-point rolling cap, balanced game rewards, and Cocoa Cabin prices                |
+| `027_party_donations_repair.sql`   | Safe Soup Kitchen donations: day-keyed sticker ledger, locks, private rows, soup state     |
+| `028_party_points_balance.sql`     | Shared 120-point rolling cap, balanced game rewards, and Cocoa Cabin prices                |
 
 The sequence has historical numbering quirks. Always follow the repository’s documented order and inspect the SQL comments before applying a file to an existing project.
 
