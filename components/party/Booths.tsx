@@ -452,13 +452,22 @@ export function ChristmasWish() {
       </Card>
       <Card>
         <Kicker color={RED}>The candle stand</Kicker>
-        <Body style={{ marginTop: 6 }}>{placing ? "Tap an empty cup to place your candle there." : "Tap a lit candle to read its anonymous wish."}</Body>
+        {read ? (
+          <View className="mt-3 rounded-2xl px-4 py-3" style={{ backgroundColor: "#FFF3DD", borderWidth: 1.5, borderColor: GOLD }}>
+            <Text className="font-body text-sm font-bold" style={{ color: INK }}>Anonymous prayer or wish</Text>
+            <Text className="mt-1 font-body text-base italic" style={{ color: INK }}>
+              {String((read.data as { message?: string } | null)?.message ?? "A quiet wish.")}
+            </Text>
+            <Text className="mt-2 font-body text-xs" style={{ color: SUB }}>Tap the candle again to close.</Text>
+          </View>
+        ) : (
+          <Body style={{ marginTop: 6 }}>{placing ? "Tap an empty cup to place your candle there." : "Tap a lit candle to read its anonymous wish."}</Body>
+        )}
         <CandleStand spots={spots} placing={placing} fresh={fresh} stand={Math.min(stand, standCount - 1)} onPlace={(sp) => void place(sp)} onRead={(id) => setSelected(selected === id ? null : id)} selected={selected} />
         <StandPager stand={Math.min(stand, standCount - 1)} count={standCount} setStand={setStand} />
         <Body style={{ marginTop: 8, textAlign: "center", color: SUB }}>
           {spots.size} candle{spots.size === 1 ? "" : "s"} lit
         </Body>
-        {read && <Body style={{ marginTop: 12, fontStyle: "italic" }}>{String((read.data as { message?: string } | null)?.message ?? "A quiet wish.")}</Body>}
       </Card>
     </BoothShell>
   );
