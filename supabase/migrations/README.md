@@ -45,7 +45,7 @@ select to_regclass('public.feedback_submissions');
 select proname from pg_proc where proname in ('friend_book', 'complete_challenge', 'delete_my_account');
 ```
 
-Then test with a disposable account. Confirm the account can read its own rows, an unrelated account cannot, an accepted friend sees only shared sticker pages, and a guest cannot use social functions. For the Christmas market economy, confirm a new game score uses the shared 120-point rolling cap and that Cocoa Cabin prices match migration `027_party_points_balance.sql`. Keep this file synchronized whenever a new migration is added.
+Then test with a disposable account. Confirm the account can read its own rows, an unrelated account cannot, an accepted friend sees only shared sticker pages, and a guest cannot use social functions. For the Christmas market economy, confirm a new game score uses the shared 120-point rolling cap and that Cocoa Cabin prices match migration `028_party_points_balance.sql`. Keep this file synchronized whenever a new migration is added.
 
 ## Edge Function deployment
 

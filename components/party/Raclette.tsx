@@ -137,7 +137,6 @@ export function Raclette() {
       clearInterval(tick);
       clearInterval(clock);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [playing]);
   useEffect(() => {
     if (playing && left <= 0) void end();

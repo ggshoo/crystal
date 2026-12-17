@@ -19,7 +19,7 @@ The Christmas Sticker Party: invites Sat Dec 19, wrap by Wed Dec 23, party Sat D
 - `card.tsx`, `prize.tsx`, `finale.tsx` (top 3 movie, then the Mayor's 4 questions), `promo.tsx`.
 - Your grape: `app/profile.tsx`, `components/WearingGrape.tsx`, `lib/grape.ts`. A "Dress up your grape" home card (`components/GrapeNewsCard.tsx`) shows Dec 16 and 17, 2026 to people who haven't set a grape; closing it hides it on that device.
 
-## Data (migrations 021–027)
+## Data (migrations 021–028)
 `parties`, `party_guests`, `party_invites`, `party_santa`, `party_events`, `party_scores`, `party_points` (ledger), `party_card`, `party_mayor` (admins only). Scores, points, card stickers and trades go through server functions. Leaderboards and standings show first names only.
 
 ## Stickers
@@ -67,8 +67,9 @@ The Mayor's answers are stored in Supabase for admins only, never in PostHog. Pa
 Points are a shared market currency, not a separate jackpot for each game. New game rewards are capped at 120 points per rolling 24-hour period across all four games. This keeps the three-day market playable while making room for trivia fees, donations, and Cocoa Cabin choices. Existing ledger entries are preserved when the balance is recalibrated.
 
 - Skating Pond: 1 point per 25 rink score, up to 60 points per run; the 300-point card threshold is still unchanged.
-- Toy Workshop: 5 points for a completed match, plus a speed bonus up to 24 points total.
+- Toy Workshop: a finished match (1 to 60 seconds) earns 5 points plus 1 for every 3 seconds under 60, so 5 to 24 points. An unfinished match earns nothing.
 - Vermont Raclette: 3 points per served order, up to 60 points per run.
-- Trivia Tent: 10 points to enter; easy answers pay 5 points and hard answers pay 10 points. A perfect hard game therefore nets 60 points after entry.
+- Trivia Tent: 10 points to enter; easy answers pay 5 points and hard answers pay 10 points, for every right answer up to the 30 questions in a game. The shared 120-point cap still limits a day's total.
 - Varwick Soup Kitchen: 50 points can still become a $5 community donation.
 - Cocoa Cabin: stickers cost 30, 50, 75, 100, 130, and 165 points from common to rare.
+- Migration 028 (applied 2026-12-17) holds these rules. It was first written as 027 and renamed because 027 was already the donations repair. Every function that adds or spends points takes the same per-guest lock as donations, and a unique index keeps each Cocoa Cabin sticker to one per guest.

@@ -910,7 +910,7 @@ export function CocoaCabin() {
     if (typeof r === "number") {
       setMsg(`It's yours! ${r} points left.`);
       await reload();
-    } else setMsg(r.includes("enough") ? "Not enough points yet. Play a game!" : "That didn't work. Try again.");
+    } else setMsg(r.includes("enough") ? "Not enough points yet. Play a game!" : r.includes("already") ? "You already have that sticker." : r.includes("unknown item") ? "That price has changed. Pull down to refresh and try again." : "That didn't work. Try again.");
   };
   return (
     <BoothShell booth="cabin" line="Mmm, cocoa! Trade your game points for stickers here.">
