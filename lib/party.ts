@@ -423,6 +423,16 @@ export async function setMarketLook(me: string, look: MarketLook | null): Promis
   }
 }
 
+export async function hasCustomStickerToday(): Promise<boolean> {
+  const { data, error } = await supabase.rpc("party_has_custom_sticker", { p_party: PARTY_ID });
+  return !error && !!data;
+}
+
+export async function makeCustomSticker(data: Record<string, unknown>): Promise<boolean | null> {
+  const { data: result, error } = await supabase.rpc("party_make_custom_sticker", { p_party: PARTY_ID, p_data: data });
+  return error ? null : !!result;
+}
+
 // ─── Party stickers in the sticker book ─────────────────────────────────────
 
 /** Which party sticker each card slot gives. */

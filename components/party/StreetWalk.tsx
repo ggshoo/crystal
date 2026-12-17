@@ -5,6 +5,13 @@ import { SvgXml } from "react-native-svg";
 import { GOLD } from "@/components/party/ui";
 import { WearingGrape } from "@/components/WearingGrape";
 
+const WALK_SCENE = {
+  fadeIn: 640,
+  walk: 4200,
+  fadeOut: 760,
+  revealDestinationAfter: 1200,
+} as const;
+
 /**
  * Crystal — walking between the two squares (2026-12-16). A snowy village
  * street slides past while your grape walks along it, like strolling from
@@ -40,14 +47,14 @@ export function StreetWalk({
     );
     bob.start();
     Animated.sequence([
-      Animated.timing(fade, { toValue: 1, duration: 320, useNativeDriver: true }),
-      Animated.timing(slide, { toValue: 1, duration: 2100, easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
-      Animated.timing(fade, { toValue: 0, duration: 380, useNativeDriver: true }),
+      Animated.timing(fade, { toValue: 1, duration: WALK_SCENE.fadeIn, useNativeDriver: true }),
+      Animated.timing(slide, { toValue: 1, duration: WALK_SCENE.walk, easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
+      Animated.timing(fade, { toValue: 0, duration: WALK_SCENE.fadeOut, useNativeDriver: true }),
     ]).start(() => {
       bob.stop();
       onDone();
     });
-    const half = setTimeout(onHalf, 600);
+    const half = setTimeout(onHalf, WALK_SCENE.revealDestinationAfter);
     return () => {
       clearTimeout(half);
       bob.stop();
