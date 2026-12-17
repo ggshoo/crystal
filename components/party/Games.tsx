@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Animated, Easing, Pressable, Text, useWindowDimensions, View } from "react-native";
+import { Animated, Easing, Platform, Pressable, Text, useWindowDimensions, View } from "react-native";
 
 import { BoothShell, EarnedSticker, useEarn } from "@/components/party/BoothShell";
 import { Body, Btn, Card, GOLD, INK, Kicker, NAVY, RED, SUB } from "@/components/party/ui";
@@ -508,19 +508,37 @@ export function RinkRun() {
     return () => clearInterval(tick);
   }, [playing, end, H]);
 
-  const start = () => {
+  const start = useCallback(() => {
     st.current = { lane: 1, things: [], score: 0, id: 0, speed: 2.4, t: 0 };
     setLane(1);
     setThings([]);
     setScore(0);
     setOver(null);
     setPlaying(true);
-  };
-  const move = (d: number) => {
+  }, []);
+  const move = useCallback((d: number) => {
     const l = Math.max(0, Math.min(2, st.current.lane + d));
     st.current.lane = l;
     setLane(l);
-  };
+  }, []);
+  useEffect(() => {
+    if (Platform.OS !== "web") return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      const key = event.key.toLowerCase();
+      if (key === "arrowleft" || key === "a") {
+        event.preventDefault();
+        if (playing) move(-1);
+      } else if (key === "arrowright" || key === "d") {
+        event.preventDefault();
+        if (playing) move(1);
+      } else if ((key === "enter" || key === " " || key === "spacebar") && !playing) {
+        event.preventDefault();
+        start();
+      }
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [move, playing, start]);
   const tips = useMemo(() => "Dodge kids, cones, instructors, couples, ballerinas, costumes and twirling dogs. Grab pretzels and curly fries for +25!", []);
   return (
     <BoothShell booth="rink" line="Wheee! Help me skate past everyone. Score 300 for the Skate Star!">
@@ -565,6 +583,9 @@ export function RinkRun() {
             <Btn label={over ? "Skate again" : "Start skating"} onPress={start} />
           </View>
         )}
+        <Text className="mt-2 text-center font-body text-xs font-bold" style={{ color: SUB }}>
+          Keyboard: ← / A to move left · → / D to move right · Enter or Space to start
+        </Text>
       </Card>
       {over && <ResultCard title={`You scored ${over.score}!`} pointsEarned={over.pts} onAgain={start} />}
       <Leaderboard game="rink" unit={(n) => `${n}`} refreshKey={key} />
