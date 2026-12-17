@@ -236,7 +236,7 @@ export const trackRrDayEarned = () => send("rr_day_earned");
 export const trackStreakCareOpened = (props: { from: "header" | "slot" }) => send("streak_care_opened", props);
 
 /** The one quiet slot on home. */
-export type HomeSlotKind = "rr_day" | "keep_streak" | "mail_goal" | "gift" | "sticker_gift";
+export type HomeSlotKind = "rr_day" | "keep_streak" | "mail_goal" | "gift" | "sticker_gift" | "daily_sticker";
 export const trackHomeSlotSeen = (kind: HomeSlotKind) => send("home_slot_seen", { kind });
 export const trackHomeSlotTapped = (kind: HomeSlotKind) => send("home_slot_tapped", { kind });
 
@@ -254,4 +254,3 @@ export const trackAccountLinked = () => send("account_linked");
 
 /** Opened the app from the Check in link in a reminder email (?ref=reminder). */
 export const trackOpenedFromReminder = (kind: string) => send("opened_from_reminder", { kind });
-

@@ -302,26 +302,6 @@ export default function SignIn() {
                   </Pressable>
                 </FadeIn>
               )}
-              {/* Your grape (2026-12-16): color and one worn sticker. */}
-              <FadeIn delay={330} duration={500}>
-                <Pressable
-                  onPress={() => router.push("/profile")}
-                  className="mb-3 w-full max-w-sm flex-row items-center rounded-2xl px-4 py-3"
-                  style={{ backgroundColor: "rgba(255,255,255,0.55)", gap: 12 }}
-                >
-                  <View className="flex-1">
-                    <Text className="font-body text-sm font-bold" style={{ color: scene.ink }}>
-                      Your grape
-                    </Text>
-                    <Text className="mt-0.5 font-body text-xs font-semibold" style={{ color: scene.subInk }}>
-                      Your name, grape color and the sticker you wear.
-                    </Text>
-                  </View>
-                  <Text className="font-body text-sm font-extrabold" style={{ color: "#8E5CB8" }}>
-                    Edit →
-                  </Text>
-                </Pressable>
-              </FadeIn>
               {/* Email reminders (2026-12-15): only when a streak would end or a
                   milestone is one check-in away, in the afternoon. */}
               {emailOn !== null && (

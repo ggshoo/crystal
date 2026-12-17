@@ -3,6 +3,7 @@ import { Animated, Easing, Pressable, Text, useWindowDimensions, View } from "re
 import { SvgXml } from "react-native-svg";
 
 import { CREAM, INK } from "@/components/party/ui";
+import { CraftTableArt } from "@/components/party/CraftTableArt";
 import { type Outfit, WearingGrape } from "@/components/WearingGrape";
 import { BOOTH_NAME, type Booth, boothDay, boothOpen, type PartyState, PLAZAS } from "@/lib/party";
 import { PARTY_HOST, PARTY_ICON, PARTY_ICON_GREY } from "@/lib/partyArt";
@@ -10,7 +11,7 @@ import { PARTY_HOST, PARTY_ICON, PARTY_ICON_GREY } from "@/lib/partyArt";
 export const dayName = (n: number) => (n === 2 ? "Sunday" : n === 3 ? "Monday" : `day ${n}`);
 
 /** The two round plazas. Booths sit on a ring around the center. */
-type Look = { color: string | null; sticker: string | null; x?: number; y?: number } | null;
+type Look = { color: string | null; sticker: string | null; x?: number; y?: number; marketOutfit?: string[]; marketExpressionPrimary?: string; marketPlutchikEmotion?: string } | null;
 
 export function PlazaMap({ plaza, party, onBooth, still, reveal, me }: { plaza: number; party?: PartyState | null; onBooth?: (b: Booth) => void; still?: boolean; reveal?: boolean; me?: Look }) {
   // Tapping an open booth: your grape walks over from the square's entrance
@@ -135,10 +136,10 @@ ${lamps.join("")}
             <Animated.View style={{ opacity: pop, transform: [{ scale: pop.interpolate({ inputRange: [0, 1], outputRange: [0.2, 1] }) }] }}>
               {open ? (
                 <BoothLife booth={b} size={size}>
-                  <SvgXml xml={PARTY_ICON[b]} width={size} height={size * (150 / 180)} />
+                  {b === "craft" ? <CraftTableArt width={size} height={size * (150 / 180)} /> : <SvgXml xml={PARTY_ICON[b]} width={size} height={size * (150 / 180)} />}
                 </BoothLife>
               ) : (
-                <SvgXml xml={PARTY_ICON_GREY[b]} width={size} height={size * (150 / 180)} />
+                b === "craft" ? <View style={{ opacity: 0.45 }}><CraftTableArt width={size} height={size * (150 / 180)} /></View> : <SvgXml xml={PARTY_ICON_GREY[b]} width={size} height={size * (150 / 180)} />
               )}
             </Animated.View>
             <Animated.View style={{ opacity: pop, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4, backgroundColor: open ? CREAM : "#D9D3E4", marginTop: -6, maxWidth: size * 1.4 }}>
@@ -167,7 +168,7 @@ ${lamps.join("")}
               ],
             }}
           >
-            <WearingGrape color={me?.color} sticker={me?.sticker} x={me?.x} y={me?.y} size={size} outfit={["scarf"]} />
+            <WearingGrape color={me?.color} sticker={me?.sticker} x={me?.x} y={me?.y} size={size} outfit={["scarf", ...(me?.marketOutfit ?? [])] as Outfit[]} emotionPrimary={me?.marketExpressionPrimary} plutchikEmotion={me?.marketPlutchikEmotion} />
           </Animated.View>
         );
       })()}

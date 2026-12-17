@@ -1,5 +1,5 @@
 import { useRouter } from "expo-router";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import Svg, { Circle, Path, Text as SvgText } from "react-native-svg";
 
@@ -486,10 +486,14 @@ export function Patterns({ entries, scene }: { entries: HistoryEntry[]; scene: S
  */
 export function SeasonGrid({ entries, scene }: { entries: HistoryEntry[]; scene: Scene }) {
   const byDay = new Map<string, { color: string; name: string }>();
+  const entryByDay = new Map<string, HistoryEntry>();
   for (const e of [...entries].sort((a, b) => a.occurred_at.localeCompare(b.occurred_at))) {
     const c = coreOf(e);
-    if (c) byDay.set(new Date(e.occurred_at).toDateString(), { color: c.color, name: c.name });
+    const key = dayKeyOf(new Date(e.occurred_at));
+    entryByDay.set(key, e);
+    if (c) byDay.set(key, { color: c.color, name: c.name });
   }
+  const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const today = new Date();
   today.setHours(0, 0, 0, 0);
   const start = new Date(today);
@@ -505,23 +509,66 @@ export function SeasonGrid({ entries, scene }: { entries: HistoryEntry[]; scene:
   return (
     <Card>
       <Heading scene={scene}>Your season in color</Heading>
+      <Text className="mb-3 font-body text-xs" style={{ color: scene.subInk }}>
+        Click any day to see what was there.
+      </Text>
       <View className="flex-row" style={{ gap: 4 }}>
         {weeks.map((wk, w) => (
           <View key={w} style={{ gap: 4, flex: 1 }}>
             {wk.map((day) => {
-              const v = byDay.get(day.toDateString());
+              const key = dayKeyOf(day);
+              const v = byDay.get(key);
               const future = day > today;
+              const selected = selectedKey === key;
               return (
-                <View
+                <Pressable
                   key={day.toISOString()}
-                  accessibilityLabel={v ? `${day.toDateString()}: ${v.name}` : undefined}
-                  style={{ aspectRatio: 1, borderRadius: 4, backgroundColor: future ? "transparent" : v ? v.color : "rgba(107,91,68,0.08)" }}
+                  onPress={() => setSelectedKey(key)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${day.toDateString()}${v ? `: ${v.name}` : ": no check-in"}`}
+                  className="web:transition-all web:duration-200 hover:scale-125"
+                  style={{
+                    aspectRatio: 1,
+                    borderRadius: 4,
+                    backgroundColor: future ? "transparent" : v ? v.color : "rgba(107,91,68,0.08)",
+                    borderWidth: selected ? 2 : 1,
+                    borderColor: selected ? scene.ink : future ? "rgba(107,91,68,0.08)" : "rgba(107,91,68,0.12)",
+                    opacity: future ? 0.48 : 1,
+                  }}
                 />
               );
             })}
           </View>
         ))}
       </View>
+      {selectedKey && (() => {
+        const selectedDate = new Date(`${selectedKey}T00:00:00`);
+        const entry = entryByDay.get(selectedKey);
+        const feeling = entry ? wordOf(entry) : null;
+        const scores = entry && entry.mind_score != null && entry.body_score != null && entry.heart_score != null
+          ? `Mind ${entry.mind_score} · Body ${entry.body_score} · Heart ${entry.heart_score}`
+          : null;
+        const note = entry?.quick_note || entry?.journal?.reflection || null;
+        return (
+          <View className="mt-3 rounded-2xl px-3 py-3" style={{ backgroundColor: "rgba(255,255,255,0.58)", borderWidth: 1, borderColor: "rgba(255,255,255,0.78)" }}>
+            <Text className="font-body text-[10px] font-bold uppercase tracking-widest" style={{ color: scene.subInk }}>
+              {selectedDate.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric", year: "numeric" })}
+            </Text>
+            {entry ? (
+              <>
+                <View className="mt-1 flex-row items-center" style={{ gap: 7 }}>
+                  {coreOf(entry) && <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: coreOf(entry)!.color }} />}
+                  <Text className="font-body text-sm font-bold" style={{ color: scene.ink }}>{feeling ?? "Checked in"}</Text>
+                </View>
+                {scores && <Text className="mt-1 font-body text-xs font-semibold" style={{ color: scene.subInk }}>{scores}</Text>}
+                {note ? <Text numberOfLines={3} className="mt-1 font-body text-xs leading-relaxed" style={{ color: scene.ink }}>{note}</Text> : <Text className="mt-1 font-body text-xs italic" style={{ color: scene.subInk }}>No note saved for this day.</Text>}
+              </>
+            ) : (
+              <Text className="mt-1 font-body text-sm" style={{ color: scene.subInk }}>No check-in recorded for this day.</Text>
+            )}
+          </View>
+        );
+      })()}
       {legend.length > 0 && (
         <View className="mt-3 flex-row flex-wrap" style={{ gap: 10 }}>
           {legend.map(([name, color]) => (

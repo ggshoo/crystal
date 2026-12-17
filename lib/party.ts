@@ -398,6 +398,31 @@ export async function setFlag(me: string, k: string, on = true): Promise<void> {
   }
 }
 
+/** The optional look a person keeps on for the rest of today's market visit. */
+export type MarketLook = { outfit: string[]; expressionPrimary: string; plutchikEmotion?: string };
+const marketLookKey = (me: string) => `crystal.party.${PARTY_ID}.${me}.market-look.${ymd(new Date())}`;
+
+export async function getMarketLook(me: string): Promise<MarketLook | null> {
+  try {
+    const raw = await AsyncStorage.getItem(marketLookKey(me));
+    if (!raw) return null;
+    const value = JSON.parse(raw) as Partial<MarketLook>;
+    if (!Array.isArray(value.outfit) || typeof value.expressionPrimary !== "string") return null;
+    return { outfit: value.outfit.filter((x): x is string => typeof x === "string").slice(0, 2), expressionPrimary: value.expressionPrimary, plutchikEmotion: typeof value.plutchikEmotion === "string" ? value.plutchikEmotion : undefined };
+  } catch {
+    return null;
+  }
+}
+
+export async function setMarketLook(me: string, look: MarketLook | null): Promise<void> {
+  try {
+    if (look) await AsyncStorage.setItem(marketLookKey(me), JSON.stringify(look));
+    else await AsyncStorage.removeItem(marketLookKey(me));
+  } catch {
+    // best effort; the booth still works if local storage is unavailable
+  }
+}
+
 // ─── Party stickers in the sticker book ─────────────────────────────────────
 
 /** Which party sticker each card slot gives. */

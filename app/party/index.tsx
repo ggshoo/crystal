@@ -17,6 +17,7 @@ import {
   boothOpen,
   CARD_SLOTS,
   events,
+  getMarketLook,
   guests,
   type Guest,
   loadParty,
@@ -78,7 +79,9 @@ export default function PartyHome() {
     setPoints(pts);
     setGrapes(gr);
     setFeed(ev);
-    void myGrape(user.id).then(setMe).catch(() => {});
+    void Promise.all([myGrape(user.id), getMarketLook(user.id)]).then(([grape, look]) => {
+      setMe(grape ? { ...grape, marketOutfit: look?.outfit, marketExpressionPrimary: look?.expressionPrimary, marketPlutchikEmotion: look?.plutchikEmotion } : null);
+    }).catch(() => {});
     const mine = g.find((x) => x.user_id === user.id);
     if (mine && !mine.guide_seen) setStep((cur) => (cur === "map" ? "movie" : cur));
   }, [user]);

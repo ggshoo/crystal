@@ -17,7 +17,7 @@ import { SEED_EVERY, streakCare } from "@/lib/streakCare";
 import { loadSeen, saveSeen } from "@/lib/stickerBook";
 import { stickerStats } from "@/lib/stickers";
 import { ArtSticker } from "@/components/ArtSticker";
-import { earnedMilestones, stickerById } from "@/lib/book";
+import { dailyFor, earnedMilestones, stickerById } from "@/lib/book";
 import { Popup, PopupText } from "@/components/StickerPopup";
 import { GrapeNewsCard } from "@/components/GrapeNewsCard";
 import { PartyHomeCard } from "@/components/party/PartyHomeCard";
@@ -318,6 +318,9 @@ function Home() {
   const hasJournaledToday = hasCheckinToday && !!todaysEntry?.journal;
   const todaysMode = todaysEntry?.capture_mode ?? null;
   const isAnonymous = !user?.email;
+  // Show the day's ordinary sticker before check-in, so the reward is visible
+  // without giving it away before the check-in is completed.
+  const dailyPreview = dailyFor(new Date());
 
   // Home CTA (decided 2026-11-28): one check-in, the full journey with the
   // feelings wheel. The old one-screen "quick check-in" is gone; a quick
@@ -484,8 +487,9 @@ function Home() {
             )}
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={isAnonymous ? "Sign in" : "Account"}
-              onPress={() => router.push("/sign-in")}
+              accessibilityLabel={isAnonymous ? "Sign in" : "Edit your grape"}
+              accessibilityHint={isAnonymous ? undefined : "Opens your grape color and sticker editor"}
+              onPress={() => router.push(isAnonymous ? "/sign-in" : "/profile")}
               className={`h-11 items-center justify-center rounded-full web:transition-all web:duration-300 hover:scale-105 ${
                 isAnonymous ? "px-4" : "w-11"
               }`}
@@ -534,7 +538,13 @@ function Home() {
                 even before the streak unlock, since you made it yourself. */}
             {(grapeUnlocked || (!isAnonymous && grapeLook)) && (
               <FadeIn delay={0} duration={900}>
-                <View className="mb-6 items-center">
+                <Pressable
+                  onPress={() => router.push("/profile")}
+                  accessibilityRole="button"
+                  accessibilityLabel="Edit your grape"
+                  accessibilityHint="Choose your grape color and the sticker it wears"
+                  className="mb-6 items-center rounded-3xl px-4 py-2 hover:scale-105"
+                >
                   {!isAnonymous && grapeLook ? (
                     // The whole grape floats, so the sticker moves with it.
                     <View className="grape-float">
@@ -553,7 +563,7 @@ function Home() {
                       equipped={equippedSlugs}
                     />
                   )}
-                </View>
+                </Pressable>
               </FadeIn>
             )}
 
@@ -708,6 +718,16 @@ function Home() {
                 ) : (
                   <View className="mt-9 items-center">
                     <GlassButton label={resume ? resumeLabel : primaryLabel} onPress={resume ? pickUp : primaryOnPress} />
+                    {!hasCheckinToday && (
+                      <HomeSlot
+                        kind="daily_sticker"
+                        icon={<ArtSticker id={dailyPreview.id} size={34} bare plain />}
+                        title={`Today's sticker: ${dailyPreview.name}`}
+                        sub={resume ? "Finish your check-in to choose today's sticker." : "Check in today to earn it."}
+                        tint="#8E5CB8"
+                        onPress={resume ? pickUp : primaryOnPress}
+                      />
+                    )}
                     {gift && (
                       <HomeSlot
                         kind="gift"
