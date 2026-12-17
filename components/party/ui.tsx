@@ -78,6 +78,32 @@ export const Title = ({ children, color = "#FFF7EC", center, size = 30 }: { chil
   </Text>
 );
 
+/** A painted wooden sign used for booth names around the Christmas market. */
+export const MarketSign = ({ children }: { children: ReactNode }) => (
+  <View
+    style={{
+      alignSelf: "center",
+      maxWidth: "96%",
+      transform: [{ rotate: "-1deg" }],
+      backgroundColor: "#8A6446",
+      borderRadius: 9,
+      borderWidth: 2.5,
+      borderColor: INK,
+      padding: 4,
+      shadowColor: "#000",
+      shadowOpacity: 0.2,
+      shadowRadius: 4,
+      shadowOffset: { width: 0, height: 3 },
+    }}
+  >
+    <View style={{ backgroundColor: "#FFF3DD", borderRadius: 5, borderWidth: 2, borderColor: GOLD, paddingHorizontal: 16, paddingVertical: 8 }}>
+      <Text className="text-center font-display text-2xl" style={{ color: RED, letterSpacing: 0.4 }}>
+        {children}
+      </Text>
+    </View>
+  </View>
+);
+
 export const Body = ({ children, color = INK, center, style }: { children: ReactNode; color?: string; center?: boolean; style?: object }) => (
   <Text className="font-body text-[15px]" style={[{ color, lineHeight: 22, textAlign: center ? "center" : "left" }, style]}>
     {children}

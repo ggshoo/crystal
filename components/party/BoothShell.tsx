@@ -9,6 +9,7 @@ import {
   GOLD,
   Host,
   INK,
+  MarketSign,
   PartyScreen,
   RED,
 } from "@/components/party/ui";
@@ -85,9 +86,9 @@ export function BoothShell({
       <View style={{ marginTop: -8, marginLeft: 70 }}>
         <Bubble>{line}</Bubble>
       </View>
-      <Text className="mt-3 font-display text-3xl" style={{ color: "#FFF7EC" }}>
-        {BOOTH_NAME[booth]}
-      </Text>
+      <View style={{ marginTop: 14 }}>
+        <MarketSign>{BOOTH_NAME[booth]}</MarketSign>
+      </View>
       <View style={{ marginTop: 12, gap: 12 }}>{children}</View>
     </PartyScreen>
   );
