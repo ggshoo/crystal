@@ -1,4 +1,4 @@
-import { myPartyStickers } from "@/lib/party";
+import { donatedStickerDays, myPartyStickers } from "@/lib/party";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -53,6 +53,7 @@ import {
   packStickers,
   stickerById,
   stickerScale,
+  stickerDayOf,
 } from "@/lib/book";
 import {
   type Challenge,
@@ -171,6 +172,7 @@ function StickerBook() {
   const [friendList, setFriendList] = useState<{ id: string; name: string }[]>([]);
   const [gotGifts, setGotGifts] = useState<StickerGift[]>([]);
   const [givenIds, setGivenIds] = useState<Set<string>>(new Set());
+  const [donatedDays, setDonatedDays] = useState<Set<string>>(new Set());
   const [giving, setGiving] = useState(false);
   const [giftNote, setGiftNote] = useState("");
   const [spread, setSpread] = useState(0);
@@ -235,16 +237,23 @@ function StickerBook() {
       notesForMe(user.id),
       giftsForMe(user.id),
       giftsFromMe(user.id),
-    ]).then(([r, local, remote, savedSettings, fs, sent, cs, es, m, ns, gin, gout]) => {
+      donatedStickerDays(),
+    ]).then(([r, local, remote, savedSettings, fs, sent, cs, es, m, ns, gin, gout, donated]) => {
       let st = savedSettings;
       if (cancelled) return;
       setEntries(r);
       const remotePlaced = remote?.placed ?? [];
       // Old feeling stickers aren't part of the sticker book any more: take them off.
       const rawPlaced = remotePlaced.length ? remotePlaced : local;
-      // A daily sticker given to a friend leaves this book, page included.
+      // A daily sticker given to a friend, or donated at the Soup Kitchen
+      // (2026-12-17), leaves this book, page included.
       const gave = new Set(gout.map((g) => g.sticker));
-      const placedNow = rawPlaced.filter((x) => isCurrentSticker(x.id) && !gave.has(x.id));
+      const isDonated = (id: string) => {
+        const d = stickerDayOf(id);
+        return !!d && donated.has(d);
+      };
+      setDonatedDays(donated);
+      const placedNow = rawPlaced.filter((x) => isCurrentSticker(x.id) && !gave.has(x.id) && !isDonated(x.id));
       for (const x of placedNow) if (x.note) registerNote(x.id, x.note);
       let cleaned = placedNow.length !== rawPlaced.length;
       setPlaced(placedNow);
@@ -312,7 +321,14 @@ function StickerBook() {
   }, [authInitialized, user]);
 
   const progressNow: PackProgress | null = useMemo(() => (entries ? { ...packStats(entries), ...social } : null), [entries, social]);
-  const daily = useMemo(() => earnedDaily(entries ?? [], settings?.picks).filter((s) => !givenIds.has(s.id)), [entries, settings?.picks, givenIds]);
+  const daily = useMemo(
+    () =>
+      earnedDaily(entries ?? [], settings?.picks).filter((s) => {
+        const d = stickerDayOf(s.id);
+        return !givenIds.has(s.id) && !(d && donatedDays.has(d));
+      }),
+    [entries, settings?.picks, givenIds, donatedDays]
+  );
   // Gifts from friends: opened ones are stickers like any other.
   const giftArts = useMemo(
     () => gotGifts.filter((g) => g.opened_at).map((g) => stickerById(giftStickerId(g))).filter((a): a is NonNullable<typeof a> => !!a),

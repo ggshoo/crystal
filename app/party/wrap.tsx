@@ -4,9 +4,9 @@ import { Pressable, Text, TextInput, View } from "react-native";
 
 import { ArtSticker } from "@/components/ArtSticker";
 import { Body, Btn, Card, INK, Kicker, Loading, PartyScreen, RED, SUB, Title } from "@/components/party/ui";
-import { earnedDaily } from "@/lib/book";
+import { earnedDaily, stickerDayOf } from "@/lib/book";
 import { fetchAllEntries } from "@/lib/history";
-import { fmtDay, loadParty, mySanta, type PartyState, type Santa, wrapGift } from "@/lib/party";
+import { donatedStickerDays, fmtDay, loadParty, mySanta, type PartyState, type Santa, wrapGift } from "@/lib/party";
 import { allPicks } from "@/lib/social";
 import { supabase } from "@/lib/supabase";
 import { useAuthStore } from "@/store/useAuthStore";
@@ -31,18 +31,20 @@ export default function WrapScreen() {
   useEffect(() => {
     if (!user) return;
     void (async () => {
-      const [s, sa, entries, picks, given] = await Promise.all([
+      const [s, sa, entries, picks, given, donated] = await Promise.all([
         loadParty(),
         mySanta(),
         fetchAllEntries(user.id).catch(() => []),
         allPicks(user.id).catch(() => ({})),
         supabase.from("sticker_gifts").select("sticker").eq("from_user", user.id),
+        donatedStickerDays(),
       ]);
       setSt(s);
       setSanta(sa);
       const gone = new Set(((given.data as { sticker: string }[]) ?? []).map((r) => r.sticker));
       const daily = earnedDaily(entries, picks)
-        .filter((a) => a.id.startsWith("daily:") && !a.id.includes(":u:") && !gone.has(a.id))
+        // Donated stickers (2026-12-17) can't be wrapped either.
+        .filter((a) => a.id.startsWith("daily:") && !a.id.includes(":u:") && !gone.has(a.id) && !donated.has(stickerDayOf(a.id) ?? ""))
         .map((a) => ({ id: a.id, name: a.name }));
       setMine(daily.reverse());
       if (sa?.sticker) setPick(sa.sticker);

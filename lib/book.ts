@@ -19,6 +19,9 @@ import { BACKGROUND_ART, DAILY, MILESTONES, MOTIFS, PACK_STICKERS, SPARKLE } fro
 export type ArtSticker = { id: string; name: string; svg: string; how?: string; date?: Date; scale?: number };
 
 const pad = (n: number) => String(n).padStart(2, "0");
+/** The day a daily sticker id belongs to ("daily:2026-12-10" or "daily:2026-12-10:3"), or null. */
+export const stickerDayOf = (id: string): string | null => /^daily:(\d{4}-\d{2}-\d{2})(:\d{1,2})?$/.exec(id)?.[1] ?? null;
+
 export const dayId = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 
 function dailySvg(motif: string, color: string | null, sparkly: number) {
