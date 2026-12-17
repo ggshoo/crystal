@@ -467,12 +467,19 @@ function Home() {
             {isReturning && (
               <Pressable onPress={() => (trackStreakCareOpened({ from: "header" }), setCareOpen(true))} accessibilityRole="button" accessibilityHint="Shows saved seeds and R&R days" className="items-end hover:opacity-80">
                 {/* The streak is the number that matters; total sits quietly below.
-                    Saved seeds show as small seeds beside it (2026-12-15). */}
+                    Saved seeds show as small seeds beside it (2026-12-15),
+                    and saved R&R days as small 🌦️ (2026-12-17). */}
                 <View className="flex-row items-center" style={{ gap: 4 }}>
                   {!!care?.seeds && (
                     <View className="flex-row" style={{ gap: 1 }}>
                       {Array.from({ length: care.seeds }, (_, i) => <SeedIcon key={i} size={15} />)}
                     </View>
+                  )}
+                  {/* Saved R&R days show as small 🌦️ beside it too (2026-12-17). */}
+                  {!!care?.rains && (
+                    <Text accessibilityLabel={`${care.rains} R&R ${care.rains === 1 ? "day" : "days"} saved`} style={{ fontSize: 13, letterSpacing: -1 }}>
+                      {"🌦️".repeat(care.rains)}
+                    </Text>
                   )}
                   <CornerStat value={streak} label="day streak" color={scene.ink} sub={scene.subInk} />
                 </View>
