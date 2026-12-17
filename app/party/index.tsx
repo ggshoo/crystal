@@ -226,7 +226,8 @@ export default function PartyHome() {
       </Text>
 
       <ZoomIn>
-        <PlazaMap key={plaza} plaza={plaza} party={st} onBooth={openBooth} reveal me={myLook} />
+        {/* Keep the plaza scene mounted while StreetWalk crossfades between squares. */}
+        <PlazaMap plaza={plaza} party={st} onBooth={openBooth} reveal me={myLook} />
       </ZoomIn>
 
       <View className="mt-2 flex-row justify-center" style={{ gap: 8 }}>

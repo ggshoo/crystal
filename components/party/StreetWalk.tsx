@@ -8,7 +8,7 @@ import { WearingGrape } from "@/components/WearingGrape";
 const WALK_SCENE = {
   fadeIn: 640,
   walk: 4200,
-  fadeOut: 760,
+  fadeOut: 1200,
   revealDestinationAfter: 640 + 4200 / 2,
 } as const;
 
@@ -56,7 +56,7 @@ export function StreetWalk({
     Animated.sequence([
       Animated.timing(fade, { toValue: 1, duration: WALK_SCENE.fadeIn, useNativeDriver: true }),
       Animated.timing(slide, { toValue: 1, duration: WALK_SCENE.walk, easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
-      Animated.timing(fade, { toValue: 0, duration: WALK_SCENE.fadeOut, useNativeDriver: true }),
+      Animated.timing(fade, { toValue: 0, duration: WALK_SCENE.fadeOut, easing: Easing.inOut(Easing.cubic), useNativeDriver: true }),
     ]).start(() => {
       bob.stop();
       onDoneRef.current();
