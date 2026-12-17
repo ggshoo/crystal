@@ -15,6 +15,7 @@ import { giftsFromMe } from "@/lib/social";
 import { fetchAllEntries } from "@/lib/history";
 import { addEvent, donatePoints, donateSticker, donationError, events, getMarketLook, hangOrnament, hasCustomStickerToday, loadParty, makeCustomSticker, makeSoupSticker, myCard, myGifts, myPoints, mySanta, myTrades, openGift, setMarketLook, soupState, treeOrnaments, type PartyEvent, type SantaGift, thankSanta, trade } from "@/lib/party";
 import { PARTY_STICKER } from "@/lib/partyArt";
+import { COCOA_SHOP } from "@/lib/partyEconomy";
 import { setQuiet } from "@/lib/partySound";
 import { myGrape, type Grape } from "@/lib/grape";
 import { useAuthStore } from "@/store/useAuthStore";
@@ -892,14 +893,6 @@ export function StickerCraft() {
 }
 
 // ─── Cocoa Cabin: trade points for stickers ─────────────────────────────────
-const SHOP: { item: string; cost: number }[] = [
-  { item: "cane", cost: 60 },
-  { item: "mitten", cost: 80 },
-  { item: "skatestar", cost: 100 },
-  { item: "globe", cost: 150 },
-  { item: "deer", cost: 200 },
-  { item: "bear", cost: 300 },
-];
 export function CocoaCabin() {
   const [pts, setPts] = useState<number | null>(null);
   const [owned, setOwned] = useState<Set<string>>(new Set());
@@ -931,7 +924,7 @@ export function CocoaCabin() {
         {!!msg && <Body style={{ marginTop: 6, fontWeight: "700" }}>{msg}</Body>}
       </Card>
       <View className="flex-row flex-wrap" style={{ gap: 10 }}>
-        {SHOP.map(({ item, cost }) => {
+        {COCOA_SHOP.map(({ item, cost }) => {
           const a = PARTY_STICKER[`cabin-${item}`];
           const have = owned.has(item);
           const can = (pts ?? 0) >= cost;

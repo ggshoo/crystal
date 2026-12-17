@@ -19,7 +19,7 @@ The Christmas Sticker Party: invites Sat Dec 19, wrap by Wed Dec 23, party Sat D
 - `card.tsx`, `prize.tsx`, `finale.tsx` (top 3 movie, then the Mayor's 4 questions), `promo.tsx`.
 - Your grape: `app/profile.tsx`, `components/WearingGrape.tsx`, `lib/grape.ts`. A "Dress up your grape" home card (`components/GrapeNewsCard.tsx`) shows Dec 16 and 17, 2026 to people who haven't set a grape; closing it hides it on that device.
 
-## Data (migrations 021, 022)
+## Data (migrations 021–027)
 `parties`, `party_guests`, `party_invites`, `party_santa`, `party_events`, `party_scores`, `party_points` (ledger), `party_card`, `party_mayor` (admins only). Scores, points, card stickers and trades go through server functions. Leaderboards and standings show first names only.
 
 ## Stickers
@@ -50,7 +50,7 @@ The Mayor's answers are stored in Supabase for admins only, never in PostHog. Pa
 - Sound starts on the first tap anywhere in the market (browsers and phones need a tap), so return visits get music too.
 - Christmas Wish Cathedral candle stand (2026-12-16, `components/party/CandleStand.tsx`): a black iron votive stand like in a Catholic church, three stepped shelves of 10 red glass cups (30 per stand). You write a wish, tap "Place your candle", then tap an empty cup; a candle appears there and lights. The spot is saved in the candle event (`data.spot`). Candles with no spot, or two on the same spot, fill the first free cups, oldest first. When a stand is full, the next stand opens (arrows switch stands). Tap a lit candle to read its anonymous wish.
 - Booth pages (2026-12-17): the booth's picture is the page's background, big and near the top. A short gap above the sign lets the top of the booth peek out, and the dark wash starts clear at the top and deepens lower down (with its animations), and it stays put while the page scrolls. Cards on booth pages are a little see-through (`GlassCards` in `components/party/ui.tsx`) so the booth shows through. The top is the market sign, then the host, small, with their speech bubble beside them, then the activity right away, so nobody has to scroll to reach it.
-- Vermont Raclette (2026-12-17, `components/party/Raclette.tsx`) replaced the Vermont Cheese Melt. Fill as many orders as you can in one minute. Three dishes: raclette on potatoes (potatoes, raclette), raclette on baguette (baguette, raclette) and raclette flammkuchen (flatbread, cured meat and apple jam in either order, raclette). Base first, raclette last, and the wheel has to melt again (1.3 s) before the next scrape. A wrong tap just shows a hint. It still saves as the `cheese` game, so the score is orders filled and points stay 5 an order (up to 30 orders). The card slot is now "Raclette" (sticker id `golden-melt` kept so earned cards still work), with new raclette art for the booth and the sticker.
+- Vermont Raclette (2026-12-17, `components/party/Raclette.tsx`) replaced the Vermont Cheese Melt. Fill as many orders as you can in one minute. Three dishes: raclette on potatoes (potatoes, raclette), raclette on baguette (baguette, raclette) and raclette flammkuchen (flatbread, cured meat and apple jam in either order, raclette). Base first, raclette last, and the wheel has to melt again (1.3 s) before the next scrape. A wrong tap just shows a hint. It still saves as the `cheese` game, so the score is orders filled and points are now 3 per order, capped at 60 per run. The card slot is now "Raclette" (sticker id `golden-melt` kept so earned cards still work), with new raclette art for the booth and the sticker.
 - Vermont Raclette, Overcooked style (2026-12-17): a kitchen seen from above with nine stations (crates for potatoes, baguette, flatbread, cured meat and apple jam; the raclette heater; the bin, the plate and the serve hatch). Your own grape, in a chef's hat, runs to each station you tap. Order tickets slide in along a rail (up to 4, a new one about every 6.5 s), each with a timer bar going green to yellow to red (22 s for potatoes or baguette, 32 s for flammkuchen); one that runs out counts as missed. Serving a finished plate at the hatch fills the oldest matching ticket. A plate nobody ordered goes in the bin. Score is still orders served.
 - The raclette game is called Raclette Rush (2026-12-17). The booth is still Vermont Raclette.
 
@@ -62,3 +62,13 @@ The Mayor's answers are stored in Supabase for admins only, never in PostHog. Pa
 - Guests read only their own donations; the community total comes from `party_community_donations`. The Soup Kitchen loads everything from `party_soup_state`.
 - Server errors are short codes (`not_enough_points`, `already_donated_points`, `sticker_not_owned`, ...) and `donationError` in `lib/party.ts` turns them into plain words. Raw Supabase errors never show.
 - A donated sticker leaves the sticker book (tray and pages), the Secret Santa wrap list, the grape sticker picker and the Soup Kitchen list.
+## Market point economy (2026-12-17)
+
+Points are a shared market currency, not a separate jackpot for each game. New game rewards are capped at 120 points per rolling 24-hour period across all four games. This keeps the three-day market playable while making room for trivia fees, donations, and Cocoa Cabin choices. Existing ledger entries are preserved when the balance is recalibrated.
+
+- Skating Pond: 1 point per 25 rink score, up to 60 points per run; the 300-point card threshold is still unchanged.
+- Toy Workshop: 5 points for a completed match, plus a speed bonus up to 24 points total.
+- Vermont Raclette: 3 points per served order, up to 60 points per run.
+- Trivia Tent: 10 points to enter; easy answers pay 5 points and hard answers pay 10 points. A perfect hard game therefore nets 60 points after entry.
+- Varwick Soup Kitchen: 50 points can still become a $5 community donation.
+- Cocoa Cabin: stickers cost 30, 50, 75, 100, 130, and 165 points from common to rare.
