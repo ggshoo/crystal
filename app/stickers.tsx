@@ -706,8 +706,6 @@ function StickerBook() {
                 // On the page, just the name (2026-12-16); the full description
                 // stays in the collection. Notes still show their words.
                 setInfo(p.id.startsWith("note:") ? describe(p.id) : isDecor(p.id) ? null : (stickerById(p.id)?.name ?? null));
-                // A note opens in full, so a long one can be read (2026-12-09).
-                if (p.id.startsWith("note:") && selected !== p.id) setOpenedNote(p.id);
               }}
               style={{
                 position: "absolute",
