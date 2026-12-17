@@ -415,6 +415,22 @@ export function TriviaTent() {
           <Body style={{ marginTop: 8, fontSize: 13, color: SUB }}>Each level has 30 questions. Get 5 right at either level for the Trivia Star sticker.</Body>
         </Card>
       )}
+      {!level && (
+        <Card>
+          <Kicker color={RED}>What you can earn</Kicker>
+          <View className="mt-3 flex-row" style={{ gap: 8 }}>
+            <View className="flex-1 rounded-2xl px-3 py-3" style={{ backgroundColor: "#E5F0E6" }}>
+              <Text className="font-body text-sm font-extrabold" style={{ color: "#3F6B4C" }}>Easy</Text>
+              <Text className="mt-1 font-body text-xs font-bold" style={{ color: INK }}>+10 points per correct answer</Text>
+            </View>
+            <View className="flex-1 rounded-2xl px-3 py-3" style={{ backgroundColor: "#F8E1DE" }}>
+              <Text className="font-body text-sm font-extrabold" style={{ color: RED }}>Hard</Text>
+              <Text className="mt-1 font-body text-xs font-bold" style={{ color: INK }}>+30 points per correct answer</Text>
+            </View>
+          </View>
+          <Body style={{ marginTop: 10, fontSize: 13, color: SUB }}>Answer 5 questions correctly at either level to earn the Trivia Star sticker.</Body>
+        </Card>
+      )}
       {done && <ResultCard title={done.right < 0 ? "You need 10 points to play" : `${done.right} of ${qs.length} right!`} pointsEarned={done.pts} onAgain={() => setDone(null)} />}
       <View className="flex-row justify-center" style={{ gap: 8 }}>
         {(["easy", "hard"] as const).map((l) => (
