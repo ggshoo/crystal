@@ -557,26 +557,28 @@ function HoverWheel({
   // Text sizes are set for the whole wheel, so they grow as the wheel zooms in.
   const px = (n: number) => (n * W) / size;
 
-  // Zoom (2026-12-08): the whole wheel at first; click a core feeling and the
-  // view moves in on its branch (room for its outer rings too); click a middle
-  // feeling and it moves in again on that outer ring. Zooming follows clicks,
-  // not hovers, so slices don't slide out from under the mouse.
+  // Zoom (2026-12-08; hover refinement 2026-12-17): the whole wheel at first;
+  // selecting or hovering a core feeling moves in on its branch, and selecting
+  // or hovering a middle feeling moves in again on that outer ring. The
+  // hovered branch uses the same target as the mobile tap state, so its labels
+  // become readable before the user commits to a choice.
   const outFanFor = (m: { s: (typeof LAYOUT)[number]["secondaries"][number]["s"]; a0: number; a1: number }) => {
     const n = m.s.tertiaries.length;
     return fan((m.a0 + m.a1) / 2, m.a1 - m.a0, n, sliceDeg(OUT_FONT, (R2 + R3) / 2));
   };
   const whole: Box = { x: -W / 2, y: -W / 2, w: W };
   let target: Box = whole;
-  if (primary && P && midFan) {
+  if (P && midFan) {
     // Zooms in at both steps (2026-12-15). After a core feeling: its middle
     // ring fills the view, with the start of the outer ring showing. After a
-    // middle feeling: that branch's outer ring fills it.
-    const lockedMid = secondary ? midFan.find((m) => m.s.slug === secondary) : undefined;
+    // middle feeling: that branch's outer ring fills it. `S` includes the
+    // hovered middle feeling on web, not only a clicked/locked one.
+    const focusedMid = S ? midFan.find((m) => m.s.slug === S.s.slug) : undefined;
     let zoomed: Box;
-    if (lockedMid) {
-      const f = outFanFor(lockedMid);
-      const a0 = Math.min(f[0].a0, lockedMid.a0);
-      const a1 = Math.max(f[f.length - 1].a1, lockedMid.a1);
+    if (focusedMid) {
+      const f = outFanFor(focusedMid);
+      const a0 = Math.min(f[0].a0, focusedMid.a0);
+      const a1 = Math.max(f[f.length - 1].a1, focusedMid.a1);
       const pad = Math.min(6, (a1 - a0) * 0.05);
       zoomed = frame(R1 + 2, R3 + 1, a0 - pad, a1 + pad, 0.03);
     } else {
