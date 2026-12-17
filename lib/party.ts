@@ -48,7 +48,7 @@ export const BOOTH_NAME: Record<Booth, string> = {
   soup: "Varwick Soup Kitchen",
   gluhwein: "Glühwein Station",
   fondue: "Chocolate Fondue",
-  cheese: "Vermont Cheese Melt",
+  cheese: "Vermont Raclette",
   cabin: "Cocoa Cabin",
   match: "Toy Workshop",
   wish: "Christmas Wish Cathedral",
@@ -73,7 +73,7 @@ export const CARD_SLOTS: { slot: string; name: string; booth: Booth; how: string
   { slot: "soup", name: "Soup Bowl", booth: "soup", how: "Serve a bowl to a friend" },
   { slot: "rink", name: "Skate Star", booth: "rink", how: "Score 300 in Rink Run" },
   { slot: "gluhwein", name: "Prost Mug", booth: "gluhwein", how: "Clink mugs with a friend" },
-  { slot: "cheese", name: "Golden Melt", booth: "cheese", how: "Flip a golden melt" },
+  { slot: "cheese", name: "Raclette", booth: "cheese", how: "Fill a raclette order" },
   { slot: "match", name: "Nutcracker", booth: "match", how: "Win Ornament Match" },
   { slot: "booth", name: "Snapshot", booth: "booth", how: "Take a sticker strip" },
 ];
