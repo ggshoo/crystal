@@ -1,9 +1,10 @@
 import { useRouter } from "expo-router";
-import { useEffect, useRef, useState } from "react";
-import { Animated, Easing, Pressable, Text, TextInput, View } from "react-native";
+import { useEffect, useState } from "react";
+import { Pressable, Text, TextInput, View } from "react-native";
 import { SvgXml } from "react-native-svg";
 
 import { ArtSticker } from "@/components/ArtSticker";
+import { CandleStand, PER_STAND, StandPager, standOf } from "@/components/party/CandleStand";
 import { BoothShell, EarnedSticker, FriendPicker, useEarn, useFriendsHere } from "@/components/party/BoothShell";
 import { MayorGuide } from "@/components/party/MayorGuide";
 import { Body, Btn, Card, GOLD, INK, Kicker, NAVY, RED, SUB } from "@/components/party/ui";
@@ -296,70 +297,87 @@ export function SoupKitchen() {
 
 const DEFAULT_WISH = "God of the Incarnation, shine your light within us, and help us face the world, love it deeply, take it into ourselves, and let our hearts be enfleshed. Amen.";
 
-function LitCandle({ selected, onPress, delay }: { selected: boolean; onPress: () => void; delay: number }) {
-  const flicker = useRef(new Animated.Value(1)).current;
-  useEffect(() => {
-    const animation = Animated.loop(
-      Animated.sequence([
-        Animated.timing(flicker, { toValue: 0.72, duration: 520 + delay, easing: Easing.inOut(Easing.sin), useNativeDriver: false }),
-        Animated.timing(flicker, { toValue: 1, duration: 640 + delay, easing: Easing.inOut(Easing.sin), useNativeDriver: false }),
-      ])
-    );
-    animation.start();
-    return () => animation.stop();
-  }, [delay, flicker]);
-  return (
-    <Pressable onPress={onPress} className="items-center justify-end" style={{ width: 52, height: 78 }} accessibilityLabel="Lit anonymous candle">
-      <Animated.View style={{ position: "absolute", top: 1, width: 42, height: 42, borderRadius: 21, backgroundColor: "#FFD86B", opacity: flicker.interpolate({ inputRange: [0.72, 1], outputRange: [0.12, 0.3] }) }} />
-      <Animated.View style={{ position: "absolute", top: 7, transform: [{ scale: flicker }], opacity: flicker }}>
-        <Text style={{ fontSize: 24 }}>🔥</Text>
-      </Animated.View>
-      <View style={{ width: 22, height: 35, borderRadius: 5, backgroundColor: selected ? "#FFF3DD" : "#F2D7A2", borderWidth: 1.5, borderColor: selected ? GOLD : "#D5B87A", shadowColor: "#FFD86B", shadowOpacity: 0.65, shadowRadius: 7 }}>
-        <View style={{ alignSelf: "center", width: 2, height: 8, backgroundColor: "#6B4A3A" }} />
-      </View>
-      <View style={{ width: 34, height: 5, borderRadius: 3, backgroundColor: "#C59B63", marginTop: 3 }} />
-    </Pressable>
-  );
-}
-
 export function ChristmasWish() {
   const me = useMe();
   const { got, claim } = useEarn();
   const [message, setMessage] = useState(DEFAULT_WISH);
   const [candles, setCandles] = useState<PartyEvent[]>([]);
-  const [selected, setSelected] = useState<PartyEvent | null>(null);
+  const [selected, setSelected] = useState<string | null>(null);
+  const [placing, setPlacing] = useState(false);
+  const [fresh, setFresh] = useState<number | null>(null);
+  const [stand, setStand] = useState(0);
   const reload = async () => setCandles((await events(200)).filter((e) => e.kind === "candle"));
-  useEffect(() => { void reload(); }, []);
-  const light = async () => {
-    if (!me || !message.trim()) return;
-    if (await addEvent(me.id, "candle", "wish", null, { message: message.trim().slice(0, 240) })) {
+  useEffect(() => {
+    void reload();
+  }, []);
+
+  // Each candle keeps the spot its person chose. Older candles with no spot,
+  // or two that picked the same spot, fill the first free cups, oldest first.
+  const spots = new Map<number, string>();
+  const oldest = [...candles].reverse();
+  const loose: PartyEvent[] = [];
+  for (const c of oldest) {
+    const sp = (c.data as { spot?: unknown } | null)?.spot;
+    if (typeof sp === "number" && sp >= 0 && !spots.has(sp)) spots.set(sp, c.id);
+    else loose.push(c);
+  }
+  let next = 0;
+  for (const c of loose) {
+    while (spots.has(next)) next++;
+    spots.set(next, c.id);
+  }
+  const maxSpot = spots.size ? Math.max(...spots.keys()) : -1;
+  const last = Math.max(0, standOf(maxSpot));
+  const lastFull = Array.from({ length: PER_STAND }, (_, i) => last * PER_STAND + i).every((sp) => spots.has(sp));
+  const standCount = lastFull ? last + 2 : last + 1;
+  const firstOpen = (() => {
+    for (let n = 0; n < standCount; n++) for (let i = 0; i < PER_STAND; i++) if (!spots.has(n * PER_STAND + i)) return n;
+    return standCount - 1;
+  })();
+
+  const startPlacing = () => {
+    if (!message.trim()) return;
+    setSelected(null);
+    setStand(firstOpen);
+    setPlacing(true);
+  };
+  const place = async (spot: number) => {
+    if (!me || !message.trim() || spots.has(spot)) return;
+    setPlacing(false);
+    setFresh(spot);
+    const text = message.trim().slice(0, 240);
+    setCandles((cs) => [{ id: `new-${spot}`, user_id: me.id, kind: "candle", booth: "wish", target: null, data: { message: text, spot }, created_at: new Date().toISOString() } as PartyEvent, ...cs]);
+    if (await addEvent(me.id, "candle", "wish", null, { message: text, spot })) {
       setMessage(DEFAULT_WISH);
       await claim("wish");
       await reload();
     }
   };
+  const read = candles.find((c) => c.id === selected);
+
   return (
-    <BoothShell booth="wish" bg="#1A1830" line="Welcome to the Christmas Wish Cathedral. Write a prayer or wish, then light a candle. Every message is anonymous.">
+    <BoothShell booth="wish" bg="#1A1830" line="Welcome to the Christmas Wish Cathedral. Write a prayer or wish, then place a candle on the stand and light it. Every message is anonymous.">
       {got && <EarnedSticker slot="wish" />}
       <Card>
         <Kicker color={RED}>Light a candle</Kicker>
         <TextInput value={message} onChangeText={setMessage} maxLength={240} multiline placeholder="A prayer or wish…" className="mt-3 rounded-2xl px-3 py-3 font-body text-base" style={{ minHeight: 90, backgroundColor: "#fff", borderWidth: 1.5, borderColor: "#E2D7C4", color: INK, textAlignVertical: "top" }} />
-        <View style={{ marginTop: 12 }}><Btn label="Light a candle 🕯" onPress={() => void light()} disabled={!message.trim()} /></View>
+        <View style={{ marginTop: 12 }}>
+          {placing ? (
+            <Btn label="Cancel" onPress={() => setPlacing(false)} />
+          ) : (
+            <Btn label="Place your candle 🕯" onPress={startPlacing} disabled={!message.trim()} />
+          )}
+        </View>
       </Card>
       <Card>
-        <Kicker color={RED}>The candle wall</Kicker>
-        <Body style={{ marginTop: 6 }}>Tap a candle to read its anonymous message.</Body>
-        <View className="mt-4" style={{ gap: 8 }}>
-          {Array.from({ length: Math.ceil(candles.length / 5) }, (_, row) => (
-            <View key={row} className="flex-row justify-center" style={{ gap: 10 }}>
-              {candles.slice(row * 5, row * 5 + 5).map((c, index) => (
-                <LitCandle key={c.id} delay={(row * 5 + index) * 35} selected={selected?.id === c.id} onPress={() => setSelected(selected?.id === c.id ? null : c)} />
-              ))}
-            </View>
-          ))}
-        </View>
-        {!candles.length && <Body style={{ marginTop: 14, color: SUB }}>The first candle is waiting for a prayer or wish.</Body>}
-        {selected && <Body style={{ marginTop: 16, fontStyle: "italic" }}>{String((selected.data as { message?: string } | null)?.message ?? "A quiet wish.")}</Body>}
+        <Kicker color={RED}>The candle stand</Kicker>
+        <Body style={{ marginTop: 6 }}>{placing ? "Tap an empty cup to place your candle there." : "Tap a lit candle to read its anonymous wish."}</Body>
+        <CandleStand spots={spots} placing={placing} fresh={fresh} stand={Math.min(stand, standCount - 1)} onPlace={(sp) => void place(sp)} onRead={(id) => setSelected(selected === id ? null : id)} selected={selected} />
+        <StandPager stand={Math.min(stand, standCount - 1)} count={standCount} setStand={setStand} />
+        <Body style={{ marginTop: 8, textAlign: "center", color: SUB }}>
+          {spots.size} candle{spots.size === 1 ? "" : "s"} lit
+        </Body>
+        {read && <Body style={{ marginTop: 12, fontStyle: "italic" }}>{String((read.data as { message?: string } | null)?.message ?? "A quiet wish.")}</Body>}
       </Card>
     </BoothShell>
   );
