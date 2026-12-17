@@ -87,7 +87,7 @@ export function BoothShell({
   return (
     <PartyScreen backLabel="← Party map" bg={bg} backdrop={backdrop}>
       {/* Room at the top for the booth to peek out above the sign (2026-12-17). */}
-      <View style={{ height: Math.min(150, height * 0.17) }} />
+      <View style={{ height: Math.min(210, height * 0.25) }} />
       <MarketSign>{BOOTH_NAME[booth]}</MarketSign>
       {/* The host, small, with what they say beside them. */}
       <View style={{ flexDirection: "row", alignItems: "flex-end", marginTop: 6 }}>
