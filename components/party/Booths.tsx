@@ -366,12 +366,21 @@ export function SoupKitchen() {
   );
 }
 
-const DEFAULT_WISH = "God of the Incarnation, shine your light within us, and help us face the world, love it deeply, take it into ourselves, and let our hearts be enfleshed. Amen.";
+const WISH_EXAMPLES = [
+  "God of the Incarnation, shine your light within us.",
+  "God, help us face the world and love it deeply",
+  "God, help us face the world, take it into ourselves, and let our hearts be enfleshed",
+];
+const randomWishExample = (current?: string) => {
+  const options = current ? WISH_EXAMPLES.filter((example) => example !== current) : WISH_EXAMPLES;
+  return options[Math.floor(Math.random() * options.length)] ?? WISH_EXAMPLES[0];
+};
 
 export function ChristmasWish() {
   const me = useMe();
   const { got, claim } = useEarn();
-  const [message, setMessage] = useState(DEFAULT_WISH);
+  const [message, setMessage] = useState("");
+  const [wishExample, setWishExample] = useState(() => randomWishExample());
   const [candles, setCandles] = useState<PartyEvent[]>([]);
   const [selected, setSelected] = useState<string | null>(null);
   const [placing, setPlacing] = useState(false);
@@ -419,7 +428,8 @@ export function ChristmasWish() {
     const text = message.trim().slice(0, 240);
     setCandles((cs) => [{ id: `new-${spot}`, user_id: me.id, kind: "candle", booth: "wish", target: null, data: { message: text, spot }, created_at: new Date().toISOString() } as PartyEvent, ...cs]);
     if (await addEvent(me.id, "candle", "wish", null, { message: text, spot })) {
-      setMessage(DEFAULT_WISH);
+      setMessage("");
+      setWishExample((current) => randomWishExample(current));
       await claim("wish");
       await reload();
     }
@@ -431,7 +441,7 @@ export function ChristmasWish() {
       {got && <EarnedSticker slot="wish" />}
       <Card>
         <Kicker color={RED}>Light a candle</Kicker>
-        <TextInput value={message} onChangeText={setMessage} maxLength={240} multiline placeholder="A prayer or wish…" className="mt-3 rounded-2xl px-3 py-3 font-body text-base" style={{ minHeight: 90, backgroundColor: "#fff", borderWidth: 1.5, borderColor: "#E2D7C4", color: INK, textAlignVertical: "top" }} />
+        <TextInput value={message} onChangeText={setMessage} maxLength={240} multiline placeholder={wishExample} placeholderTextColor="#A89A8C" className="mt-3 rounded-2xl px-3 py-3 font-body text-base" style={{ minHeight: 90, backgroundColor: "#fff", borderWidth: 1.5, borderColor: "#E2D7C4", color: INK, textAlignVertical: "top" }} />
         <View style={{ marginTop: 12 }}>
           {placing ? (
             <Btn label="Cancel" onPress={() => setPlacing(false)} />
