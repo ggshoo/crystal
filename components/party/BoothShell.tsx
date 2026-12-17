@@ -12,6 +12,7 @@ import {
   MarketSign,
   PartyScreen,
   RED,
+  GlassCards,
 } from "@/components/party/ui";
 import { CraftTableArt } from "@/components/party/CraftTableArt";
 import { WearingGrape } from "@/components/WearingGrape";
@@ -40,14 +41,13 @@ export function BoothShell({
   bg?: string;
 }) {
   const { width, height } = useWindowDimensions();
-  // The booth is the backdrop (2026-12-17): big, behind the page, and it stays
-  // put while you scroll, so the activity starts near the top of the screen.
-  const big = Math.min(width * 1.05, 620);
-  const artH = big * (150 / 180);
+  // The booth is the background (2026-12-17): big, centered behind the whole
+  // page, and it stays put while you scroll. Cards are a little see-through.
+  const artH = Math.min(height * 0.78, (Math.min(width, 900) * 1.15 * 150) / 180);
+  const big = (artH * 180) / 150;
   const backdrop = (
-    <View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0, alignItems: "center", overflow: "hidden" }}>
-      {/* Anchored to the bottom of the screen, like the booth stands behind you. */}
-      <View style={{ position: "absolute", top: Math.max(120, height - artH - 24), width: big, height: artH, opacity: 0.85 }}>
+    <View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0, alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
+      <View style={{ width: big, height: artH, marginTop: height * 0.08 }}>
         <View
           style={{
             position: "absolute",
@@ -68,6 +68,8 @@ export function BoothShell({
           ) : null}
         </BoothLife>
       </View>
+      {/* A soft dark wash so the cards stay easy to read. */}
+      <View style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0, backgroundColor: "rgba(20,18,50,0.18)" }} />
     </View>
   );
   return (
@@ -82,7 +84,9 @@ export function BoothShell({
           <Bubble>{line}</Bubble>
         </View>
       </View>
-      <View style={{ marginTop: 10, gap: 12 }}>{children}</View>
+      <GlassCards.Provider value>
+        <View style={{ marginTop: 10, gap: 12 }}>{children}</View>
+      </GlassCards.Provider>
     </PartyScreen>
   );
 }
