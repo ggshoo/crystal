@@ -329,7 +329,7 @@ export function SoupKitchen() {
     setBusy(null);
   };
 
-  const pointsLabel = busy === "points" ? "Donating…" : pointsDonated ? "Points donation made ✓" : `Donate 50 points → $5 (you have ${points ?? "…"})`;
+  const pointsLabel = busy === "points" ? "Donating…" : pointsDonated ? "You've already donated" : `Donate 50 points → $5 (you have ${points ?? "…"})`;
   return (
     <BoothShell booth="soup" line={donatedAny ? "Did you know? Boxing Day is December 26, the day after Christmas." : "Welcome to the Varwick Soup Kitchen. Give what you can, warm the community, and make a soup sticker after you donate."}>
       {got && <EarnedSticker slot="soup" />}
@@ -349,7 +349,7 @@ export function SoupKitchen() {
         <Kicker color={RED}>Make a donation</Kicker>
         <Body style={{ marginTop: 5, color: SUB }}>Every donation helps fill the warming center pot.</Body>
         <View style={{ marginTop: 12, gap: 8 }}>
-          <Btn label={pointsLabel} onPress={() => void givePoints()} disabled={!!busy || loadError || pointsDonated || points === null || points < 50} />
+          <Btn label={pointsLabel} color={pointsDonated ? "#A7A7A7" : RED} text={pointsDonated ? "#625E59" : "#fff"} onPress={() => void givePoints()} disabled={!!busy || loadError || pointsDonated || points === null || points < 50} />
           {!pointsDonated && points !== null && points < 50 && <Body style={{ color: SUB }}>You need {50 - points} more points. Play a game at the market to earn them.</Body>}
         </View>
       </Card>
