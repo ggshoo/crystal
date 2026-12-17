@@ -37,3 +37,6 @@ A covered day keeps the streak alive but doesn't add to the count.
 
 ## Grape descriptions on the friends list (2026-12-17)
 "Audrey in rose sporting scarf" no longer sits under the name. It shows in a small bubble when you hover a friend's grape on the web, or tap it on a phone.
+
+## R&R days next to the streak (2026-12-17)
+Saved R&R days show as small 🌦️ next to the streak number on the home page, one per saved day (up to 2), beside any saved seeds. Tapping still opens the streak panel.
