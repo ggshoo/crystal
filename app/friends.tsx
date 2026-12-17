@@ -16,6 +16,7 @@ import {
   acceptFriend,
   type Friend,
   friendStats,
+  liveStreak,
   getDiscoverable,
   inviteLink,
   myFriends,
@@ -86,9 +87,10 @@ function Friends() {
   const codes = new Map<string, string | null>(accepted.map((f) => [f.id, f.code] as [string, string | null]));
   // Leaderboards (2026-12-15): current streak, longest streak ever, all check-ins.
   const score = (r: (typeof stats)[number]) =>
-    board === "total" ? r.total_checkins : board === "longest" ? Math.max(r.longest_streak ?? 0, r.current_streak ?? 0) : (r.current_streak ?? 0);
+    board === "total" ? r.total_checkins : board === "longest" ? Math.max(r.longest_streak ?? 0, r.current_streak ?? 0) : liveStreak(r);
   const rows = stats.filter((s) => names.has(s.user_id)).sort((a, b) => score(b) - score(a));
-  const streakOf = new Map(stats.map((s) => [s.user_id, s.current_streak ?? 0] as [string, number]));
+  // A lost streak shows 0 (2026-12-17).
+  const streakOf = new Map(stats.map((s) => [s.user_id, liveStreak(s)] as [string, number]));
   // The friend just ahead of you, for a gentle nudge (2026-12-15).
   const meAt = rows.findIndex((r) => r.user_id === user.id);
   const ahead = meAt > 0 ? rows[meAt - 1] : null;
@@ -133,11 +135,7 @@ function Friends() {
       className="mb-2 flex-row items-center justify-between rounded-2xl px-3 py-2.5 hover:opacity-90"
       style={{ backgroundColor: "rgba(255,255,255,0.6)", gap: 10 }}
     >
-      {grape !== undefined && (
-        <View style={{ marginVertical: -6 }}>
-          <WearingGrape color={grape?.color} sticker={grape?.sticker} x={grape?.x} y={grape?.y} size={34} />
-        </View>
-      )}
+      {grape !== undefined && <GrapeTip grape={grape} tip={grape ? grapeCaption(grape, name) : null} />}
       <View className="flex-1">
         <Text className="font-body text-sm font-bold" style={{ color: "#2E2416" }} numberOfLines={1}>
           {name}
@@ -148,11 +146,6 @@ function Friends() {
             </Text>
           ) : null}
         </Text>
-        {grape && (
-          <Text className="font-body text-[10px] font-semibold" style={{ color: "#8B7661" }} numberOfLines={1}>
-            {grapeCaption(grape, name)}
-          </Text>
-        )}
       </View>
       {right}
     </Pressable>
@@ -373,3 +366,33 @@ function Friends() {
 }
 
 export default withPullRefresh(Friends);
+
+/**
+ * A friend's grape. Hover it on the web, or tap it on a phone, to see what
+ * it's wearing, e.g. "Audrey in rose sporting scarf" (2026-12-17).
+ */
+function GrapeTip({ grape, tip }: { grape: Grape | null; tip: string | null }) {
+  const [show, setShow] = useState(false);
+  return (
+    <Pressable
+      onHoverIn={() => setShow(true)}
+      onHoverOut={() => setShow(false)}
+      onPress={() => setShow((v) => !v)}
+      disabled={!tip}
+      accessibilityLabel={tip ?? undefined}
+      style={{ marginVertical: -6, zIndex: show ? 20 : 0 }}
+    >
+      <WearingGrape color={grape?.color} sticker={grape?.sticker} x={grape?.x} y={grape?.y} size={34} />
+      {show && !!tip && (
+        <View
+          pointerEvents="none"
+          style={{ position: "absolute", left: 38, top: -6, zIndex: 20, backgroundColor: "#2E2416", borderRadius: 10, paddingHorizontal: 10, paddingVertical: 6, minWidth: 140, maxWidth: 240 }}
+        >
+          <Text className="font-body text-xs font-semibold" style={{ color: "#FFF7EC" }}>
+            {tip}
+          </Text>
+        </View>
+      )}
+    </Pressable>
+  );
+}
