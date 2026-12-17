@@ -43,11 +43,12 @@ export function BoothShell({
   const { width, height } = useWindowDimensions();
   // The booth is the background (2026-12-17): big, centered behind the whole
   // page, and it stays put while you scroll. Cards are a little see-through.
-  const artH = Math.min(height * 0.78, (Math.min(width, 900) * 1.15 * 150) / 180);
+  const artH = Math.min(height * 0.62, (Math.min(width, 900) * 1.15 * 150) / 180);
   const big = (artH * 180) / 150;
   const backdrop = (
-    <View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0, alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
-      <View style={{ width: big, height: artH, marginTop: height * 0.08 }}>
+    <View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0, alignItems: "center", overflow: "hidden" }}>
+      {/* Near the top, so it shows behind the sign and the host (2026-12-17). */}
+      <View style={{ width: big, height: artH, marginTop: Math.max(36, height * 0.05) }}>
         <View
           style={{
             position: "absolute",
