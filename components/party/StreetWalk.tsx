@@ -9,7 +9,7 @@ const WALK_SCENE = {
   fadeIn: 640,
   walk: 4200,
   fadeOut: 760,
-  revealDestinationAfter: 1200,
+  revealDestinationAfter: 640 + 4200 / 2,
 } as const;
 
 /**
@@ -36,7 +36,14 @@ export function StreetWalk({
   const fade = useRef(new Animated.Value(0)).current;
   const slide = useRef(new Animated.Value(0)).current;
   const step = useRef(new Animated.Value(0)).current;
+  const onHalfRef = useRef(onHalf);
+  const onDoneRef = useRef(onDone);
   const streetW = width * 3;
+
+  useEffect(() => {
+    onHalfRef.current = onHalf;
+    onDoneRef.current = onDone;
+  }, [onHalf, onDone]);
 
   useEffect(() => {
     const bob = Animated.loop(
@@ -52,14 +59,14 @@ export function StreetWalk({
       Animated.timing(fade, { toValue: 0, duration: WALK_SCENE.fadeOut, useNativeDriver: true }),
     ]).start(() => {
       bob.stop();
-      onDone();
+      onDoneRef.current();
     });
-    const half = setTimeout(onHalf, WALK_SCENE.revealDestinationAfter);
+    const half = setTimeout(() => onHalfRef.current(), WALK_SCENE.revealDestinationAfter);
     return () => {
       clearTimeout(half);
       bob.stop();
     };
-  }, [fade, slide, step, onHalf, onDone]);
+  }, [fade, slide, step]);
 
   const groundY = height * 0.62;
   const street = streetSvg(streetW, height, groundY);
