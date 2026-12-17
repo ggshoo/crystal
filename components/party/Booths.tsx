@@ -269,14 +269,18 @@ export function SoupKitchen() {
     <BoothShell booth="soup" line={donated ? "Did you know? Boxing Day is December 26, the day after Christmas." : "Welcome to the Varwick Soup Kitchen. Give what you can, warm the community, and make a soup sticker after you donate."}>
       {got && <EarnedSticker slot="soup" />}
       <Card>
-        <Kicker color={RED}>Today at the kitchen</Kicker>
-        <Body style={{ marginTop: 6 }}>50 points becomes $5 for the Varwick Warming Center. Or donate one sticker for $1. Donations are recorded in the community total.</Body>
-      </Card>
-      <Card>
         <View className="flex-row items-center justify-between">
           <Kicker color={RED}>Community total</Kicker>
           <Text className="font-display text-2xl" style={{ color: INK }}>${(community / 100).toFixed(2)}</Text>
         </View>
+        <Body style={{ marginTop: 5, color: SUB }}>Total donated to the Varwick Warming Center.</Body>
+        <View style={{ marginTop: 12 }}>
+          <Kicker color={RED}>Today at the kitchen</Kicker>
+          <Body style={{ marginTop: 6 }}>50 points becomes $5 for the Varwick Warming Center. Or donate one sticker for $1. Donations are recorded in the community total.</Body>
+        </View>
+      </Card>
+      <Card>
+        <Kicker color={RED}>Make a donation</Kicker>
         <Body style={{ marginTop: 5, color: SUB }}>Every donation helps fill the warming center pot.</Body>
         <View style={{ marginTop: 12, gap: 8 }}>
           <Btn label={`Donate 50 points → $5 (you have ${points ?? "…"})`} onPress={() => void givePoints()} disabled={!points || points < 50 || donated} />
