@@ -6,7 +6,7 @@ import { GrapeCompanion } from "@/components/GrapeCompanion";
 import type { ItemSlug } from "@/lib/inventory";
 import { DEFAULT_SPOT } from "@/lib/grape";
 
-export type Outfit = "santa" | "scarf" | "skates" | "antlers" | "gift" | "chain" | "glasses" | "nose";
+export type Outfit = "santa" | "scarf" | "skates" | "antlers" | "gift" | "chain" | "glasses" | "nose" | "chef";
 
 /**
  * Crystal — a person's grape in their color, wearing one sticker (2026-12-16).
@@ -53,13 +53,20 @@ export function WearingGrape({
         </Svg>
       )}
       <GrapeCompanion size={size} color={color} still={still} equipped={equipped} emotionPrimary={emotionPrimary} plutchikEmotion={plutchikEmotion} />
-      {(has("santa") || has("scarf") || has("antlers") || has("chain") || has("glasses") || has("nose")) && (
+      {(has("santa") || has("scarf") || has("antlers") || has("chain") || has("glasses") || has("nose") || has("chef")) && (
         <Svg width={size} height={h} viewBox="0 0 100 130" style={{ position: "absolute", left: 0, top: 0 }}>
           {has("antlers") && (
             <G stroke="#8A6446" strokeWidth={4} strokeLinecap="round" fill="none">
               <Path d="M34 36 L26 14 M29 22 L18 18 M27 16 L30 6" />
               <Path d="M66 36 L74 14 M71 22 L82 18 M73 16 L70 6" />
               <Path d="M22 38 Q50 48 78 38" stroke="#B5443A" strokeWidth={3.5} />
+            </G>
+          )}
+          {has("chef") && (
+            <G stroke="#2A1E30" strokeWidth={2.4} strokeLinejoin="round">
+              <Path d="M26 40 Q14 22 30 16 Q36 2 50 8 Q64 2 70 16 Q86 22 74 40 Z" fill="#FFFFFF" />
+              <Rect x="24" y="36" width="52" height="11" rx="3" fill="#FFFFFF" />
+              <Path d="M38 24 v12 M50 20 v16 M62 24 v12" stroke="#D9D3C4" strokeWidth={1.6} />
             </G>
           )}
           {has("santa") && (

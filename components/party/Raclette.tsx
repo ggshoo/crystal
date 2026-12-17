@@ -5,11 +5,17 @@ import Svg, { Circle, Ellipse, G, Path, Rect } from "react-native-svg";
 import { BoothShell, EarnedSticker, useEarn } from "@/components/party/BoothShell";
 import { Leaderboard, ResultCard } from "@/components/party/Games";
 import { Body, Btn, Card, INK, Kicker, RED, SUB } from "@/components/party/ui";
+import { WearingGrape } from "@/components/WearingGrape";
+import { type Grape, myGrape } from "@/lib/grape";
 import { submitScore } from "@/lib/party";
+import { useAuthStore } from "@/store/useAuthStore";
 
 /**
  * Crystal — Vermont Raclette (2026-12-17), in place of the cheese melt.
- * Fill as many orders as you can in one minute. Three dishes:
+ * Fill as many orders as you can in one minute, in the spirit of Overcooked:
+ * a kitchen seen from above, your grape chef runs to each station you tap,
+ * and order tickets slide in with their own timers (a ticket that runs out
+ * is missed). Three dishes:
  *   Raclette on potatoes:  potatoes, then raclette
  *   Raclette on baguette:  baguette, then raclette
  *   Raclette flammkuchen:  flatbread, cured meat and apple jam (either order),
@@ -44,30 +50,92 @@ const pick = (): Dish => {
   return r < 0.38 ? "potatoes" : r < 0.72 ? "baguette" : "flamm";
 };
 
+type Ticket = { id: number; dish: Dish; born: number; life: number };
+type Station = Part | "bin" | "plate" | "serve";
+
+// The kitchen, 3 by 3, seen from above (2026-12-17, in the spirit of Overcooked).
+const GRID: Station[][] = [
+  ["potatoes", "baguette", "flatbread"],
+  ["meat", "jam", "raclette"],
+  ["bin", "plate", "serve"],
+];
+const LIFE: Record<Dish, number> = { potatoes: 22000, baguette: 22000, flamm: 32000 };
+const SPAWN_MS = 6500;
+const MAX_TICKETS = 4;
+const SHORT: Record<Dish, string> = { potatoes: "Potatoes", baguette: "Baguette", flamm: "Flammkuchen" };
+
 export function Raclette() {
   const { got, claim } = useEarn();
+  const me = useAuthStore((st) => st.user);
+  const [look, setLook] = useState<Grape | null>(null);
   const [playing, setPlaying] = useState(false);
   const [left, setLeft] = useState(SECONDS);
   const [served, setServed] = useState(0);
-  const [orders, setOrders] = useState<Dish[]>([pick(), pick(), pick()]);
+  const [missed, setMissed] = useState(0);
+  const [tickets, setTickets] = useState<Ticket[]>([]);
+  const [now, setNow] = useState(Date.now());
   const [plate, setPlate] = useState<Part[]>([]);
   const [note, setNote] = useState<{ text: string; good: boolean } | null>(null);
-  const [over, setOver] = useState<{ n: number; pts: number | null } | null>(null);
+  const [over, setOver] = useState<{ n: number; missed: number; pts: number | null } | null>(null);
   const [key, setKey] = useState(0);
   const [melted, setMelted] = useState(true);
+  const [W, setW] = useState(300);
   const melt = useRef(new Animated.Value(1)).current;
-  const pop = useRef(new Animated.Value(0)).current;
+  const chef = useRef(new Animated.ValueXY({ x: 0, y: 0 })).current;
+  const plus = useRef(new Animated.Value(0)).current;
   const servedRef = useRef(0);
+  const missedRef = useRef(0);
+  const nextId = useRef(1);
+  const lastSpawn = useRef(0);
   const noteTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const order = orders[0];
-  const recipe = DISH[order].parts;
+  useEffect(() => {
+    if (me) void myGrape(me.id).then(setLook).catch(() => {});
+  }, [me]);
 
-  // The clock.
+  const gap = 8;
+  const cell = (W - gap * 2) / 3;
+  const spot = (r: number, c: number) => ({ x: c * (cell + gap) + cell / 2, y: r * (cell + gap) + cell / 2 });
+  const chefSize = cell * 0.42;
+
+  // Before a round, the chef waits by the plate.
+  useEffect(() => {
+    if (!playing) chef.setValue(spot(2, 1));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [W, playing]);
+
+  const newTicket = (t: number): Ticket => {
+    const dish = pick();
+    return { id: nextId.current++, dish, born: t, life: LIFE[dish] };
+  };
+
+  // The clock, the ticket timers and new orders.
   useEffect(() => {
     if (!playing) return;
-    const id = setInterval(() => setLeft((s) => s - 1), 1000);
-    return () => clearInterval(id);
+    const tick = setInterval(() => {
+      const t = Date.now();
+      setNow(t);
+      setTickets((ts) => {
+        const alive = ts.filter((k) => t - k.born < k.life);
+        const gone = ts.length - alive.length;
+        if (gone) {
+          missedRef.current += gone;
+          setMissed(missedRef.current);
+          say(gone === 1 ? "An order ran out of time" : `${gone} orders ran out of time`, false);
+        }
+        if ((alive.length < MAX_TICKETS && t - lastSpawn.current > SPAWN_MS) || alive.length === 0) {
+          lastSpawn.current = t;
+          return [...alive, newTicket(t)];
+        }
+        return alive;
+      });
+    }, 200);
+    const clock = setInterval(() => setLeft((x) => x - 1), 1000);
+    return () => {
+      clearInterval(tick);
+      clearInterval(clock);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [playing]);
   useEffect(() => {
     if (playing && left <= 0) void end();
@@ -77,7 +145,7 @@ export function Raclette() {
   const say = (text: string, good: boolean) => {
     setNote({ text, good });
     if (noteTimer.current) clearTimeout(noteTimer.current);
-    noteTimer.current = setTimeout(() => setNote(null), 1100);
+    noteTimer.current = setTimeout(() => setNote(null), 1200);
   };
 
   const remelt = () => {
@@ -87,141 +155,177 @@ export function Raclette() {
   };
 
   const start = () => {
+    const t = Date.now();
     servedRef.current = 0;
+    missedRef.current = 0;
     setServed(0);
-    setOrders([pick(), pick(), pick()]);
+    setMissed(0);
+    lastSpawn.current = t;
+    setTickets([newTicket(t), newTicket(t + 1)]);
+    setNow(t);
     setPlate([]);
     setOver(null);
     setNote(null);
     setLeft(SECONDS);
     melt.setValue(1);
     setMelted(true);
+    chef.setValue(spot(2, 1));
     setPlaying(true);
   };
 
   const end = async () => {
     setPlaying(false);
+    setTickets([]);
     const n = servedRef.current;
     const r = await submitScore("cheese", "", n);
-    setOver({ n, pts: r?.points_earned ?? null });
+    setOver({ n, missed: missedRef.current, pts: r?.points_earned ?? null });
     if (n >= 1) await claim("cheese");
     setKey((k) => k + 1);
   };
 
-  const serve = () => {
-    servedRef.current += 1;
-    setServed(servedRef.current);
-    say(`Order up! ${DISH[order].name}`, true);
-    pop.setValue(0);
-    Animated.sequence([
-      Animated.timing(pop, { toValue: 1, duration: 160, useNativeDriver: true }),
-      Animated.timing(pop, { toValue: 0, duration: 260, useNativeDriver: true }),
-    ]).start();
-    setTimeout(() => {
-      setPlate([]);
-      setOrders((o) => [...o.slice(1), pick()]);
-    }, 280);
+  const plateDish = (): Dish | null => {
+    const set = [...plate].sort().join(",");
+    return (Object.keys(DISH) as Dish[]).find((d) => [...DISH[d].parts].sort().join(",") === set) ?? null;
   };
 
-  const add = (p: Part) => {
-    if (!playing) return;
-    if (plate.length === 0) {
-      if (!BASES.includes(p)) return say("Start with the base", false);
-      if (p !== recipe[0]) return say(`This order needs ${PART[recipe[0]].label.toLowerCase()}`, false);
+  const act = (s: Station) => {
+    if (s === "bin") {
+      if (!plate.length) return say("The plate is already empty", false);
+      setPlate([]);
+      return say("Into the bin", false);
+    }
+    if (s === "serve" || s === "plate") {
+      if (s === "plate" && !plate.length) return say("Grab a base from a crate", false);
+      const d = plateDish();
+      if (!d || !plate.includes("raclette")) return say(plate.length ? "Not ready yet: finish with raclette" : "Nothing on the plate", false);
+      const match = [...tickets].sort((x, y) => x.born - y.born).find((k) => k.dish === d);
+      if (!match) return say("Nobody ordered that. Bin it.", false);
+      setTickets((ts) => ts.filter((k) => k.id !== match.id));
+      servedRef.current += 1;
+      setServed(servedRef.current);
+      setPlate([]);
+      plus.setValue(0);
+      Animated.timing(plus, { toValue: 1, duration: 700, useNativeDriver: true }).start();
+      return say(`Order up! ${DISH[d].name}`, true);
+    }
+    const p = s as Part;
+    if (BASES.includes(p)) {
+      if (plate.length) return say("One base per plate", false);
       return setPlate([p]);
     }
-    if (!recipe.includes(p) || plate.includes(p)) return say("That's not on this order", false);
-    if (p === "raclette") {
-      const missing = recipe.filter((x) => x !== "raclette" && !plate.includes(x));
-      if (missing.length) return say(`Add the ${missing.map((m) => PART[m].label.toLowerCase()).join(" and ")} first`, false);
-      if (!melted) return say("The cheese is still melting…", false);
-      remelt();
-      setPlate([...plate, p]);
-      return serve();
+    if (!plate.length) return say("Start with a base", false);
+    if (p === "meat" || p === "jam") {
+      if (plate[0] !== "flatbread") return say("Meat and jam go on flatbread", false);
+      if (plate.includes(p) || plate.includes("raclette")) return say("That's already on", false);
+      return setPlate([...plate, p]);
     }
-    setPlate([...plate, p]);
+    // Raclette
+    if (plate.includes("raclette")) return say("Already has raclette", false);
+    if (plate[0] === "flatbread" && !(plate.includes("meat") && plate.includes("jam"))) return say("Meat and jam first", false);
+    if (!melted) return say("Still melting…", false);
+    remelt();
+    setPlate([...plate, "raclette"]);
+  };
+
+  const tap = (r: number, c: number) => {
+    if (!playing) return;
+    Animated.timing(chef, { toValue: spot(r, c), duration: 140, easing: Easing.out(Easing.quad), useNativeDriver: true }).start();
+    act(GRID[r][c]);
   };
 
   const mm = Math.floor(Math.max(0, left) / 60);
   const ss = String(Math.max(0, left) % 60).padStart(2, "0");
+  const ready = plateDish() !== null && plate.includes("raclette");
+  const hatch = spot(2, 2);
 
   return (
-    <BoothShell booth="cheese" line="Welcome to Vermont Raclette! Fill as many orders as you can in one minute. Base first, raclette last. Wait for the wheel to melt before you scrape.">
+    <BoothShell booth="cheese" line="Welcome to Vermont Raclette! Orders slide in at the top. Grab a base from a crate, add toppings, scrape the raclette, then ring it out at the hatch before the ticket runs out.">
       {got && <EarnedSticker slot="cheese" />}
-      <Card>
-        <View className="flex-row items-center justify-between">
-          <Kicker color={RED}>{playing ? `Orders filled: ${served}` : "Vermont Raclette"}</Kicker>
-          <Text className="font-body text-base font-extrabold" style={{ color: playing && left <= 10 ? RED : INK }}>
-            ⏱ {mm}:{ss}
+      <Card style={{ padding: 12 }}>
+        <View className="flex-row items-center justify-between" style={{ paddingHorizontal: 4 }}>
+          <Text className="font-body text-sm font-extrabold" style={{ color: INK }}>
+            🔔 {served} served{missed ? `  ·  ✗ ${missed}` : ""}
           </Text>
-        </View>
-
-        {/* The order ticket, with a check by each part done. */}
-        <View style={{ marginTop: 10, borderRadius: 14, backgroundColor: "#FFFDF7", borderWidth: 1.5, borderColor: "#E2D7C4", padding: 12 }}>
-          <Text className="font-body text-[11px] font-bold uppercase" style={{ color: SUB, letterSpacing: 1.4 }}>
-            {playing ? "Now serving" : "First order"}
-          </Text>
-          <Text className="mt-1 font-display text-xl" style={{ color: INK }}>
-            {DISH[order].name}
-          </Text>
-          <View className="mt-2 flex-row flex-wrap" style={{ gap: 6 }}>
-            {recipe.map((p) => {
-              const done = plate.includes(p);
-              return (
-                <View key={p} className="flex-row items-center rounded-full px-2.5 py-1" style={{ backgroundColor: done ? "#DCEBD8" : "#F2EADB", gap: 4 }}>
-                  <Text style={{ fontSize: 14 }}>{done ? "✓" : PART[p].icon}</Text>
-                  <Text className="font-body text-xs font-bold" style={{ color: done ? "#3F6B4C" : INK }}>
-                    {PART[p].label}
-                  </Text>
-                </View>
-              );
-            })}
+          <View className="rounded-full px-3 py-1" style={{ backgroundColor: playing && left <= 10 ? RED : INK }}>
+            <Text className="font-body text-base font-extrabold" style={{ color: "#FFF7EC" }}>
+              {mm}:{ss}
+            </Text>
           </View>
-          <Text className="mt-2 font-body text-xs" style={{ color: SUB }}>
-            Next: {orders.slice(1).map((o) => DISH[o].name.replace("Raclette ", "")).join(", ")}
-          </Text>
         </View>
 
-        {/* The plate and the wheel. */}
-        <View className="mt-3 flex-row items-end justify-between">
-          <Animated.View style={{ transform: [{ scale: pop.interpolate({ inputRange: [0, 1], outputRange: [1, 1.08] }) }] }}>
-            <Plate parts={plate} />
-          </Animated.View>
-          <Wheel melt={melt} melted={melted} />
+        {/* The order rail. */}
+        <View className="mt-2 flex-row" style={{ gap: 6, minHeight: 92, paddingHorizontal: 2 }}>
+          {playing ? (
+            tickets.map((k) => <TicketCard key={k.id} t={k} now={now} width={(W - 18) / 4} />)
+          ) : (
+            <Body style={{ color: SUB, alignSelf: "center", flex: 1, textAlign: "center" }}>Orders slide in here. Fill them before their timer runs out.</Body>
+          )}
         </View>
-        <Text className="mt-1 min-h-[20px] text-center font-body text-sm font-extrabold" style={{ color: note ? (note.good ? "#3F6B4C" : RED) : SUB }}>
-          {note?.text ?? (playing ? (melted ? "The wheel is melted. Ready to scrape." : "Melting…") : "Base first, raclette last.")}
-        </Text>
 
-        {/* The ingredients. */}
-        <View className="mt-2 flex-row flex-wrap justify-between" style={{ gap: 8 }}>
-          {(["potatoes", "baguette", "flatbread", "meat", "jam", "raclette"] as Part[]).map((p) => (
-            <Pressable
-              key={p}
-              onPress={() => add(p)}
-              disabled={!playing}
-              accessibilityRole="button"
-              accessibilityLabel={p === "raclette" ? "Scrape the raclette" : `Add ${PART[p].label}`}
-              className="items-center rounded-2xl py-2 active:opacity-70"
+        {/* The kitchen floor. */}
+        <View onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{ marginTop: 8, borderRadius: 18, padding: 0, overflow: "hidden" }}>
+          <View style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0 }}>
+            <Svg width="100%" height="100%">
+              {Array.from({ length: 64 }, (_, i) => (
+                <Rect key={i} x={`${(i % 8) * 12.5}%`} y={`${Math.floor(i / 8) * 12.5}%`} width="12.5%" height="12.5%" fill={(i + Math.floor(i / 8)) % 2 ? "#E9DFF3" : "#D8CBE8"} />
+              ))}
+            </Svg>
+          </View>
+          <View style={{ height: cell * 3 + gap * 2 }}>
+            {GRID.map((row, r) =>
+              row.map((s, c) => (
+                <StationTile
+                  key={s}
+                  s={s}
+                  x={c * (cell + gap)}
+                  y={r * (cell + gap)}
+                  size={cell}
+                  onPress={() => tap(r, c)}
+                  disabled={!playing}
+                  plate={plate}
+                  ready={ready}
+                  melt={melt}
+                  melted={melted}
+                />
+              ))
+            )}
+            {/* Your grape, in a chef's hat, runs to each station you tap. */}
+            <Animated.View
+              pointerEvents="none"
               style={{
-                width: "31%",
-                backgroundColor: p === "raclette" ? (melted ? "#FFD86B" : "#F2E6C4") : "#fff",
-                borderWidth: 1.5,
-                borderColor: p === "raclette" ? "#E0A82E" : "#E2D7C4",
-                opacity: playing ? 1 : 0.55,
+                position: "absolute",
+                left: -chefSize / 2,
+                top: -chefSize * 0.9,
+                transform: [{ translateX: chef.x }, { translateY: chef.y }],
               }}
             >
-              <Text style={{ fontSize: 26 }}>{PART[p].icon}</Text>
-              <Text className="font-body text-[11px] font-bold" style={{ color: INK }}>
-                {p === "raclette" ? "Scrape cheese" : PART[p].label}
-              </Text>
-            </Pressable>
-          ))}
+              <WearingGrape color={look?.color} sticker={look?.sticker} x={look?.x} y={look?.y} size={chefSize} outfit={["chef"]} />
+            </Animated.View>
+            <Animated.Text
+              pointerEvents="none"
+              className="font-display"
+              style={{
+                position: "absolute",
+                left: hatch.x - 20,
+                top: hatch.y - cell * 0.6,
+                fontSize: 26,
+                color: "#3F6B4C",
+                opacity: plus.interpolate({ inputRange: [0, 0.1, 0.8, 1], outputRange: [0, 1, 1, 0] }),
+                transform: [{ translateY: plus.interpolate({ inputRange: [0, 1], outputRange: [0, -40] }) }],
+              }}
+            >
+              +1
+            </Animated.Text>
+          </View>
         </View>
 
+        <Text className="mt-2 min-h-[20px] text-center font-body text-sm font-extrabold" style={{ color: note ? (note.good ? "#3F6B4C" : RED) : SUB }}>
+          {note?.text ?? (playing ? (ready ? "Ready! Tap the hatch to serve." : "Tap a station to work it.") : "Base first, raclette last.")}
+        </Text>
+
         {!playing && (
-          <View style={{ marginTop: 14 }}>
-            <Btn label={over ? "Play again" : "Open the stall (1 minute)"} onPress={start} />
+          <View style={{ marginTop: 10 }}>
+            <Btn label={over ? "Play again" : "Open the kitchen (1 minute)"} onPress={start} />
           </View>
         )}
       </Card>
@@ -234,13 +338,131 @@ export function Raclette() {
               <Text style={{ fontWeight: "800" }}>{DISH[d].name}</Text>: {DISH[d].parts.map((p) => PART[p].label.toLowerCase()).join(", ")}
             </Body>
           ))}
-          <Body style={{ marginTop: 8, color: SUB }}>For the flammkuchen, the meat and jam can go on in either order.</Body>
+          <Body style={{ marginTop: 8, color: SUB }}>Meat and jam go on the flatbread in either order. The wheel has to melt again after each scrape. Made a mistake? Tap the bin.</Body>
         </Card>
       )}
 
-      {over && <ResultCard title={over.n ? `${over.n} order${over.n === 1 ? "" : "s"} filled!` : "No orders this time"} sub={over.n ? "Every order counts on the leaderboard." : "Base first, then raclette when the wheel is melted."} pointsEarned={over.pts} onAgain={start} />}
+      {over && (
+        <ResultCard
+          title={over.n ? `${over.n} order${over.n === 1 ? "" : "s"} served!` : "No orders this time"}
+          sub={over.missed ? `${over.missed} ran out of time.` : over.n ? "Not one order missed!" : "Base first, then raclette when the wheel is melted."}
+          pointsEarned={over.pts}
+          onAgain={start}
+        />
+      )}
       <Leaderboard game="cheese" unit={(n) => `${n} order${n === 1 ? "" : "s"}`} refreshKey={key} />
     </BoothShell>
+  );
+}
+
+/** An order ticket on the rail, with a timer bar that runs green to red. */
+function TicketCard({ t, now, width }: { t: Ticket; now: number; width: number }) {
+  const slide = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    Animated.spring(slide, { toValue: 1, useNativeDriver: true, friction: 6 }).start();
+  }, [slide]);
+  const leftFrac = Math.max(0, 1 - (now - t.born) / t.life);
+  const color = leftFrac > 0.5 ? "#4E7E5C" : leftFrac > 0.25 ? "#E0A82E" : RED;
+  const urgent = leftFrac < 0.25;
+  return (
+    <Animated.View
+      style={{
+        width,
+        borderRadius: 10,
+        backgroundColor: "#FFFDF7",
+        borderWidth: 2.5,
+        borderColor: urgent ? RED : INK,
+        padding: 5,
+        transform: [{ translateX: slide.interpolate({ inputRange: [0, 1], outputRange: [120, 0] }) }, { rotate: urgent ? `${Math.sin(now / 60) * 3}deg` : "0deg" }],
+      }}
+    >
+      <View style={{ height: 6, borderRadius: 3, backgroundColor: "#EFE6D6", overflow: "hidden" }}>
+        <View style={{ height: "100%", width: `${leftFrac * 100}%`, backgroundColor: color }} />
+      </View>
+      <Text className="mt-1 text-center font-body text-[10px] font-extrabold" style={{ color: INK }} numberOfLines={1}>
+        {SHORT[t.dish]}
+      </Text>
+      <View className="mt-0.5 flex-row flex-wrap justify-center">
+        {DISH[t.dish].parts.map((p) => (
+          <Text key={p} style={{ fontSize: 15 }}>
+            {PART[p].icon}
+          </Text>
+        ))}
+      </View>
+    </Animated.View>
+  );
+}
+
+/** One station in the kitchen: a crate, the heater, the bin, the plate or the hatch. */
+function StationTile({
+  s,
+  x,
+  y,
+  size,
+  onPress,
+  disabled,
+  plate,
+  ready,
+  melt,
+  melted,
+}: {
+  s: Station;
+  x: number;
+  y: number;
+  size: number;
+  onPress: () => void;
+  disabled: boolean;
+  plate: Part[];
+  ready: boolean;
+  melt: Animated.Value;
+  melted: boolean;
+}) {
+  const bump = useRef(new Animated.Value(0)).current;
+  const press = () => {
+    bump.setValue(0);
+    Animated.sequence([
+      Animated.timing(bump, { toValue: 1, duration: 70, useNativeDriver: true }),
+      Animated.timing(bump, { toValue: 0, duration: 140, useNativeDriver: true }),
+    ]).start();
+    onPress();
+  };
+  const crate = s !== "bin" && s !== "plate" && s !== "serve" && s !== "raclette";
+  const fill = s === "serve" ? (ready ? "#7FB77E" : "#4E7E5C") : s === "bin" ? "#5E5A66" : s === "plate" ? "#B9A88E" : s === "raclette" ? "#B5443A" : "#B07A4A";
+  const label = s === "serve" ? "Serve" : s === "bin" ? "Bin" : s === "plate" ? "Plate" : s === "raclette" ? (melted ? "Scrape" : "Melting") : PART[s as Part].label;
+  return (
+    <Animated.View style={{ position: "absolute", left: x, top: y, width: size, height: size, transform: [{ scale: bump.interpolate({ inputRange: [0, 1], outputRange: [1, 0.9] }) }] }}>
+      <Pressable
+        onPress={press}
+        disabled={disabled}
+        accessibilityRole="button"
+        accessibilityLabel={s === "raclette" ? "Scrape the raclette" : s === "serve" ? "Serve the plate" : s === "bin" ? "Bin the plate" : s === "plate" ? "The plate" : `Add ${PART[s as Part].label}`}
+        style={{ flex: 1, borderRadius: 14, backgroundColor: fill, borderWidth: 3, borderColor: INK, alignItems: "center", justifyContent: "center", overflow: "hidden" }}
+      >
+        {/* Crate slats. */}
+        {crate && (
+          <>
+            <View style={{ position: "absolute", left: 0, right: 0, top: size * 0.2, height: 3, backgroundColor: "rgba(42,30,48,0.25)" }} />
+            <View style={{ position: "absolute", left: 0, right: 0, bottom: size * 0.24, height: 3, backgroundColor: "rgba(42,30,48,0.25)" }} />
+          </>
+        )}
+        {s === "plate" ? (
+          <View style={{ transform: [{ scale: (size / 170) * 1.05 }] }}>
+            <Plate parts={plate} />
+          </View>
+        ) : s === "raclette" ? (
+          <View style={{ transform: [{ scale: size / 110 }] }}>
+            <Wheel melt={melt} melted={melted} />
+          </View>
+        ) : (
+          <Text style={{ fontSize: size * 0.36 }}>{s === "serve" ? "🛎️" : s === "bin" ? "🗑️" : PART[s as Part].icon}</Text>
+        )}
+        <View style={{ position: "absolute", bottom: 4, borderRadius: 6, backgroundColor: "rgba(255,247,236,0.92)", paddingHorizontal: 6, paddingVertical: 1 }}>
+          <Text className="font-body text-[10px] font-extrabold" style={{ color: INK }}>
+            {label}
+          </Text>
+        </View>
+      </Pressable>
+    </Animated.View>
   );
 }
 
