@@ -10,6 +10,7 @@
 
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
+import { stickerDayOf } from "@/lib/book";
 import { supabase } from "@/lib/supabase";
 
 export const PARTY_ID = "christmas-2026";
@@ -315,25 +316,79 @@ export async function startTrivia(level: "easy" | "hard"): Promise<number | stri
   const { data, error } = await supabase.rpc("party_start_trivia", { p_party: PARTY_ID, p_level: level });
   return error ? error.message : Number(data);
 }
+// ─── Varwick Soup Kitchen donations (2026-12-17, migration 027) ────────────
+
+/** Plain words for the server's donation error codes. Never shows raw errors. */
+export function donationError(raw: string | null | undefined): string {
+  const m = (raw ?? "").toLowerCase();
+  if (m.includes("not_enough_points") || m.includes("not enough points")) return "You need 50 points first. Play a game at the market to earn more.";
+  if (m.includes("already_donated_points") || m.includes("already donated points")) return "You already turned 50 points into a donation. Thank you!";
+  if (m.includes("already_donated_sticker") || m.includes("already donated")) return "That day's sticker was already donated.";
+  if (m.includes("sticker_given_away")) return "That sticker was given to a friend, so it can't be donated.";
+  if (m.includes("sticker_not_owned") || m.includes("invalid_sticker") || m.includes("not owned")) return "That sticker is no longer in your collection.";
+  if (m.includes("donate_first")) return "Make a donation first, then you can make a soup bowl.";
+  if (m.includes("not_guest") || m.includes("not a guest")) return "Say yes to the party invite first.";
+  if (m.includes("party_closed") || m.includes("party is closed")) return "The Soup Kitchen is closed right now.";
+  if (m.includes("sign_in_required")) return "Please sign in to donate.";
+  if (m.includes("schema cache") || m.includes("could not find the function")) return "Donations aren't open yet. Please try again a little later.";
+  if (m.includes("network") || m.includes("fetch")) return "We couldn't reach the kitchen. Check your connection and try again.";
+  return "Something went wrong with that donation. Please try again.";
+}
+
+export type SoupState = {
+  points: number;
+  pointsDonated: boolean;
+  donatedAny: boolean;
+  /** Days ("YYYY-MM-DD") whose daily sticker I donated. */
+  donatedDays: Set<string>;
+  communityCents: number;
+  craftedToday: boolean;
+};
+
+/** What the Soup Kitchen shows, for the signed-in guest, from the server. */
+export async function soupState(): Promise<SoupState | null> {
+  const { data, error } = await supabase.rpc("party_soup_state", { p_party: PARTY_ID });
+  if (error || !data) return null;
+  const d = data as { points: number; points_donated: boolean; donated_any: boolean; donated_days: string[]; community_cents: number; crafted_today: boolean };
+  return {
+    points: Number(d.points ?? 0),
+    pointsDonated: !!d.points_donated,
+    donatedAny: !!d.donated_any,
+    donatedDays: new Set(d.donated_days ?? []),
+    communityCents: Number(d.community_cents ?? 0),
+    craftedToday: !!d.crafted_today,
+  };
+}
+
+/** Days of the daily stickers I've donated, from any party. They leave my book. */
+export async function donatedStickerDays(): Promise<Set<string>> {
+  const me = (await supabase.auth.getUser()).data.user?.id;
+  if (!me) return new Set();
+  const { data, error } = await supabase.from("party_donations").select("sticker").eq("user_id", me).eq("method", "sticker");
+  if (error || !data) return new Set();
+  return new Set((data as { sticker: string | null }[]).map((r) => (r.sticker ? stickerDayOf(r.sticker) : null)).filter((x): x is string => !!x));
+}
+
 export async function communityDonations(): Promise<number> {
   const { data } = await supabase.rpc("party_community_donations", { p_party: PARTY_ID });
   return Number(data ?? 0);
 }
-export async function myDonations(): Promise<{ method: string; amount_cents: number; sticker: string | null }[]> {
-  const { data } = await supabase.from("party_donations").select("method, amount_cents, sticker").eq("party_id", PARTY_ID).eq("user_id", (await supabase.auth.getUser()).data.user?.id ?? "");
-  return (data as { method: string; amount_cents: number; sticker: string | null }[]) ?? [];
-}
-export async function donatePoints(): Promise<number | string> {
+
+type DonateResult = { ok: true; totalCents: number } | { ok: false; message: string };
+
+export async function donatePoints(): Promise<DonateResult> {
   const { data, error } = await supabase.rpc("party_donate_points", { p_party: PARTY_ID });
-  return error ? error.message : Number(data);
+  return error ? { ok: false, message: donationError(error.message) } : { ok: true, totalCents: Number(data) };
 }
-export async function donateSticker(sticker: string): Promise<number | string> {
+export async function donateSticker(sticker: string): Promise<DonateResult> {
   const { data, error } = await supabase.rpc("party_donate_sticker", { p_party: PARTY_ID, p_sticker: sticker });
-  return error ? error.message : Number(data);
+  return error ? { ok: false, message: donationError(error.message) } : { ok: true, totalCents: Number(data) };
 }
-export async function makeSoupSticker(): Promise<boolean> {
+/** "made", "already" (one a market day), or a plain-words error. */
+export async function makeSoupSticker(): Promise<"made" | "already" | { message: string }> {
   const { data, error } = await supabase.rpc("party_make_soup_sticker", { p_party: PARTY_ID });
-  return !error && !!data;
+  if (error) return { message: donationError(error.message) };
+  return data ? "made" : "already";
 }
 export type TreeOrnament = { id: string; ornament: string; first_name: string; user_id: string };
 export async function treeOrnaments(): Promise<TreeOrnament[]> {
@@ -343,10 +398,6 @@ export async function treeOrnaments(): Promise<TreeOrnament[]> {
 export async function hangOrnament(ornament: string): Promise<string | null> {
   const { data, error } = await supabase.rpc("party_hang_ornament", { p_party: PARTY_ID, p_ornament: ornament });
   return error ? null : String(data);
-}
-export async function hasSoupCraftToday(): Promise<boolean> {
-  const { data } = await supabase.from("party_soup_crafts").select("craft_day").eq("party_id", PARTY_ID).eq("craft_day", new Date().toISOString().slice(0, 10)).maybeSingle();
-  return !!data;
 }
 export async function myTrades(): Promise<string[]> {
   const { data } = await supabase.from("party_points").select("reason").eq("party_id", PARTY_ID).like("reason", "trade:%");
