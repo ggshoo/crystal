@@ -55,7 +55,7 @@ export function Leaderboard({ game, level = "", unit, refreshKey }: { game: Game
   );
 }
 
-function ResultCard({ title, sub, pointsEarned, onAgain }: { title: string; sub?: string; pointsEarned: number | null; onAgain: () => void }) {
+export function ResultCard({ title, sub, pointsEarned, onAgain }: { title: string; sub?: string; pointsEarned: number | null; onAgain: () => void }) {
   return (
     <Card style={{ alignItems: "center" }}>
       <Text className="font-display text-2xl" style={{ color: INK }}>
@@ -74,110 +74,7 @@ function ResultCard({ title, sub, pointsEarned, onAgain }: { title: string; sub?
   );
 }
 
-// ─── Vermont Cheese Melt: wait for green, then turn the sandwich ─────────────
-export function CheeseMelt() {
-  const { got, claim } = useEarn();
-  const [playing, setPlaying] = useState(false);
-  const [streak, setStreak] = useState(0);
-  const [over, setOver] = useState<{ n: number; pts: number | null } | null>(null);
-  const [key, setKey] = useState(0);
-  const [status, setStatus] = useState<"ready" | "heating" | "golden" | "perfect" | "tooSoon" | "tooLate">("ready");
-  const [inZone, setInZone] = useState(false);
-  const heat = useRef(new Animated.Value(0)).current;
-  const val = useRef(0);
-  const zoneRef = useRef(false);
-  const anim = useRef<Animated.CompositeAnimation | null>(null);
-  const speed = 1400 - Math.min(streak, 10) * 80;
-  useEffect(() => {
-    const id = heat.addListener(({ value }) => {
-      val.current = value;
-      const next = value >= 0.68 && value <= 0.86;
-      if (next !== zoneRef.current) {
-        zoneRef.current = next;
-        setInZone(next);
-        if (playing) setStatus(next ? "golden" : "heating");
-      }
-    });
-    return () => {
-      heat.removeListener(id);
-      anim.current?.stop();
-    };
-  }, [heat, playing]);
-  const run = useCallback(() => {
-    heat.setValue(0);
-    zoneRef.current = false;
-    setInZone(false);
-    setStatus("heating");
-    anim.current = Animated.timing(heat, { toValue: 1, duration: speed, easing: Easing.linear, useNativeDriver: false });
-    anim.current.start(({ finished }) => {
-      if (finished) {
-        setStatus("tooLate");
-        void end(streakRef.current);
-      }
-    });
-  }, [heat, speed]);
-  const streakRef = useRef(0);
-  const end = async (n: number) => {
-    anim.current?.stop();
-    setPlaying(false);
-    const r = await submitScore("cheese", "", n);
-    setOver({ n, pts: r?.points_earned ?? null });
-    if (n >= 1) await claim("cheese");
-    setKey((k) => k + 1);
-  };
-  const start = () => {
-    streakRef.current = 0;
-    setStreak(0);
-    setOver(null);
-    setStatus("heating");
-    setInZone(false);
-    setPlaying(true);
-    setTimeout(run, 50);
-  };
-  const flip = () => {
-    anim.current?.stop();
-    if (inZone) {
-      streakRef.current += 1;
-      setStreak(streakRef.current);
-      setStatus("perfect");
-      setTimeout(run, 260);
-    } else if (val.current < 0.68) {
-      setStatus("tooSoon");
-      void end(streakRef.current);
-    } else {
-      setStatus("tooLate");
-      void end(streakRef.current);
-    }
-  };
-  const bg = heat.interpolate({ inputRange: [0, 0.68, 0.77, 0.86, 1], outputRange: ["#FFF3C4", "#F4C542", "#E8A33A", "#B9662A", "#4A2E1A"] });
-  const statusText = status === "golden" ? "Golden zone — turn it now!" : status === "perfect" ? "Perfect turn! Keep going." : status === "tooSoon" ? "Too soon — let it toast a little longer." : status === "tooLate" ? "Too late — the melt burned." : "Watch the level rise into the green zone.";
-  const statusColor = status === "golden" || status === "perfect" ? "#3F6B4C" : status === "tooSoon" || status === "tooLate" ? RED : SUB;
-  return (
-    <BoothShell booth="cheese" line="Welcome to the Vermont Cheese Melt! Let the sandwich toast, then turn it when the meter reaches the green zone. Make golden melts in a row.">
-      {got && <EarnedSticker slot="cheese" />}
-      <Card style={{ alignItems: "center" }}>
-        <Kicker color={RED}>{playing ? `Melt ${streak + 1} · ${inZone ? "TURN NOW" : "watch the meter"}` : `Golden melts in a row: ${streak}`}</Kicker>
-        <Body center style={{ marginTop: 8, color: SUB }}>Wait for green. Tap once. Too soon or too late ends the round.</Body>
-        <Animated.View style={{ marginTop: 14, width: 190, height: 112, borderRadius: 18, backgroundColor: bg, borderWidth: 3, borderColor: INK, alignItems: "center", justifyContent: "center" }}>
-          <Text style={{ fontSize: 52 }}>🥪</Text>
-          <Text className="font-body text-xs font-extrabold" style={{ color: "#fff", textShadowColor: INK, textShadowRadius: 3 }}>TOASTING</Text>
-        </Animated.View>
-        <View style={{ marginTop: 14, width: 230 }}>
-          <View style={{ height: 16, borderRadius: 8, backgroundColor: "#EFE6D6", overflow: "hidden", borderWidth: 1, borderColor: "#D8CBB9" }}>
-            <Animated.View style={{ height: "100%", width: heat.interpolate({ inputRange: [0, 1], outputRange: ["0%", "100%"] }), backgroundColor: inZone ? "#4E7E5C" : "#E8A33A" }} />
-          </View>
-          <View style={{ position: "absolute", left: "68%", width: "18%", top: 0, height: 16, borderRadius: 8, backgroundColor: "rgba(78,126,92,0.35)", borderWidth: 2, borderColor: "#4E7E5C" }} />
-        </View>
-        <Text className="mt-2 text-center font-body text-sm font-extrabold" style={{ color: statusColor }}>
-          {statusText}
-        </Text>
-        <View style={{ marginTop: 14, alignSelf: "stretch" }}>{playing ? <Btn label={inZone ? "Turn the melt! 🧀" : "Wait for green…"} color={inZone ? "#4E7E5C" : "#A9957B"} onPress={flip} /> : <Btn label={over ? "Play again" : "Start toasting"} onPress={start} />}</View>
-      </Card>
-      {over && <ResultCard title={over.n ? `${over.n} golden melt${over.n === 1 ? "" : "s"}!` : "Oops, not golden"} pointsEarned={over.pts} onAgain={start} />}
-      <Leaderboard game="cheese" unit={(n) => `${n} in a row`} refreshKey={key} />
-    </BoothShell>
-  );
-}
+// Vermont Raclette lives in Raclette.tsx (2026-12-17); it replaced the cheese melt.
 
 // ─── Toy Workshop: daily grape-color matching ────────────────────────────────
 // Each party day has a different deck. The final day deliberately has the most

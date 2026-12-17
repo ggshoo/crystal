@@ -56,7 +56,7 @@ export default function PartyHome() {
   const [sound, setSound] = useState(isSoundOn());
   // Walking between the squares, and your own grape for the walk.
   const [walking, setWalking] = useState<{ to: number; dir: 1 | -1 } | null>(null);
-  const [myLook, setMe] = useState<Grape | null>(null);
+  const [myLook, setMe] = useState<(Grape & { marketOutfit?: string[]; marketExpressionPrimary?: string; marketPlutchikEmotion?: string }) | null>(null);
   // Browsers and phones allow sound only after a tap, so the first tap
   // anywhere in the market starts the music.
   const soundStarted = useRef(false);

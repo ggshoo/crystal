@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Pressable, Text, useWindowDimensions, View } from "react-native";
-import { SvgXml } from "react-native-svg";
+import Svg, { Defs, LinearGradient, Rect, Stop, SvgXml } from "react-native-svg";
 
 import {
   Body,
@@ -12,6 +12,7 @@ import {
   MarketSign,
   PartyScreen,
   RED,
+  GlassCards,
 } from "@/components/party/ui";
 import { CraftTableArt } from "@/components/party/CraftTableArt";
 import { WearingGrape } from "@/components/WearingGrape";
@@ -39,57 +40,67 @@ export function BoothShell({
   children: ReactNode;
   bg?: string;
 }) {
-  const { width } = useWindowDimensions();
-  const W = Math.min(width - 36, 524);
-  const big = W * 0.78;
-  return (
-    <PartyScreen backLabel="← Party map" bg={bg}>
-      {/* The booth itself, big, with its host in front (2026-12-16). */}
-      <View style={{ height: big * 0.83 + 40, marginTop: -4 }}>
+  const { width, height } = useWindowDimensions();
+  // The booth is the background (2026-12-17): big, centered behind the whole
+  // page, and it stays put while you scroll. Cards are a little see-through.
+  const artH = Math.min(height * 0.62, (Math.min(width, 900) * 1.15 * 150) / 180);
+  const big = (artH * 180) / 150;
+  const backdrop = (
+    <View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0, alignItems: "center", overflow: "hidden" }}>
+      {/* Near the top, so it shows behind the sign and the host (2026-12-17). */}
+      <View style={{ width: big, height: artH, marginTop: Math.max(28, height * 0.04) }}>
         <View
           style={{
             position: "absolute",
-            left: W * 0.5 - big * 0.38,
-            top: 0,
-            width: big,
-            height: big * 0.83 + 20,
+            left: big * 0.1,
+            top: big * 0.12,
+            width: big * 0.8,
+            height: big * 0.6,
+            borderRadius: big,
+            backgroundColor: "#FFD86B",
+            opacity: 0.18,
           }}
-        >
-          <View
-            style={{
-              position: "absolute",
-              left: big * 0.1,
-              top: big * 0.12,
-              width: big * 0.8,
-              height: big * 0.6,
-              borderRadius: big,
-              backgroundColor: "#FFD86B",
-              opacity: 0.12,
-            }}
-          />
-          <BoothLife booth={booth} size={big}>
-            {booth === "craft" ? (
-              <CraftTableArt width={big} height={big * (150 / 180)} />
-            ) : PARTY_ICON[booth] ? (
-              <SvgXml
-                xml={PARTY_ICON[booth]}
-                width={big}
-                height={big * (150 / 180)}
-              />
-            ) : null}
-          </BoothLife>
+        />
+        <BoothLife booth={booth} size={big}>
+          {booth === "craft" ? (
+            <CraftTableArt width={big} height={artH} />
+          ) : PARTY_ICON[booth] ? (
+            <SvgXml xml={PARTY_ICON[booth]} width={big} height={artH} />
+          ) : null}
+        </BoothLife>
+      </View>
+      {/* A dark wash that starts clear at the top, so the top of the booth
+          shows in full, and deepens lower down where the cards are. */}
+      <Svg style={{ position: "absolute", left: 0, top: 0 }} width={width} height={height}>
+        <Defs>
+          <LinearGradient id="wash" x1="0" y1="0" x2="0" y2="1">
+            <Stop offset="0" stopColor="#141232" stopOpacity={0} />
+            <Stop offset="0.3" stopColor="#141232" stopOpacity={0} />
+            <Stop offset="0.6" stopColor="#141232" stopOpacity={0.3} />
+            <Stop offset="1" stopColor="#141232" stopOpacity={0.4} />
+          </LinearGradient>
+        </Defs>
+        <Rect x={0} y={0} width={width} height={height} fill="url(#wash)" />
+      </Svg>
+    </View>
+  );
+  return (
+    <PartyScreen backLabel="← Party map" bg={bg} backdrop={backdrop}>
+      {/* Room at the top for the booth to peek out above the sign (2026-12-17). */}
+      <View style={{ height: Math.min(210, height * 0.25) }} />
+      <MarketSign>{BOOTH_NAME[booth]}</MarketSign>
+      {/* The host, small, with what they say beside them. */}
+      <View style={{ flexDirection: "row", alignItems: "flex-end", marginTop: 6 }}>
+        <View style={{ marginLeft: -8, marginBottom: -4 }}>
+          <Host booth={booth} size={72} />
         </View>
-        <View style={{ position: "absolute", left: -6, bottom: 0 }}>
-          <Host booth={booth} size={116} />
+        <View style={{ flex: 1, marginLeft: -2, marginBottom: 18 }}>
+          <Bubble>{line}</Bubble>
         </View>
       </View>
-      <View style={{ marginTop: -8, marginLeft: 70 }}>
-        <Bubble>{line}</Bubble>
-      </View>
-      <View style={{ marginTop: 14 }}>
-        <MarketSign>{BOOTH_NAME[booth]}</MarketSign>
-      </View>
-      <View style={{ marginTop: 12, gap: 12 }}>{children}</View>
+      <GlassCards.Provider value>
+        <View style={{ marginTop: 10, gap: 12 }}>{children}</View>
+      </GlassCards.Provider>
     </PartyScreen>
   );
 }

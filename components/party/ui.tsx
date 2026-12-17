@@ -1,5 +1,5 @@
 import { useRouter } from "expo-router";
-import type { ReactNode } from "react";
+import { createContext, type ReactNode, useContext } from "react";
 import { ActivityIndicator, Pressable, ScrollView, Text, View, type ViewStyle } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { SvgXml } from "react-native-svg";
@@ -29,12 +29,15 @@ export function PartyScreen({
   backLabel = "← Back",
   scroll = true,
   bg = NAVY,
+  backdrop,
 }: {
   children: ReactNode;
   back?: () => void;
   backLabel?: string;
   scroll?: boolean;
   bg?: string;
+  /** Art that stays put behind the page while it scrolls (2026-12-17). */
+  backdrop?: ReactNode;
 }) {
   const router = useRouter();
   const goBack = back ?? (() => (router.canGoBack() ? router.back() : router.replace("/")));
@@ -53,6 +56,7 @@ export function PartyScreen({
       <View style={{ position: "absolute", left: 0, right: 0, top: 0, height: 300 }} pointerEvents="none">
         <SvgXml xml={SNOW} width="100%" height="100%" />
       </View>
+      {backdrop}
       <SafeAreaView style={{ flex: 1 }} edges={["top", "bottom"]}>
         {scroll ? <ScrollView contentContainerStyle={{ flexGrow: 1 }}>{inner}</ScrollView> : inner}
       </SafeAreaView>
@@ -110,9 +114,14 @@ export const Body = ({ children, color = INK, center, style }: { children: React
   </Text>
 );
 
-export const Card = ({ children, style }: { children: ReactNode; style?: ViewStyle }) => (
-  <View style={[{ backgroundColor: CREAM, borderRadius: 26, padding: 18 }, style]}>{children}</View>
-);
+/** Inside a booth, cards are a little see-through so the booth behind them
+ *  shows (2026-12-17). */
+export const GlassCards = createContext(false);
+
+export const Card = ({ children, style }: { children: ReactNode; style?: ViewStyle }) => {
+  const glass = useContext(GlassCards);
+  return <View style={[{ backgroundColor: glass ? "rgba(255,247,236,0.84)" : CREAM, borderRadius: 26, padding: 18 }, style]}>{children}</View>;
+};
 
 export function Btn({
   label,
