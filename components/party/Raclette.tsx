@@ -11,7 +11,8 @@ import { submitScore } from "@/lib/party";
 import { useAuthStore } from "@/store/useAuthStore";
 
 /**
- * Crystal — Vermont Raclette (2026-12-17), in place of the cheese melt.
+ * Crystal — Raclette Rush, the game at the Vermont Raclette booth (2026-12-17),
+ * in place of the cheese melt.
  * Fill as many orders as you can in one minute, in the spirit of Overcooked:
  * a kitchen seen from above, your grape chef runs to each station you tap,
  * and order tickets slide in with their own timers (a ticket that runs out
@@ -239,13 +240,18 @@ export function Raclette() {
   const hatch = spot(2, 2);
 
   return (
-    <BoothShell booth="cheese" line="Welcome to Vermont Raclette! Orders slide in at the top. Grab a base from a crate, add toppings, scrape the raclette, then ring it out at the hatch before the ticket runs out.">
+    <BoothShell booth="cheese" line="Welcome to Vermont Raclette! Time for Raclette Rush. Orders slide in at the top. Grab a base from a crate, add toppings, scrape the raclette, then ring it out at the hatch before the ticket runs out.">
       {got && <EarnedSticker slot="cheese" />}
       <Card style={{ padding: 12 }}>
         <View className="flex-row items-center justify-between" style={{ paddingHorizontal: 4 }}>
-          <Text className="font-body text-sm font-extrabold" style={{ color: INK }}>
-            🔔 {served} served{missed ? `  ·  ✗ ${missed}` : ""}
-          </Text>
+          <View>
+            <Text className="font-display text-lg" style={{ color: RED }}>
+              Raclette Rush
+            </Text>
+            <Text className="font-body text-sm font-extrabold" style={{ color: INK }}>
+              🔔 {served} served{missed ? `  ·  ✗ ${missed}` : ""}
+            </Text>
+          </View>
           <View className="rounded-full px-3 py-1" style={{ backgroundColor: playing && left <= 10 ? RED : INK }}>
             <Text className="font-body text-base font-extrabold" style={{ color: "#FFF7EC" }}>
               {mm}:{ss}
@@ -325,7 +331,7 @@ export function Raclette() {
 
         {!playing && (
           <View style={{ marginTop: 10 }}>
-            <Btn label={over ? "Play again" : "Open the kitchen (1 minute)"} onPress={start} />
+            <Btn label={over ? "Play Raclette Rush again" : "Start Raclette Rush (1 minute)"} onPress={start} />
           </View>
         )}
       </Card>
