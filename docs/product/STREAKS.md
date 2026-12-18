@@ -40,3 +40,10 @@ A covered day keeps the streak alive but doesn't add to the count.
 
 ## R&R days next to the streak (2026-12-17)
 Saved R&R days show as small 🌦️ next to the streak number on the home page, one per saved day (up to 2), beside any saved seeds. Tapping still opens the streak panel.
+
+## Streak savers (2026-12-18)
+Seeds and R&R days are called **streak savers** in the app.
+- The header shows "N streak savers" under the streak when you have any.
+- Earning one shows a home card ("You earned a streak saver!") with "See my savers".
+- A one-time "Meet your streak savers" card shows after the first check-in (AsyncStorage `crystal.saversIntro.<user>`).
+- The streak panel's old 7-day strip is gone. Each saver has a card (`components/StreakSavers.tsx`) with a picture of how to earn it (seven joined dots for a seed, seven loose dots for an R&R day), what it does, how many are saved, and dots that fill in toward the next one.
