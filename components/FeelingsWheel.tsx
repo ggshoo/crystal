@@ -557,23 +557,24 @@ function HoverWheel({
   // Text sizes are set for the whole wheel, so they grow as the wheel zooms in.
   const px = (n: number) => (n * W) / size;
 
-  // Zoom (2026-12-08; hover refinement 2026-12-17): the whole wheel at first;
-  // selecting or hovering a core feeling moves in on its branch, and selecting
-  // or hovering a middle feeling moves in again on that outer ring. The
-  // hovered branch uses the same target as the mobile tap state, so its labels
-  // become readable before the user commits to a choice.
+  // Zoom (2026-12-08): the whole wheel at first; click a core feeling and the
+  // view moves in on its branch (room for its outer rings too); click a middle
+  // feeling and it moves in again on that outer ring. Zooming follows clicks,
+  // not hovers, so slices don't slide out from under the mouse. (On 2026-12-17
+  // hovering also zoomed; that pulled the view in wherever the mouse rested
+  // and left no way back to the other feelings, so it was undone 2026-12-18.)
   const outFanFor = (m: { s: (typeof LAYOUT)[number]["secondaries"][number]["s"]; a0: number; a1: number }) => {
     const n = m.s.tertiaries.length;
     return fan((m.a0 + m.a1) / 2, m.a1 - m.a0, n, sliceDeg(OUT_FONT, (R2 + R3) / 2));
   };
   const whole: Box = { x: -W / 2, y: -W / 2, w: W };
   let target: Box = whole;
-  if (P && midFan) {
+  if (primary && P && midFan) {
     // Zooms in at both steps (2026-12-15). After a core feeling: its middle
     // ring fills the view, with the start of the outer ring showing. After a
-    // middle feeling: that branch's outer ring fills it. `S` includes the
-    // hovered middle feeling on web, not only a clicked/locked one.
-    const focusedMid = S ? midFan.find((m) => m.s.slug === S.s.slug) : undefined;
+    // middle feeling: that branch's outer ring fills it. Only clicked choices
+    // count here, never hovers.
+    const focusedMid = secondary ? midFan.find((m) => m.s.slug === secondary) : undefined;
     let zoomed: Box;
     if (focusedMid) {
       const f = outFanFor(focusedMid);
