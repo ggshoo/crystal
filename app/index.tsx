@@ -1,6 +1,7 @@
 import { useFocusEffect, useRouter } from "expo-router";
 import { Circle, Path, Svg } from "react-native-svg";
 import { SeedIcon } from "@/components/SeedIcon";
+import { SaverCard } from "@/components/StreakSavers";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { ActivityIndicator, Dimensions, Platform, Pressable, ScrollView, Text, View } from "react-native";
@@ -13,7 +14,7 @@ import { GlassButton, GlassCard } from "@/components/Glass";
 import { Envelope } from "@/components/Envelope";
 import { Sticker } from "@/components/Sticker";
 import { fetchChallenges, fetchEntries, myMail, progress } from "@/lib/challenges";
-import { SEED_EVERY, streakCare } from "@/lib/streakCare";
+import { RAIN_EVERY, RAIN_MAX, SEED_EVERY, SEED_MAX, streakCare } from "@/lib/streakCare";
 import { loadSeen, saveSeen } from "@/lib/stickerBook";
 import { stickerStats } from "@/lib/stickers";
 import { ArtSticker } from "@/components/ArtSticker";
@@ -222,6 +223,10 @@ function Home() {
   // and new seeds / R&R days. Worked out from check-ins, so compare with what
   // this device saw last time. The first look only records a starting point.
   const coveredSig = care ? [...care.covered.keys()].join(",") : "";
+  // Streak savers (2026-12-18): a home card when you earn one, and a one-time
+  // intro so everyone knows what they do.
+  const [saverEarned, setSaverEarned] = useState<"seed" | "rain" | null>(null);
+  const [saverIntro, setSaverIntro] = useState(false);
   useEffect(() => {
     if (!care || !user) return;
     const key = `crystal.analytics.care.${user.id}`;
@@ -231,11 +236,28 @@ function Home() {
         for (const [k, by] of care.covered) if (!prev.covered.includes(k)) trackStreakSaved({ by });
         if (care.seeds > prev.seeds) trackSeedEarned();
         if (care.rains > prev.rains) trackRrDayEarned();
+        if (care.seeds > prev.seeds) setSaverEarned("seed");
+        else if (care.rains > prev.rains) setSaverEarned("rain");
       }
       void AsyncStorage.setItem(key, JSON.stringify({ covered: [...care.covered.keys()], seeds: care.seeds, rains: care.rains }));
     }).catch(() => undefined);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.id, coveredSig, care?.seeds, care?.rains]);
+  // The intro shows once, after the first check-in.
+  const hasEntries = (entries?.length ?? 0) > 0;
+  useEffect(() => {
+    if (!user || !hasEntries) return;
+    const key = `crystal.saversIntro.${user.id}`;
+    void AsyncStorage.getItem(key)
+      .then((v) => {
+        if (!v) setSaverIntro(true);
+      })
+      .catch(() => undefined);
+  }, [user?.id, hasEntries]);
+  const closeSaverIntro = () => {
+    setSaverIntro(false);
+    if (user) void AsyncStorage.setItem(`crystal.saversIntro.${user.id}`, "1").catch(() => undefined);
+  };
   const journalStreak = entries ? computeJournalStreak(entries) : 0;
   // All-time progress totals — one daily_checkin per day, so entries.length is
   // the number of days checked in. Journaled days is a subset.
@@ -465,7 +487,7 @@ function Home() {
           <View className="flex-row items-center gap-3">
             {/* Streak and all-time total: small, off to the side */}
             {isReturning && (
-              <Pressable onPress={() => (trackStreakCareOpened({ from: "header" }), setCareOpen(true))} accessibilityRole="button" accessibilityHint="Shows saved seeds and R&R days" className="items-end hover:opacity-80">
+              <Pressable onPress={() => (trackStreakCareOpened({ from: "header" }), setCareOpen(true))} accessibilityRole="button" accessibilityHint="Shows your streak savers: seeds and R&R days" className="items-end hover:opacity-80">
                 {/* The streak is the number that matters; total sits quietly below.
                     Saved seeds show as small seeds beside it (2026-12-15),
                     and saved R&R days as small 🌦️ (2026-12-17). */}
@@ -483,6 +505,11 @@ function Home() {
                   )}
                   <CornerStat value={streak} label="day streak" color={scene.ink} sub={scene.subInk} />
                 </View>
+                {!!care && care.seeds + care.rains > 0 && (
+                  <Text className="font-body font-bold uppercase tracking-widest" style={{ color: scene.subInk, fontSize: 9, marginTop: 1 }}>
+                    {care.seeds + care.rains} streak {care.seeds + care.rains === 1 ? "saver" : "savers"}
+                  </Text>
+                )}
                 <Text
                   accessibilityLabel={`${totalDays} days total`}
                   className="mt-1 font-body font-semibold uppercase tracking-widest"
@@ -860,42 +887,46 @@ function Home() {
         )
       )}
 
+      {/* Streak savers (2026-12-18): earned one, and the one-time intro. */}
+      {saverEarned && !careOpen && (
+        <Popup
+          art={saverEarned === "seed" ? <SeedIcon size={84} /> : <Text style={{ fontSize: 72 }}>🌦️</Text>}
+          title="You earned a streak saver!"
+          action="Nice"
+          onAction={() => setSaverEarned(null)}
+          secondary="See my savers"
+          onSecondary={() => (setSaverEarned(null), setCareOpen(true))}
+        >
+          <PopupText>
+            {saverEarned === "seed"
+              ? "A seed. If you miss a day, it covers it for you and your streak keeps going."
+              : "An R&R day. If you miss a day, check in before noon the next morning and it still counts."}
+          </PopupText>
+        </Popup>
+      )}
+      {saverIntro && !saverEarned && !careOpen && giftStage === "closed" && freshStickers.length === 0 && freshRequests.length === 0 && (
+        <Popup title="Meet your streak savers" action="Got it" onAction={closeSaverIntro}>
+          <PopupText>They keep your streak going when life gets busy.</PopupText>
+          <View style={{ gap: 8, marginTop: 10, alignSelf: "stretch" }}>
+            <SaverCard kind="seed" max={SEED_MAX} />
+            <SaverCard kind="rain" max={RAIN_MAX} />
+          </View>
+          <View style={{ marginTop: 10 }}>
+            <PopupText>You can hold {SEED_MAX} of each. Tap your streak any time to see yours.</PopupText>
+          </View>
+        </Popup>
+      )}
+
       {careOpen && care && (
-        <Popup title={`${streak} ${streak === 1 ? "day" : "days"} in a row`} action="Got it" onAction={() => setCareOpen(false)}>
-          <View className="mb-3 flex-row justify-center" style={{ gap: 5 }}>
-            {Array.from({ length: 7 }, (_, i) => {
-              const d = new Date();
-              d.setHours(0, 0, 0, 0);
-              d.setDate(d.getDate() - 6 + i);
-              const k = `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
-              const did = (entries ?? []).some((e) => new Date(e.occurred_at).toDateString() === d.toDateString());
-              const cov = care.covered.get(k);
-              return (
-                <View key={i} className="items-center justify-center rounded-lg" style={{ width: 32, height: 32, backgroundColor: did ? "#8FB98A" : cov ? "#E3F0F8" : "rgba(46,36,22,0.07)" }}>
-                  <Text style={{ fontSize: cov ? 15 : 11, fontWeight: "800", color: did ? "#fff" : "#6B5B44" }}>
-                    {cov === "seed" ? <SeedIcon size={16} /> : cov === "rain" ? "🌦️" : "SMTWTFS"[d.getDay()]}
-                  </Text>
-                </View>
-              );
-            })}
-          </View>
-          <View className="mb-2 rounded-2xl px-4 py-3" style={{ backgroundColor: "#EEF6E8" }}>
-            <Text className="font-body text-sm font-bold" style={{ color: "#2E2416" }}>
-              <SeedIcon size={14} /> {care.seeds ? `${care.seeds} saved ${care.seeds === 1 ? "seed" : "seeds"}` : "No saved seeds yet"}
-            </Text>
-            <Text className="mt-0.5 font-body text-xs font-semibold" style={{ color: "#5C6E4E" }}>
-              Every {SEED_EVERY} days in a row saves a seed (up to 2). A missed day plants one, so your streak keeps growing.
-              {care.seeds < 2 ? ` Next seed in ${care.nextSeedIn} ${care.nextSeedIn === 1 ? "day" : "days"}.` : ""}
-            </Text>
-          </View>
-          <View className="rounded-2xl px-4 py-3" style={{ backgroundColor: "#EAF4FB" }}>
-            <Text className="font-body text-sm font-bold" style={{ color: "#2E2416" }}>
-              🌦️ {care.rains ? `${care.rains} R&R ${care.rains === 1 ? "day" : "days"} saved` : "No R&R days yet"}
-            </Text>
-            <Text className="mt-0.5 font-body text-xs font-semibold" style={{ color: "#4E6A80" }}>
-              Rain and rest. Every 7 days you check in earns one (up to 2). If you miss a day, check in before noon the next morning and it still counts.
-              {care.rains < 2 ? ` Next one in ${care.nextRainIn} ${care.nextRainIn === 1 ? "day" : "days"} of checking in.` : ""}
-            </Text>
+        <Popup title={`${streak}-day streak`} action="Got it" onAction={() => setCareOpen(false)}>
+          {/* Streak savers (2026-12-18): pictures of how to earn each, with
+              progress toward the next one. The old 7-day strip is gone. */}
+          <Text className="mb-3 text-center font-body text-sm font-semibold" style={{ color: "#5C4A33" }}>
+            Streak savers keep your streak going when you miss a day.
+          </Text>
+          <View style={{ gap: 8, alignSelf: "stretch" }}>
+            <SaverCard kind="seed" have={care.seeds} max={SEED_MAX} progress={SEED_EVERY - care.nextSeedIn} />
+            <SaverCard kind="rain" have={care.rains} max={RAIN_MAX} progress={RAIN_EVERY - care.nextRainIn} />
           </View>
         </Popup>
       )}
