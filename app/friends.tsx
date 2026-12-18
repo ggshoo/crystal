@@ -215,6 +215,7 @@ function Friends() {
                     key={r.user_id}
                     name={`${["🥇", "🥈", "🥉"][i] ?? `${i + 1}.`}  ${names.get(r.user_id)}`}
                     code={codes.get(r.user_id)}
+                    grape={grapes.get(r.user_id) ?? null}
                     onPress={r.user_id === user.id ? undefined : () => router.push(`/friend/${r.user_id}`)}
                     right={
                       <Text className="font-display text-lg font-medium" style={{ color: "#2E2416" }}>
