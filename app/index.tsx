@@ -18,7 +18,7 @@ import { RAIN_EVERY, RAIN_MAX, SEED_EVERY, SEED_MAX, streakCare } from "@/lib/st
 import { loadSeen, saveSeen } from "@/lib/stickerBook";
 import { stickerStats } from "@/lib/stickers";
 import { ArtSticker } from "@/components/ArtSticker";
-import { dailyFor, earnedMilestones, stickerById } from "@/lib/book";
+import { dailyFor, dailyRewardMode, earnedMilestones, stickerById } from "@/lib/book";
 import { Popup, PopupText } from "@/components/StickerPopup";
 import { GrapeNewsCard } from "@/components/GrapeNewsCard";
 import { PartyHomeCard } from "@/components/party/PartyHomeCard";
@@ -343,6 +343,7 @@ function Home() {
   // Show the day's ordinary sticker before check-in, so the reward is visible
   // without giving it away before the check-in is completed.
   const dailyPreview = dailyFor(new Date());
+  const dailyMode = dailyRewardMode(new Date(), user?.id);
 
   // Home CTA (decided 2026-11-28): one check-in, the full journey with the
   // feelings wheel. The old one-screen "quick check-in" is gone; a quick
@@ -756,8 +757,16 @@ function Home() {
                       <HomeSlot
                         kind="daily_sticker"
                         icon={<ArtSticker id={dailyPreview.id} size={34} bare plain />}
-                        title={`Today's sticker: ${dailyPreview.name}`}
-                        sub={resume ? "Finish your check-in to choose today's sticker." : "Check in today to earn it."}
+                        title={dailyMode === "special" ? "Today's reward" : `Today's sticker: ${dailyPreview.name}`}
+                        sub={
+                          resume
+                            ? "Finish your check-in to receive today's reward."
+                            : dailyMode === "special"
+                              ? "A rare choice: decor or a sticker from a missed day."
+                              : dailyMode === "choice"
+                                ? "A rare choice day: pick one of three stickers."
+                                : "Check in today to earn it automatically."
+                        }
                         tint="#8E5CB8"
                         onPress={resume ? pickUp : primaryOnPress}
                       />
@@ -774,14 +783,14 @@ function Home() {
                     )}
                     {/* One quiet slot (2026-12-15): only when it matters. */}
                     {!resume && care?.rainWaiting && (
-                      <HomeSlot kind="rr_day" icon="🌦️" title="R&R day" sub="Rain and rest. Check in before noon and yesterday still counts." tint="#5E9AC9" onPress={() => (trackStreakCareOpened({ from: "slot" }), setCareOpen(true))} />
+                      <HomeSlot kind="rr_day" icon="🌦️" title="R&R day" sub="Check in before noon to cover yesterday." tint="#5E9AC9" onPress={() => (trackStreakCareOpened({ from: "slot" }), setCareOpen(true))} />
                     )}
                     {!resume && !care?.rainWaiting && streak >= 2 && new Date().getHours() >= 17 && (
                       <HomeSlot
                         kind="keep_streak"
                         icon={<SeedIcon size={22} />}
                         title={`Keep your ${streak}-day streak`}
-                        sub={care?.seeds ? "Check in tonight. A saved seed covers a missed day." : "Check in before midnight."}
+                        sub={care?.seeds ? "A saved seed covers one missed check-in." : "Check in before midnight."}
                         tint="#6E9A5F"
                         onPress={() => (trackStreakCareOpened({ from: "slot" }), setCareOpen(true))}
                       />
@@ -870,7 +879,7 @@ function Home() {
             secondary="Later"
             onSecondary={() => setGiftStage("closed")}
           >
-            <PopupText>Something small to keep your garden growing. Open it any time until Dec 26.</PopupText>
+            <PopupText>This gift contains one saved seed. Open it by Dec 26.</PopupText>
           </Popup>
         ) : (
           <Popup
@@ -882,7 +891,7 @@ function Home() {
               setGift(null);
             }}
           >
-            <PopupText>It's saved with your others. If you miss a day, it covers it, so your streak keeps going.</PopupText>
+            <PopupText>This seed is saved in your collection and covers one missed check-in.</PopupText>
           </Popup>
         )
       )}
@@ -918,12 +927,23 @@ function Home() {
       )}
 
       {careOpen && care && (
-        <Popup title={`${streak}-day streak`} action="Got it" onAction={() => setCareOpen(false)}>
-          {/* Streak savers (2026-12-18): pictures of how to earn each, with
-              progress toward the next one. The old 7-day strip is gone. */}
-          <Text className="mb-3 text-center font-body text-sm font-semibold" style={{ color: "#5C4A33" }}>
-            Streak savers keep your streak going when you miss a day.
+        <Popup title="Streak" action="Got it" onAction={() => setCareOpen(false)}>
+          <View className="mb-3 w-full rounded-2xl px-4 py-3" style={{ backgroundColor: "rgba(142,92,184,0.1)" }}>
+            <Text className="font-body text-sm font-bold" style={{ color: "#2E2416" }}>
+              Current streak
+            </Text>
+            <Text className="mt-1 font-display text-2xl font-medium" style={{ color: "#8E5CB8" }}>
+              {streak}-day streak
+            </Text>
+            <Text className="mt-0.5 font-body text-xs" style={{ color: "#6B5B44" }}>
+              Consecutive days with a check-in.
+            </Text>
+          </View>
+          <Text className="mb-1 self-start font-body text-sm font-bold" style={{ color: "#2E2416" }}>
+            Streak savers
           </Text>
+          <PopupText>Seeds and R&R days can cover a missed check-in. A covered day protects your streak but does not add to its count.</PopupText>
+          {/* Streak savers: pictures of how to earn each, with progress toward the next one. */}
           <View style={{ gap: 8, alignSelf: "stretch" }}>
             <SaverCard kind="seed" have={care.seeds} max={SEED_MAX} progress={SEED_EVERY - care.nextSeedIn} />
             <SaverCard kind="rain" have={care.rains} max={RAIN_MAX} progress={RAIN_EVERY - care.nextRainIn} />

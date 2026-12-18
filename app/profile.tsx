@@ -99,11 +99,8 @@ export default function ProfileScreen() {
             ← Back
           </Text>
         </Pressable>
-        <Text className="mb-1 font-display text-4xl font-medium tracking-tight" style={{ color: scene.ink }}>
+        <Text className="mb-5 font-display text-4xl font-medium tracking-tight" style={{ color: scene.ink }}>
           Your grape
-        </Text>
-        <Text className="mb-5 font-body text-sm font-semibold" style={{ color: scene.subInk }}>
-          Friends see your grape in Friends, at parties and on leaderboards.
         </Text>
 
         {loading ? (
@@ -119,7 +116,7 @@ export default function ProfileScreen() {
                 onResponderMove={(e) => place(e.nativeEvent.locationX, e.nativeEvent.locationY)}
                 accessibilityLabel="Your grape. Drag to move your sticker."
               >
-                <WearingGrape color={color} sticker={sticker} x={spot.x} y={spot.y} size={SIZE} still />
+                <WearingGrape color={color} sticker={sticker} x={spot.x} y={spot.y} size={SIZE} stickerScale={2} still />
               </View>
               {!!sticker && (
                 <Text className="mt-1 font-body text-xs font-semibold" style={{ color: scene.subInk }}>
@@ -197,7 +194,7 @@ export default function ProfileScreen() {
                     {stickerName ?? "No sticker yet"}
                   </Text>
                   <Text className="font-body text-xs font-semibold" style={{ color: "#6B5B44" }}>
-                    One sticker from your book
+                    Pick one to wear
                   </Text>
                 </View>
                 <Text className="font-body text-sm font-extrabold" style={{ color: "#8E5CB8" }}>

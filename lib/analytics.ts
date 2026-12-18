@@ -218,7 +218,7 @@ export function experimentVariant(flag: string): string | undefined {
 // Letters placed in the sticker book are sent as "letter", never which one,
 // since letters together can spell words.
 
-/** Pick 1 of 3: the three choices were shown, then one was kept. */
+/** A rare daily reward choice was shown, then one reward was kept. */
 export const trackStickerPickShown = () => send("sticker_pick_shown");
 export const trackStickerPicked = (props: { choice_index: number; is_days_own: boolean; is_decor: boolean }) => send("sticker_picked", props);
 

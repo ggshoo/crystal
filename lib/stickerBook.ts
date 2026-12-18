@@ -2,6 +2,8 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 
 import type { NoteInfo } from "@/lib/noteStickers";
 
+import type { DailyPick } from "@/lib/book";
+
 /**
  * A sticker stuck in the book. `id` is a new-style id (daily:…, ms:…, pack:…)
  * or an older sticker kind; `page` is 0..pages-1; x, y are 0..1 of the page size.
@@ -61,8 +63,8 @@ export type BookSettings = {
   pages?: number;
   privatePages?: number[];
   share?: Record<string, number[]>;
-  /** Pick 1 of 3: the sticker kept for a day, by date "YYYY-MM-DD" (2026-12-15). */
-  picks?: Record<string, number>;
+  /** The reward kept for a day, by date "YYYY-MM-DD" (2026-12-15). */
+  picks?: Record<string, DailyPick>;
   /** Holiday gifts opened, by gift id, with when (2026-12-15). */
   gifts?: Record<string, string>;
 };

@@ -342,7 +342,7 @@ function StickerBook() {
   }, [user]);
   const partyArts = useMemo(() => partyIds.map((id) => stickerById(id)).filter((a): a is NonNullable<typeof a> => !!a), [partyIds]);
   const curStreak = useMemo(() => computeStreak(entries ?? []), [entries]);
-  // Decor, letters and numbers are earned one a day (2026-12-16).
+  // Decor, letters and numbers are earned through rare special reward choices.
   const ownedDecor = useMemo(() => new Set(earnedUnlocks(entries ?? [], settings?.picks).map((u) => u.kind)), [entries, settings?.picks]);
   const nextDecor = useMemo(() => {
     const t = new Date();
@@ -1210,7 +1210,7 @@ function StickerBook() {
                   Tomorrow: {tomorrow.name}
                 </Text>
                 <Text className="font-body text-xs" style={{ color: SUB }}>
-                  {nextDecor ? `Or pick ${unlockName(nextDecor)} instead.` : "One of your three picks when you check in."}
+                  {nextDecor ? `A rare check-in may offer ${unlockName(nextDecor)} as a choice.` : "Check in to collect another daily sticker."}
                 </Text>
               </View>
             </View>
@@ -1765,7 +1765,7 @@ function StickerBook() {
           "Decor, letters and numbers",
           null,
           <Text className="font-body text-xs" style={{ color: scene.subInk }}>
-            Earn one a day: after you check in, it's one of your three picks.{nextDecor ? ` Next up: ${unlockName(nextDecor)}.` : ""}
+            Earned on rare special check-ins: decor, letters and numbers are yours to use again and again.{nextDecor ? ` Next up: ${unlockName(nextDecor)}.` : ""}
           </Text>
         )}
 
@@ -1782,7 +1782,7 @@ function StickerBook() {
         row(
           "Letters and numbers",
           <Text className="font-body text-xs font-semibold" style={{ color: scene.subInk }}>
-            {[...LETTERS, ...DIGITS].filter((ch) => ownedDecor.has(`ch_${ch}` as DecorKind)).length} of 36 · one a day
+            {[...LETTERS, ...DIGITS].filter((ch) => ownedDecor.has(`ch_${ch}` as DecorKind)).length} of 36 · earned through rare choices
           </Text>,
           [...LETTERS, ...DIGITS].filter((ch) => ownedDecor.has(`ch_${ch}` as DecorKind)).map((ch) => (
             <Pressable key={ch} onPress={() => addDecor(`ch_${ch}`)} accessibilityRole="button" accessibilityLabel={`Add ${ch}`} className="hover:scale-110">

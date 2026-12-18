@@ -1,5 +1,6 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
+import type { DailyPick } from "@/lib/book";
 import { type BookSettings, loadSettings, normalizePlaced, type Placed, saveSettings, SETTINGS_ID } from "@/lib/stickerBook";
 import { supabase } from "@/lib/supabase";
 
@@ -287,10 +288,10 @@ export async function setPagesForFriend(me: string, friend: string, pages: numbe
   await pushPage(me, placed, next);
 }
 
-// ─── Pick 1 of 3 (2026-12-15) ───────────────────────────────────────────────
+// ─── Daily reward choices (2026-12-15) ──────────────────────────────────────
 
 /** Today's kept sticker, if one was picked. */
-export async function dailyPick(me: string, day: string): Promise<number | undefined> {
+export async function dailyPick(me: string, day: string): Promise<DailyPick | undefined> {
   const { settings } = await mySettings(me);
   return settings.picks?.[day];
 }
@@ -312,13 +313,13 @@ export async function openGift(me: string, id: string): Promise<Record<string, s
 }
 
 /** Every day's pick, for working out which decor has been earned. */
-export async function allPicks(me: string): Promise<Record<string, number>> {
+export async function allPicks(me: string): Promise<Record<string, DailyPick>> {
   const { settings } = await mySettings(me);
   return settings.picks ?? {};
 }
 
-/** Keep one of the day's three stickers. Saved with the book so it syncs. */
-export async function setDailyPick(me: string, day: string, pick: number): Promise<void> {
+/** Save a rare daily reward choice with the book so it syncs. */
+export async function setDailyPick(me: string, day: string, pick: DailyPick): Promise<void> {
   const { settings, placed } = await mySettings(me);
   const next = { ...settings, picks: { ...(settings.picks ?? {}), [day]: pick } };
   await saveSettings(me, next);

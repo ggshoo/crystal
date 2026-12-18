@@ -1,6 +1,6 @@
 # Crystal sticker book: how it works
 
-Decided with Gigi on 2026-12-07, updated 2026-12-15. Live at crystal.gigihsu.com/stickers.
+Decided with Gigi on 2026-12-07, updated 2026-12-18. Live at crystal.gigihsu.com/stickers.
 
 ## The book
 - Called "My Sticker Book"; tap the title to rename it ("Gigi's Sticker Book").
@@ -31,13 +31,13 @@ Decided with Gigi on 2026-12-07, updated 2026-12-15. Live at crystal.gigihsu.com
 ## Decor (2026-12-15; earned and reworked 2026-12-16)
 - Decor is plain lines and shapes to build with, never scenery: line, dashed, dotted, wavy, zigzag, scallop, stitched, double, squiggle, tape, frame, speech bubble, corner, plus A to Z and 0 to 9 tiles for spelling words.
 - Lines stretch (Wider / Narrower), turn to any angle and copy, for borders, dividers, frames and underlines. Decor sits behind stickers.
-- **Earned one a day** (from Dec 16): the day's pick 1 of 3 is two daily stickers plus the next decor, letter or number. Picking it unlocks that piece for good; it doesn't add a daily sticker that day. Order: line, A, wavy, E, dashed, I, dotted, O, zigzag, U, tape, scallop, frame, stitched, double, squiggle, bubble, corner, then the other letters, then 0 to 9.
+- **Earned on rare special check-ins** (from Dec 18): decor, letters and numbers are not free and are not offered every day. On a special choice day, choose the next piece in the earning order or a daily sticker from a day you missed. The chosen decor piece unlocks for good; it does not add a daily sticker that day. Order: line, A, wavy, E, dashed, I, dotted, O, zigzag, U, tape, scallop, frame, stitched, double, squiggle, bubble, corner, then the other letters, then 0 to 9.
 - Stretchable scenery lives in its pack: the Vine row is in the Vineyard pack and Grass in the Farm pack, shown at the start of that pack's row and usable again and again once the pack is earned.
 - Decor already placed on pages before Dec 16 stays where it is.
 
 ## Daily sticker
 - One sticker for every day you check in, never tied to which feeling you pick. A second check-in the same day doesn't earn another.
-- Pick 1 of 3 (2026-12-15): after the day's first check-in, choose one of three; the others go back in the jar. From Dec 16 the third choice is the next decor, letter or number (see Decor).
+- Most check-ins award the day's own sticker automatically. The choice prompt is intentionally rare and is stable for the person and calendar day: 5% of days offer three daily-sticker choices, and a separate 5% offer a decor piece or a daily sticker from a missed day. A choice can be made only once for that day's first check-in; a second check-in does not create another sticker.
 - All stickers shows today's sticker and tomorrow's, and the month grid marks Today and Tomorrow, as a reason to come back.
 - Each month has 31 drawings, seasonal. December 15 to 31 follows Advent and Christmas on the Episcopal calendar: Advent III wreath, rose candle, the O Antiphons, Advent IV wreath, St. Thomas, Christmas Eve, the Nativity, St. Stephen, St. John, Holy Innocents, a shepherds' lamb, a Gloria angel and a watch-night lantern.
 

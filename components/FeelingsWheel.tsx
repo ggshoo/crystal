@@ -527,6 +527,10 @@ function HoverWheel({
   const [hoverS, setHoverS] = useState<string | null>(null);
   // Outer feeling under the mouse, shown big in the title (2026-12-11).
   const [hoverT, setHoverT] = useState<string | null>(null);
+  // When the viewBox changes, the same stationary pointer can briefly pass
+  // over a different SVG slice. Ignore those synthetic hover transitions so
+  // opening the page cannot cascade through both zoom levels.
+  const lastViewChange = useRef(Date.now());
 
   const shownPSlug = primary ?? hoverP;
   const P = LAYOUT.find((l) => l.p.slug === shownPSlug);
@@ -581,20 +585,25 @@ function HoverWheel({
       const a0 = Math.min(f[0].a0, focusedMid.a0);
       const a1 = Math.max(f[f.length - 1].a1, focusedMid.a1);
       const pad = Math.min(6, (a1 - a0) * 0.05);
-      zoomed = frame(R1 + 2, R3 + 1, a0 - pad, a1 + pad, 0.03);
+      // Keep the core feeling visible so the user always has context and a
+      // clear route back to the whole wheel.
+      zoomed = frame(0, R3 + 1, a0 - pad, a1 + pad, 0.03);
     } else {
       const a0 = Math.min(P.a0, midFan[0].a0);
       const a1 = Math.max(P.a1, midFan[midFan.length - 1].a1);
       const pad = Math.min(6, (a1 - a0) * 0.05);
-      zoomed = frame(R1 * 0.55, R2 + (R3 - R2) * 0.45, a0 - pad, a1 + pad, 0.03);
+      zoomed = frame(0, R2 + (R3 - R2) * 0.45, a0 - pad, a1 + pad, 0.03);
     }
     target = zoomed.w < whole.w ? zoomed : whole;
   }
+  useEffect(() => {
+    lastViewChange.current = Date.now();
+  }, [target.x, target.y, target.w]);
   const box = useAnimatedBox(target);
 
   const hover = (fn: () => void) => ({
     onPointerEnter: (event: PointerEvent<SVGGElement>) => {
-      if (event.pointerType === "mouse") fn();
+      if (event.pointerType === "mouse" && Date.now() - lastViewChange.current > 650) fn();
     },
   });
 
@@ -606,7 +615,20 @@ function HoverWheel({
   return (
     <View style={{ width: size, alignItems: "center" }}>
       <View style={{ width: size, height: size, overflow: "hidden", borderRadius: primary ? 32 : size / 2 }}>
-      <Svg width={size} height={size} viewBox={`${box.x} ${box.y} ${box.w} ${box.w}`}>
+      <Svg
+        width={size}
+        height={size}
+        viewBox={`${box.x} ${box.y} ${box.w} ${box.w}`}
+        {...({
+          onPointerLeave: () => {
+            if (!primary) {
+              setHoverP(null);
+              setHoverS(null);
+              setHoverT(null);
+            }
+          },
+        } as object)}
+      >
         {/* Outer ring: the hovered (or locked) middle feeling's branch */}
         {P &&
           S &&
@@ -744,17 +766,18 @@ function HoverWheel({
       </View>
 
       <View style={{ height: 32, justifyContent: "center" }}>
-        {primary && (
+        {(primary || hoverP) && (
           <Pressable
             onPress={() => {
               setHoverP(null);
               setHoverS(null);
-              onChange({});
+              setHoverT(null);
+              if (primary) onChange({});
             }}
             hitSlop={10}
           >
             <Text className="font-body text-sm font-bold" style={{ color: currentScene().subInk }}>
-              ← start over
+              {primary ? "← start over" : "← back to the whole wheel"}
             </Text>
           </Pressable>
         )}
