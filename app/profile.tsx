@@ -6,7 +6,7 @@ import { ArtSticker } from "@/components/ArtSticker";
 import { Scene } from "@/components/Scene";
 import { WearingGrape } from "@/components/WearingGrape";
 import { earnedDaily, earnedMilestones, stickerById, stickerDayOf } from "@/lib/book";
-import { donatedStickerDays } from "@/lib/party";
+import { donatedStickerDays, isAdmin } from "@/lib/party";
 import { isDecor } from "@/lib/decor";
 import { DEFAULT_SPOT, GRAPE_COLORS, myGrape, saveGrape } from "@/lib/grape";
 import { fetchAllEntries } from "@/lib/history";
@@ -21,6 +21,10 @@ import { useAuthStore } from "@/store/useAuthStore";
  */
 export default function ProfileScreen() {
   const router = useRouter();
+  const [admin, setAdmin] = useState(false);
+  useEffect(() => {
+    void isAdmin().then(setAdmin).catch(() => setAdmin(false));
+  }, []);
   const user = useAuthStore((s) => s.user);
   const scene = currentScene();
   const [loading, setLoading] = useState(true);
@@ -263,6 +267,45 @@ export default function ProfileScreen() {
                   That didn't save. Please try again.
                 </Text>
               )}
+            </View>
+
+            {/* The home account button opens this page, so the account page
+                (sign out, settings) and the admin page link from here
+                (2026-12-18). */}
+            <View className="mt-4" style={{ gap: 10 }}>
+              {admin && (
+                <Pressable
+                  onPress={() => router.push("/admin")}
+                  accessibilityRole="button"
+                  className="flex-row items-center rounded-2xl px-4 py-3"
+                  style={{ backgroundColor: "#2B2A5E", gap: 12 }}
+                >
+                  <Text className="flex-1 font-body text-sm font-bold" style={{ color: "#FFF7EC" }}>
+                    Admin: Sticker Party
+                  </Text>
+                  <Text className="font-body text-sm font-extrabold" style={{ color: "#F4C542" }}>
+                    Open →
+                  </Text>
+                </Pressable>
+              )}
+              <Pressable
+                onPress={() => router.push("/sign-in")}
+                accessibilityRole="button"
+                className="flex-row items-center rounded-2xl px-4 py-3"
+                style={{ backgroundColor: "rgba(255,255,255,0.7)", gap: 12 }}
+              >
+                <View className="flex-1">
+                  <Text className="font-body text-sm font-bold" style={{ color: "#2E2416" }}>
+                    Account
+                  </Text>
+                  <Text className="mt-0.5 font-body text-xs font-semibold" style={{ color: "#6B5B44" }}>
+                    Email, reminders and sign out.
+                  </Text>
+                </View>
+                <Text className="font-body text-sm font-extrabold" style={{ color: "#8E5CB8" }}>
+                  Open →
+                </Text>
+              </Pressable>
             </View>
           </>
         )}
