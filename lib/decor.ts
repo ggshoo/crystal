@@ -47,10 +47,10 @@ export const DIGITS = "0123456789".split("");
 const CH_COLORS = ["#F7A8B8", "#CDB6EA", "#A8CC8C", "#FFD86B", "#8FC1E3", "#F2B48A"];
 
 /**
- * Earned one a day (2026-12-16): decor, letters and numbers are no longer
- * free. Each day's pick 1 of 3 can offer the next one in this order; once
- * earned, it's yours to use again and again. Vowels come early so words are
- * possible sooner.
+ * Earned through rare special daily reward choices (2026-12-18): decor,
+ * letters and numbers are no longer free. A special check-in can offer the
+ * next one in this order; once earned, it's yours to use again and again.
+ * Vowels come early so words are possible sooner.
  */
 export const UNLOCKS: DecorKind[] = [
   "line", "ch_A", "wave", "ch_E", "dash", "ch_I", "dot", "ch_O", "zigzag", "ch_U",

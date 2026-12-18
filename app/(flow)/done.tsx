@@ -19,8 +19,20 @@ import { Sticker } from "@/components/Sticker";
 import { type Celebration, setCelebration, takeCelebration } from "@/lib/celebration";
 import { computeStreak, fetchAllEntries, fetchTodaysEntry } from "@/lib/history";
 import { ArtSticker } from "@/components/ArtSticker";
-import { dailyChoices, dailyFor, dayId, earnedMilestones, stickerById, UNLOCK_PICK, unlockFor, unlockSticker } from "@/lib/book";
-import type { DecorKind } from "@/lib/decor";
+import {
+  dailyChoices,
+  dailyFor,
+  dailyRewardMode,
+  dayId,
+  earnedMilestones,
+  missedPick,
+  mostRecentMissedDay,
+  stickerById,
+  type DailyPick,
+  UNLOCK_PICK,
+  unlockFor,
+  unlockSticker,
+} from "@/lib/book";
 import { allPicks, setDailyPick } from "@/lib/social";
 import { supabase } from "@/lib/supabase";
 import { uuid } from "@/lib/uuid";
@@ -77,36 +89,63 @@ export default function Done() {
   const user = useAuthStore((s) => s.user);
   const authInitialized = useAuthStore((s) => s.initialized);
 
-  // Pick 1 of 3 (2026-12-15): on the day's first check-in, choose which
-  // sticker to keep. Only once a day; after that the kept one shows.
+  // Most days award today's sticker automatically. A stable 5%/5% roll opens
+  // either the ordinary picker or the rarer decor/missed-day picker.
   const [picking, setPicking] = useState(false);
   const [kept, setKept] = useState<string | null>(null);
-  // The decor, letter or number on offer today (earned one a day, 2026-12-16).
-  const [unlock, setUnlock] = useState<DecorKind | null>(null);
-  const choiceId = (idx: number) => (idx === UNLOCK_PICK && unlock ? unlockSticker(new Date(), unlock).id : dailyFor(new Date(), idx).id);
+  const [rewardMode, setRewardMode] = useState<"automatic" | "choice" | "special">("automatic");
+  const [choices, setChoices] = useState<{ pick: DailyPick; art: ReturnType<typeof dailyFor>; isDaysOwn: boolean; isDecor: boolean }[]>([]);
   useEffect(() => {
     if (!earned || !user) return;
     const today = new Date();
     void Promise.all([allPicks(user.id), fetchAllEntries(user.id)]).then(([picks, all]) => {
-      const u = unlockFor(all, picks, today);
-      setUnlock(u);
+      const mode = dailyRewardMode(today, user.id);
       const p = picks[dayId(today)];
-      if (p != null) setKept(p === UNLOCK_PICK && u ? unlockSticker(today, u).id : dailyFor(today, p).id);
-      else if (earned.isNew) {
-        setPicking(true);
-        trackStickerPickShown();
+      const u = mode === "special" || p === UNLOCK_PICK ? unlockFor(all, picks, today) : null;
+      setRewardMode(mode);
+      if (p != null) {
+        setKept(p === UNLOCK_PICK && u ? unlockSticker(today, u).id : dailyFor(today, p).id);
+        setChoices([]);
+        setPicking(false);
+        return;
       }
+      if (!earned.isNew || mode === "automatic") {
+        setKept(dailyFor(today).id);
+        setChoices([]);
+        setPicking(false);
+        return;
+      }
+
+      const ordinaryChoices = dailyChoices(today);
+      const missed = mostRecentMissedDay(all, today);
+      const next: { pick: DailyPick; art: ReturnType<typeof dailyFor>; isDaysOwn: boolean; isDecor: boolean }[] =
+        mode === "choice"
+          ? ordinaryChoices.map((pick) => ({ pick, art: dailyFor(today, pick), isDaysOwn: pick === ordinaryChoices[0], isDecor: false }))
+          : [
+              ...(u ? [{ pick: UNLOCK_PICK as DailyPick, art: unlockSticker(today, u), isDaysOwn: false, isDecor: true }] : []),
+              ...(missed ? [{ pick: missedPick(missed), art: dailyFor(missed), isDaysOwn: false, isDecor: false }] : []),
+            ];
+      // If no special reward is available (for example, after all unlocks are
+      // earned and there are no missed days), fall back to today's sticker.
+      if (!next.length) {
+        setRewardMode("automatic");
+        setKept(dailyFor(today).id);
+        setPicking(false);
+        return;
+      }
+      setChoices(next);
+      setPicking(true);
+      trackStickerPickShown();
     });
   }, [earned, user]);
-  const keep = (idx: number) => {
+  const keep = (choice: { pick: DailyPick; art: ReturnType<typeof dailyFor>; isDaysOwn: boolean; isDecor: boolean }) => {
     if (!user) return;
     haptic.press();
     const today = new Date();
-    setKept(choiceId(idx));
+    setKept(choice.art.id);
     setPicking(false);
-    const choices = dailyChoices(today, unlock);
-    trackStickerPicked({ choice_index: choices.indexOf(idx), is_days_own: idx === choices[0], is_decor: idx === UNLOCK_PICK });
-    void setDailyPick(user.id, dayId(today), idx);
+    trackStickerPicked({ choice_index: choices.findIndex((c) => c.pick === choice.pick), is_days_own: choice.isDaysOwn, is_decor: choice.isDecor });
+    void setDailyPick(user.id, dayId(today), choice.pick);
   };
   const authError = useAuthStore((s) => s.error);
 
@@ -400,20 +439,23 @@ export default function Done() {
               </FadeIn>
             )}
 
-            {/* Pick 1 of 3 */}
+            {/* A rare choice reward */}
             {earned && picking && (
               <Animated.View entering={FadeInView.delay(900).duration(400)} className="mb-8 items-center">
                 <Text className="font-display text-2xl font-medium" style={{ color: scene.ink }}>
-                  Pick today's sticker
+                  {rewardMode === "special" ? "Choose one reward" : "Pick today's sticker"}
+                </Text>
+                <Text className="mt-1 max-w-xs text-center font-body text-xs" style={{ color: scene.subInk }}>
+                  {rewardMode === "special" ? "Choose a decor piece or a sticker from a day you missed." : "Some check-in days let you choose; most award today's sticker automatically."}
                 </Text>
                 <View className="mb-4" />
                 <View className="flex-row" style={{ gap: 10 }}>
-                  {dailyChoices(new Date(), unlock).map((idx, i) => {
-                    const art = idx === UNLOCK_PICK && unlock ? unlockSticker(new Date(), unlock) : dailyFor(new Date(), idx);
+                  {choices.map((choice, i) => {
+                    const art = choice.art;
                     return (
-                      <Animated.View key={idx} entering={ZoomIn.delay(1100 + i * 180).duration(380).easing(Easing.out(Easing.cubic))}>
+                      <Animated.View key={String(choice.pick)} entering={ZoomIn.delay(1100 + i * 180).duration(380).easing(Easing.out(Easing.cubic))}>
                         <Pressable
-                          onPress={() => keep(idx)}
+                          onPress={() => keep(choice)}
                           accessibilityRole="button"
                           accessibilityLabel={`Keep ${art.name}`}
                           className="items-center rounded-3xl px-3 pb-3 pt-4 hover:scale-105"

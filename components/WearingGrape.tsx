@@ -20,6 +20,7 @@ export function WearingGrape({
   x = DEFAULT_SPOT.x,
   y = DEFAULT_SPOT.y,
   size = 56,
+  stickerScale = 1,
   still = true,
   outfit,
   equipped,
@@ -31,6 +32,8 @@ export function WearingGrape({
   x?: number;
   y?: number;
   size?: number;
+  /** Scale the worn sticker without changing the grape itself. */
+  stickerScale?: number;
   still?: boolean;
   outfit?: Outfit[];
   /** Backpack items, passed on to the grape (e.g. the hat). */
@@ -39,7 +42,7 @@ export function WearingGrape({
   plutchikEmotion?: string;
 }) {
   const h = size * 1.3;
-  const s = Math.round(size * 0.3);
+  const s = Math.round(size * 0.3 * stickerScale);
   const has = (o: Outfit) => !!outfit?.includes(o);
   return (
     <View style={{ width: size, height: h }} pointerEvents="none">

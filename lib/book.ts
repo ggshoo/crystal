@@ -1,9 +1,9 @@
 /**
  * The sticker book (2026-12-07 redesign).
  *
- * - One sticker for every day you check in. Each calendar day has its own
- *   sticker, grouped into seasonal monthly sets. It never depends on which
- *   feeling you picked.
+ * - One eligible sticker reward for every day you check in. Most days award
+ *   that calendar day's sticker automatically; rare choice days can award a
+ *   decor piece or a missed day's sticker. Rewards never depend on feeling.
  * - Milestones for days in a row and for total check-ins (gold rim, no number).
  * - Sticker packs: a page background plus stickers that fit it. Farm is open
  *   to everyone; the others unlock by finishing their 3–5 challenges.
@@ -17,6 +17,7 @@ import { BACKGROUND_ART, DAILY, MILESTONES, MOTIFS, PACK_STICKERS, SPARKLE } fro
 
 /** scale: drawn bigger (scenes, big items) or smaller (an acorn, a bee) than a plain sticker. */
 export type ArtSticker = { id: string; name: string; svg: string; how?: string; date?: Date; scale?: number };
+export type DailyPick = number | string;
 
 const pad = (n: number) => String(n).padStart(2, "0");
 /** The day a daily sticker id belongs to ("daily:2026-12-10" or "daily:2026-12-10:3"), or null. */
@@ -32,25 +33,41 @@ function dailySvg(motif: string, color: string | null, sparkly: number) {
 }
 
 /** The sticker for a calendar day. */
+/** A stable per-user roll keeps the reward behavior consistent across refreshes and devices. */
+export type DailyRewardMode = "automatic" | "choice" | "special";
+const stableRoll = (value: string): number => {
+  let h = 2166136261;
+  for (let i = 0; i < value.length; i++) {
+    h ^= value.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return (h >>> 0) % 100;
+};
+
 /**
- * Pick 1 of 3 (2026-12-15): each day offers its own sticker plus two others
- * from that month. The one kept is saved by its place in the month's list.
+ * Most days award today's sticker automatically. On 5% of days the user may
+ * choose among the ordinary daily options; on a different 5%, the choice is
+ * a decor piece or a daily sticker from a missed day.
  */
-export function dailyChoices(d: Date, unlock?: DecorKind | null): number[] {
+export function dailyRewardMode(d: Date, userId?: string): DailyRewardMode {
+  const roll = stableRoll(`${userId ?? "anonymous"}:${dayId(d)}`);
+  return roll < 5 ? "special" : roll < 10 ? "choice" : "automatic";
+}
+
+/** Pick 1 of 3 on the ordinary choice days. */
+export function dailyChoices(d: Date): number[] {
   const n = DAILY[d.getMonth()].items.length;
   const i = Math.min(d.getDate(), n) - 1;
-  // From Dec 16, 2026 the third choice is the next decor, letter or number.
-  if (unlock && d >= DECOR_EARN_FROM) return [...new Set([i, (i + 11) % n])].concat(UNLOCK_PICK);
   return [...new Set([i, (i + 11) % n, (i + 22) % n])];
 }
 
 /** A pick that keeps the day's decor, letter or number instead of a sticker. */
 export const UNLOCK_PICK = 100;
-/** Decor, letters and numbers are earned one a day from this day on (they were free before). */
+/** Decor, letters and numbers can be earned through rare special choices (they were free before). */
 export const DECOR_EARN_FROM = new Date(2026, 11, 16);
 
 /** Decor, letters and numbers earned so far, in order, with the day each came. */
-export function earnedUnlocks(entries: HistoryEntry[], picks?: Record<string, number>, before?: Date): { kind: DecorKind; day: Date }[] {
+export function earnedUnlocks(entries: HistoryEntry[], picks?: Record<string, DailyPick>, before?: Date): { kind: DecorKind; day: Date }[] {
   const out: { kind: DecorKind; day: Date }[] = [];
   const owned = new Set<DecorKind>();
   for (const d of checkinDays(entries)) {
@@ -65,7 +82,7 @@ export function earnedUnlocks(entries: HistoryEntry[], picks?: Record<string, nu
 }
 
 /** The decor, letter or number a day can offer: the next one not yet earned. */
-export function unlockFor(entries: HistoryEntry[], picks: Record<string, number> | undefined, d: Date): DecorKind | null {
+export function unlockFor(entries: HistoryEntry[], picks: Record<string, DailyPick> | undefined, d: Date): DecorKind | null {
   const day = new Date(d);
   day.setHours(0, 0, 0, 0);
   if (day < DECOR_EARN_FROM) return null;
@@ -82,12 +99,36 @@ export function unlockSticker(d: Date, kind: DecorKind): ArtSticker {
   return { id: `daily:${dayId(d)}:u:${kind}`, name: unlockName(kind), svg: decorSvg(kind), how: "Decor: yours to use again and again", date: d, scale: 1 };
 }
 
-/** The day's sticker; `pick` is a month-list index from dailyChoices. The id
- *  keeps the date, with the pick added only when it isn't the day's own. */
-export function dailyFor(d: Date, pick?: number): ArtSticker {
+/** The day's sticker; `pick` is a month-list index, or a special missed-day marker. */
+export const MISSED_PICK_PREFIX = "missed:";
+export const missedPick = (d: Date): string => `${MISSED_PICK_PREFIX}${dayId(d)}`;
+
+/** Read the missed calendar day encoded in a special reward pick. */
+export function missedDayFromPick(pick: DailyPick | undefined): Date | null {
+  if (typeof pick !== "string" || !pick.startsWith(MISSED_PICK_PREFIX)) return null;
+  const [y, m, d] = pick.slice(MISSED_PICK_PREFIX.length).split("-").map(Number);
+  return y && m && d ? new Date(y, m - 1, d) : null;
+}
+
+/** The most recent day before d on which this person did not check in. */
+export function mostRecentMissedDay(entries: HistoryEntry[], d: Date): Date | null {
+  const checked = new Set(checkinDays(entries).map(dayId));
+  const candidate = new Date(d);
+  candidate.setHours(0, 0, 0, 0);
+  for (let i = 1; i <= 90; i++) {
+    candidate.setDate(candidate.getDate() - 1);
+    if (!checked.has(dayId(candidate))) return new Date(candidate);
+  }
+  return null;
+}
+
+/** Resolve either an ordinary daily choice or a missed-day special choice. */
+export function dailyFor(d: Date, pick?: DailyPick): ArtSticker {
+  const missed = missedDayFromPick(pick);
+  if (missed) return dailyFor(missed);
   const set = DAILY[d.getMonth()];
   const own = Math.min(d.getDate(), set.items.length) - 1;
-  const idx = pick != null && pick >= 0 && pick < set.items.length ? pick : own;
+  const idx = typeof pick === "number" && pick >= 0 && pick < set.items.length ? pick : own;
   const [motif, color, name, sparkly, scale] = set.items[idx];
   const id = idx === own ? `daily:${dayId(d)}` : `daily:${dayId(d)}:${idx}`;
   return { id, name, svg: dailySvg(motif, color, sparkly), how: `${set.theme} · ${fmtDay(d)}`, date: d, scale };
@@ -107,7 +148,7 @@ function checkinDays(entries: HistoryEntry[]): Date[] {
 }
 
 /** Every daily sticker earned, newest first. */
-export function earnedDaily(entries: HistoryEntry[], picks?: Record<string, number>): ArtSticker[] {
+export function earnedDaily(entries: HistoryEntry[], picks?: Record<string, DailyPick>): ArtSticker[] {
   // Days where the decor, letter or number was kept don't add a sticker.
   return checkinDays(entries)
     .reverse()

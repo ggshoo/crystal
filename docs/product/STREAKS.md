@@ -1,12 +1,12 @@
 # Crystal streaks: seeds and R&R days
 
-Updated 2026-12-15. Code: `lib/streakCare.ts` (app) and `streakOf()` in `supabase/functions/send-reminders/index.ts` (emails). Keep the two in step.
+Updated 2026-12-18. Code: `lib/streakCare.ts` (app) and `streakOf()` in `supabase/functions/send-reminders/index.ts` (emails). Keep the two in step.
 
-Both are worked out from check-in times every time, on every device. Nothing extra is stored, and both count back through past check-ins.
+Seeds and R&R days are worked out from check-in times on every device. They are collected to cover missed check-ins; a covered day keeps the streak alive but does not increase its count.
 
 ## Saved seeds
 - Earn one for every **7 check-ins in a row**. Hold up to 2.
-- A missed day plants one on its own, so the streak keeps going.
+- After any available R&R day is used, a missed day uses one saved seed, if available.
 - Icon: a small brown seed (`components/SeedIcon.tsx`), not the 🌱 sprout emoji.
 
 ## R&R days (rain and rest) 🌦️

@@ -433,7 +433,7 @@ export function Patterns({ entries, scene }: { entries: HistoryEntry[]; scene: S
       <Heading scene={scene}>Patterns</Heading>
       {nothing && (
         <Text className="font-body text-sm" style={{ color: scene.subInk }}>
-          Patterns grow with each check-in
+          Check in a few more times to see patterns here.
         </Text>
       )}
       {facts.map((f) => (
