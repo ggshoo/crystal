@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Animated, Easing, Pressable, Text, View } from "react-native";
+import { Animated, Easing, Platform, Pressable, Text, View } from "react-native";
 import Svg, { Circle, Ellipse, G, Path, Rect } from "react-native-svg";
 
 import { BoothShell, EarnedSticker, useEarn } from "@/components/party/BoothShell";
@@ -82,6 +82,8 @@ export function Raclette() {
   const [key, setKey] = useState(0);
   const [melted, setMelted] = useState(true);
   const [W, setW] = useState(300);
+  // Where your grape stands (row, column). Arrow keys move it on the web (2026-12-19).
+  const [at, setAt] = useState({ r: 2, c: 1 });
   const melt = useRef(new Animated.Value(1)).current;
   const chef = useRef(new Animated.ValueXY({ x: 0, y: 0 })).current;
   const plus = useRef(new Animated.Value(0)).current;
@@ -102,7 +104,10 @@ export function Raclette() {
 
   // Before a round, the chef waits by the plate.
   useEffect(() => {
-    if (!playing) chef.setValue(spot(2, 1));
+    if (!playing) {
+      chef.setValue(spot(2, 1));
+      setAt({ r: 2, c: 1 });
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [W, playing]);
 
@@ -228,11 +233,43 @@ export function Raclette() {
     setPlate([...plate, "raclette"]);
   };
 
+  const walk = (r: number, c: number) => {
+    setAt({ r, c });
+    Animated.timing(chef, { toValue: spot(r, c), duration: 140, easing: Easing.out(Easing.quad), useNativeDriver: true }).start();
+  };
   const tap = (r: number, c: number) => {
     if (!playing) return;
-    Animated.timing(chef, { toValue: spot(r, c), duration: 140, easing: Easing.out(Easing.quad), useNativeDriver: true }).start();
+    walk(r, c);
     act(GRID[r][c]);
   };
+
+  // Web keyboard (2026-12-19): arrows walk one station, Space or Enter works it.
+  const keys = useRef({ playing, at, walk, act });
+  keys.current = { playing, at, walk, act };
+  useEffect(() => {
+    if (Platform.OS !== "web" || typeof document === "undefined") return;
+    const onKey = (e: KeyboardEvent) => {
+      const k = keys.current;
+      if (!k.playing) return;
+      const el = e.target as HTMLElement | null;
+      if (el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.isContentEditable)) return;
+      const move: Record<string, [number, number]> = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] };
+      if (move[e.key]) {
+        e.preventDefault();
+        e.stopPropagation();
+        const r = Math.max(0, Math.min(2, k.at.r + move[e.key][0]));
+        const c = Math.max(0, Math.min(2, k.at.c + move[e.key][1]));
+        if (r !== k.at.r || c !== k.at.c) k.walk(r, c);
+      } else if (e.key === " " || e.key === "Enter") {
+        e.preventDefault();
+        e.stopPropagation();
+        k.act(GRID[k.at.r][k.at.c]);
+      }
+    };
+    // Capture first, so a focused station button doesn't also act on the same key.
+    document.addEventListener("keydown", onKey, true);
+    return () => document.removeEventListener("keydown", onKey, true);
+  }, []);
 
   const mm = Math.floor(Math.max(0, left) / 60);
   const ss = String(Math.max(0, left) % 60).padStart(2, "0");
@@ -321,6 +358,7 @@ export function Raclette() {
                   y={r * (cell + gap)}
                   size={cell}
                   onPress={() => tap(r, c)}
+                  here={playing && at.r === r && at.c === c}
                   disabled={!playing}
                   plate={plate}
                   ready={ready}
@@ -360,7 +398,7 @@ export function Raclette() {
         </View>
 
         <Text className="mt-2 min-h-[20px] text-center font-body text-sm font-extrabold" style={{ color: note ? (note.good ? "#3F6B4C" : RED) : SUB }}>
-          {note?.text ?? (playing ? (ready ? "Ready! Tap the hatch to serve." : "Tap a station to work it.") : "Base first, raclette last.")}
+          {note?.text ?? (playing ? (ready ? "Ready! Tap the hatch to serve." : Platform.OS === "web" ? "Tap a station, or use the arrow keys and Space." : "Tap a station to work it.") : Platform.OS === "web" ? "Base first, raclette last. On a keyboard: arrows to walk, Space to work a station." : "Base first, raclette last.")}
         </Text>
 
         {!playing && (
@@ -445,7 +483,9 @@ function StationTile({
   ready,
   melt,
   melted,
+  here,
 }: {
+  here: boolean;
   s: Station;
   x: number;
   y: number;
@@ -476,7 +516,7 @@ function StationTile({
         disabled={disabled}
         accessibilityRole="button"
         accessibilityLabel={s === "raclette" ? "Scrape the raclette" : s === "serve" ? "Serve the plate" : s === "bin" ? "Bin the plate" : s === "plate" ? "The plate" : `Add ${PART[s as Part].label}`}
-        style={{ flex: 1, borderRadius: 14, backgroundColor: fill, borderWidth: 3, borderColor: INK, alignItems: "center", justifyContent: "center", overflow: "hidden" }}
+        style={{ flex: 1, borderRadius: 14, backgroundColor: fill, borderWidth: here ? 5 : 3, borderColor: here ? "#FFC23D" : INK, alignItems: "center", justifyContent: "center", overflow: "hidden" }}
       >
         {/* Crate slats. */}
         {crate && (
