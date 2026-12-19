@@ -703,7 +703,7 @@ function Home() {
                   </Text>
                 )}
                 {doneToday ? (
-                  <View className="mt-7 items-center">
+                  <View className="mt-7 w-full items-center">
                     <View
                       className="flex-row items-center rounded-full px-5 py-2.5"
                       style={{ backgroundColor: "rgba(255,255,255,0.3)", borderWidth: 1, borderColor: "rgba(255,255,255,0.6)", gap: 8 }}
