@@ -13,3 +13,64 @@ Started 2026-12-11. Things to have in place when Crystal moves from Expo Go test
 - Phone codes need an SMS provider set up in Supabase (for example Twilio), which costs per text.
 - Decide how an existing email account links to an Apple or phone sign-in, so people don't end up with two accounts.
 - Friends and notes show a display name, never the email or phone number.
+
+## Version 1.0 plan (2026-12-19)
+- Ship with email sign-in (a typed code, or the link) and "try it without an account". Sign in with Apple and phone sign-in move to 1.1. Apple only requires Sign in with Apple when an app offers another company's login.
+- App name "Crystal", version 1.0.0, bundle id `com.gigihsu.crystal`. The icon is 1024 x 1024 with no transparency.
+- `crystal://auth-callback` is in Supabase's redirect list, so the sign-in link opens the installed app. Typing the code works too.
+- The App Store build is made on Expo's servers and can't see the Mac's `.env`. Add `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_ANON_KEY`, `EXPO_PUBLIC_POSTHOG_API_KEY` and `EXPO_PUBLIC_POSTHOG_HOST` to the project's production environment variables on expo.dev.
+- Soup Kitchen wording: players give points and stickers, never money, and the copy says Crystal adds the dollars.
+
+## Store listing (paste into App Store Connect)
+- **Name:** Crystal (if taken: Crystal: Daily Check-in)
+- **Subtitle (30):** A daily check-in for your mood
+- **Category:** Health & Fitness. Second: Lifestyle.
+- **Keywords (100):** mood,journal,feelings,check-in,emotions,diary,stickers,streak,reflection,self-care,friends,gratitude
+- **Privacy policy URL:** https://crystal.gigihsu.com/privacy
+- **Support URL:** https://crystal.gigihsu.com/privacy (it has the contact email)
+- **Promotional text:** The Christmas Sticker Party opens December 26. Check in, then step into the market with your friends.
+
+**Description:**
+
+Crystal is a small daily check-in. Rate your mind, body and heart, pick what you feel on the feelings wheel, and write a line if you want to. It takes a minute.
+
+Each check-in earns a sticker for your sticker book. Decorate pages, unlock sticker packs, and keep your streak going. Miss a day? Streak savers keep it safe.
+
+Add friends to see their sticker books, send notes, and cheer each other on. Friends see your name and the pages you share. They never see your feelings or what you write.
+
+Look back on your week and month to see patterns in how you feel.
+
+Finish a real-sticker challenge and we'll mail you a sticker you can hold.
+
+Crystal is not a medical app and doesn't give medical advice.
+
+## Review notes (paste into "Notes" for App Review)
+You can use the whole app without an account. On the first screen, tap "or try it without an account" at the bottom.
+
+Sign-in is by email: we send a one-time code, with no password. If you'd like a signed-in account, we can set one up for you.
+
+The Christmas Sticker Party is a seasonal event. It is closed until December 26, so its screen says "The doors aren't open yet." The Soup Kitchen booth uses in-game points and stickers only. Users never pay or donate money in the app.
+
+There are no purchases, ads or tracking.
+
+## App Privacy answers (App Store Connect → App Privacy)
+Tracking: **No.** Nothing is shared with data brokers or used for ads.
+
+Data collected (all **linked to the user**, none used for tracking):
+- **Contact info → Email address:** app functionality (sign-in, reminder emails).
+- **Contact info → Physical address:** app functionality, only when someone claims a mailed sticker.
+- **Contact info → Name:** app functionality (display name that friends see).
+- **Health & fitness → Health:** app functionality. The mood check-ins (mind, body, heart, feelings) are the closest fit. Declaring them here is the safe choice.
+- **User content → Other user content:** app functionality (journal lines, notes to friends, sticker pages, feedback messages).
+- **Identifiers → User ID:** analytics and app functionality (PostHog gets the account id, never feelings or writing).
+- **Usage data → Product interaction:** analytics (which screens and features are used).
+
+Not collected: location, contacts, photos, payment info, browsing history, diagnostics.
+
+## Age rating answers
+- Violence, mature themes, gambling, drugs, horror: **None.**
+- Messaging between users: **Yes** (notes between friends only, no strangers).
+- User-generated content: **Yes**, limited to friends.
+- Unrestricted web access: **No.**
+- Medical or treatment info: **No.** Crystal is a mood check-in, not a medical app.
+Apple works out the age from these answers.
