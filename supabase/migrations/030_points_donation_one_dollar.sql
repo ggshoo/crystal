@@ -1,4 +1,4 @@
--- 029: a points donation is now $1, not $5 (2026-12-19, Gigi's call; the
+-- 030: a points donation is now $1, not $5 (2026-12-19, Gigi's call; the
 -- Varwick Warming Center is real and Gigi pays these amounts).
 -- 50 points still buys it, once per guest per party. Donations already made
 -- keep their amount, so the shape check allows 500 for those old rows.

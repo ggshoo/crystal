@@ -64,7 +64,7 @@ Points are a shared market currency, not a separate jackpot for each game. New g
 - Toy Workshop: a finished match (1 to 60 seconds) earns 5 points plus 1 for every 3 seconds under 60, so 5 to 24 points. An unfinished match earns nothing.
 - Vermont Raclette: 3 points per served order, up to 60 points per run.
 - Trivia Tent: 10 points to enter; easy answers pay 5 points and hard answers pay 10 points, for every right answer up to the 30 questions in a game. The shared 120-point cap still limits a day's total.
-- Varwick Soup Kitchen: 50 points become a $1 donation from Crystal (was $5 until 2026-12-19, migration 029). The Varwick Warming Center is real and Gigi pays these amounts. Players give points and stickers, never money.
+- Varwick Soup Kitchen: 50 points become a $1 donation from Crystal (was $5 until 2026-12-19, migration 030). The Varwick Warming Center is real and Gigi pays these amounts. Players give points and stickers, never money.
 - Cocoa Cabin: stickers cost 30, 50, 75, 100, 130, and 165 points from common to rare.
 - Migration 028 (applied 2026-12-17) holds these rules. It was first written as 027 and renamed because 027 was already the donations repair. Every function that adds or spends points takes the same per-guest lock as donations, and a unique index keeps each Cocoa Cabin sticker to one per guest.
 

@@ -38,7 +38,8 @@ The database is intentionally split between private reflection data, relationshi
 | `026_daily_custom_stickers.sql`    | One Christmas Sticker Craft per guest per market day                                      |
 | `027_party_donations_repair.sql`   | Safe Soup Kitchen donations: day-keyed sticker ledger, locks, private rows, soup state     |
 | `028_party_points_balance.sql`     | Shared 120-point rolling cap, balanced game rewards, and Cocoa Cabin prices                |
-| `029_points_donation_one_dollar.sql` | Soup Kitchen points donation is $1 (was $5); old $5 rows stay valid | 
+| `029_party_daily_sticker_donation.sql` | One sticker donation per guest per market day (applied 2026-12-19) |
+| `030_points_donation_one_dollar.sql` | Soup Kitchen points donation is $1 (was $5); old $5 rows stay valid | 
 
 The sequence has historical numbering quirks. Always follow the repository’s documented order and inspect the SQL comments before applying a file to an existing project.
 
