@@ -606,14 +606,14 @@ function Home() {
 
             {/* News (Dec 16 and 17, 2026): dress up your grape. */}
             {user && !loading && (
-              <FadeIn delay={80} duration={500}>
+              <FadeIn delay={80} duration={500} className="w-full items-center">
                 <GrapeNewsCard hasGrape={!!grapeLook} isGuest={isAnonymous} />
               </FadeIn>
             )}
 
             {/* The Sticker Party (2026-12-16): invitation, Secret Santa, doors. */}
             {user && (
-              <FadeIn delay={90} duration={500}>
+              <FadeIn delay={90} duration={500} className="w-full items-center">
                 <PartyHomeCard userId={user.id} checkedIn={hasCheckinToday} isGuest={isAnonymous} />
               </FadeIn>
             )}

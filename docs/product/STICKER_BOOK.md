@@ -9,7 +9,7 @@ Decided with Gigi on 2026-12-07, updated 2026-12-18. Live at crystal.gigihsu.com
 - Each pair of pages has a background that covers both pages: Grid, Blank, Farm, Vineyard, South Island, Kitchen. Backgrounds are scenery only.
 - Grid and Blank are free. A pack's background is earned together with that pack (2026-12-09). In the picker a locked background shows a lock and opens the pack's challenges.
 - Changing a background never moves placed stickers.
-- Selecting a sticker: on computers, purple ⟳ turns it and orange ⤡ resizes it, plus − + ↺ ↻ buttons; arrow keys nudge it (Shift for bigger steps); clicking anywhere else or Escape puts it down; hovering shows its name. On phones, big buttons slide up instead of handles: Smaller, Bigger, Turn, Take off, Done; pinch also resizes; tapping the page puts it down.
+- Selecting a sticker: on computers, purple ⟳ turns it and orange ⤡ resizes it, plus − + ↺ ↻ buttons; arrow keys nudge it (Shift for bigger steps); clicking anywhere else or Escape puts it down; hovering shows its name. On phones (2026-12-19), two rows of big buttons: Smaller, Bigger, Turn left, Turn right, Take off (plus Give or Copy), then Up, Down, Left, Right and Done. With a sticker picked, two fingers anywhere on the page pinch to resize it and twist to turn it; a second finger during a drag puts the sticker down and starts the pinch. Tapping the empty page puts it down.
 - Stickers can shrink to a fifth of their size and grow to two and a half times (2026-12-15).
 - Each page has Public / Private (🔒 / 👀). Friends see private pages as locked.
 - Per-friend pages (2026-12-10): on a friend's page, "Your pages {name} can see" sets pages just for that friend, overriding Public / Private.

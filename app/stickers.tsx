@@ -593,6 +593,28 @@ function StickerBook() {
     if (save) persist(next);
     else setPlaced(next);
   };
+  // Two fingers (2026-12-19): size and turn change together, so set both at once.
+  const setXform = (id: string, k: number, rot: number, save: boolean) => {
+    if (save) trackStickerResized({ how: "pinch" });
+    const size = Math.round(Math.min(2.5, Math.max(0.2, k)) * 100) / 100;
+    const norm = Math.round(((rot % 360) + 540) % 360) - 180;
+    const next = placed.map((p) => (p.id === id ? { ...p, size, rot: norm } : p));
+    if (save) persist(next);
+    else setPlaced(next);
+  };
+  // Arrow buttons nudge a sticker a little (2026-12-19).
+  const nudge = (id: string, dx: number, dy: number) => {
+    persist(placed.map((p) => (p.id === id ? { ...p, x: Math.min(0.98, Math.max(0.02, p.x + dx)), y: Math.min(0.98, Math.max(0.02, p.y + dy)) } : p)));
+  };
+  const twoFinger = useRef<{ k: number; rot: number } | null>(null);
+  const onTwoFinger = (id: string, ratio: number, deg: number, done: boolean) => {
+    const p = placed.find((x) => x.id === id);
+    if (!p) return;
+    if (twoFinger.current === null) twoFinger.current = { k: p.size ?? 1, rot: p.rot };
+    const base = twoFinger.current;
+    setXform(id, base.k * ratio, base.rot + deg, done);
+    if (done) twoFinger.current = null;
+  };
   const setSize = (id: string, by: number) => {
     trackStickerResized({ how: "buttons" });
     const next = placed.map((p) => {
@@ -697,6 +719,15 @@ function StickerBook() {
   // shows whole instead of being cut in half by the page edge.
   const renderPlaced = () => (
     <View pointerEvents="box-none" style={{ position: "absolute", top: 0, left: 0, width: ONE ? pageW : pageW * 2 + 2, height: pageH }}>
+      {/* Phones (2026-12-19): with a sticker picked, pinch or twist anywhere on
+          the page to size or turn it, so fingers don't have to fit on it.
+          A tap on the empty page puts it down. */}
+      {IS_PHONE && selected && placed.some((x) => x.id === selected) && (
+        <PinchPad
+          onPinch={(ratio, done, deg) => onTwoFinger(selected, ratio, deg, done)}
+          onTap={() => setSelected(null)}
+        />
+      )}
       {placed
         .filter((p) => (ONE ? p.page === spread * 2 + side : Math.floor(p.page / 2) === spread))
         // Decor sits behind stickers, so a frame goes around one (2026-12-15).
@@ -712,10 +743,9 @@ function StickerBook() {
               onStart={startDrag}
               onMove={moveDrag}
               onEnd={endDrag}
-              onPinch={(ratio, done) => {
-                if (pinchBase.current === null) pinchBase.current = p.size ?? 1;
-                setSizeTo(p.id, pinchBase.current * ratio, done);
-                if (done) pinchBase.current = null;
+              onPinch={(ratio, done, deg) => {
+                if (selected !== p.id) setSelected(p.id);
+                onTwoFinger(p.id, ratio, deg, done);
               }}
               onTap={() => {
                 setSelected(selected === p.id ? null : p.id);
@@ -2244,7 +2274,9 @@ function StickerBook() {
                   const p = placed.find((x) => x.id === selected)!;
                   const deco = isDecor(p.id);
                   const strip = deco && !![...DECOR, ...PACK_DECOR].find((d) => p.id.startsWith(`decor:${d.kind}:`))?.stretch;
-                  const tools: { icon: string; label: string; on: () => void; danger?: boolean }[] = [
+                  type Tool = { icon: string; label: string; on: () => void; danger?: boolean; main?: boolean };
+                  const STEP = 0.03;
+                  const row1: Tool[] = [
                     ...(strip
                       ? [
                           { icon: "↔", label: "Wider", on: () => setWide(p.id, 0.4) },
@@ -2254,36 +2286,44 @@ function StickerBook() {
                           { icon: "−", label: "Smaller", on: () => setSize(p.id, -0.15) },
                           { icon: "＋", label: "Bigger", on: () => setSize(p.id, 0.15) },
                         ]),
-                    { icon: "↻", label: "Turn", on: () => setRot(p.id, p.rot + 15, true) },
+                    { icon: "↺", label: "Turn left", on: () => setRot(p.id, p.rot - 15, true) },
+                    { icon: "↻", label: "Turn right", on: () => setRot(p.id, p.rot + 15, true) },
                     ...(deco ? [{ icon: "⧉", label: "Copy", on: () => copyDecor(p.id) }] : []),
                     ...(p.id.startsWith("daily:") ? [{ icon: "🎁", label: "Give", on: () => setSheet({ type: "give", sticker: p.id }) }] : []),
                     { icon: "✕", label: deco ? "Remove" : "Take off", on: () => removePlaced(p.id), danger: true },
                   ];
+                  const row2: Tool[] = [
+                    { icon: "↑", label: "Up", on: () => nudge(p.id, 0, -STEP) },
+                    { icon: "↓", label: "Down", on: () => nudge(p.id, 0, STEP) },
+                    { icon: "←", label: "Left", on: () => nudge(p.id, -STEP, 0) },
+                    { icon: "→", label: "Right", on: () => nudge(p.id, STEP, 0) },
+                    { icon: "✓", label: "Done", on: () => setSelected(null), main: true },
+                  ];
+                  const btn = (t: Tool) => (
+                    <Pressable
+                      key={t.label}
+                      onPress={() => {
+                        haptic.tap();
+                        t.on();
+                      }}
+                      accessibilityRole="button"
+                      accessibilityLabel={t.label}
+                      className="flex-1 items-center justify-center rounded-2xl"
+                      style={{ height: 50, backgroundColor: t.main ? PURPLE : t.danger ? "#FCE6E1" : "rgba(255,250,242,0.95)" }}
+                    >
+                      <Text style={{ fontSize: 18, fontWeight: "700", color: t.main ? "#fff" : t.danger ? "#B0503F" : INK }}>{t.icon}</Text>
+                      <Text className="font-body font-bold" numberOfLines={1} style={{ fontSize: 10, color: t.main ? "#fff" : t.danger ? "#B0503F" : INK }}>
+                        {t.label}
+                      </Text>
+                    </Pressable>
+                  );
                   return (
-                    <View className="mb-3 mt-2" style={{ gap: 8 }}>
-                      <View className="flex-row" style={{ gap: 6 }}>
-                        {tools.map((t) => (
-                          <Pressable
-                            key={t.label}
-                            onPress={() => {
-                              haptic.tap();
-                              t.on();
-                            }}
-                            accessibilityRole="button"
-                            accessibilityLabel={t.label}
-                            className="flex-1 items-center justify-center rounded-2xl"
-                            style={{ height: 60, backgroundColor: t.danger ? "#FCE6E1" : "rgba(255,250,242,0.95)" }}
-                          >
-                            <Text style={{ fontSize: 19, fontWeight: "700", color: t.danger ? "#B0503F" : INK }}>{t.icon}</Text>
-                            <Text className="font-body font-bold" style={{ fontSize: 11, color: t.danger ? "#B0503F" : INK }}>
-                              {t.label}
-                            </Text>
-                          </Pressable>
-                        ))}
-                      </View>
-                      <Pressable onPress={() => setSelected(null)} className="items-center justify-center rounded-full" style={{ height: 42, backgroundColor: PURPLE }}>
-                        <Text className="font-body text-sm font-bold text-white">Done</Text>
-                      </Pressable>
+                    <View className="mb-3 mt-2" style={{ gap: 6 }}>
+                      <View className="flex-row" style={{ gap: 5 }}>{row1.map(btn)}</View>
+                      <View className="flex-row" style={{ gap: 5 }}>{row2.map(btn)}</View>
+                      <Text className="text-center font-body text-[11px] font-semibold" style={{ color: scene.ink, opacity: 0.75 }}>
+                        Or pinch and twist anywhere on the page
+                      </Text>
                     </View>
                   );
                 })()
@@ -2707,15 +2747,16 @@ function Draggable({
   onMove: (x: number, y: number) => void;
   onEnd: (d: Drag, x: number, y: number) => void;
   onTap?: () => void;
-  /** Phones: two fingers pinch to resize. ratio is distance now / at start. */
-  onPinch?: (ratio: number, done: boolean) => void;
+  /** Phones: two fingers pinch to resize and twist to turn. ratio is distance
+   *  now / at start; deg is the twist since the start. */
+  onPinch?: (ratio: number, done: boolean, deg: number) => void;
   style?: object;
   children: React.ReactNode;
 }) {
   const moved = useRef(false);
   const cb = useRef({ onStart, onMove, onEnd, onTap, onPinch, drag });
   cb.current = { onStart, onMove, onEnd, onTap, onPinch, drag };
-  const pinch = useRef<{ d0: number; last: number } | null>(null);
+  const pinch = useRef<{ d0: number; a0: number; last: number; deg: number } | null>(null);
   const ref = useRef<any>(null);
 
   useEffect(() => {
@@ -2789,10 +2830,17 @@ function Draggable({
         onPanResponderMove: (e, g) => {
           const t = e.nativeEvent.touches;
           if (cb.current.onPinch && t && t.length >= 2) {
-            const d = Math.hypot(t[0].pageX - t[1].pageX, t[0].pageY - t[1].pageY);
-            if (!pinch.current) pinch.current = { d0: Math.max(10, d), last: 1 };
-            pinch.current.last = d / pinch.current.d0;
-            cb.current.onPinch(pinch.current.last, false);
+            // A second finger: put down any drag first, so the sticker you see
+            // is the one that grows and turns (2026-12-19).
+            if (moved.current) {
+              cb.current.onEnd(cb.current.drag, g.moveX, g.moveY);
+              moved.current = false;
+            }
+            const m = twoTouch(t);
+            if (!pinch.current) pinch.current = { d0: m.d, a0: m.a, last: 1, deg: 0 };
+            pinch.current.last = m.d / pinch.current.d0;
+            pinch.current.deg = angleDiff(m.a, pinch.current.a0);
+            cb.current.onPinch(pinch.current.last, false, pinch.current.deg);
             return;
           }
           if (pinch.current) return;
@@ -2805,9 +2853,8 @@ function Draggable({
         onPanResponderRelease: (_e, g) => {
           lockScroll(false);
           if (pinch.current) {
-            cb.current.onPinch?.(pinch.current.last, true);
+            cb.current.onPinch?.(pinch.current.last, true, pinch.current.deg);
             pinch.current = null;
-            if (moved.current) cb.current.onEnd(cb.current.drag, g.moveX, g.moveY);
             return;
           }
           if (moved.current) cb.current.onEnd(cb.current.drag, g.moveX, g.moveY);
@@ -2962,4 +3009,60 @@ function MailboxButton({ count, onPress, small }: { count: number; onPress: () =
       )}
     </Pressable>
   );
+}
+
+// ── Two-finger helpers (2026-12-19) ─────────────────────────────────────────
+type Touchish = { pageX: number; pageY: number };
+function twoTouch(t: ArrayLike<Touchish>) {
+  const dx = t[1].pageX - t[0].pageX;
+  const dy = t[1].pageY - t[0].pageY;
+  return { d: Math.max(10, Math.hypot(dx, dy)), a: (Math.atan2(dy, dx) * 180) / Math.PI };
+}
+function angleDiff(a: number, b: number) {
+  return ((a - b + 540) % 360) - 180;
+}
+
+/** Phones: covers the page under the stickers while one is picked. Two fingers
+ *  anywhere pinch to size and twist to turn it; one tap puts it down. */
+function PinchPad({ onPinch, onTap }: { onPinch: (ratio: number, done: boolean, deg: number) => void; onTap: () => void }) {
+  const cb = useRef({ onPinch, onTap });
+  cb.current = { onPinch, onTap };
+  const st = useRef<{ d0: number; a0: number; last: number; deg: number } | null>(null);
+  const moved = useRef(false);
+  const responder = useMemo(
+    () =>
+      PanResponder.create({
+        onStartShouldSetPanResponder: () => true,
+        onMoveShouldSetPanResponder: () => true,
+        onPanResponderTerminationRequest: () => false,
+        onPanResponderGrant: () => {
+          moved.current = false;
+          st.current = null;
+          lockScroll(true);
+        },
+        onPanResponderMove: (e, g) => {
+          const t = e.nativeEvent.touches;
+          if (Math.hypot(g.dx, g.dy) > 6) moved.current = true;
+          if (!t || t.length < 2) return;
+          const m = twoTouch(t);
+          if (!st.current) st.current = { d0: m.d, a0: m.a, last: 1, deg: 0 };
+          st.current.last = m.d / st.current.d0;
+          st.current.deg = angleDiff(m.a, st.current.a0);
+          cb.current.onPinch(st.current.last, false, st.current.deg);
+        },
+        onPanResponderRelease: () => {
+          lockScroll(false);
+          if (st.current) cb.current.onPinch(st.current.last, true, st.current.deg);
+          else if (!moved.current) cb.current.onTap();
+          st.current = null;
+        },
+        onPanResponderTerminate: () => {
+          lockScroll(false);
+          if (st.current) cb.current.onPinch(st.current.last, true, st.current.deg);
+          st.current = null;
+        },
+      }),
+    []
+  );
+  return <View {...responder.panHandlers} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />;
 }
