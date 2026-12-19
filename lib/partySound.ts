@@ -87,7 +87,10 @@ export async function startPartySound(): Promise<void> {
   await soundOn();
   try {
     if (!players) {
-      await setAudioModeAsync({ playsInSilentMode: false, shouldPlayInBackground: false }).catch(() => {});
+      // iPhones (2026-12-19): play even with the ring switch on silent. Most
+      // phones sit on silent, so the market was quiet for nearly everyone.
+      // The 🔊 button in the market still turns it off.
+      await setAudioModeAsync({ playsInSilentMode: true, shouldPlayInBackground: false, interruptionMode: "mixWithOthers" }).catch(() => {});
       players = {
         song: createAudioPlayer(require("@/assets/audio/party/christmas-music.mp3")),
         jingle: createAudioPlayer(require("@/assets/audio/party/jingle-bells.mp3")),
