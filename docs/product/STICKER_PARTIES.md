@@ -54,6 +54,7 @@ The Mayor's answers are stored in Supabase for admins only, never in PostHog. Pa
 - Vermont Raclette, Overcooked style (2026-12-17): a kitchen seen from above with nine stations (crates for potatoes, baguette, flatbread, cured meat and apple jam; the raclette heater; the bin, the plate and the serve hatch). Your own grape, in a chef's hat, runs to each station you tap. Order tickets slide in along a rail (up to 4, a new one about every 6.5 s), each with a timer bar going green to yellow to red (22 s for potatoes or baguette, 32 s for flammkuchen); one that runs out counts as missed. Serving a finished plate at the hatch fills the oldest matching ticket. A plate nobody ordered goes in the bin. Score is still orders served.
 - The raclette game is called Raclette Rush (2026-12-17). The booth is still Vermont Raclette.
 - Raclette Rush shows your plate big at the top, above the orders (2026-12-19): what is on it, what to add next, and "Ready! Tap to serve." Tapping it serves, like the hatch.
+- On the web, arrow keys walk your grape one station at a time (the station it stands on gets a gold outline) and Space or Enter works that station (2026-12-19). Clicking still works.
 
 ## Market point economy (2026-12-17)
 
