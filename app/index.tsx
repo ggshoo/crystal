@@ -55,7 +55,7 @@ import {
 import { GRAPE_UNLOCK_STREAK } from "@/lib/inventory";
 import { useEquippedSlugs, useInventoryStore } from "@/store/useInventoryStore";
 import { supabase } from "@/lib/supabase";
-import { dayAndTime, TAGLINE, timeOfDay } from "@/lib/copy";
+import { TAGLINE, timeOfDay } from "@/lib/copy";
 import { useReflectionStore } from "@/store/useReflectionStore";
 import { useAuthStore } from "@/store/useAuthStore";
 
@@ -410,7 +410,7 @@ function Home() {
     "?";
 
   return (
-    <Scene>
+    <Scene quietBackground>
       {/* ── Top corners ── */}
       {/* Pinned under the phone's clock and notch, not behind them (2026-12-09). */}
       <View
@@ -504,7 +504,9 @@ function Home() {
                       {"🌦️".repeat(care.rains)}
                     </Text>
                   )}
-                  <CornerStat value={streak} label="day streak" color={scene.ink} sub={scene.subInk} />
+                  <Text className="font-body text-xs font-semibold" style={{ color: scene.subInk }}>
+                    {streak}-day streak
+                  </Text>
                 </View>
                 {!!care && care.seeds + care.rains > 0 && (
                   <Text className="font-body font-bold uppercase tracking-widest" style={{ color: scene.subInk, fontSize: 9, marginTop: 1 }}>
@@ -578,7 +580,7 @@ function Home() {
                   accessibilityRole="button"
                   accessibilityLabel="Edit your grape"
                   accessibilityHint="Choose your grape color and the sticker it wears"
-                  className="mb-6 items-center rounded-3xl px-4 py-2 hover:scale-105"
+                  className="mb-4 items-center rounded-3xl px-4 py-2 hover:scale-105"
                 >
                   {!isAnonymous && grapeLook ? (
                     // The whole grape floats, so the sticker moves with it.
@@ -588,13 +590,13 @@ function Home() {
                         sticker={grapeLook.sticker}
                         x={grapeLook.x}
                         y={grapeLook.y}
-                        size={isReturning ? 82 : 104}
+                        size={isReturning ? 56 : 72}
                         equipped={equippedSlugs}
                       />
                     </View>
                   ) : (
                     <GrapeCompanion
-                      size={isReturning ? 82 : 104}
+                      size={isReturning ? 56 : 72}
                       equipped={equippedSlugs}
                     />
                   )}
@@ -669,7 +671,7 @@ function Home() {
               </FadeIn>
             )}
 
-            {/* Greeting card (look "I"): day + time, greeting, Begin */}
+            {/* Greeting and journal actions */}
             <FadeIn delay={250} duration={700}>
               <GlassCard
                 style={{
@@ -678,17 +680,11 @@ function Home() {
                 }}
               >
                 <Text
-                  className="mb-3 font-body text-xs font-semibold uppercase tracking-widest"
-                  style={{ color: scene.subInk }}
-                >
-                  {dayAndTime()}
-                </Text>
-                <Text
                   className="text-center font-display text-4xl font-medium leading-snug"
                   style={{ color: scene.ink }}
                 >
                   Good {timeOfDay()}
-                  {displayName ? `,\n${displayName}` : ""}
+                  {displayName ? `, ${displayName}` : ""}
                 </Text>
                 {lapsedNote && (
                   <Text
@@ -751,7 +747,7 @@ function Home() {
                     </Pressable>
                   </View>
                 ) : (
-                  <View className="mt-9 items-center">
+                  <View className="mt-6 items-center">
                     <GlassButton label={resume ? resumeLabel : primaryLabel} onPress={resume ? pickUp : primaryOnPress} />
                     {!hasCheckinToday && (
                       <HomeSlot
@@ -1015,42 +1011,6 @@ function HomeSlot({ kind, icon, title, sub, tint, onPress }: { kind: HomeSlotKin
       </View>
       <Text style={{ fontSize: 16, fontWeight: "700", color: tint }}>→</Text>
     </Pressable>
-  );
-}
-
-function CornerStat({
-  value,
-  label,
-  color,
-  sub,
-  small,
-}: {
-  value: number;
-  label: string;
-  color: string;
-  sub: string;
-  small?: boolean;
-}) {
-  return (
-    <View
-      accessible
-      accessibilityLabel={`${value} ${label === "total" ? "days total" : label}`}
-      className="items-end"
-      style={small ? { opacity: 0.75 } : undefined}
-    >
-      <Text
-        className={`font-display font-extrabold ${small ? "text-sm" : "text-3xl"}`}
-        style={{ color, lineHeight: small ? 16 : 30 }}
-      >
-        {value}
-      </Text>
-      <Text
-        className="font-body font-semibold uppercase tracking-widest"
-        style={{ color: sub, fontSize: 9 }}
-      >
-        {label}
-      </Text>
-    </View>
   );
 }
 

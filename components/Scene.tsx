@@ -22,6 +22,7 @@ type Props = {
   edges?: readonly Edge[];
   /** Extra classes on the inner SafeAreaView content wrapper. */
   className?: string;
+  quietBackground?: boolean;
 };
 
 /**
@@ -29,12 +30,12 @@ type Props = {
  * `<SafeAreaView className="flex-1 bg-cream …">` at the root of every screen.
  * The rolling-hills scene sits behind the children and shifts with the clock.
  */
-export function Scene({ children, edges, className }: Props) {
+export function Scene({ children, edges, className, quietBackground }: Props) {
   const scene = useMemo(() => currentScene(), []);
   return (
     <SceneContext.Provider value={scene}>
       <View className="flex-1">
-        <SceneBackground scene={scene} />
+        <SceneBackground scene={scene} quiet={quietBackground} />
         <SafeAreaView
           edges={edges ?? ["top", "bottom", "left", "right"]}
           className={`flex-1 ${className ?? ""}`}

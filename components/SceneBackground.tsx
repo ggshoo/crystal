@@ -4,6 +4,7 @@ import Svg, {
   Circle,
   Defs,
   Ellipse,
+  G,
   LinearGradient,
   Path,
   Rect,
@@ -16,6 +17,7 @@ import { currentScene, Scene } from "@/lib/scene";
 type Props = {
   /** Override the auto-selected time-of-day scene (mostly for previews). */
   scene?: Scene;
+  quiet?: boolean;
 };
 
 /**
@@ -26,7 +28,7 @@ type Props = {
  * Sits absolutely behind screen content — drop it as the first child of a
  * full-screen container (see components/Scene.tsx).
  */
-export function SceneBackground({ scene }: Props) {
+export function SceneBackground({ scene, quiet = false }: Props) {
   const { width, height } = useWindowDimensions();
   const s = useMemo(() => scene ?? currentScene(), [scene]);
 
@@ -45,13 +47,13 @@ export function SceneBackground({ scene }: Props) {
 
   const orbX = s.orb.x * width;
   const orbY = s.orb.y * height;
-  const orbR = Math.min(width, height) * 0.09;
+  const orbR = Math.min(width, height) * (quiet ? 0.065 : 0.09);
 
   // Hills sit in the bottom ~42% of the screen, layered back → front.
   const base = height;
-  const h1 = height * 0.72;
-  const h2 = height * 0.82;
-  const h3 = height * 0.9;
+  const h1 = height * (quiet ? 0.82 : 0.72);
+  const h2 = height * (quiet ? 0.89 : 0.82);
+  const h3 = height * (quiet ? 0.95 : 0.9);
 
   return (
     <View
@@ -86,46 +88,51 @@ export function SceneBackground({ scene }: Props) {
           />
         ))}
 
-        {/* Orb glow + body */}
-        <Circle cx={orbX} cy={orbY} r={orbR * 2.6} fill="url(#orbGlow)" />
-        <Circle cx={orbX} cy={orbY} r={orbR} fill={s.orb.color} />
-        {s.orb.isMoon && (
-          // Crescent shadow — offset circle in the sky color of the top band.
-          <Circle
-            cx={orbX + orbR * 0.5}
-            cy={orbY - orbR * 0.35}
-            r={orbR * 0.92}
-            fill={s.sky[0]}
-          />
-        )}
+        <G opacity={quiet ? 0.45 : 1}>
+          {/* Orb glow + body */}
+          <Circle cx={orbX} cy={orbY} r={orbR * 2.6} fill="url(#orbGlow)" />
+          <Circle cx={orbX} cy={orbY} r={orbR} fill={s.orb.color} />
+          {s.orb.isMoon && (
+            // Crescent shadow — offset circle in the sky color of the top band.
+            <Circle
+              cx={orbX + orbR * 0.5}
+              cy={orbY - orbR * 0.35}
+              r={orbR * 0.92}
+              fill={s.sky[0]}
+            />
+          )}
+        </G>
 
-        {/* Rolling hills — big soft ellipses layered for depth */}
-        <Ellipse
-          cx={width * 0.28}
-          cy={base}
-          rx={width * 0.85}
-          ry={base - h1}
-          fill={s.hills[0]}
-        />
-        <Ellipse
-          cx={width * 0.78}
-          cy={base}
-          rx={width * 0.9}
-          ry={base - h2}
-          fill={s.hills[1]}
-        />
-        <Ellipse
-          cx={width * 0.4}
-          cy={base}
-          rx={width}
-          ry={base - h3}
-          fill={s.hills[2]}
-        />
-        {/* Flat ground fill under the ellipses so no sky peeks through */}
-        <Path
-          d={`M0 ${h3} L${width} ${h3} L${width} ${base} L0 ${base} Z`}
-          fill={s.hills[2]}
-        />
+        <G opacity={quiet ? 0.72 : 1}>
+          {/* Rolling hills — big soft ellipses layered for depth */}
+          <Ellipse
+            cx={width * 0.28}
+            cy={base}
+            rx={width * 0.85}
+            ry={base - h1}
+            fill={s.hills[0]}
+          />
+          <Ellipse
+            cx={width * 0.78}
+            cy={base}
+            rx={width * 0.9}
+            ry={base - h2}
+            fill={s.hills[1]}
+          />
+          <Ellipse
+            cx={width * 0.4}
+            cy={base}
+            rx={width}
+            ry={base - h3}
+            fill={s.hills[2]}
+          />
+          {/* Flat ground fill under the ellipses so no sky peeks through */}
+          <Path
+            d={`M0 ${h3} L${width} ${h3} L${width} ${base} L0 ${base} Z`}
+            fill={s.hills[2]}
+          />
+        </G>
+
       </Svg>
     </View>
   );
