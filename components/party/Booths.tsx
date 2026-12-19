@@ -295,7 +295,7 @@ export function SoupKitchen() {
     const r = await donatePoints();
     if (r.ok) {
       setCommunity(r.totalCents);
-      setMsg({ text: "Your 50 points added $5 from Crystal to the Varwick Warming Center.", good: true });
+      setMsg({ text: "Your 50 points added $1 from Crystal to the Varwick Warming Center.", good: true });
     } else setMsg({ text: r.message, good: false });
     await reload();
     setBusy(null);
@@ -329,7 +329,7 @@ export function SoupKitchen() {
     setBusy(null);
   };
 
-  const pointsLabel = busy === "points" ? "Donating…" : pointsDonated ? "You've already donated" : `Give 50 points → Crystal adds $5 (you have ${points ?? "…"})`;
+  const pointsLabel = busy === "points" ? "Donating…" : pointsDonated ? "You've already donated" : `Give 50 points → Crystal adds $1 (you have ${points ?? "…"})`;
   return (
     <BoothShell booth="soup" line={donatedAny ? "Did you know? Boxing Day is December 26, the day after Christmas." : "Welcome to the Varwick Soup Kitchen. Give what you can, warm the community, and make a soup sticker after you donate."}>
       {got && <EarnedSticker slot="soup" />}
@@ -342,7 +342,7 @@ export function SoupKitchen() {
       </Card>
       <Card>
         <Kicker color={RED}>Today at the kitchen</Kicker>
-        <Body style={{ marginTop: 6 }}>Give 50 points and Crystal puts $5 toward the Varwick Warming Center, once per guest. Give a sticker and Crystal puts in $1. You never pay anything: you only give points and stickers.</Body>
+        <Body style={{ marginTop: 6 }}>Give 50 points and Crystal puts $1 toward the Varwick Warming Center, once per guest. Give a sticker and Crystal puts in another $1. You never pay anything: you only give points and stickers.</Body>
         {loadError && <Body style={{ marginTop: 8, color: RED }}>{donationError("schema cache")}</Body>}
       </Card>
       <Card>
