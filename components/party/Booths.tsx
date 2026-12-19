@@ -235,6 +235,7 @@ export function SoupKitchen() {
   const { got, claim } = useEarn();
   const [points, setPoints] = useState<number | null>(null);
   const [community, setCommunity] = useState(0);
+  const [stickerDonatedToday, setStickerDonatedToday] = useState(false);
   const [pointsDonated, setPointsDonated] = useState(false);
   const [donatedAny, setDonatedAny] = useState(false);
   const [crafted, setCrafted] = useState(false);
@@ -264,6 +265,7 @@ export function SoupKitchen() {
     setPoints(state.points);
     setCommunity(state.communityCents);
     setPointsDonated(state.pointsDonated);
+    setStickerDonatedToday(state.stickerDonatedToday);
     setDonatedAny(state.donatedAny);
     setCrafted(state.craftedToday);
     const goneDays = new Set(state.donatedDays);
@@ -301,12 +303,13 @@ export function SoupKitchen() {
     setBusy(null);
   };
   const giveSticker = async () => {
-    if (busy || !selected) return;
+    if (busy || !selected || stickerDonatedToday) return;
     setBusy("sticker");
     setMsg(null);
     const id = selected;
     const r = await donateSticker(id);
     if (r.ok) {
+      setStickerDonatedToday(true);
       setOwned((v) => v.filter((x) => x !== id));
       setSelected(null);
       setCommunity(r.totalCents);
@@ -332,17 +335,17 @@ export function SoupKitchen() {
   const pointsLabel = busy === "points" ? "Donating…" : pointsDonated ? "You've already donated" : `Give 50 points → Crystal adds $1 (you have ${points ?? "…"})`;
   return (
     <BoothShell booth="soup" line={donatedAny ? "Did you know? Boxing Day is December 26, the day after Christmas." : "Welcome to the Varwick Soup Kitchen. Give what you can, warm the community, and make a soup sticker after you donate."}>
+      <View className="items-center rounded-3xl px-5 py-6" style={{ backgroundColor: RED }}>
+        <Text className="text-center font-body text-base font-semibold" style={{ color: "#fff" }}>Community total</Text>
+        <Text accessibilityLiveRegion="polite" className="my-1 text-center font-display text-5xl font-extrabold" style={{ color: "#fff" }}>
+          {points === null ? "—" : `$${(community / 100).toFixed(2)}`}
+        </Text>
+        <Body center style={{ color: "#fff" }}>Total donated to the Varwick Warming Center.</Body>
+      </View>
       {got && <EarnedSticker slot="soup" />}
       <Card>
-        <View className="flex-row items-center justify-between">
-          <Kicker color={RED}>Community total</Kicker>
-          <Text className="font-display text-2xl" style={{ color: INK }}>${(community / 100).toFixed(2)}</Text>
-        </View>
-        <Body style={{ marginTop: 5, color: SUB }}>Total donated to the Varwick Warming Center.</Body>
-      </Card>
-      <Card>
         <Kicker color={RED}>Today at the kitchen</Kicker>
-        <Body style={{ marginTop: 6 }}>Give 50 points and Crystal puts $1 toward the Varwick Warming Center, once per guest. Give a sticker and Crystal puts in another $1. You never pay anything: you only give points and stickers.</Body>
+        <Body style={{ marginTop: 6 }}>Give 50 points and Crystal puts $1 toward the Varwick Warming Center, once per guest. Give one sticker a day and Crystal puts in another $1. You never pay anything: you only give points and stickers.</Body>
         {loadError && <Body style={{ marginTop: 8, color: RED }}>{donationError("schema cache")}</Body>}
       </Card>
       <Card>
@@ -355,15 +358,21 @@ export function SoupKitchen() {
       </Card>
       <Card>
         <Kicker color={RED}>Give a sticker → Crystal adds $1</Kicker>
-        <Body style={{ marginTop: 6, color: SUB }}>Choose one earned daily sticker. It leaves your collection when donated.</Body>
-        {!owned.length && <Body style={{ marginTop: 8, color: SUB }}>No daily stickers to donate right now. Check in to earn one.</Body>}
-        <View className="mt-3 flex-row flex-wrap" style={{ gap: 8 }}>
-          {owned.slice(0, 12).map((id) => {
-            const a = stickerById(id);
-            return <Pressable key={id} disabled={!!busy} onPress={() => setSelected(id)} className="items-center rounded-2xl px-2 py-2" style={{ width: 68, backgroundColor: selected === id ? "#EFE7F8" : "#fff", borderWidth: 2, borderColor: selected === id ? "#8E5CB8" : "#EFE6D6" }}>{a && <SvgXml xml={a.svg} width={42} height={42} />}<Text numberOfLines={1} className="mt-1 font-body text-[10px] font-bold" style={{ color: INK }}>{a?.name ?? "Sticker"}</Text></Pressable>;
-          })}
-        </View>
-        <View style={{ marginTop: 12 }}><Btn label={busy === "sticker" ? "Donating…" : selected ? "Donate selected sticker" : "Choose a sticker"} onPress={() => void giveSticker()} disabled={!selected || !!busy || loadError} /></View>
+        <Body style={{ marginTop: 6, color: SUB }}>Donate one earned daily sticker per day. It leaves your collection when donated.</Body>
+        {stickerDonatedToday ? (
+          <Body style={{ marginTop: 8, color: SUB }}>You already donated a sticker today. Come back tomorrow to donate another.</Body>
+        ) : (
+          <>
+            {!owned.length && <Body style={{ marginTop: 8, color: SUB }}>No daily stickers to donate right now. Check in to earn one.</Body>}
+            <View className="mt-3 flex-row flex-wrap" style={{ gap: 8 }}>
+              {owned.slice(0, 12).map((id) => {
+                const a = stickerById(id);
+                return <Pressable key={id} disabled={!!busy} onPress={() => setSelected(id)} className="items-center rounded-2xl px-2 py-2" style={{ width: 68, backgroundColor: selected === id ? "#EFE7F8" : "#fff", borderWidth: 2, borderColor: selected === id ? "#8E5CB8" : "#EFE6D6" }}>{a && <SvgXml xml={a.svg} width={42} height={42} />}<Text numberOfLines={1} className="mt-1 font-body text-[10px] font-bold" style={{ color: INK }}>{a?.name ?? "Sticker"}</Text></Pressable>;
+              })}
+            </View>
+            <View style={{ marginTop: 12 }}><Btn label={busy === "sticker" ? "Donating…" : selected ? "Donate selected sticker" : "Choose a sticker"} onPress={() => void giveSticker()} disabled={!selected || !!busy || loadError} /></View>
+          </>
+        )}
       </Card>
       {donatedAny && <Card><Kicker color={RED}>Make a customer soup bowl</Kicker><Body style={{ marginTop: 6 }}>After donating, make one stew bowl sticker each market day for a customer.</Body><View style={{ marginTop: 12 }}><Btn label={busy === "craft" ? "Making…" : crafted ? "Today's soup sticker made ✓" : "Make today's soup bowl sticker 🍲"} onPress={() => void craft()} disabled={crafted || !!busy} /></View></Card>}
       {!!msg && <Body center style={{ color: msg.good ? "#3F6B4C" : RED, fontWeight: "700" }}>{msg.text}</Body>}
