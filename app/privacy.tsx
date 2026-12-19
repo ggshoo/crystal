@@ -6,7 +6,7 @@ import { currentScene } from "@/lib/scene";
 
 // Keep this true to what the app does. Update it when anything here changes
 // (a new service, backups, what friends can see). Not legal advice.
-const UPDATED = "December 15, 2026";
+const UPDATED = "December 16, 2026";
 const INTRO =
   "Crystal is a small app I built and run myself. Here's what happens to what you put in it.";
 const SECTIONS: [string, string][] = [
@@ -31,12 +31,20 @@ const SECTIONS: [string, string][] = [
     "If you sign in with an email, I may send a short reminder in the afternoon when a streak is about to end. Each email has a link that turns them off, and so does the Sign in page.",
   ],
   [
+    "Feedback and questions",
+    "If you use the feedback button, Crystal stores the message with your session and sends it to the admin at zhsu@uci.edu. If you have signed in with an email, that address is included so the admin can reply. Guests can send a message without sharing an email address.",
+  ],
+  [
+    "Christmas wish cathedral",
+    "If you light a candle, Crystal stores your prayer or wish with your session so it can enforce basic abuse limits and remove it when your account is deleted. Other visitors see only the message. Your name, email address, and author identity are never shown with the candle.",
+  ],
+  [
     "Who else handles it",
-    "Supabase stores the database, in the US. Vercel hosts the website. PostHog counts usage. Resend sends the reminder emails. Each one handles your data only to run its part of the app. I don't sell your data or share it with anyone else.",
+    "Supabase stores the database, in the US. Vercel hosts the website. PostHog counts usage. Resend sends reminder and feedback-notification emails. Each one handles your data only to run its part of the app. I don't sell your data or share it with anyone else.",
   ],
   [
     "Deleting your account",
-    "Open the Sign in page and choose Delete my account. Your check-ins, journal, stickers, stats, friends, notes and mail requests are erased from the database right away, and there's no backup copy to bring them back. Your usage counts in PostHog use a random ID, not your name or email. They aren't erased with your account yet. Logs kept by Supabase, Vercel and Resend, which can include your email address, expire on their own schedules.",
+    "Open the Sign in page and choose Delete my account. Your check-ins, journal, stickers, stats, friends, notes, mail requests, feedback messages and candle wishes are erased from the database right away, and there's no backup copy to bring them back. Your usage counts in PostHog use a random ID, not your name or email. They aren't erased with your account yet. Logs kept by Supabase, Vercel and Resend, which can include your email address, expire on their own schedules.",
   ],
   ["Questions", "Email me at gigizhsu@gmail.com."],
 ];
@@ -58,10 +66,15 @@ export default function Privacy() {
         }}
       >
         <Pressable
-          onPress={() => (router.canGoBack() ? router.back() : router.replace("/sign-in"))}
+          onPress={() =>
+            router.canGoBack() ? router.back() : router.replace("/sign-in")
+          }
           className="mb-8 self-start px-2 py-2 web:transition-all web:duration-300 hover:opacity-70"
         >
-          <Text className="font-body text-sm font-bold" style={{ color: scene.subInk }}>
+          <Text
+            className="font-body text-sm font-bold"
+            style={{ color: scene.subInk }}
+          >
             ← Back
           </Text>
         </Pressable>
@@ -80,14 +93,21 @@ export default function Privacy() {
         </Text>
         <View
           className="rounded-tile p-5"
-          style={{ backgroundColor: "#FFFDF6", borderWidth: 2, borderColor: "#E4D6BC" }}
+          style={{
+            backgroundColor: "#FFFDF6",
+            borderWidth: 2,
+            borderColor: "#E4D6BC",
+          }}
         >
           <Text className="mb-7 font-body text-base font-semibold leading-relaxed text-ink">
             {INTRO}
           </Text>
 
           {SECTIONS.map(([heading, body], i) => (
-            <View key={heading} className={i === SECTIONS.length - 1 ? "" : "mb-7"}>
+            <View
+              key={heading}
+              className={i === SECTIONS.length - 1 ? "" : "mb-7"}
+            >
               <Text className="mb-2 font-display text-xs font-bold uppercase tracking-widest text-muted">
                 {heading}
               </Text>

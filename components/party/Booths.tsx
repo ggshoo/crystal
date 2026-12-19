@@ -334,15 +334,19 @@ export function SoupKitchen() {
     <BoothShell booth="soup" line={donatedAny ? "Did you know? Boxing Day is December 26, the day after Christmas." : "Welcome to the Varwick Soup Kitchen. Give what you can, warm the community, and make a soup sticker after you donate."}>
       {got && <EarnedSticker slot="soup" />}
       <Card>
+        <View className="flex-row items-center justify-between">
+          <Kicker color={RED}>Community total</Kicker>
+          <Text className="font-display text-2xl" style={{ color: INK }}>${(community / 100).toFixed(2)}</Text>
+        </View>
+        <Body style={{ marginTop: 5, color: SUB }}>Total donated to the Varwick Warming Center.</Body>
+      </Card>
+      <Card>
         <Kicker color={RED}>Today at the kitchen</Kicker>
         <Body style={{ marginTop: 6 }}>50 points becomes $5 for the Varwick Warming Center, once per guest. Or donate a sticker for $1. Donations are recorded in the community total.</Body>
         {loadError && <Body style={{ marginTop: 8, color: RED }}>{donationError("schema cache")}</Body>}
       </Card>
       <Card>
-        <View className="flex-row items-center justify-between">
-          <Kicker color={RED}>Community total</Kicker>
-          <Text className="font-display text-2xl" style={{ color: INK }}>${(community / 100).toFixed(2)}</Text>
-        </View>
+        <Kicker color={RED}>Make a donation</Kicker>
         <Body style={{ marginTop: 5, color: SUB }}>Every donation helps fill the warming center pot.</Body>
         <View style={{ marginTop: 12, gap: 8 }}>
           <Btn label={pointsLabel} color={pointsDonated ? "#A7A7A7" : RED} text={pointsDonated ? "#625E59" : "#fff"} onPress={() => void givePoints()} disabled={!!busy || loadError || pointsDonated || points === null || points < 50} />

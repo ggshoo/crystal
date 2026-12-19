@@ -1,104 +1,134 @@
 # Crystal
 
-A daily emotional reflection app — mind/body/heart check-in, emotion identification via the Roberts wheel, intensity laddering via Plutchik, optional journaling, and a streak-based relationship with a grape companion character.
+Crystal is a daily emotional-reflection app. A user can make a quick capture or complete a deeper mind/body/heart reflection, choose an emotion, optionally write about it, and return later to review history, patterns, streaks, and earned stickers.
 
-**Live:** https://crystal.gigihsu.com
+The product is built as a cross-platform Expo application with a Supabase backend. The web deployment is live at [crystal.gigihsu.com](https://crystal.gigihsu.com).
 
-## For AI agents entering this project
+## Documentation map
 
-Start here:
+Start with the document that matches the job:
 
-1. **`ai_context/START_HERE.md`** — onboarding for any AI assistant
-2. **`ai_context/current_state.md`** — ⭐ source of truth, mandatory read
-3. **`ai_context/handoff.md`** — what the previous agent was doing
+| Need                                      | Document                                                         |
+| ----------------------------------------- | ---------------------------------------------------------------- |
+| Understand the product and current scope  | [`docs/PRD.md`](docs/PRD.md)                                     |
+| Understand the code and request/data flow | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)                   |
+| Set up a local development environment    | [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md)                     |
+| Understand tables, migrations, and RLS    | [`docs/DATA_MODEL.md`](docs/DATA_MODEL.md)                       |
+| Review privacy and security boundaries    | [`docs/SECURITY.md`](docs/SECURITY.md)                           |
+| Prepare a web or App Store release        | [`docs/RELEASE_CHECKLIST.md`](docs/RELEASE_CHECKLIST.md)         |
+| Apply Supabase SQL safely                 | [`supabase/migrations/README.md`](supabase/migrations/README.md) |
+| See known bugs and technical debt         | [`docs/known_issues.md`](docs/known_issues.md)                   |
+| See product and engineering priorities    | [`docs/ROADMAP.md`](docs/ROADMAP.md)                             |
+| Review non-obvious technical decisions    | [`docs/DECISIONS.md`](docs/DECISIONS.md)                         |
+| Onboard an AI coding agent                | [`ai_context/START_HERE.md`](ai_context/START_HERE.md)           |
 
-Multi-AI collaboration protocol: see `ai_context/communication_protocol.md`.
+## Current product surface
 
-## For humans
+The current app includes:
 
-Docs:
-- [Current state](./ai_context/current_state.md) — what's done, what's in progress, what's open
-- [Product Requirements](./docs/PRD.md)
-- [Architecture](./docs/ARCHITECTURE.md) — folder structure, data flow, schema
-- [Roadmap](./docs/ROADMAP.md) — phased build plan
-- [Decisions log](./docs/DECISIONS.md) — ADRs
-- [Known issues](./docs/known_issues.md) — bugs + tech debt
-- [Grape image prompts](./docs/grape_image_prompts.md) — for generating AI grape assets
+- Anonymous try-first access plus email magic-link account upgrade.
+- A deeper reflection flow; the historical `/quick-capture` route remains as a compatibility redirect, and older quick-capture records remain readable.
+- Mind, body, and heart scores; Roberts-style emotion selection; Plutchik intensity selection; optional journal prompts.
+- History, analytics, streaks, reminder preferences, privacy information, and account deletion.
+- An earned sticker collection and sticker-book editor. Daily stickers are earned from eligible check-in days; special physical stickers are handled separately.
+- Friends, friend codes, friend requests, shared sticker-book pages, notes, challenges, mailed-sticker requests, and a friends leaderboard.
+- A grape companion whose face responds to the reflection context and whose persistent accessories are earned through the reward system.
+- PostHog event instrumentation that fails closed when no analytics key is configured.
+- A persistent feedback button for questions and product feedback, with admin email notification through a Supabase Edge Function.
+- A Christmas wish cathedral where users anonymously light candles for prayers or wishes; visitors can tap a candle to read only its message.
 
-## Stack
+Features in planning documents are not automatically implemented. Before describing a feature as shipped, verify the route, source code, and required Supabase migration all exist.
 
-- **App:** Expo SDK 54 · React Native · TypeScript · Expo Router
-- **Styling:** NativeWind 4 (Tailwind for RN), dark mode via media query
-- **State:** Zustand
-- **Backend:** Supabase (Postgres + Auth + RLS)
-- **Deploy:** GitHub Actions → Vercel (web build)
-- **Analytics:** PostHog (planned)
+## Tech stack
 
-## Getting started
+- **Language:** TypeScript with strict checking.
+- **App:** Expo SDK 54, React Native, React 19, Expo Router.
+- **Web:** React Native Web and Expo web export.
+- **Styling:** NativeWind 4, Tailwind CSS, project tokens in `tailwind.config.js`.
+- **Client state:** Zustand stores under `store/`.
+- **Local persistence:** AsyncStorage, including Supabase auth persistence and sticker-book/reward data.
+- **Backend:** Supabase Auth, Postgres, SQL functions/RPCs, and Row Level Security.
+- **Analytics:** `posthog-js` for web and `posthog-react-native` for native, behind `lib/analytics.ts`.
+- **Email operations:** Supabase Edge Function code under `supabase/functions/send-reminders/` plus database functions and Vault secrets.
+- **Deployment:** GitHub Actions to Vercel for web; EAS is the intended path for native distribution.
+
+## Quick start
+
+Requirements:
+
+- Node.js compatible with Expo SDK 54.
+- npm.
+- A Supabase project, or access to the project configured for Crystal.
+- Expo Go for device testing, or a browser for web testing.
 
 ```bash
-# 1. Install dependencies
+cd /path/to/crystal
 npm install
-
-# 2. Copy env template and fill in your Supabase keys
 cp .env.example .env
-
-# 3. Start the dev server
-npx expo start
+npm run web
 ```
 
-Scan the QR with the **Expo Go** app on your phone, or press `w` for web.
+Fill `.env` before using any server-backed feature:
 
-## Project structure
-
-```
-crystal/
-├── ai_context/           # AI memory + multi-agent collaboration
-│   ├── current_state.md  # ⭐ source of truth
-│   ├── START_HERE.md     # onboarding
-│   ├── handoff.md        # inter-AI notes
-│   ├── active_tasks.md   # prioritized backlog
-│   ├── session_log.md    # historical record
-│   ├── communication_protocol.md
-│   └── glossary.md
-├── .ai/                  # AI runtime config
-│   ├── skills/           # named procedures
-│   ├── hooks/            # event triggers
-│   └── workflows/        # multi-step plays
-├── app/                  # Expo Router screens
-│   ├── _layout.tsx       # root layout, providers, theme
-│   ├── index.tsx         # home
-│   ├── history.tsx
-│   ├── backpack.tsx      # earned-items inventory
-│   ├── sign-in.tsx
-│   └── (flow)/           # reflection flow (welcome → check-in → wheel → done → journal)
-├── components/           # shared UI (GrapeCompanion, FadeIn, CheckInStep, EmotionWheel)
-├── lib/                  # pure utility modules (no JSX)
-│   ├── supabase.ts
-│   ├── emotions.ts
-│   ├── history.ts
-│   ├── inventory.ts
-│   ├── plutchik.ts
-│   └── plutchikContent.ts
-├── store/                # Zustand stores
-│   ├── useAuthStore.ts
-│   ├── useReflectionStore.ts
-│   └── useInventoryStore.ts
-├── supabase/             # SQL migrations
-├── docs/                 # human-facing documentation
-└── assets/               # images, including grape PNGs (planned)
+```dotenv
+EXPO_PUBLIC_SUPABASE_URL=https://your-project-ref.supabase.co
+EXPO_PUBLIC_SUPABASE_ANON_KEY=your-anon-key
+EXPO_PUBLIC_POSTHOG_API_KEY=
+EXPO_PUBLIC_POSTHOG_HOST=https://us.i.posthog.com
 ```
 
-## Deploying
+Other useful commands:
 
 ```bash
-rm -f ~/code/krystal/.git/index.lock
-git add . && git commit -m "feat: ..." && git push
+npm start                 # Expo dev server
+npm run web               # Expo web target
+npm run ios               # iOS simulator, if configured
+npm run android           # Android emulator, if configured
+npm run typecheck         # TypeScript verification
+npm run lint              # Expo ESLint configuration
+npx expo export           # Production web export
 ```
 
-GitHub Actions builds and deploys to Vercel on push to `main`. Wait ~2 min, then hard-refresh https://crystal.gigihsu.com with Cmd+Shift+R.
+If the app opens but server-backed features are empty, check the environment variables and whether the migrations have been applied. See [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md) for the full setup and troubleshooting path.
 
-Migrations in `supabase/00N_*.sql` must be run manually in the Supabase SQL editor before any code that depends on them goes live.
+## Repository layout
+
+```text
+app/                 Expo Router screens and route layouts
+components/          Shared visual components and interaction primitives
+lib/                 Supabase access, domain logic, analytics, stickers, history
+store/               Zustand stores for auth, reflection, reminders, and inventory
+supabase/            Numbered SQL migrations and Edge Function source
+docs/                Human-facing product, engineering, security, and release docs
+ai_context/          Persistent AI-agent project memory and handoff protocol
+assets/              App icons, splash assets, and visual source material
+```
+
+## Deployment
+
+Pushing to `main` triggers the repository's configured GitHub/Vercel deployment path. Do not assume a successful Git push means a successful production deployment: verify the GitHub workflow, Vercel build, and live smoke test separately.
+
+Before pushing, run:
+
+```bash
+npm run typecheck
+npm run lint
+git diff --check
+git status --short
+```
+
+Database migrations are not deployed by a web build. Apply them in Supabase first, in order, and record the migration in the release notes. Do not commit `.env`, service-role keys, PostHog personal API keys, Supabase Vault secrets, or user data.
+
+See [`docs/RELEASE_CHECKLIST.md`](docs/RELEASE_CHECKLIST.md) before a public or App Store release.
+
+## Working agreement
+
+- Read `ai_context/START_HERE.md`, `ai_context/current_state.md`, `ai_context/handoff.md`, and `ai_context/active_tasks.md` before making a change.
+- Keep user-owned data protected by RLS and expose sensitive friend data through narrowly scoped RPCs.
+- Use the existing domain modules instead of duplicating Supabase queries in screens.
+- Preserve the lowercase, gentle product voice.
+- Make the smallest reversible change that satisfies the request.
+- Update project memory and relevant documentation when behavior, schema, or release status changes.
 
 ## License
 

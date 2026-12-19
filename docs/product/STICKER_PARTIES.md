@@ -54,14 +54,6 @@ The Mayor's answers are stored in Supabase for admins only, never in PostHog. Pa
 - Vermont Raclette, Overcooked style (2026-12-17): a kitchen seen from above with nine stations (crates for potatoes, baguette, flatbread, cured meat and apple jam; the raclette heater; the bin, the plate and the serve hatch). Your own grape, in a chef's hat, runs to each station you tap. Order tickets slide in along a rail (up to 4, a new one about every 6.5 s), each with a timer bar going green to yellow to red (22 s for potatoes or baguette, 32 s for flammkuchen); one that runs out counts as missed. Serving a finished plate at the hatch fills the oldest matching ticket. A plate nobody ordered goes in the bin. Score is still orders served.
 - The raclette game is called Raclette Rush (2026-12-17). The booth is still Vermont Raclette.
 
-## Varwick Soup Kitchen donations (2026-12-17)
-- Migration 024 had never been run, so the donation, trivia entry and ornament functions were missing ("Could not find the function ... in the schema cache"). 024 and then 027 were run on 2026-12-17. Run them in that order on any new database.
-- 027 replaces 024's donation pieces. Rules: one points donation per guest per party (50 points to $5, taken from the server points ledger); any number of sticker donations, each day's sticker once ($1); one customer soup bowl a market day after any donation; the party card's soup slot needs a bowl.
-- Daily sticker ids are `daily:YYYY-MM-DD` or `daily:YYYY-MM-DD:N` (a picked design). Donations are keyed on the day (`party_donations.sticker_day`), so a day can't be donated twice under different ids. `owns_daily` checks for a check-in on that day in any time zone and that the day wasn't donated. A sticker given to a friend or wrapped for Secret Santa can't be donated.
-- Donations take a per-guest lock and have unique indexes, so double taps and parallel requests can't donate twice or overspend.
-- Guests read only their own donations; the community total comes from `party_community_donations`. The Soup Kitchen loads everything from `party_soup_state`.
-- Server errors are short codes (`not_enough_points`, `already_donated_points`, `sticker_not_owned`, ...) and `donationError` in `lib/party.ts` turns them into plain words. Raw Supabase errors never show.
-- A donated sticker leaves the sticker book (tray and pages), the Secret Santa wrap list, the grape sticker picker and the Soup Kitchen list.
 ## Market point economy (2026-12-17)
 
 Points are a shared market currency, not a separate jackpot for each game. New game rewards are capped at 120 points per rolling 24-hour period across all four games. This keeps the three-day market playable while making room for trivia fees, donations, and Cocoa Cabin choices. Existing ledger entries are preserved when the balance is recalibrated.
@@ -73,3 +65,12 @@ Points are a shared market currency, not a separate jackpot for each game. New g
 - Varwick Soup Kitchen: 50 points can still become a $5 community donation.
 - Cocoa Cabin: stickers cost 30, 50, 75, 100, 130, and 165 points from common to rare.
 - Migration 028 (applied 2026-12-17) holds these rules. It was first written as 027 and renamed because 027 was already the donations repair. Every function that adds or spends points takes the same per-guest lock as donations, and a unique index keeps each Cocoa Cabin sticker to one per guest.
+
+## Varwick Soup Kitchen donations (2026-12-17)
+- Migration 024 had never been run, so the donation, trivia entry and ornament functions were missing ("Could not find the function ... in the schema cache"). 024 and then 027 were run on 2026-12-17. Run them in that order on any new database.
+- 027 replaces 024's donation pieces. Rules: one points donation per guest per party (50 points to $5, taken from the server points ledger); any number of sticker donations, each day's sticker once ($1); one customer soup bowl a market day after any donation; the party card's soup slot needs a bowl.
+- Daily sticker ids are `daily:YYYY-MM-DD` or `daily:YYYY-MM-DD:N` (a picked design). Donations are keyed on the day (`party_donations.sticker_day`), so a day can't be donated twice under different ids. `owns_daily` checks for a check-in on that day in any time zone and that the day wasn't donated. A sticker given to a friend or wrapped for Secret Santa can't be donated.
+- Donations take a per-guest lock and have unique indexes, so double taps and parallel requests can't donate twice or overspend.
+- Guests read only their own donations; the community total comes from `party_community_donations`. The Soup Kitchen loads everything from `party_soup_state`.
+- Server errors are short codes (`not_enough_points`, `already_donated_points`, `sticker_not_owned`, ...) and `donationError` in `lib/party.ts` turns them into plain words. Raw Supabase errors never show.
+- A donated sticker leaves the sticker book (tray and pages), the Secret Santa wrap list, the grape sticker picker and the Soup Kitchen list.
