@@ -118,6 +118,16 @@ function frame(r0: number, r1: number, a0: number, a1: number, pad: number): Box
   return { x: cx - side / 2, y: cy - side / 2, w: side };
 }
 
+/** The smallest square box that holds both boxes. */
+function union(a: Box, b: Box): Box {
+  const minX = Math.min(a.x, b.x);
+  const minY = Math.min(a.y, b.y);
+  const maxX = Math.max(a.x + a.w, b.x + b.w);
+  const maxY = Math.max(a.y + a.w, b.y + b.w);
+  const side = Math.max(maxX - minX, maxY - minY);
+  return { x: (minX + maxX) / 2 - side / 2, y: (minY + maxY) / 2 - side / 2, w: side };
+}
+
 /** Smoothly animate between viewBoxes. */
 function useAnimatedBox(target: Box, ms = 650): Box {
   const [box, setBox] = useState(target);
@@ -532,6 +542,10 @@ function HoverWheel({
   // opening the page cannot cascade through both zoom levels.
   const lastViewChange = useRef(Date.now());
 
+  // "See the whole wheel" (2026-12-19): zoom all the way out, keeping the choice.
+  const [zoomOut, setZoomOut] = useState(false);
+  useEffect(() => setZoomOut(false), [primary, secondary]);
+
   const shownPSlug = primary ?? hoverP;
   const P = LAYOUT.find((l) => l.p.slug === shownPSlug);
   const shownSSlug = primary && secondary ? secondary : hoverS;
@@ -594,7 +608,12 @@ function HoverWheel({
       const pad = Math.min(6, (a1 - a0) * 0.05);
       zoomed = frame(0, R2 + (R3 - R2) * 0.45, a0 - pad, a1 + pad, 0.03);
     }
-    target = zoomed.w < whole.w ? zoomed : whole;
+    // Always keep every core feeling in view (2026-12-19), so the mouse can
+    // still reach and hover any of them: the zoom covers the whole inner ring
+    // plus the chosen branch, never just the branch.
+    const core: Box = { x: -R1 * 1.04, y: -R1 * 1.04, w: R1 * 2.08 };
+    zoomed = union(zoomed, core);
+    target = zoomOut || zoomed.w >= whole.w ? whole : zoomed;
   }
   useEffect(() => {
     lastViewChange.current = Date.now();
@@ -766,20 +785,28 @@ function HoverWheel({
       </View>
 
       <View style={{ height: 32, justifyContent: "center" }}>
-        {(primary || hoverP) && (
-          <Pressable
-            onPress={() => {
-              setHoverP(null);
-              setHoverS(null);
-              setHoverT(null);
-              if (primary) onChange({});
-            }}
-            hitSlop={10}
-          >
-            <Text className="font-body text-sm font-bold" style={{ color: currentScene().subInk }}>
-              {primary ? "← start over" : "← back to the whole wheel"}
-            </Text>
-          </Pressable>
+        {primary && (
+          <View className="flex-row items-center" style={{ gap: 18 }}>
+            <Pressable onPress={() => setZoomOut((v) => !v)} hitSlop={10} accessibilityRole="button">
+              <Text className="font-body text-sm font-bold" style={{ color: currentScene().subInk }}>
+                {zoomOut ? "🔍 Zoom in" : "🔍 See the whole wheel"}
+              </Text>
+            </Pressable>
+            <Pressable
+              onPress={() => {
+                setHoverP(null);
+                setHoverS(null);
+                setHoverT(null);
+                onChange({});
+              }}
+              hitSlop={10}
+              accessibilityRole="button"
+            >
+              <Text className="font-body text-sm font-bold" style={{ color: currentScene().subInk }}>
+                ← start over
+              </Text>
+            </Pressable>
+          </View>
         )}
       </View>
     </View>
