@@ -47,3 +47,11 @@ Pause everything: `select cron.unschedule('crystal-reminders');`
 
 ## Link tag (2026-12-16)
 The button link carries `?ref=reminder&kind=` (streak, milestone, notes, mail_sent, gift_recipient) so PostHog can count visits from emails. Takes effect once the function is deployed.
+
+## Plain style (2026-12-19)
+Becky's party invite landed in Gmail's Promotions tab, so every email now looks like a note from a person:
+- From "Gigi at Crystal <hello@crystal.gigihsu.com>". The `REMINDER_FROM_PERSON` secret can override it; the old `REMINDER_FROM` secret is no longer read.
+- White background, normal text, one plain text link, signed "Gigi". No colored boxes, banners, emoji headers or big buttons.
+- Party emails are written in Gigi's voice ("I'm hosting a Christmas Sticker Party in Crystal..."). Subjects: "Come to my Christmas sticker party?", "Ana and Sam are going. Are you?", "You drew a friend for Secret Santa", "The party's open", "Last day of the party". The last-day email says Fondue just opened (only Fondue opens on day 3).
+- The "Stop these emails" link and the List-Unsubscribe header stay. Gmail expects them.
+- Deployed from the Supabase dashboard (Edge Functions, send-reminders, Code, Deploy updates). "Verify JWT" stays off.

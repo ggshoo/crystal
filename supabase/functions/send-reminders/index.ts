@@ -10,7 +10,13 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const SB = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
-const FROM = Deno.env.get("REMINDER_FROM") ?? "Crystal <hello@crystal.gigihsu.com>";
+// From a person, not a brand (2026-12-19): Gmail sorts mail that looks like a
+// note from someone into Primary, and mail that looks like an ad into Promotions.
+const FROM = Deno.env.get("REMINDER_FROM_PERSON") ?? "Gigi at Crystal <hello@crystal.gigihsu.com>";
+// Plain look shared by every email: no colored boxes, no big buttons, one text link.
+const BODY = "font-family:-apple-system,Helvetica,Arial,sans-serif;font-size:15px;line-height:1.55;color:#222;max-width:520px";
+const LINK = "color:#6B3FA0";
+const FOOT = "font-size:12px;color:#888;margin:22px 0 0";
 const APP = Deno.env.get("APP_URL") ?? "https://crystal.gigihsu.com";
 const SEND_HOUR = 15;
 
@@ -88,16 +94,15 @@ function email(name: string | null, subject: string, extra: string | null, day: 
   const l = lineFor(day);
   const plainLine = l.text.replace(/<br>/g, " / ").replace(/<[^>]+>/g, "");
   const plainBy = l.by.replace(/<[^>]+>/g, "");
-  const html = `<div style="font-family:Georgia,serif;max-width:460px;margin:0 auto;padding:24px;color:#2E2416;background:#FFF9EE;border-radius:18px">
-<p style="font-size:17px;margin:0 0 6px">${hi}</p>
-<p style="font-size:20px;line-height:1.35;margin:0 0 ${extra ? 6 : 18}px">${subject}</p>
-${extra ? `<p style="font-size:15px;line-height:1.5;color:#6B5B45;margin:0 0 18px">${extra}</p>` : ""}
-<p style="font-size:16px;line-height:1.55;font-style:italic;color:#4A3B28;margin:0 0 4px;padding-left:12px;border-left:3px solid #D9C7E8">${l.text}</p>
-<p style="font-size:13px;color:#8A7A66;margin:0 0 22px;padding-left:15px">${l.by}</p>
-<p style="margin:0 0 24px"><a href="${link}" style="display:inline-block;background:#8E5CB8;color:#fff;text-decoration:none;font-family:Helvetica,Arial,sans-serif;font-weight:700;padding:12px 22px;border-radius:22px">${button}</a></p>
-<p style="font-family:Helvetica,Arial,sans-serif;font-size:12px;color:#8A7A66;margin:0">Crystal \u{1F347}${unsub ? ` \u00b7 <a href="${unsub}" style="color:#8A7A66">Stop these emails</a>` : ""}</p></div>`;
+  const html = `<div style="${BODY}">
+<p style="margin:0 0 12px">${hi}</p>
+<p style="margin:0 0 12px">${subject}${extra ? ` ${extra}` : ""}</p>
+<p style="margin:0 0 12px;font-style:italic;color:#444">${l.text}<br><span style="font-style:normal;font-size:13px;color:#777">${l.by}</span></p>
+<p style="margin:0 0 12px"><a href="${link}" style="${LINK}">${button}</a></p>
+<p style="margin:0">Gigi</p>
+${unsub ? `<p style="${FOOT}"><a href="${unsub}" style="color:#888">Stop these emails</a></p>` : ""}</div>`;
   const plainExtra = extra ? "\n" + extra.replace(/<br>/g, "\n").replace(/<[^>]+>/g, "") : "";
-  const text = `${hi}\n\n${subject}${plainExtra}\n\n${plainLine}\n(${plainBy})\n\n${button}: ${link}${unsub ? `\n\nStop these emails: ${unsub}` : ""}`;
+  const text = `${hi}\n\n${subject}${plainExtra}\n\n${plainLine}\n(${plainBy})\n\n${button}: ${link}\n\nGigi${unsub ? `\n\nStop these emails: ${unsub}` : ""}`;
   return { subject, html, text };
 }
 
@@ -183,14 +188,13 @@ function partyEmail(name: string | null, m: PartyMail, unsub: string | null) {
   const link = `${APP}${m.path}${m.path.includes("?") ? "&" : "?"}ref=party&kind=${m.kind}`;
   const first = firstName(name);
   const hi = first ? `Hi ${first},` : "Hi,";
-  const html = `<div style="font-family:Georgia,serif;max-width:460px;margin:0 auto;padding:26px 24px;color:#FFF7EC;background:#2B2A5E;border-radius:18px">
-<p style="font-family:Helvetica,Arial,sans-serif;font-size:11px;letter-spacing:2px;color:#FFD86B;margin:0 0 10px;font-weight:700">THE CHRISTMAS STICKER PARTY \u{1F384}</p>
-<p style="font-size:17px;margin:0 0 6px;color:#E8DDF5">${hi}</p>
-<p style="font-size:22px;line-height:1.3;margin:0 0 8px">${m.subject}</p>
-<p style="font-size:15px;line-height:1.5;color:#E8DDF5;margin:0 0 22px">${m.extra}</p>
-<p style="margin:0 0 24px"><a href="${link}" style="display:inline-block;background:#B5443A;color:#fff;text-decoration:none;font-family:Helvetica,Arial,sans-serif;font-weight:700;padding:12px 22px;border-radius:22px">${m.button}</a></p>
-<p style="font-family:Helvetica,Arial,sans-serif;font-size:12px;color:#B9AFD6;margin:0">Crystal \u{1F347}${unsub ? ` · <a href="${unsub}" style="color:#B9AFD6">Stop these emails</a>` : ""}</p></div>`;
-  const text = `${hi}\n\n${m.subject}\n${m.extra.replace(/<[^>]+>/g, "")}\n\n${m.button}: ${link}${unsub ? `\n\nStop these emails: ${unsub}` : ""}`;
+  const html = `<div style="${BODY}">
+<p style="margin:0 0 12px">${hi}</p>
+<p style="margin:0 0 12px">${m.extra}</p>
+<p style="margin:0 0 12px"><a href="${link}" style="${LINK}">${m.button}</a></p>
+<p style="margin:0">Gigi</p>
+${unsub ? `<p style="${FOOT}"><a href="${unsub}" style="color:#888">Stop these emails</a></p>` : ""}</div>`;
+  const text = `${hi}\n\n${m.extra.replace(/<br>/g, "\n").replace(/<[^>]+>/g, "")}\n\n${m.button}: ${link}\n\nGigi${unsub ? `\n\nStop these emails: ${unsub}` : ""}`;
   return { subject: m.subject, html, text };
 }
 
@@ -221,31 +225,31 @@ async function partyMailFor(party: Party, userId: string, today: string, checked
   const dates = "Sat, Dec 26 to Mon, Dec 28";
   if (today === party.invite_on && !me) {
     const n = await names(going);
-    return { mail: { subject: "You're invited to The Christmas Sticker Party", extra: `${dates}. Games, giggles, gifts, and glühwein. Come and see.${n.length ? `<br>${joinNames(n)} ${n.length === 1 ? "is" : "are"} already going.` : ""}`, button: "Open invitation", path: "/party/invite", kind: "party_invite" } };
+    return { mail: { subject: "Come to my Christmas sticker party?", extra: `I'm hosting a Christmas Sticker Party in Crystal, ${dates}. There are games, gifts and a Secret Santa swap.${n.length ? ` ${joinNames(n)} ${n.length === 1 ? "is" : "are"} already going.` : ""}`, button: "See the invitation", path: "/party/invite", kind: "party_invite" } };
   }
   if (today === addDay(party.invite_on, 2) && !me && going.length) {
     const n = await names(going);
-    return { mail: { subject: `${joinNames(n)} ${n.length === 1 ? "is" : "are"} going. Are you?`, extra: `The Christmas Sticker Party opens ${dates}. It needs 3 friends to say yes.`, button: "Open invitation", path: "/party/invite", kind: "party_nudge" } };
+    return { mail: { subject: `${joinNames(n)} ${n.length === 1 ? "is" : "are"} going. Are you?`, extra: `They said yes to the Christmas Sticker Party in Crystal, ${dates}. It needs 3 friends to happen, so I hope you'll come too.`, button: "See the invitation", path: "/party/invite", kind: "party_nudge" } };
   }
   if (me && !me.santa_emailed_at && going.length >= 3 && today < party.starts_on) {
-    return { mail: { subject: "You drew a friend for Secret Santa", extra: `3 friends are going, so the swap is on. Wrap a sticker and add a note by Wed, Dec 23.`, button: "Wrap a gift", path: "/party/wrap", kind: "party_santa" }, santa: true };
+    return { mail: { subject: "You drew a friend for Secret Santa", extra: `Enough friends said yes, so the Secret Santa swap is on. Pick a sticker to wrap for your friend and add a short note by Wed, Dec 23.`, button: "Wrap a gift", path: "/party/wrap", kind: "party_santa" }, santa: true };
   }
   if (me && today === party.starts_on && !checkedInToday) {
-    return { mail: { subject: "The party's open. Check in to walk in.", extra: "Your friends are at The Christmas Sticker Party. Check in today, then walk right in.", button: "Check in", path: "/", kind: "party_open" } };
+    return { mail: { subject: "The party's open", extra: "The Christmas Sticker Party is open today. Check in first, then walk right in. Your friends are already there.", button: "Check in", path: "/", kind: "party_open" } };
   }
   if (me && today === party.ends_on) {
     const { count } = await SB.from("party_card").select("slot", { count: "exact", head: true }).eq("party_id", party.id).eq("user_id", userId).neq("slot", "prize");
-    return { mail: { subject: `Last day: your party card is ${count ?? 0} of 9`, extra: "2 more booths just opened. Points and the card close at midnight, your time.", button: "Back to the party", path: "/party", kind: "party_last" } };
+    return { mail: { subject: "Last day of the party", extra: `Today is the last day. Your party card is ${count ?? 0} of 9. Fondue just opened, and points and the card close at midnight, your time.`, button: "Back to the party", path: "/party", kind: "party_last" } };
   }
   return null;
 }
 
 const PARTY_SAMPLES: PartyMail[] = [
-  { subject: "You're invited to The Christmas Sticker Party", extra: "Sat, Dec 26 to Mon, Dec 28. Games, giggles, gifts, and glühwein. Come and see.<br>Ana and Sam are already going.", button: "Open invitation", path: "/party/invite", kind: "party_invite" },
-  { subject: "Ana and Sam are going. Are you?", extra: "The Christmas Sticker Party opens Sat, Dec 26 to Mon, Dec 28. It needs 3 friends to say yes.", button: "Open invitation", path: "/party/invite", kind: "party_nudge" },
-  { subject: "You drew a friend for Secret Santa", extra: "3 friends are going, so the swap is on. Wrap a sticker and add a note by Wed, Dec 23.", button: "Wrap a gift", path: "/party/wrap", kind: "party_santa" },
-  { subject: "The party's open. Check in to walk in.", extra: "Your friends are at The Christmas Sticker Party. Check in today, then walk right in.", button: "Check in", path: "/", kind: "party_open" },
-  { subject: "Last day: your party card is 7 of 9", extra: "2 more booths just opened. Points and the card close at midnight, your time.", button: "Back to the party", path: "/party", kind: "party_last" },
+  { subject: "Come to my Christmas sticker party?", extra: "I'm hosting a Christmas Sticker Party in Crystal, Sat, Dec 26 to Mon, Dec 28. There are games, gifts and a Secret Santa swap. Ana and Sam are already going.", button: "See the invitation", path: "/party/invite", kind: "party_invite" },
+  { subject: "Ana and Sam are going. Are you?", extra: "They said yes to the Christmas Sticker Party in Crystal, Sat, Dec 26 to Mon, Dec 28. It needs 3 friends to happen, so I hope you'll come too.", button: "See the invitation", path: "/party/invite", kind: "party_nudge" },
+  { subject: "You drew a friend for Secret Santa", extra: "Enough friends said yes, so the Secret Santa swap is on. Pick a sticker to wrap for your friend and add a short note by Wed, Dec 23.", button: "Wrap a gift", path: "/party/wrap", kind: "party_santa" },
+  { subject: "The party's open", extra: "The Christmas Sticker Party is open today. Check in first, then walk right in. Your friends are already there.", button: "Check in", path: "/", kind: "party_open" },
+  { subject: "Last day of the party", extra: "Today is the last day. Your party card is 7 of 9. Fondue just opened, and points and the card close at midnight, your time.", button: "Back to the party", path: "/party", kind: "party_last" },
 ];
 
 Deno.serve(async (req) => {
