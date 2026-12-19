@@ -299,7 +299,7 @@ export function SoupKitchen() {
     const r = await donatePoints();
     if (r.ok) {
       setCommunity(r.totalCents);
-      setMsg({ text: "You turned 50 points into a $5 donation to the Varwick Warming Center.", good: true });
+      setMsg({ text: "Your 50 points added $1 from Crystal to the Varwick Warming Center.", good: true });
     } else setMsg({ text: r.message, good: false });
     await reload();
     setBusy(null);
@@ -315,7 +315,7 @@ export function SoupKitchen() {
       setOwned((v) => v.filter((x) => x !== id));
       setSelected(null);
       setCommunity(r.totalCents);
-      setMsg({ text: "Your sticker became a $1 donation to the Varwick Warming Center.", good: true });
+      setMsg({ text: "Your sticker added $1 from Crystal to the Varwick Warming Center.", good: true });
     } else setMsg({ text: r.message, good: false });
     await reload();
     setBusy(null);
@@ -334,7 +334,7 @@ export function SoupKitchen() {
     setBusy(null);
   };
 
-  const pointsLabel = busy === "points" ? "Donating…" : pointsDonated ? "You've already donated" : `Donate 50 points → $5 (you have ${points ?? "…"})`;
+  const pointsLabel = busy === "points" ? "Donating…" : pointsDonated ? "You've already donated" : `Give 50 points → Crystal adds $1 (you have ${points ?? "…"})`;
   return (
     <BoothShell booth="soup" line={donatedAny ? "Did you know? Boxing Day is December 26, the day after Christmas." : "Welcome to the Varwick Soup Kitchen. Give what you can, warm the community, and make a soup sticker after you donate."}>
       <View className="items-center rounded-3xl px-5 py-6" style={{ backgroundColor: RED }}>
@@ -347,7 +347,7 @@ export function SoupKitchen() {
       {got && <EarnedSticker slot="soup" />}
       <Card>
         <Kicker color={RED}>Today at the kitchen</Kicker>
-        <Body style={{ marginTop: 6 }}>50 points becomes $5 for the Varwick Warming Center, once per guest. Or donate one sticker per day for $1. Donations are recorded in the community total.</Body>
+        <Body style={{ marginTop: 6 }}>Give 50 points and Crystal puts $1 toward the Varwick Warming Center, once per guest. Give one sticker a day and Crystal puts in another $1. You never pay anything: you only give points and stickers.</Body>
         {loadError && <Body style={{ marginTop: 8, color: RED }}>{donationError("schema cache")}</Body>}
       </Card>
       <Card>
@@ -359,7 +359,7 @@ export function SoupKitchen() {
         </View>
       </Card>
       <Card>
-        <Kicker color={RED}>Donate a sticker → $1</Kicker>
+        <Kicker color={RED}>Give a sticker → Crystal adds $1</Kicker>
         <Body style={{ marginTop: 6, color: SUB }}>Donate one earned daily sticker per day. It leaves your collection when donated.</Body>
         {stickerDonatedToday ? (
           <Body style={{ marginTop: 8, color: SUB }}>You already donated a sticker today. Come back tomorrow to donate another.</Body>

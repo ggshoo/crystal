@@ -30,7 +30,7 @@ Last updated 2026-12-15. Keep this file current when the way we work changes.
 
 ## Supabase
 - Project ref `mtnallsztrulbrmbvbpf` (named "krystal" in the dashboard). Separate from KYNW's project.
-- Migrations live in `supabase/migrations/` and are run by hand in the SQL Editor. The latest is `028`, so the next one is `029`. Write them so they can be run twice safely (`if not exists`, `create or replace`).
+- Migrations live in `supabase/migrations/` and are run by hand in the SQL Editor. The latest is `030`, so the next one is `031`. Write them so they can be run twice safely (`if not exists`, `create or replace`).
 - Ask before any change that deletes or rewrites data. For analytics, read-only aggregate queries only.
 - Edge Function `send-reminders` (emails): deploy with `supabase functions deploy send-reminders --no-verify-jwt --project-ref mtnallsztrulbrmbvbpf`. Keep `--no-verify-jwt`; the unsubscribe link needs it.
 - Hourly jobs (pg_cron): `crystal-reminders` (emails) and `crystal-posthog-deletions`.
