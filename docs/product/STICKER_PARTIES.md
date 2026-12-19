@@ -70,7 +70,7 @@ Points are a shared market currency, not a separate jackpot for each game. New g
 
 ## Varwick Soup Kitchen donations (2026-12-17)
 - Migration 024 had never been run, so the donation, trivia entry and ornament functions were missing ("Could not find the function ... in the schema cache"). 024 and then 027 were run on 2026-12-17. Run them in that order on any new database.
-- 027 replaces 024's donation pieces. Rules: one points donation per guest per party (50 points to $5, taken from the server points ledger); any number of sticker donations, each day's sticker once ($1); one customer soup bowl a market day after any donation; the party card's soup slot needs a bowl.
+- 027 replaces 024's donation pieces. Rules: one points donation per guest per party (50 points to $5, taken from the server points ledger); one $1 sticker donation per guest per market day after migration 029, with each earned sticker eligible only once; one customer soup bowl a market day after any donation; the party card's soup slot needs a bowl.
 - Daily sticker ids are `daily:YYYY-MM-DD` or `daily:YYYY-MM-DD:N` (a picked design). Donations are keyed on the day (`party_donations.sticker_day`), so a day can't be donated twice under different ids. `owns_daily` checks for a check-in on that day in any time zone and that the day wasn't donated. A sticker given to a friend or wrapped for Secret Santa can't be donated.
 - Donations take a per-guest lock and have unique indexes, so double taps and parallel requests can't donate twice or overspend.
 - Guests read only their own donations; the community total comes from `party_community_donations`. The Soup Kitchen loads everything from `party_soup_state`.

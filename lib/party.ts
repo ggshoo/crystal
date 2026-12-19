@@ -323,6 +323,7 @@ export function donationError(raw: string | null | undefined): string {
   const m = (raw ?? "").toLowerCase();
   if (m.includes("not_enough_points") || m.includes("not enough points")) return "You need 50 points first. Play a game at the market to earn more.";
   if (m.includes("already_donated_points") || m.includes("already donated points")) return "You already turned 50 points into a donation. Thank you!";
+  if (m.includes("daily_sticker_donation_limit")) return "You already donated a sticker today. Come back tomorrow to donate another.";
   if (m.includes("already_donated_sticker") || m.includes("already donated")) return "That day's sticker was already donated.";
   if (m.includes("sticker_given_away")) return "That sticker was given to a friend, so it can't be donated.";
   if (m.includes("sticker_not_owned") || m.includes("invalid_sticker") || m.includes("not owned")) return "That sticker is no longer in your collection.";
@@ -338,6 +339,7 @@ export function donationError(raw: string | null | undefined): string {
 export type SoupState = {
   points: number;
   pointsDonated: boolean;
+  stickerDonatedToday: boolean;
   donatedAny: boolean;
   /** Days ("YYYY-MM-DD") whose daily sticker I donated. */
   donatedDays: Set<string>;
@@ -349,10 +351,11 @@ export type SoupState = {
 export async function soupState(): Promise<SoupState | null> {
   const { data, error } = await supabase.rpc("party_soup_state", { p_party: PARTY_ID });
   if (error || !data) return null;
-  const d = data as { points: number; points_donated: boolean; donated_any: boolean; donated_days: string[]; community_cents: number; crafted_today: boolean };
+  const d = data as { points: number; points_donated: boolean; sticker_donated_today?: boolean; donated_any: boolean; donated_days: string[]; community_cents: number; crafted_today: boolean };
   return {
     points: Number(d.points ?? 0),
     pointsDonated: !!d.points_donated,
+    stickerDonatedToday: !!d.sticker_donated_today,
     donatedAny: !!d.donated_any,
     donatedDays: new Set(d.donated_days ?? []),
     communityCents: Number(d.community_cents ?? 0),
