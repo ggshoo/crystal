@@ -506,10 +506,29 @@ export const SLOT_STICKER: Record<string, string> = {
 };
 export const partyStickerId = (slug: string) => `party:${PARTY_ID}:${slug}`;
 
+export async function getPhotoStripEvent(id: string): Promise<PartyEvent | null> {
+  const { data } = await supabase.from("party_events")
+    .select("id, user_id, kind, booth, target, data, created_at")
+    .eq("id", id).eq("party_id", PARTY_ID).eq("kind", "booth_strip").maybeSingle();
+  return data as PartyEvent | null;
+}
+
+async function mySnapshotId(): Promise<string> {
+  const me = (await supabase.auth.getUser()).data.user?.id;
+  if (!me) return partyStickerId("snapshot");
+  const { data } = await supabase.from("party_events")
+    .select("id").eq("party_id", PARTY_ID).eq("user_id", me).eq("kind", "booth_strip")
+    .not("data->frames", "is", null)
+    .order("created_at", { ascending: false }).limit(1).maybeSingle();
+  return data?.id ? `${partyStickerId("snapshot")}:${data.id}` : partyStickerId("snapshot");
+}
+
 /** Every party sticker I've earned: card slots, the prize and Cocoa Cabin trades. */
 export async function myPartyStickers(): Promise<string[]> {
   const [card, trades] = await Promise.all([myCard(), myTrades()]);
   const ids = [...card].map((s) => SLOT_STICKER[s]).filter(Boolean).map(partyStickerId);
+  const snapshot = ids.indexOf(partyStickerId("snapshot"));
+  if (snapshot !== -1) ids[snapshot] = await mySnapshotId();
   for (const t of trades) ids.push(partyStickerId(`cabin-${t}`));
   return ids;
 }

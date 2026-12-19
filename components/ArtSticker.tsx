@@ -1,11 +1,15 @@
 import { decorInfo, decorKind, decorSvg, isDecor } from "@/lib/decor";
+import { useEffect, useState } from "react";
 import { View } from "react-native";
 import { SvgXml } from "react-native-svg";
 
+import { PhotoStrip } from "@/components/party/PhotoStrip";
 import { NoteCard } from "@/components/NoteCard";
 import { Sticker } from "@/components/Sticker";
 import { noteInfo } from "@/lib/noteStickers";
 import { stickerById } from "@/lib/book";
+import { getPhotoStripEvent, partyStickerId } from "@/lib/party";
+import { readPhotoStrip } from "@/lib/photoStrip";
 import type { StickerKind } from "@/lib/stickers";
 
 /**
@@ -20,6 +24,20 @@ export function artBox(id: string, size: number, wide = 1): { w: number; h: numb
   }
   const s = Math.round(size * (stickerById(id)?.scale ?? 1));
   return { w: s, h: s };
+}
+
+function SnapshotSticker({ eventId, size, fallback }: { eventId: string; size: number; fallback: string }) {
+  const [loaded, setLoaded] = useState<{ id: string; strip: ReturnType<typeof readPhotoStrip> } | null>(null);
+  useEffect(() => {
+    let active = true;
+    void getPhotoStripEvent(eventId).then((event) => {
+      if (active) setLoaded({ id: eventId, strip: event && readPhotoStrip(event.data) });
+    }).catch(() => {});
+    return () => { active = false; };
+  }, [eventId]);
+
+  const strip = loaded?.id === eventId ? loaded.strip : null;
+  return strip ? <PhotoStrip {...strip} width={size * 0.44} /> : <SvgXml xml={fallback} width={size} height={size} />;
 }
 
 export function ArtSticker({
@@ -61,10 +79,14 @@ export function ArtSticker({
   const art = stickerById(id);
   // Scenes and big things are drawn larger, small things smaller (unless `plain`).
   const size = Math.round(base * (plain ? 1 : (art?.scale ?? 1)));
+  const snapshotPrefix = `${partyStickerId("snapshot")}:`;
+  const snapshotEvent = id.startsWith(snapshotPrefix) ? id.slice(snapshotPrefix.length) : null;
   return (
     <View
       style={{
         width: size,
+        alignItems: "center",
+        justifyContent: "center",
         height: size,
         opacity: silhouette ? 0.22 : blurred ? 0.4 : 1,
         ...(blurred ? ({ filter: "blur(2.5px) saturate(0.5)" } as object) : {}),
@@ -73,7 +95,7 @@ export function ArtSticker({
       }}
     >
       {/* overflow visible: a drawing that reaches past its frame isn't cut off (2026-12-15) */}
-      {art ? <SvgXml xml={bare ? art.svg.replace(/<circle cx="50" cy="50" r="45" fill="none" stroke="url\(#gold[^"]*\)" stroke-width="5"\/>/, "") : art.svg} width={size} height={size} style={{ overflow: "visible" }} /> : <Sticker kind={id as StickerKind} size={size} cutout />}
+      {snapshotEvent && art && !silhouette ? <SnapshotSticker eventId={snapshotEvent} size={size} fallback={art.svg} /> : art ? <SvgXml xml={bare ? art.svg.replace(/<circle cx="50" cy="50" r="45" fill="none" stroke="url\(#gold[^"]*\)" stroke-width="5"\/>/, "") : art.svg} width={size} height={size} style={{ overflow: "visible" }} /> : <Sticker kind={id as StickerKind} size={size} cutout />}
     </View>
   );
 }

@@ -155,20 +155,23 @@ export const stickerFor = (slot: string) => partyStickerId(SLOT_STICKER[slot]);
 
 /** Friends who said yes to the party, with their grapes. */
 export function useFriendsHere(me: string | undefined) {
-  const [list, setList] = useState<(Grape & { id: string })[]>([]);
+  const [result, setResult] = useState<{ owner: string; friends: Grape[] } | null>(null);
   useEffect(() => {
     if (!me) return;
-    void (async () => {
-      const [g, gr] = await Promise.all([guests(), friendGrapes()]);
-      setList(
-        g
-          .filter((x) => x.user_id !== me)
-          .map((x) => gr.get(x.user_id))
-          .filter((x): x is Grape => !!x),
-      );
-    })();
+    let active = true;
+    void Promise.all([guests(), friendGrapes()]).then(([guestsHere, grapes]) => {
+      if (!active) return;
+      const friends = guestsHere
+        .filter((guest) => guest.user_id !== me)
+        .map((guest) => grapes.get(guest.user_id))
+        .filter((grape): grape is Grape => !!grape);
+      setResult({ owner: me, friends });
+    }).catch(() => {
+      if (active) setResult({ owner: me, friends: [] });
+    });
+    return () => { active = false; };
   }, [me]);
-  return list;
+  return result && result.owner === me ? result.friends : null;
 }
 
 /** Pick one friend at the party. */

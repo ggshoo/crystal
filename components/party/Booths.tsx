@@ -7,6 +7,7 @@ import { SvgXml } from "react-native-svg";
 import { ArtSticker } from "@/components/ArtSticker";
 import { CandleStand, PER_STAND, StandPager, standOf } from "@/components/party/CandleStand";
 import { BoothShell, EarnedSticker, FriendPicker, useEarn, useFriendsHere } from "@/components/party/BoothShell";
+import { PhotoStrip } from "@/components/party/PhotoStrip";
 import { WearingGrape, type Outfit } from "@/components/WearingGrape";
 import { MayorGuide } from "@/components/party/MayorGuide";
 import { Body, Btn, Card, GOLD, INK, Kicker, NAVY, RED, SUB } from "@/components/party/ui";
@@ -14,6 +15,7 @@ import { earnedDaily, stickerById, stickerDayOf } from "@/lib/book";
 import { giftsFromMe } from "@/lib/social";
 import { fetchAllEntries } from "@/lib/history";
 import { addEvent, donatePoints, donateSticker, donationError, events, getMarketLook, hangOrnament, hasCustomStickerToday, loadParty, makeCustomSticker, makeSoupSticker, myCard, myGifts, myPoints, mySanta, myTrades, openGift, setMarketLook, soupState, treeOrnaments, type PartyEvent, type SantaGift, thankSanta, trade } from "@/lib/party";
+import { expressionIntensity, PHOTO_EXPRESSIONS, PHOTO_PROPS, type PhotoExpressionId, type PhotoFrame, type PhotoPropId } from "@/lib/photoStrip";
 import { PARTY_STICKER } from "@/lib/partyArt";
 import { COCOA_SHOP } from "@/lib/partyEconomy";
 import { setQuiet } from "@/lib/partySound";
@@ -176,7 +178,7 @@ function ForAFriend({
   bg?: string;
 }) {
   const me = useMe();
-  const friends = useFriendsHere(me?.id);
+  const friends = useFriendsHere(me?.id) ?? [];
   const { got, claim } = useEarn();
   const { list, reload } = useBoothEvents(kind);
   const [pick, setPick] = useState<string | null>(null);
@@ -541,30 +543,6 @@ export function Fondue() {
 }
 
 // ─── Sticker Booth: dressing room, then four timed photos ──────────────────
-const PHOTO_PROPS = [
-  { id: "santa-hat", label: "Santa hat", icon: "🎩", outfit: ["santa"] as Outfit[] },
-  { id: "gold-chain", label: "Gold chain", icon: "⛓️", outfit: ["chain"] as Outfit[] },
-  { id: "round-glasses", label: "Round glasses", icon: "👓", outfit: ["glasses"] as Outfit[] },
-  { id: "reindeer-headband", label: "Reindeer headband", icon: "🦌", outfit: ["antlers"] as Outfit[] },
-  { id: "red-nose", label: "Reindeer red nose", icon: "🔴", outfit: ["nose"] as Outfit[] },
-] as const;
-type PhotoPropId = (typeof PHOTO_PROPS)[number]["id"];
-
-const PHOTO_EXPRESSIONS = [
-  { id: "happy", label: "Happy", emoji: "😊", primary: "happy" },
-  { id: "excited", label: "Excited", emoji: "🥳", primary: "anticipation" },
-  { id: "surprised", label: "Surprised", emoji: "😮", primary: "surprise" },
-  { id: "trusting", label: "Trusting", emoji: "🤗", primary: "trust" },
-  { id: "nervous", label: "Nervous", emoji: "😬", primary: "fear" },
-  { id: "grumpy", label: "Grumpy", emoji: "😠", primary: "anger" },
-  { id: "pensive", label: "Pensive", emoji: "😔", primary: "sad", intensity: "pensiveness" },
-  { id: "silly", label: "Silly", emoji: "😝", primary: "disgust" },
-] as const;
-type PhotoExpressionId = (typeof PHOTO_EXPRESSIONS)[number]["id"];
-type PhotoExpression = (typeof PHOTO_EXPRESSIONS)[number];
-const expressionIntensity = (item: PhotoExpression) => ("intensity" in item ? item.intensity : undefined);
-type StripFriend = Pick<Grape, "id" | "name" | "color" | "sticker" | "x" | "y">;
-
 const BACKS = ["#B5443A", "#4E7E5C", "#2B2A5E", "#F2D27A"];
 export function StickerBooth() {
   const me = useMe();
@@ -574,7 +552,12 @@ export function StickerBooth() {
   const [props, setProps] = useState<PhotoPropId[]>([]);
   const [expression, setExpression] = useState<PhotoExpressionId>(PHOTO_EXPRESSIONS[0].id);
   const [back, setBack] = useState(BACKS[0]);
-  const [photos, setPhotos] = useState<{ props: PhotoPropId[]; expression: PhotoExpressionId; friends: StripFriend[] }[]>([]);
+  const [photos, setPhotos] = useState<PhotoFrame[]>([]);
+  const [saving, setSaving] = useState(false);
+  const [saveStage, setSaveStage] = useState<"capture" | "claim" | "done">("capture");
+  const [saveError, setSaveError] = useState(false);
+  const [capturedFriends, setCapturedFriends] = useState<string[]>([]);
+  const shooting = useRef(false);
   const [countdown, setCountdown] = useState<number | null>(null);
   const [keepLook, setKeepLook] = useState<boolean | null>(null);
   const propsRef = useRef<PhotoPropId[]>([]);
@@ -623,14 +606,44 @@ export function StickerBooth() {
 
   const randomExpression = () => PHOTO_EXPRESSIONS[Math.floor(Math.random() * PHOTO_EXPRESSIONS.length)].id;
 
-  const randomFriends = () => [...friends].sort(() => Math.random() - 0.5).slice(0, 2).map(({ id, name, color, sticker, x, y }) => ({ id, name, color, sticker, x, y }));
+  const randomFriends = () => {
+    const pool = [...(friends ?? [])];
+    return Array.from({ length: Math.min(2, pool.length) }, () =>
+      pool.splice(Math.floor(Math.random() * pool.length), 1)[0]
+    );
+  };
+
+  const saveStrip = async (frames: PhotoFrame[], friendIds: string[]) => {
+    setSaving(true);
+    setSaveError(false);
+    try {
+      if (saveStage === "capture") {
+        const saved = await addEvent(me.id, "booth_strip", "booth", null, {
+          back, frames, friends: friendIds, photos: frames.length,
+        });
+        if (!saved) {
+          setSaveError(true);
+          return;
+        }
+        setSaveStage("claim");
+      }
+      const earned = await claim("booth");
+      setSaveError(earned === null);
+      if (earned !== null) setSaveStage("done");
+    } catch {
+      setSaveError(true);
+    } finally {
+      setSaving(false);
+    }
+  };
 
   const take = async () => {
-    if (countdown !== null || photos.length === 4) return;
+    if (!friends || shooting.current || photos.length === 4) return;
+    shooting.current = true;
     setPhotos([]);
     setKeepLook(null);
     const stripFriends = randomFriends();
-    const captured: { props: PhotoPropId[]; expression: PhotoExpressionId; friends: StripFriend[] }[] = [];
+    const captured: PhotoFrame[] = [];
     for (let i = 0; i < 4; i += 1) {
       // The first frame starts with the user's choices. Every later frame gets
       // a playful random remix, which can still be changed during its timer.
@@ -651,12 +664,24 @@ export function StickerBooth() {
           if (left <= 0) { clearInterval(timer); resolve(); }
         }, 1000);
       });
-      const photo = { props: [...propsRef.current], expression: expressionRef.current, friends: stripFriends };
+      const photo = {
+        color: profile?.color,
+        sticker: profile?.sticker,
+        x: profile?.x,
+        y: profile?.y,
+        props: [...propsRef.current],
+        expression: expressionRef.current,
+        friends: stripFriends.map(({ color, sticker, x, y }) => ({
+          color, sticker, x, y, props: randomProps(), expression: randomExpression(),
+        })),
+      };
       captured.push(photo);
       setPhotos((current) => [...current, photo]);
     }
-    await addEvent(me.id, "booth_strip", "booth", null, { props: captured.map((photo) => photo.props), expression: captured.map((photo) => photo.expression), back, friends: stripFriends.map((friend) => friend.id), photos: captured.length });
-    await claim("booth");
+    const friendIds = stripFriends.map(({ id }) => id);
+    setCapturedFriends(friendIds);
+    await saveStrip(captured, friendIds);
+    shooting.current = false;
   };
 
   const selectedExpression = PHOTO_EXPRESSIONS.find((item) => item.id === expression) ?? PHOTO_EXPRESSIONS[0];
@@ -667,7 +692,7 @@ export function StickerBooth() {
       {got && <EarnedSticker slot="booth" />}
       <Card>
         <Kicker color={RED}>How the sticker booth works</Kicker>
-        <Body style={{ marginTop: 6 }}>1. Start with your current grape profile. 2. Choose up to 2 of 5 props. 3. Pick 1 of 8 expressions. 4. Take 4 photos, with a 4-second countdown before each one. 5. Two party friends are chosen at random to join your strip.</Body>
+        <Body style={{ marginTop: 6 }}>1. Start with your current grape profile. 2. Choose up to 2 of 5 props. 3. Pick 1 of 8 expressions. 4. Take 4 photos, with a 4-second countdown before each one. 5. Up to two friends who joined the party are picked at random, with new props and expressions in each photo.</Body>
         <Body style={{ marginTop: 6, fontSize: 12, color: SUB }}>During the large countdown, change the highlighted props or expression if you want a different pose before that photo is captured. The first photo uses your choices; the next photos get random prop and expression remixes. One strip can be earned each party day.</Body>
       </Card>
       <Card>
@@ -700,31 +725,11 @@ export function StickerBooth() {
             </Text>
           </View>
         )}
-        <View className="mt-3 flex-row justify-center" style={{ gap: 5 }}>
-          {[0, 1, 2, 3].map((i) => (
-            <View key={i} style={{ width: 62, height: 116, borderRadius: 10, backgroundColor: back, alignItems: "center", justifyContent: "flex-start", paddingTop: 7, borderWidth: 3, borderColor: "#fff", transform: [{ rotate: `${(i - 1.5) * 2}deg` }] }}>
-              {photos[i] ? (
-                <WearingGrape
-                  color={profile?.color}
-                  sticker={profile?.sticker}
-                  x={profile?.x}
-                  y={profile?.y}
-                  size={34}
-                  outfit={photos[i].props.flatMap((id) => PHOTO_PROPS.find((item) => item.id === id)?.outfit ?? [])}
-                  emotionPrimary={(PHOTO_EXPRESSIONS.find((item) => item.id === photos[i].expression) ?? PHOTO_EXPRESSIONS[0]).primary}
-                  plutchikEmotion={expressionIntensity(PHOTO_EXPRESSIONS.find((item) => item.id === photos[i].expression) ?? PHOTO_EXPRESSIONS[0])}
-                />
-              ) : (
-                <View style={{ width: 43, height: 56 }} />
-              )}
-              {photos[i] && <View className="mt-1 flex-row items-end justify-center" style={{ gap: 1 }}>
-                {photos[i].friends.map((friend) => <WearingGrape key={friend.id} color={friend.color} sticker={friend.sticker} x={friend.x} y={friend.y} size={20} />)}
-              </View>}
-              {photos[i] && <Text className="mt-1 font-body text-[8px] font-extrabold" style={{ color: "#FFF3DD" }} numberOfLines={1}>{(PHOTO_EXPRESSIONS.find((item) => item.id === photos[i].expression) ?? PHOTO_EXPRESSIONS[0]).label}</Text>}
-              {!!photos[i]?.friends.length && <Text className="mt-1 font-body text-[7px] font-bold" style={{ color: "#FFF3DD" }} numberOfLines={1}>{photos[i].friends.map((friend) => friend.name.split(" ")[0]).join(" + ")}</Text>}
-            </View>
-          ))}
-        </View>
+        {photos.length === 4 && (
+          <View className="mt-3 items-center">
+            <PhotoStrip frames={photos} back={back} width={176} />
+          </View>
+        )}
         {photos.length < 4 && (
           <>
             <Text className="mt-4 text-center font-body text-xs font-bold" style={{ color: INK }}>Choose up to 2 props</Text>
@@ -743,13 +748,19 @@ export function StickerBooth() {
             </View>
             <View className="mt-3 flex-row justify-center" style={{ gap: 8 }}>
               {BACKS.map((b) => (
-                <Pressable key={b} onPress={() => setBack(b)} style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: b, borderWidth: back === b ? 3 : 1, borderColor: back === b ? INK : "#E2D7C4" }} />
+                <Pressable key={b} disabled={countdown !== null} onPress={() => setBack(b)} style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: b, borderWidth: back === b ? 3 : 1, borderColor: back === b ? INK : "#E2D7C4" }} />
               ))}
             </View>
             <View style={{ marginTop: 14 }}>
-              <Btn label="Start the 4-photo strip 📸" onPress={() => void take()} disabled={countdown !== null} />
+              <Btn label={friends ? "Start the 4-photo strip 📸" : "Loading party friends…"} onPress={() => void take()} disabled={!friends || countdown !== null} />
             </View>
           </>
+        )}
+        {saveError && (
+          <View className="mt-3 items-center" style={{ gap: 8 }}>
+            <Body center>We couldn’t save your photo sticker. Try again to keep this strip.</Body>
+            <Btn label="Retry save" disabled={saving} onPress={() => void saveStrip(photos, capturedFriends)} />
+          </View>
         )}
         {photos.length === 4 && keepLook === null && <View className="mt-4" style={{ gap: 8 }}><Body center>Keep the final props and expression on your grape for the rest of the market day?</Body><View className="flex-row justify-center" style={{ gap: 8 }}><Btn label="Keep the look" onPress={() => { setKeepLook(true); void setMarketLook(me.id, { outfit: selectedOutfit, expressionPrimary: selectedExpression.primary, plutchikEmotion: "intensity" in selectedExpression ? selectedExpression.intensity : undefined }); }} /><Btn label="Just the strip" color={NAVY} onPress={() => { setKeepLook(false); void setMarketLook(me.id, null); }} /></View></View>}
         {keepLook !== null && <Body center style={{ marginTop: 10, fontSize: 12, color: SUB }}>{keepLook ? "Your market-day look is set." : "Your look stays in the photo strip only."}</Body>}

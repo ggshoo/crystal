@@ -1,6 +1,8 @@
 import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import { Pressable, Text, View } from "react-native";
+import { ArtSticker } from "@/components/ArtSticker";
+import { stickerById } from "@/lib/book";
 import { SvgXml } from "react-native-svg";
 
 import { Body, Btn, Card, GOLD, INK, Kicker, Loading, PartyScreen, SUB, Title } from "@/components/party/ui";
@@ -47,6 +49,7 @@ export default function CardScreen() {
         {CARD_SLOTS.map((s) => {
           const has = card.has(s.slot);
           const a = PARTY_STICKER[SLOT_STICKER[s.slot]];
+          const snapshot = s.slot === "booth" ? bag.find((id) => id.split(":")[2] === "snapshot") : undefined;
           const open = st ? boothOpen(st.party, s.booth, st.day) : true;
           const opensOn = st?.party.booth_days?.[s.booth];
           return (
@@ -56,7 +59,7 @@ export default function CardScreen() {
               style={{ width: "31%", backgroundColor: has ? "#FFF9EE" : "rgba(255,249,238,0.82)", borderRadius: 18, padding: 10, alignItems: "center", minHeight: 150 }}
             >
               <View style={{ width: 60, height: 60, borderRadius: 30, backgroundColor: has ? "#fff" : "#EFE6D6", alignItems: "center", justifyContent: "center", borderWidth: has ? 0 : 2, borderStyle: "dashed", borderColor: "#D9CDB8" }}>
-                {a && <SvgXml xml={a.svg} width={48} height={48} style={{ opacity: has ? 1 : 0.25 }} />}
+                {snapshot ? <ArtSticker id={snapshot} size={48} /> : a && <SvgXml xml={a.svg} width={48} height={48} style={{ opacity: has ? 1 : 0.25 }} />}
               </View>
               <Text className="mt-2 text-center font-body text-[13px] font-bold" style={{ color: INK }}>
                 {s.name}
@@ -92,7 +95,7 @@ export default function CardScreen() {
         <Text className="font-body text-[11px] font-bold uppercase" style={{ color: GOLD, letterSpacing: 1.5 }}>Christmas bag</Text>
         <Text className="mt-1 font-display text-xl" style={{ color: "#FFF7EC" }}>{bag.length ? `${bag.length} market sticker${bag.length === 1 ? "" : "s"}` : "Your market stickers will appear here"}</Text>
         <Body style={{ marginTop: 4, color: "#E8DDF5", fontSize: 13 }}>Stickers you earn at booths and trade for at Cocoa Cabin show up in your Sticker Collection too.</Body>
-        {!!bag.length && <View className="mt-3 flex-row flex-wrap" style={{ gap: 6 }}>{bag.slice(0, 12).map((id) => <View key={id} className="rounded-full px-2 py-1" style={{ backgroundColor: "rgba(255,255,255,0.14)" }}><Text className="font-body text-[11px] font-bold" style={{ color: "#FFF7EC" }}>{id.split(":").pop()?.replaceAll("-", " ")}</Text></View>)}</View>}
+        {!!bag.length && <View className="mt-3 flex-row flex-wrap" style={{ gap: 6 }}>{bag.slice(0, 12).map((id) => <View key={id} className="rounded-full px-2 py-1" style={{ backgroundColor: "rgba(255,255,255,0.14)" }}><Text className="font-body text-[11px] font-bold" style={{ color: "#FFF7EC" }}>{stickerById(id)?.name ?? id.split(":")[2]?.replaceAll("-", " ")}</Text></View>)}</View>}
       </Card>
       <Card style={{ marginTop: 16 }}>
         <Body style={{ fontSize: 13, color: SUB }}>
