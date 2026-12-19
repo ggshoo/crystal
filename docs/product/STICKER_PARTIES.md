@@ -55,6 +55,7 @@ The Mayor's answers are stored in Supabase for admins only, never in PostHog. Pa
 - The raclette game is called Raclette Rush (2026-12-17). The booth is still Vermont Raclette.
 - Raclette Rush shows your plate big at the top, above the orders (2026-12-19): what is on it, what to add next, and "Ready! Tap to serve." Tapping it serves, like the hatch.
 - On the web, arrow keys walk your grape one station at a time (the station it stands on gets a gold outline) and Space or Enter works that station (2026-12-19). Clicking still works.
+- Raclette Rush scoring (2026-12-19): each order is 10 points; serving a wrong or unfinished plate costs 10 points, flashes the kitchen red and shows "−10". The plate shows only at the top; the hatch takes two cells of the bottom row. The sticker needs 10 net orders in one run (100 points), checked on the server by migration 031 (`best >= 10`). The server still pays 3 market points a net order, up to 60.
 
 ## Market point economy (2026-12-17)
 
