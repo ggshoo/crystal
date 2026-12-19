@@ -724,6 +724,8 @@ function Home() {
                       <HomeSlot
                         kind="mail_goal"
                         icon="★"
+                        // Exactly the welcome card's inside width on phones (2026-12-19).
+                        width={Math.min(420, winWidth - 48) - 48}
                         title={`Physical Sticker Challenge (${mailGoal.kind === "total" ? `${mailGoal.goal} check-ins` : `${mailGoal.goal}-day streak`})`}
                         sub={
                           mailGoal.kind === "total"
@@ -983,7 +985,7 @@ function CornerButton({
 
 
 /** The one quiet slot under the greeting (2026-12-15). */
-function HomeSlot({ kind, icon, title, sub, tint, onPress }: { kind: HomeSlotKind; icon: string | React.ReactNode; title: string; sub: string; tint: string; onPress: () => void }) {
+function HomeSlot({ kind, icon, title, sub, tint, onPress, width }: { kind: HomeSlotKind; icon: string | React.ReactNode; title: string; sub: string; tint: string; onPress: () => void; width?: number }) {
   // Seen once each time it appears; tapped on press (2026-12-16).
   useEffect(() => {
     trackHomeSlotSeen(kind);
@@ -996,7 +998,7 @@ function HomeSlot({ kind, icon, title, sub, tint, onPress }: { kind: HomeSlotKin
       }}
       accessibilityRole="button"
       className="mt-5 w-full max-w-sm flex-row items-center rounded-2xl px-3.5 py-3 hover:scale-[1.02]"
-      style={{ gap: 12, backgroundColor: "rgba(255,255,255,0.85)", borderWidth: 1.5, borderColor: `${tint}40` }}
+      style={{ gap: 12, backgroundColor: "rgba(255,255,255,0.85)", borderWidth: 1.5, borderColor: `${tint}40`, ...(width ? { width, maxWidth: width } : {}) }}
     >
       <View className="items-center justify-center rounded-full" style={{ width: 40, height: 40, backgroundColor: `${tint}22` }}>
         {typeof icon === "string" ? <Text style={{ fontSize: 19, color: tint, fontWeight: "800" }}>{icon}</Text> : icon}
