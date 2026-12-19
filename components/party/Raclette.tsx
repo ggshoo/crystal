@@ -259,6 +259,40 @@ export function Raclette() {
           </View>
         </View>
 
+        {/* Your plate, big and at the top (2026-12-19), so you can always see
+            what's on it. Tapping it serves, like the hatch. */}
+        <Pressable
+          onPress={() => playing && act("serve")}
+          disabled={!playing}
+          accessibilityRole="button"
+          accessibilityLabel={ready ? "Serve the plate" : "Your plate"}
+          className="mt-2 flex-row items-center rounded-2xl"
+          style={{ backgroundColor: "#FFF7EC", borderWidth: 3, borderColor: ready ? "#4E7E5C" : INK, paddingVertical: 4, paddingRight: 10, gap: 4 }}
+        >
+          <View style={{ width: Math.min(190, W * 0.5), alignItems: "center" }}>
+            <View style={{ transform: [{ scale: Math.min(190, W * 0.5) / 170 }] }}>
+              <Plate parts={plate} />
+            </View>
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text className="font-body text-xs font-extrabold" style={{ color: RED, letterSpacing: 1 }}>
+              YOUR PLATE
+            </Text>
+            <Text className="font-body text-sm font-extrabold" style={{ color: INK }}>
+              {plate.length ? plate.map((p) => `${PART[p].icon} ${PART[p].label}`).join("  ") : "Empty"}
+            </Text>
+            <Text className="mt-0.5 font-body text-xs font-bold" style={{ color: ready ? "#3F6B4C" : SUB }}>
+              {ready
+                ? `${DISH[plateDish()!].name}. Ready! Tap to serve.`
+                : !plate.length
+                  ? "Grab a base from a crate."
+                  : plate[0] === "flatbread" && !(plate.includes("meat") && plate.includes("jam"))
+                    ? "Add meat and jam, then raclette."
+                    : "Scrape the raclette on top."}
+            </Text>
+          </View>
+        </Pressable>
+
         {/* The order rail. */}
         <View className="mt-2 flex-row" style={{ gap: 6, minHeight: 92, paddingHorizontal: 2 }}>
           {playing ? (
