@@ -1,4 +1,5 @@
 import { Text, View } from "react-native";
+import { roboto } from "@/lib/fonts";
 
 import type { NoteInfo } from "@/lib/noteStickers";
 
@@ -46,9 +47,9 @@ export function NoteCard({ info, size, full }: { info?: NoteInfo; size: number; 
           transform: [{ rotate: "-4deg" }],
         }}
       />
-      <Text style={{ fontFamily: "Roboto_Medium", fontSize: fs, lineHeight: Math.round(fs * 1.3), color: "#2E2416" }}>{body}</Text>
+      <Text style={{ ...roboto("500"), fontSize: fs, lineHeight: Math.round(fs * 1.3), color: "#2E2416" }}>{body}</Text>
       {info && (
-        <Text numberOfLines={1} style={{ marginTop: Math.round(fs * 0.35), fontFamily: "Roboto_Bold", fontSize: Math.max(6, fs - 2), color: "#8E5CB8" }}>
+        <Text numberOfLines={1} style={{ marginTop: Math.round(fs * 0.35), ...roboto("700"), fontSize: Math.max(6, fs - 2), color: "#8E5CB8" }}>
           — {info.from} · {info.date}
         </Text>
       )}

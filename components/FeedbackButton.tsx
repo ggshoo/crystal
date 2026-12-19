@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { roboto } from "@/lib/fonts";
 import {
   KeyboardAvoidingView,
   Modal,
@@ -85,7 +86,7 @@ export function FeedbackButton({ aboveTabBar = false }: Props) {
           <Text
             style={{
               color: scene.ink,
-              fontFamily: "Roboto_Bold",
+              ...roboto("700"),
               fontSize: 12,
             }}
           >
@@ -139,7 +140,7 @@ export function FeedbackButton({ aboveTabBar = false }: Props) {
                   <Text
                     style={{
                       color: "#2E2416",
-                      fontFamily: "Roboto_Bold",
+                      ...roboto("700"),
                       fontSize: 24,
                     }}
                   >
@@ -148,7 +149,7 @@ export function FeedbackButton({ aboveTabBar = false }: Props) {
                   <Text
                     style={{
                       color: "#6B5B44",
-                      fontFamily: "Roboto_Medium",
+                      ...roboto("500"),
                       fontSize: 14,
                       lineHeight: 20,
                       marginTop: 4,
@@ -189,7 +190,7 @@ export function FeedbackButton({ aboveTabBar = false }: Props) {
                       <Text
                         style={{
                           color: selected ? "#FFFFFF" : "#5C3B75",
-                          fontFamily: "Roboto_Bold",
+                          ...roboto("700"),
                           fontSize: 13,
                         }}
                       >
@@ -220,7 +221,7 @@ export function FeedbackButton({ aboveTabBar = false }: Props) {
                   borderRadius: 16,
                   padding: 14,
                   color: "#2E2416",
-                  fontFamily: "Roboto_Medium",
+                  ...roboto("500"),
                   fontSize: 15,
                   lineHeight: 22,
                 }}
@@ -232,7 +233,7 @@ export function FeedbackButton({ aboveTabBar = false }: Props) {
                     color: notice.startsWith("Something")
                       ? "#A94B3D"
                       : "#5C3B75",
-                    fontFamily: "Roboto_Bold",
+                    ...roboto("700"),
                     fontSize: 13,
                     lineHeight: 18,
                     marginTop: 10,
@@ -254,7 +255,7 @@ export function FeedbackButton({ aboveTabBar = false }: Props) {
                   <Text
                     style={{
                       color: "#6B5B44",
-                      fontFamily: "Roboto_Bold",
+                      ...roboto("700"),
                       fontSize: 14,
                     }}
                   >
@@ -273,7 +274,7 @@ export function FeedbackButton({ aboveTabBar = false }: Props) {
                   <Text
                     style={{
                       color: "#FFFFFF",
-                      fontFamily: "Roboto_Bold",
+                      ...roboto("700"),
                       fontSize: 14,
                     }}
                   >

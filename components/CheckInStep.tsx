@@ -1,4 +1,5 @@
 import { useRouter } from "expo-router";
+import { roboto } from "@/lib/fonts";
 import { ReactNode, useEffect, useRef, useState } from "react";
 import { PanResponder, Platform, Pressable, Text, View, useWindowDimensions } from "react-native";
 
@@ -168,7 +169,7 @@ export function CheckInStep({
               <View className="mb-5 items-center" style={{ minHeight: 96 }}>
                 {pending !== undefined ? (
                   <>
-                    <Text className="font-body" style={{ color: scene.ink, fontSize: 64, lineHeight: 70, fontFamily: "Roboto_Bold" }}>
+                    <Text className="font-body" style={{ color: scene.ink, fontSize: 64, lineHeight: 70, ...roboto("700") }}>
                       {pending}
                     </Text>
                     <Text className="font-display text-2xl font-medium" style={{ color: scene.subInk }}>
