@@ -1,4 +1,4 @@
-import { View } from "react-native";
+import { Text, View } from "react-native";
 
 import { WearingGrape } from "@/components/WearingGrape";
 import { expressionIntensity, PHOTO_EXPRESSIONS, PHOTO_PROPS, type PhotoFrame, type PhotoPose } from "@/lib/photoStrip";
@@ -22,11 +22,14 @@ function Portrait({ pose, size }: { pose: PhotoPose; size: number }) {
 
 export function PhotoStrip({ frames, back, width }: { frames: PhotoFrame[]; back: string; width: number }) {
   const edge = width * 0.045;
+  // Who jumped in, written along the bottom like a photo booth stamp.
+  const names = (frames[0]?.friends ?? []).map((f) => f.name?.trim()).filter(Boolean) as string[];
+  const caption = width >= 100 && names.length ? `with ${names.join(" & ")}` : "";
   return (
     <View
       accessible
       accessibilityLabel={`Photo booth strip, ${frames.length} of 4 photos`}
-      style={{ width, padding: edge, paddingBottom: edge * 2.3, gap: edge * 0.65, backgroundColor: "#FFF9EC", borderRadius: edge * 0.6 }}
+      style={{ width, padding: edge, paddingBottom: edge * (width >= 100 ? 3.2 : 2.3), gap: edge * 0.65, backgroundColor: "#FFF9EC", borderRadius: edge * 0.6 }}
     >
       {Array.from({ length: 4 }, (_, index) => {
         const frame = frames[index];
@@ -45,6 +48,11 @@ export function PhotoStrip({ frames, back, width }: { frames: PhotoFrame[]; back
           </View>
         );
       })}
+      {!!caption && (
+        <Text numberOfLines={1} style={{ position: "absolute", left: edge, right: edge, bottom: edge * 0.45, textAlign: "center", fontSize: Math.max(9, width * 0.055), fontWeight: "800", color: "#6B5B4E" }}>
+          {caption}
+        </Text>
+      )}
     </View>
   );
 }
