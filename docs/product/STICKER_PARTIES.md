@@ -77,3 +77,9 @@ Points are a shared market currency, not a separate jackpot for each game. New g
 - Guests read only their own donations; the community total comes from `party_community_donations`. The Soup Kitchen loads everything from `party_soup_state`.
 - Server errors are short codes (`not_enough_points`, `already_donated_points`, `sticker_not_owned`, ...) and `donationError` in `lib/party.ts` turns them into plain words. Raw Supabase errors never show.
 - A donated sticker leaves the sticker book (tray and pages), the Secret Santa wrap list, the grape sticker picker and the Soup Kitchen list.
+
+## Pay to play (2026-12-19, migration 032)
+- Every game costs 10 points to play: Skating, Ornament Match, Raclette Rush and Trivia. The server records each paid play (`party_plays`); a score only counts against an unused paid play of the same game from the last 2 hours, used once.
+- Giving a sticker at the Varwick Soup Kitchen gives the guest 50 points, and Crystal gives $1 to the Varwick Warming Center. Still one sticker a day. Giving 50 points once still adds another $1.
+- First visit: after Mayor Vienka's guide, everyone lands at the Community Center. Its "Start here" card points to the Soup Kitchen. The guide has a "Start at the Soup Kitchen" page.
+- Each game's start button says "· 10 points" and shows your points. With fewer than 10, it says how many you need and links to the Soup Kitchen.

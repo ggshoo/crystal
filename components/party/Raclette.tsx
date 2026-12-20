@@ -4,11 +4,12 @@ import Svg, { Circle, Ellipse, G, Path, Rect } from "react-native-svg";
 
 import { BoothShell, EarnedSticker, useEarn } from "@/components/party/BoothShell";
 import { Leaderboard, ResultCard } from "@/components/party/Games";
+import { PlayFee, usePoints } from "@/components/party/PlayFee";
 import { Body, Btn, Card, INK, Kicker, RED, SUB } from "@/components/party/ui";
 import { WearingGrape } from "@/components/WearingGrape";
 import { type Grape, myGrape } from "@/lib/grape";
 import { PARTY_ECONOMY } from "@/lib/partyEconomy";
-import { submitScore } from "@/lib/party";
+import { startGame, submitScore } from "@/lib/party";
 import { useAuthStore } from "@/store/useAuthStore";
 
 /**
@@ -80,6 +81,8 @@ export function Raclette() {
   const me = useAuthStore((st) => st.user);
   const [look, setLook] = useState<Grape | null>(null);
   const [playing, setPlaying] = useState(false);
+  const { points, setPoints, refresh } = usePoints();
+  const paying = useRef(false);
   const [left, setLeft] = useState(SECONDS);
   const [served, setServed] = useState(0);
   const [missed, setMissed] = useState(0);
@@ -175,7 +178,14 @@ export function Raclette() {
     Animated.timing(melt, { toValue: 1, duration: MELT_MS, easing: Easing.linear, useNativeDriver: false }).start(({ finished }) => finished && setMelted(true));
   };
 
-  const start = () => {
+  const start = async () => {
+    // 10 points to play (2026-12-19).
+    if (paying.current) return;
+    paying.current = true;
+    const paid = await startGame("cheese");
+    paying.current = false;
+    if (typeof paid === "string") return refresh();
+    setPoints(paid);
     const t = Date.now();
     servedRef.current = 0;
     missedRef.current = 0;
@@ -203,6 +213,7 @@ export function Raclette() {
     const net = Math.max(0, n - wrongRef.current);
     const r = await submitScore("cheese", "", net);
     setOver({ n, wrong: wrongRef.current, missed: missedRef.current, pts: r?.points_earned ?? null });
+    if (r) setPoints(r.points_total);
     if (net >= STICKER_ORDERS) await claim("cheese");
     setKey((k) => k + 1);
   };
@@ -444,7 +455,8 @@ export function Raclette() {
 
         {!playing && (
           <View style={{ marginTop: 10 }}>
-            <Btn label={over ? "Play Raclette Rush again" : "Start Raclette Rush (1 minute)"} onPress={start} />
+            <Btn label={`${over ? "Play Raclette Rush again" : "Start Raclette Rush (1 minute)"} · ${PARTY_ECONOMY.gameEntry} points`} onPress={() => void start()} />
+            <PlayFee points={points} />
           </View>
         )}
       </Card>
@@ -469,7 +481,7 @@ export function Raclette() {
             over.n - over.wrong >= STICKER_ORDERS ? "That's 10 orders: the raclette sticker is yours!" : `Serve ${STICKER_ORDERS} orders in one run (100 points) to earn the sticker.`,
           ].join(" ")}
           pointsEarned={over.pts}
-          onAgain={start}
+          onAgain={() => void start()}
         />
       )}
       <Leaderboard game="cheese" unit={(n) => `${n * ORDER_PTS} pts`} refreshKey={key} />
