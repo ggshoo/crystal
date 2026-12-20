@@ -123,14 +123,17 @@ function OutfitShapes({ outfit }: { outfit?: Outfit[] }) {
     {has("nose") && <Circle cx="50" cy="96" r="6" fill="#C8352E" stroke="#2A1E30" strokeWidth={1.8} />}
     {has("beard") && (
       <G stroke="#2A1E30" strokeWidth={2.2} strokeLinejoin="round">
-        <Path d="M24 96 Q22 116 35 123 Q42 129 50 127 Q58 129 65 123 Q78 116 76 96 Q70 104 62 103 Q56 108 50 106 Q44 108 38 103 Q30 104 24 96 Z" fill="#FFFFFF" />
+        <Path d="M31 103 Q27 118 37 124 Q44 129 50 127 Q56 129 63 124 Q73 118 69 103 Q64 109 57 107 Q53 111 50 110 Q47 111 43 107 Q36 109 31 103 Z" fill="#FFFFFF" />
       </G>
     )}
     {has("sign") && (
-      <G>
-        <Rect x="47" y="114" width="6" height="16" fill="#8A6446" stroke="#2A1E30" strokeWidth={1.8} />
-        <Rect x="8" y="98" width="84" height="20" rx="4" fill="#FFF9EC" stroke="#B5443A" strokeWidth={2.6} />
-        <SvgText x="50" y="112" textAnchor="middle" fontSize="11" fontWeight="800" fill="#B5443A">Merry Christmas</SvgText>
+      // Held off to the right and tilted, inside the grape's own box so it
+      // never covers a friend standing beside it in the photo strip.
+      <G transform="rotate(-12 77 68)">
+        <Rect x="75" y="76" width="4" height="40" rx="1.5" fill="#8A6446" stroke="#2A1E30" strokeWidth={1.4} />
+        <Rect x="56" y="54" width="42" height="26" rx="4" fill="#FFF9EC" stroke="#B5443A" strokeWidth={2.4} />
+        <SvgText x="77" y="65" textAnchor="middle" fontSize="8.5" fontWeight="800" fill="#B5443A">Merry</SvgText>
+        <SvgText x="77" y="75" textAnchor="middle" fontSize="8" fontWeight="800" fill="#4E7E5C">Christmas</SvgText>
       </G>
     )}
     </>
@@ -146,8 +149,8 @@ const PROP_BOX: Partial<Record<Outfit, string>> = {
   nose: "40 86 20 20",
   chain: "20 98 60 26",
   scarf: "12 100 76 32",
-  beard: "20 92 60 40",
-  sign: "6 96 88 26",
+  beard: "24 98 52 34",
+  sign: "50 46 52 72",
 };
 
 /** Crystal: one prop on its own, with no grape (photo booth, 2026-12-20). */
