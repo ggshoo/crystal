@@ -127,3 +127,4 @@ Points are a shared market currency, not a separate jackpot for each game. New g
 - The "Just now" friend feed under the map is gone.
 - The party card has "What you did", grouped by day (newest open, tap a day to open it): games with net points (the 10 to play and what you won on one line), Soup Kitchen gifts, Cocoa Cabin trades, card stickers, candles, fondue sticks and sticker strips. Built from your own `party_points`, `party_card` and `party_events` rows (`lib/partyActivity.ts`).
 - Phones: the map's top is one slim row (back, day and square name, sound, ⭐ points, 🎟 card). The square goes nearly edge to edge and as tall as the screen allows, and the square switch buttons sit on the bottom of the map.
+- Each square has its own look (2026-12-20, option A): Market Square is warm cobblestones with red, gold and green bunting; Village Green is a lawn with snowy hills behind and a white picket fence in front (`squareLook` in `components/party/PlazaMap.tsx`).
