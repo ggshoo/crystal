@@ -195,3 +195,44 @@ union all
 select 'mail tracker (039) columns', exists (
   select 1 from information_schema.columns
   where table_schema = 'public' and table_name = 'mail_requests' and column_name = 'delivered_at');
+
+
+-- 10. Signed-in accounts only (guests were test accounts), one row per account.
+--     No names, emails or ids: just dates and counts. Gigi's own account has admin = true.
+--     last4wks = check-in days in each of the last 4 weeks, oldest first.
+with real as (
+  select u.id, coalesce(pr.is_admin,false) admin, coalesce(pr.tz,'America/New_York') tz, pr.email_reminders rem, pr.reminder_ignored ign, u.created_at signup
+  from auth.users u left join public.profiles pr on pr.id=u.id
+  where not coalesce(u.is_anonymous,false)
+), days as (
+  select distinct c.user_id, (c.occurred_at at time zone r.tz)::date as day
+  from public.daily_checkins c join real r on r.id=c.user_id
+), per as (
+  select r.*, min(d.day) first_day, max(d.day) last_day, count(d.day) n,
+    count(*) filter (where d.day >= current_date-6) wk0,
+    count(*) filter (where d.day between current_date-13 and current_date-7) wk1,
+    count(*) filter (where d.day between current_date-20 and current_date-14) wk2,
+    count(*) filter (where d.day between current_date-27 and current_date-21) wk3
+  from real r left join days d on d.user_id=r.id group by r.id, r.admin, r.tz, r.rem, r.ign, r.signup
+)
+select json_agg(t order by t.first_day nulls last)::text from (
+select p.admin, p.signup::date as signup, p.first_day, p.last_day, current_date - p.last_day days_since, p.n total_days,
+  p.wk3||'/'||p.wk2||'/'||p.wk1||'/'||p.wk0 as last4wks,
+  (select max(g) from (select day - lag(day) over (order by day) g from days d where d.user_id=p.id) x) longest_gap,
+  s.current_streak, s.longest_streak,
+  (select count(*) from public.journal_entries j where j.user_id=p.id and coalesce(j.sensation,j.meaning,j.helpfulness) is not null) journals,
+  (select count(*) from public.friendships f where f.status='accepted' and (f.requester=p.id or f.addressee=p.id)) friends,
+  (select count(*) from public.notes n where n.from_user=p.id) notes_sent,
+  (select count(*) from public.notes n where n.to_user=p.id) notes_got,
+  (select count(*) from public.notes n where n.to_user=p.id and n.read_at is null) notes_unread,
+  (select case when jsonb_typeof(sp.placed)='array' then jsonb_array_length(sp.placed) end from public.sticker_pages sp where sp.user_id=p.id) stickers_placed,
+  (select to_char(sp.updated_at,'MM-DD') from public.sticker_pages sp where sp.user_id=p.id) book_edited,
+  (select count(*) from public.challenge_entries ce where ce.user_id=p.id) chal_joined,
+  (select count(*) from public.challenge_entries ce where ce.user_id=p.id and ce.completed_at is not null) chal_done,
+  (select count(*) from public.sticker_gifts g where g.from_user=p.id) gifts_sent,
+  exists(select 1 from public.party_guests g where g.user_id=p.id) party_rsvp,
+  (select count(*) from public.party_events e where e.user_id=p.id) party_events,
+  p.rem reminders_on, p.ign reminders_ignored,
+  (select string_agg(to_char(h,'FM00'),',') from (select distinct extract(hour from c.occurred_at at time zone p.tz)::int h from public.daily_checkins c where c.user_id=p.id order by 1) hh) hours
+from per p left join public.user_stats s on s.user_id=p.id
+) t;

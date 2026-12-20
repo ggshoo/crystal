@@ -69,7 +69,36 @@ Where possible, test a fix with `experimentVariant()` ([#19](https://github.com/
 
 ## Findings
 
-### 2026-12-19 (first run, all-time data)
+### 2026-12-19, signed-in accounts only (query 10)
+Gigi says the 13 guests were test accounts, so this looks only at the 5 real accounts: Gigi plus 4 people (A to D, oldest first). Weeks run Monday to Sunday.
+
+| | Check-in days | Last 4 weeks | Last check-in | Friends | Notes sent / got | Stickers placed | Party RSVP |
+|---|---|---|---|---|---|---|---|
+| Gigi | 17 | 1 / 3 / 5 / 5 | Dec 19 | 5 | 7 / 3 | 51 | yes |
+| A (since June) | 4 | 0 / 2 / 0 / 1 | Dec 16 | 1 | 1 / 0 | 5 | no |
+| B (Dec 2) | 8 | 0 / 2 / 3 / 3 | Dec 19 | 3 | 1 / 2 | 8 | yes |
+| C (Dec 9) | 3 | 0 / 0 / 3 / 0 | Dec 13 | 3 | 2 / 3, **2 unread** | 6 | no |
+| D (Dec 9) | 8 | 0 / 0 / 4 / 4 | Dec 17 | 4 | 2 / 4 | 11 | no |
+
+- **Real use isn't dropping.** People checking in per week, real accounts only: 3, 4, 4. The fall from 8 to 4 was the test guests.
+- **One person has stopped: C.** Three days in a row Dec 9 to 13, then nothing for a week, with 2 notes from friends still unread.
+- **D may be slipping.** Checked in 4 of 7 days for two weeks, last on Dec 17.
+- **Friends are the value.** Every real account has friends, sends notes and places stickers. Nobody else has finished a challenge yet.
+- **Nobody journals.** 0 journal lines for all 5 accounts, Gigi too. People use the quick check-in and skip the writing.
+- **No set time.** Each person checks in at many different hours (7 AM to midnight), so one 3 PM reminder may miss most of them.
+- **`reminder_ignored` is 0 for everyone,** so the counter may not be working. Check it before judging emails.
+- **Party:** only Gigi and B have RSVPed. A, C and D haven't yet.
+
+**What this means:** with 4 real people, the problem is mostly **how few people use Crystal**, more than people leaving. Asking these 4 directly will teach more than any chart.
+
+**Next steps:**
+1. Message C (and maybe D) yourself. C has 2 unread notes waiting, which is a friendly reason to come back.
+2. Get A, C and D to the party. The Dec 21 nudge email helps, and a personal ask helps more.
+3. Ask all 4 one question: what do you like, and what would make you open it every day?
+4. Look at the journal step: make it lighter, or ask if people want it at all.
+5. To grow, the best channel is friends. Make inviting a friend easy right after sign-up.
+
+### 2026-12-19 (first run, all-time data, guests included)
 Small numbers, so read these as leads, not proof. Gigi's own account is in them.
 - **18 people have ever checked in. 13 of them are guests** (no account).
 - **People checking in per week:** 8 (week of Nov 30), 6 (Dec 7), 4 (Dec 14). That is the drop.
