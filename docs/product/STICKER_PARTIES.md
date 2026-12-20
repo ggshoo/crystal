@@ -93,7 +93,8 @@ Points are a shared market currency, not a separate jackpot for each game. New g
 ## Trivia Tent deck (2026-12-19)
 - 50 questions per level (`lib/partyTriviaBank.ts`). Each game is 10 questions (`lib/triviaDeck.ts`): ones you haven't seen yet, then the deck starts over once all 50 are used. Seen questions are kept on the device, per account and level. Answers are shuffled every game (before, the right answer was always first on Hard).
 - Four Hard questions that were wrong or unclear were replaced (the O Come, All Ye Faithful composer, the "not stated" suit color, the Saturnalia evergreen, and the Jingle Bells Thanksgiving claim). Only add new questions to the end of a list.
-- Still 5 right for the Trivia Star sticker, and 5 or 10 points a right answer.
+- 5 or 10 points a right answer.
+- Trivia Star sticker: 8 of 10 right in one game, either level (was 5; migration 036, 2026-12-20). The client check is `TRIVIA_STICKER_AT` in `lib/triviaDeck.ts`.
 
 ## Market look and fewer words (2026-12-20)
 - Elf band (`components/party/ElfBand.tsx`): three elves (drum, fiddle, horn) in the top left of the map and every booth. While market music plays they play along with floating notes and a bubble says "playing Jingle Bells…" or "playing Christmas music…". With no music (:30 to :44, or sound off) they stand still and the bubble hides. On wide screens they sit in the window's corner; on phones, above the back button. `lib/partySound.ts` tells listeners which song is on (`onMusic`).
@@ -101,3 +102,7 @@ Points are a shared market currency, not a separate jackpot for each game. New g
 - Booth hosts are 3 times bigger on the web (216 instead of 72) and a little bigger on phones (96).
 - Every booth that pays points shows a gold "⭐ how to earn" line at the top (`POINTS_RULE` in `components/party/PlayFee.tsx`: Skating, Raclette, Toy Workshop, Trivia, Soup Kitchen). Its (i) shows the cost and the 120-a-day cap. When a game's scoring changes, change its line there. Raclette's in-game counter is now "🧀 kitchen pts" so it isn't mixed up with market ⭐ points.
 - Fewer words: a host's line shows its first sentence and the rest is behind an (i) (`Info` in `components/party/ui.tsx`, tap to open, hover on the web). Longer how-tos on the Gift Tree, Soup Kitchen, Community Center, Skating and Raclette moved behind (i) buttons.
+
+## Christmas Sticker Craft (2026-12-20)
+- Eight base stickers, the same every day, in the sticker book's cute style (`lib/craftBases.ts`): chili afro hot dog, K-pop mic, Christmas bee, turtle costume baby, bag salad, kimchi running shoe, horse-hippo, grizzly in a big tee. They replace the old emoji bases that changed by day.
+- Undo steps back one change (a stroke, a base pick, or Clear). Still one sticker a market day.

@@ -9,6 +9,8 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { TRIVIA_BANK, type TriviaQuestion } from "@/lib/partyTriviaBank";
 
 export const TRIVIA_PER_GAME = 10;
+/** Right answers needed in one game for the Trivia Star sticker (2026-12-20, was 5). Matches migration 036. */
+export const TRIVIA_STICKER_AT = 8;
 type Level = "easy" | "hard";
 const key = (uid: string, level: Level) => `crystal.trivia.seen.${uid}.${level}`;
 

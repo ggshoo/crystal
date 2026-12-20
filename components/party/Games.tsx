@@ -8,7 +8,7 @@ import { WearingGrape } from "@/components/WearingGrape";
 import { PARTY_ECONOMY } from "@/lib/partyEconomy";
 import { loadParty, startGame, startTrivia, type Game, leaderboard, type LeaderRow, submitScore } from "@/lib/party";
 import { type TriviaQuestion } from "@/lib/partyTriviaBank";
-import { dealTrivia, TRIVIA_PER_GAME } from "@/lib/triviaDeck";
+import { dealTrivia, TRIVIA_PER_GAME, TRIVIA_STICKER_AT } from "@/lib/triviaDeck";
 import { useAuthStore } from "@/store/useAuthStore";
 
 /** Crystal — the party games and their leaderboards (2026-12-16). */
@@ -225,7 +225,7 @@ export function TriviaTent() {
       const r = await submitScore("trivia", lv, n);
       setDone({ right: n, pts: r?.points_earned ?? null });
       if (r) setPoints(r.points_total);
-      if (n >= 5) await claim("trivia");
+      if (n >= TRIVIA_STICKER_AT) await claim("trivia");
       setBoard(lv);
       setKey((k) => k + 1);
     },
@@ -281,7 +281,7 @@ export function TriviaTent() {
   };
   const cur = qs[q];
   return (
-    <BoothShell booth="trivia" line={`Step right up! Each game costs ${PARTY_ECONOMY.triviaEntry} points. Choose a level and try a fresh random set of Christmas questions.`}>
+    <BoothShell booth="trivia" line={`Get ${TRIVIA_STICKER_AT} of ${TRIVIA_PER_GAME} right for the Trivia Star!`}>
       {got && <EarnedSticker slot="trivia" />}
       {level && cur ? (
         <Card>
@@ -327,7 +327,7 @@ export function TriviaTent() {
             <Btn label={`Hard · ${PARTY_ECONOMY.triviaEntry} point entry · 12 seconds`} color={RED} onPress={() => begin("hard")} />
           </View>
           <PlayFee points={points} />
-          <Body style={{ marginTop: 8, fontSize: 13, color: SUB }}>Each game is {TRIVIA_PER_GAME} questions, picked from 50 per level. You won't get a repeat until you've seen all 50. Get 5 right at either level for the Trivia Star sticker. All market games share a {PARTY_ECONOMY.dailyGameCap}-point rolling 24-hour cap.</Body>
+          <Body style={{ marginTop: 8, fontSize: 13, color: SUB }}>{TRIVIA_PER_GAME} questions a game. No repeats until you've seen all 50.</Body>
         </Card>
       )}
       {!level && (
@@ -343,10 +343,10 @@ export function TriviaTent() {
               <Text className="mt-1 font-body text-xs font-bold" style={{ color: INK }}>+{PARTY_ECONOMY.triviaHardPerAnswer} points per correct answer</Text>
             </View>
           </View>
-          <Body style={{ marginTop: 10, fontSize: 13, color: SUB }}>Answer 5 questions correctly at either level to earn the Trivia Star sticker.</Body>
+          <Body style={{ marginTop: 10, fontSize: 13, color: SUB }}>⭐ Sticker: {TRIVIA_STICKER_AT} of {TRIVIA_PER_GAME} right, either level.</Body>
         </Card>
       )}
-      {done && <ResultCard title={done.right < 0 ? `You need ${PARTY_ECONOMY.triviaEntry} points to play` : `${done.right} of ${qs.length} right!`} pointsEarned={done.pts} onAgain={() => setDone(null)} />}
+      {done && <ResultCard title={done.right < 0 ? `You need ${PARTY_ECONOMY.triviaEntry} points to play` : done.right >= TRIVIA_STICKER_AT ? `${done.right} of ${qs.length} right!` : `${done.right} of ${qs.length} right. Get ${TRIVIA_STICKER_AT} for the sticker!`} pointsEarned={done.pts} onAgain={() => setDone(null)} />}
       <View className="flex-row justify-center" style={{ gap: 8 }}>
         {(["easy", "hard"] as const).map((l) => (
           <Pressable key={l} onPress={() => setBoard(l)} className="rounded-full px-4 py-1.5" style={{ backgroundColor: board === l ? GOLD : "rgba(255,255,255,0.14)" }}>
