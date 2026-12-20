@@ -187,10 +187,11 @@ group by 1, 2
 order by 1 desc, 2;
 
 
--- 9. Open item: were the clashing migrations 019_feedback_submissions and
---    020_candle_wishes ever run live? Each row says yes or no.
+-- 9. Is the feedback table live? 019_feedback_submissions clashed and was never run;
+--    it is now 038_feedback_submissions.sql. Run 038, then this should say true.
+--    (020_candle_wishes was never run and isn't needed: candles are party_events rows.)
 select 'feedback_submissions table' as thing, to_regclass('public.feedback_submissions') is not null as exists_live
 union all
-select 'candle_wishes table', to_regclass('public.candle_wishes') is not null
-union all
-select 'sticker_gifts table (019_sticker_gifts)', to_regclass('public.sticker_gifts') is not null;
+select 'mail tracker (039) columns', exists (
+  select 1 from information_schema.columns
+  where table_schema = 'public' and table_name = 'mail_requests' and column_name = 'delivered_at');

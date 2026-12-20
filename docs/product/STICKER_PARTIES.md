@@ -19,8 +19,8 @@ The Christmas Sticker Party: invites Sat Dec 19, wrap by Wed Dec 23, party Sat D
 - `card.tsx`, `prize.tsx`, `finale.tsx` (top 3 movie, then the Mayor's 4 questions), `promo.tsx`.
 - Your grape: `app/profile.tsx`, `components/WearingGrape.tsx`, `lib/grape.ts`. A "Dress up your grape" home card (`components/GrapeNewsCard.tsx`) shows Dec 16 and 17, 2026 to people who haven't set a grape; closing it hides it on that device.
 
-## Data (migrations 021–028)
-`parties`, `party_guests`, `party_invites`, `party_santa`, `party_events`, `party_scores`, `party_points` (ledger), `party_card`, `party_mayor` (admins only). Scores, points, card stickers and trades go through server functions. Leaderboards and standings show first names only.
+## Data (migrations 021 to 039)
+`parties`, `party_guests`, `party_invites`, `party_santa`, `party_events`, `party_scores`, `party_points` (ledger), `party_card`, `party_mayor` (admins only), `party_plays` (paid plays, 032), `party_donations`, `party_ornaments`, `party_soup_crafts`. Candle wishes are `party_events` rows (the old `020_candle_wishes.sql` table was never run). Scores, points, card stickers and trades go through server functions. Leaderboards and standings show first names only.
 
 ## Stickers
 Party stickers are `party:christmas-2026:<slug>` (art in `lib/partyArt.ts`, made from the mockups by `/tmp/gen/export_art.py`). The Santa gift moves through `sticker_gifts` when opened.
@@ -65,8 +65,8 @@ Points are a shared market currency, not a separate jackpot for each game. New g
 
 - Skating Pond: 1 point per 25 rink score, up to 60 points per run; the 300-point card threshold is still unchanged.
 - Toy Workshop (2026-12-20, migration 034): every day has a 60-second clock; day 1 has 8 pairs, day 2 has 10, the final day 12. A finished match earns 20 points plus 1 for every 2 seconds left, so 20 to 49 points (after the 10-point fee, +10 to +39). An unfinished match earns nothing. The 12 grape colors are picked to look clearly different; the old final-day deck had two dark blues that looked the same, so four grapes seemed to match but only paired up two by two.
-- Vermont Raclette: 3 points per served order, up to 60 points per run.
-- Trivia Tent: 10 points to enter; easy answers pay 5 points and hard answers pay 10 points, for every right answer up to the 30 questions in a game. The shared 120-point cap still limits a day's total.
+- Raclette Rush: the market pays 3 ⭐ points per net order served, up to 60 a run (`raclettePerOrder` in `lib/partyEconomy.ts`, `party_submit_score` on the server). The 10 a order and −10 a wrong plate inside the game are "🧀 kitchen pts". They only decide the sticker (10 net orders) and never reach your market points.
+- Trivia Tent: 10 points to enter; easy answers pay 5 points and hard answers pay 10 points, for every right answer. A game is 10 questions, and 8 right earns the Trivia Star. The shared 120-point cap still limits a day's total.
 - Varwick Soup Kitchen: 50 points become a $1 donation from Crystal (was $5 until 2026-12-19, migration 030). The Varwick Warming Center is real and Gigi pays these amounts. Players give points and stickers, never money.
 - Cocoa Cabin: stickers cost 30, 50, 75, 100, 130, and 165 points from common to rare.
 - Migration 028 (applied 2026-12-17) holds these rules. It was first written as 027 and renamed because 027 was already the donations repair. Every function that adds or spends points takes the same per-guest lock as donations, and a unique index keeps each Cocoa Cabin sticker to one per guest.

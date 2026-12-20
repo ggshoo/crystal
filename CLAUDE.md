@@ -2,7 +2,7 @@
 
 Crystal is Gigi's daily emotional check-in app: Mind/Body/Heart, a feelings wheel, optional journal, then streaks, a sticker book, friends and notes. Expo Router + NativeWind + react-native-svg, Supabase for data and auth. Website: crystal.gigihsu.com. Phone: Expo Go.
 
-Last updated 2026-12-15. Keep this file current when the way we work changes.
+Last updated 2026-12-20. Keep this file current when the way we work changes.
 
 ## Read first
 - `docs/product/` holds the current product docs: STICKER_BOOK, STREAKS, EMAILS, ANALYTICS, RETENTION, ACCOUNT_DELETION, APP_STORE, STICKER_PARTIES. `docs/ROADMAP.md` says what comes next and links each item to a GitHub issue; update it when you finish one. When you change a feature, update its doc in the same commit.
@@ -30,9 +30,11 @@ Last updated 2026-12-15. Keep this file current when the way we work changes.
 
 ## Supabase
 - Project ref `mtnallsztrulbrmbvbpf` (named "krystal" in the dashboard). Separate from KYNW's project.
-- Migrations live in `supabase/migrations/` and are run by hand in the SQL Editor. The latest is `039`, so the next one is `040`. Write them so they can be run twice safely (`if not exists`, `create or replace`).
+- Migrations live in `supabase/migrations/` and are run by hand in the SQL Editor. The latest is `039`, so the next one is `040`. Applied live through `037` (2026-12-20). `038_feedback_submissions` (was the clashing 019, never run) and `039_mail_tracker` are not run yet. `020_candle_wishes.sql` was never run and isn't needed: candle wishes are `party_events` rows. Old numbering clashes are listed in `supabase/migrations/README.md`. Write them so they can be run twice safely (`if not exists`, `create or replace`).
 - Ask before any change that deletes or rewrites data. For analytics, read-only aggregate queries only.
 - Edge Function `send-reminders` (emails): deploy with `supabase functions deploy send-reminders --no-verify-jwt --project-ref mtnallsztrulbrmbvbpf`. Keep `--no-verify-jwt`; the unsubscribe link needs it.
+- Edge Function `send-feedback` emails Gigi when someone uses the feedback button (needs the `feedback_submissions` table from 038).
+- Read-only retention queries: `supabase/analytics/retention.sql` (see `docs/product/RETENTION.md`).
 - Hourly jobs (pg_cron): `crystal-reminders` (emails) and `crystal-posthog-deletions`.
 
 ## Privacy rules

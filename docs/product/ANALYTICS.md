@@ -8,7 +8,9 @@ Send what people do, never what they feel or write. No journal text, no feeling 
 ## Turning it on
 Analytics stays off until `EXPO_PUBLIC_POSTHOG_API_KEY` (starts with `phc_`) is set:
 - Website: Vercel → Crystal project → Settings → Environment Variables, then redeploy.
-- Phone app: the `.env` file in the repo folder on Gigi's Mac.
+- Phone app: the `.env` file in the repo folder on Gigi's Mac (set 2026-12-20; restart Expo with `npx expo start -c` after changing it). App Store builds read it from expo.dev's production environment variables instead.
+
+Status (2026-12-20): the website sends events and the phone key is set. Confirm phone events show in PostHog Activity with `$lib` = `posthog-react-native` (issue #8).
 `EXPO_PUBLIC_POSTHOG_HOST` can stay blank (defaults to https://us.i.posthog.com).
 
 ## Events

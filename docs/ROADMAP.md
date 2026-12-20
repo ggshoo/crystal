@@ -1,6 +1,6 @@
 # Crystal roadmap
 
-Last updated 2026-12-20. This is the one page that says where Crystal stands and what comes next. Each line links to a GitHub issue, where the details and progress live.
+Last updated 2026-12-20 (evening). This is the one page that says where Crystal stands and what comes next. Each line links to a GitHub issue, where the details and progress live.
 
 **On GitHub:** [Milestones](https://github.com/ggshoo/crystal/milestones) show progress for each stage. [Open issues](https://github.com/ggshoo/crystal/issues) can be filtered by label: [Gigi's task](https://github.com/ggshoo/crystal/labels/Gigi%27s%20task), [needs a decision](https://github.com/ggshoo/crystal/labels/needs%20a%20decision), [idea](https://github.com/ggshoo/crystal/labels/idea).
 
@@ -18,23 +18,27 @@ Last updated 2026-12-20. This is the one page that says where Crystal stands and
 | Streaks and streak savers (seeds, R&R days) | Live |
 | Friends, notes, leaderboard | Live |
 | Reminder and party emails (Resend, hourly) | Live, restyled Dec 19 to land in Primary |
-| Feedback button | Built. Not sure the table exists live ([#7](https://github.com/ggshoo/crystal/issues/7)) |
+| Feedback button | Built. Its table is migration 038, not run yet ([#7](https://github.com/ggshoo/crystal/issues/7)) |
+| Physical sticker tracker | Built on sdk58 (migration 039). Needs 039 run, then publish ([#5](https://github.com/ggshoo/crystal/issues/5)) |
 | Christmas Sticker Party | Invites out Dec 19. Opens Dec 26 to 28, finale Dec 29 |
-| Analytics (PostHog) | Website sends events. Phone key just added, not confirmed ([#8](https://github.com/ggshoo/crystal/issues/8)) |
+| Analytics (PostHog) | Website sends events. Phone key set Dec 20; check events arrive ([#8](https://github.com/ggshoo/crystal/issues/8)) |
 | App Store | Listing, review notes, privacy answers done. Build and submit left |
-| Database | Migrations applied up to 033. 034 and 036 written, not run ([#3](https://github.com/ggshoo/crystal/issues/3)) |
+| Database | Applied live through 037. 038 (feedback) and 039 (mail tracker) not run yet |
+| Website vs phone | main has all party work up to the Sticker Booth friends. Only the mail tracker is on sdk58 alone |
 
 ## 1. Party week (Dec 20 to 29)
 Goal: a party that works on every booth, on web and phone.
 
 | # | What | Who | State |
 |---|---|---|---|
-| [#3](https://github.com/ggshoo/crystal/issues/3) | Run migrations 034 and 036 | Gigi | To do |
-| [#4](https://github.com/ggshoo/crystal/issues/4) | Publish the latest party changes to the website | Claude, after your yes | Waiting on #3 |
+| [#3](https://github.com/ggshoo/crystal/issues/3) | Run migrations 034 to 037 | Gigi | Done Dec 20 |
+| [#26](https://github.com/ggshoo/crystal/issues/26) | Run migrations 038 (feedback) and 039 (mail tracker) | Gigi | To do |
+| [#4](https://github.com/ggshoo/crystal/issues/4) | Publish the latest party changes to the website | Claude, after your yes | Done Dec 20 |
+| [#27](https://github.com/ggshoo/crystal/issues/27) | Publish the physical sticker tracker to the website | Claude, after your yes | Waiting on #26 |
 | [#6](https://github.com/ggshoo/crystal/issues/6) | Full party dry run on phone and web | Claude + Gigi | To do |
-| [#5](https://github.com/ggshoo/crystal/issues/5) | Physical sticker challenge tracker | Claude | Built on sdk58 (migration 039); needs 039 run and send-reminders deployed |
-| [#7](https://github.com/ggshoo/crystal/issues/7) | Check if feedback and candle wish tables are live | Gigi runs one query | To do |
-| [#8](https://github.com/ggshoo/crystal/issues/8) | Confirm phone events reach PostHog | Gigi | To do |
+| [#5](https://github.com/ggshoo/crystal/issues/5) | Physical sticker challenge tracker | Claude | Built on sdk58. Needs 039 run and send-reminders deployed |
+| [#7](https://github.com/ggshoo/crystal/issues/7) | Check if feedback and candle wish tables are live | Claude | Done: neither was run. Feedback is now 038; candles use party events |
+| [#8](https://github.com/ggshoo/crystal/issues/8) | Confirm phone events reach PostHog | Gigi | Key set; check Activity |
 | [#9](https://github.com/ggshoo/crystal/issues/9) | Is the "are you going" email in Gmail Primary? | Gigi, after Dec 21 | Waiting |
 
 ## 2. App Store 1.0 (goal: submit by Dec 23)
@@ -79,6 +83,7 @@ Not planned yet. Write one line each; move the good ones into a stage or an issu
 - Christmas Market gallery: vote on friends' sticker pages.
 
 ## Done recently
-- Dec 19-20: every game costs 10 points; Soup Kitchen sticker gives 50 points and $1 to the Varwick Warming Center; Raclette Rush, Chocolate Fondue, Trivia deck, Toy Workshop, elf band, Sticker Craft; emails restyled; phone fixes; App Store listing.
+- Dec 20 (evening): Glühwein recipe game, Easy and Advanced (035, 037); Sticker Booth takes the 4 photos itself with a 5-second countdown and two named friends jump in; elf band inside the market square and a wider web map; physical sticker tracker (039, sdk58 only); feedback table renumbered to 038.
+- Dec 19-20: every game costs 10 points; Soup Kitchen sticker gives 50 points and $1 to the Varwick Warming Center; Raclette Rush, Chocolate Fondue, Trivia deck (8 of 10 for the sticker), Toy Workshop, elf band, Sticker Craft; emails restyled; phone fixes; App Store listing.
 - Dec 16-18: the Christmas Sticker Party (map, booths, Mayor Vienka, candles, points economy); streak savers; grapes on the leaderboard.
 - Dec 9-16: PostHog analytics, sticker picks, R&R days, Christmas package seed.
