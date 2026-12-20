@@ -166,8 +166,10 @@ ${lamps.join("")}
       })}
       {!still && (
         // The elf band plays in the square, top left (2026-12-20).
-        <View pointerEvents="none" style={{ position: "absolute", left: W * 0.03, top: H * 0.185, transform: [{ scale: wide ? 1.5 : 0.85 }], transformOrigin: "left top" }}>
-          <ElfBand />
+        // Phones: up at the edge of the sky, clear of the top booth, and the
+        // bubble comes and goes.
+        <View pointerEvents="none" style={{ position: "absolute", left: W * 0.03, top: wide ? H * 0.185 : H * 0.178 - 44, transform: [{ scale: wide ? 1.5 : 0.85 }], transformOrigin: "left top" }}>
+          <ElfBand blink={!wide} />
         </View>
       )}
       {!still && <MayorStroll lane={lane} W={W} U={U} tips={tips} />}
