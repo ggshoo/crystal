@@ -1,14 +1,14 @@
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Animated, Easing, Platform, Pressable, Text, useWindowDimensions, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { SvgXml } from "react-native-svg";
 
 import { MayorGuide } from "@/components/party/MayorGuide";
 import { PlazaMap } from "@/components/party/PlazaMap";
 import { StreetWalk } from "@/components/party/StreetWalk";
 import { Body, Bubble, Btn, Card, CREAM, FriendBar, GOLD, Host, INK, Kicker, Loading, NAVY, PartyScreen, RED, Title } from "@/components/party/ui";
-import { WearingGrape } from "@/components/WearingGrape";
-import { friendGrapes, type Grape, myGrape } from "@/lib/grape";
+import { type Grape, myGrape } from "@/lib/grape";
 import { fetchAllEntries } from "@/lib/history";
 import {
   BOOTH_NAME,
@@ -16,7 +16,6 @@ import {
   boothDay,
   boothOpen,
   CARD_SLOTS,
-  events,
   getMarketLook,
   guests,
   type Guest,
@@ -24,7 +23,6 @@ import {
   markGuideSeen,
   myCard,
   myPoints,
-  type PartyEvent,
   type PartyState,
   PLAZAS,
 } from "@/lib/party";
@@ -41,7 +39,8 @@ const dayName = (n: number) => (n === 2 ? "Sunday" : n === 3 ? "Monday" : `day $
  */
 export default function PartyHome() {
   const router = useRouter();
-  const { width: winW } = useWindowDimensions();
+  const { width: winW, height: winH } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
   const user = useAuthStore((s) => s.user);
   const [st, setSt] = useState<PartyState | null | undefined>(undefined);
   const [gs, setGs] = useState<Guest[]>([]);
@@ -51,8 +50,6 @@ export default function PartyHome() {
   const [plaza, setPlaza] = useState(0);
   const [card, setCard] = useState<Set<string>>(new Set());
   const [points, setPoints] = useState(0);
-  const [grapes, setGrapes] = useState<Map<string, Grape>>(new Map());
-  const [feed, setFeed] = useState<PartyEvent[]>([]);
   const [toast, setToast] = useState<string | null>(null);
   const [sound, setSound] = useState(isSoundOn());
   // Walking between the squares, and your own grape for the walk.
@@ -72,14 +69,12 @@ export default function PartyHome() {
     const s = await loadParty();
     setSt(s);
     if (!s) return;
-    const [g, entries, c, pts, gr, ev] = await Promise.all([guests(), fetchAllEntries(user.id).catch(() => []), myCard(), myPoints(), friendGrapes(), events(30)]);
+    const [g, entries, c, pts] = await Promise.all([guests(), fetchAllEntries(user.id).catch(() => []), myCard(), myPoints()]);
     setGs(g);
     const t = new Date();
     setCheckedIn(entries.some((e) => new Date(e.occurred_at).toDateString() === t.toDateString()));
     setCard(c);
     setPoints(pts);
-    setGrapes(gr);
-    setFeed(ev);
     void Promise.all([myGrape(user.id), getMarketLook(user.id)]).then(([grape, look]) => {
       setMe(grape ? { ...grape, marketOutfit: look?.outfit, marketExpressionPrimary: look?.expressionPrimary, marketPlutchikEmotion: look?.plutchikEmotion } : null);
     }).catch(() => {});
@@ -195,73 +190,61 @@ export default function PartyHome() {
 
   return (
     <View style={{ flex: 1, backgroundColor: NAVY }} onTouchStart={firstTap}>
-    <PartyScreen backLabel="← Home" back={() => router.replace("/")} bg={NAVY} maxWidth={wideMap ? 1120 : 560}>
-      <View className="flex-row items-center justify-between" style={{ marginTop: -4 }}>
-        <View>
+    <PartyScreen backLabel="← Home" back={() => router.replace("/")} bg={NAVY} maxWidth={wideMap ? 1120 : 560} noBack>
+      {/* One slim row on top (2026-12-20), so the square gets the rest. */}
+      <View className="flex-row items-center" style={{ marginTop: 6, gap: 8 }}>
+        <Pressable onPress={() => router.replace("/")} accessibilityRole="button" accessibilityLabel="Home" hitSlop={8} className="items-center justify-center rounded-full" style={{ width: 36, height: 36, backgroundColor: "rgba(255,255,255,0.14)" }}>
+          <Text className="font-body text-base font-bold" style={{ color: "#fff" }}>←</Text>
+        </Pressable>
+        <View style={{ flex: 1 }}>
           <Kicker>
             {st.day === st.days ? "Last day" : `Day ${st.day} of ${st.days}`}
-            {newToday.length ? " · new booths today!" : ""}
+            {newToday.length ? " · new booths!" : ""}
           </Kicker>
-          <Title size={22}>{P.name}</Title>
+          <Title size={20}>{P.name}</Title>
         </View>
-        <View className="flex-row" style={{ gap: 8 }}>
-          <Pressable
-            onPress={() => {
-              const v = !sound;
-              setSound(v);
-              void setSoundOn(v);
-            }}
-            accessibilityLabel={sound ? "Turn sound off" : "Turn sound on"}
-            className="items-center justify-center rounded-full"
-            style={{ width: 40, height: 40, backgroundColor: "rgba(255,255,255,0.14)" }}
-          >
-            <Text style={{ fontSize: 18 }}>{sound ? "🔊" : "🔈"}</Text>
-          </Pressable>
-          <Pressable onPress={() => router.push("/party/card")} className="flex-row items-center rounded-full px-3" style={{ height: 40, backgroundColor: GOLD, gap: 6 }}>
-            <Text style={{ fontSize: 15 }}>🎟</Text>
-            <Text className="font-body text-sm font-extrabold" style={{ color: INK }}>
-              {filled}/9
-            </Text>
-          </Pressable>
+        <Pressable
+          onPress={() => {
+            const v = !sound;
+            setSound(v);
+            void setSoundOn(v);
+          }}
+          accessibilityLabel={sound ? "Turn sound off" : "Turn sound on"}
+          className="items-center justify-center rounded-full"
+          style={{ width: 36, height: 36, backgroundColor: "rgba(255,255,255,0.14)" }}
+        >
+          <Text style={{ fontSize: 16 }}>{sound ? "🔊" : "🔈"}</Text>
+        </Pressable>
+        <View accessibilityLabel={`${points} points`} className="flex-row items-center rounded-full px-2.5" style={{ height: 36, backgroundColor: "rgba(255,255,255,0.14)", gap: 4 }}>
+          <Text style={{ fontSize: 13 }}>⭐</Text>
+          <Text className="font-body text-sm font-extrabold" style={{ color: "#fff" }}>{points}</Text>
         </View>
-      </View>
-      <Text className="mt-1 font-body text-xs font-bold" style={{ color: "#D9D0EA" }}>
-        ⭐ {points} points · {friends} friend{friends === 1 ? "" : "s"} here
-      </Text>
-
-      <ZoomIn>
-        {/* Keep the plaza scene mounted while StreetWalk crossfades between squares. */}
-        <PlazaMap plaza={plaza} party={st} onBooth={openBooth} reveal me={myLook} tips={mayorTips(st, card)} />
-      </ZoomIn>
-
-      <View className="mt-2 flex-row justify-center" style={{ gap: 8 }}>
-        {PLAZAS.map((p, i) => (
-          <Pressable key={p.name} onPress={() => i !== plaza && !walking && setWalking({ to: i, dir: i > plaza ? 1 : -1 })} className="rounded-full px-4 py-2" style={{ backgroundColor: plaza === i ? GOLD : "rgba(255,255,255,0.14)" }}>
-            <Text className="font-body text-sm font-bold" style={{ color: plaza === i ? INK : "#fff" }}>
-              {i === 0 ? "← " : ""}
-              {p.name}
-              {i === 1 ? " →" : ""}
-            </Text>
-          </Pressable>
-        ))}
+        <Pressable onPress={() => router.push("/party/card")} accessibilityLabel="Your party card" className="flex-row items-center rounded-full px-2.5" style={{ height: 36, backgroundColor: GOLD, gap: 4 }}>
+          <Text style={{ fontSize: 14 }}>🎟</Text>
+          <Text className="font-body text-sm font-extrabold" style={{ color: INK }}>
+            {filled}/9
+          </Text>
+        </Pressable>
       </View>
 
-      {feed.length > 0 && (
-        <Card style={{ marginTop: 14, paddingVertical: 12 }}>
-          <Kicker color={RED}>Just now</Kicker>
-          {feed.slice(0, 4).map((e) => {
-            const g = grapes.get(e.user_id);
-            return (
-              <View key={e.id} className="mt-2 flex-row items-center" style={{ gap: 8 }}>
-                <WearingGrape color={g?.color} sticker={g?.sticker} x={g?.x} y={g?.y} size={22} />
-                <Text className="flex-1 font-body text-[13px]" style={{ color: INK }} numberOfLines={1}>
-                  <Text style={{ fontWeight: "700" }}>{e.user_id === user.id ? "You" : (g?.name ?? "A friend").split(" ")[0]}</Text> {feedText(e, e.target ? (e.target === user.id ? "you" : (grapes.get(e.target)?.name ?? "a friend").split(" ")[0]) : "")}
-                </Text>
-              </View>
-            );
-          })}
-        </Card>
-      )}
+      <View style={{ marginHorizontal: wideMap ? 0 : -12 }}>
+        <ZoomIn>
+          {/* Keep the plaza scene mounted while StreetWalk crossfades between squares. */}
+          <PlazaMap plaza={plaza} party={st} onBooth={openBooth} reveal me={myLook} tips={mayorTips(st, card)} fillH={winH - insets.top - insets.bottom - 70}>
+            <View className="flex-row justify-center" style={{ gap: 8 }}>
+              {PLAZAS.map((p, i) => (
+                <Pressable key={p.name} onPress={() => i !== plaza && !walking && setWalking({ to: i, dir: i > plaza ? 1 : -1 })} className="rounded-full px-4 py-2" style={{ backgroundColor: plaza === i ? GOLD : "rgba(43,42,94,0.82)" }}>
+                  <Text className="font-body text-sm font-bold" style={{ color: plaza === i ? INK : "#fff" }}>
+                    {i === 0 ? "← " : ""}
+                    {p.name}
+                    {i === 1 ? " →" : ""}
+                  </Text>
+                </Pressable>
+              ))}
+            </View>
+          </PlazaMap>
+        </ZoomIn>
+      </View>
 
       {toast && (
         <View style={{ position: "absolute", left: 18, right: 18, top: 70, backgroundColor: INK, borderRadius: 16, padding: 12 }}>
@@ -302,25 +285,6 @@ const TIP: Record<string, string> = {
 };
 function mayorTips(st: PartyState, card: Set<string>): string[] {
   return CARD_SLOTS.filter((s) => !card.has(s.slot) && boothOpen(st.party, s.booth, st.day) && TIP[s.slot]).map((s) => TIP[s.slot]);
-}
-
-function feedText(e: PartyEvent, target: string) {
-  switch (e.kind) {
-    case "soup":
-      return `served soup to ${target} 🍲`;
-    case "candle":
-      return `lit a candle for ${target} 🕯`;
-    case "toast":
-      return `raised a mug${target ? ` to ${target}` : ""} 🍷`;
-    case "fondue_stick":
-      return "dipped a fondue stick 🍫";
-    case "booth_strip":
-      return "took a sticker strip 📸";
-    case "visit":
-      return `stopped by ${BOOTH_NAME[(e.booth ?? "gifts") as Booth] ?? "a booth"}`;
-    default:
-      return "is at the party";
-  }
 }
 
 function Closed({ text, action, actionLabel }: { text: string; action?: () => void; actionLabel?: string }) {

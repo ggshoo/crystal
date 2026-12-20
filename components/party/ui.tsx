@@ -33,6 +33,7 @@ export function PartyScreen({
   backdrop,
   band,
   maxWidth = 560,
+  noBack,
 }: {
   children: ReactNode;
   back?: () => void;
@@ -45,6 +46,8 @@ export function PartyScreen({
   band?: boolean;
   /** The page column's width. The market map is wider on the web. */
   maxWidth?: number;
+  /** The page draws its own back button (the market map, 2026-12-20). */
+  noBack?: boolean;
 }) {
   const router = useRouter();
   const { width } = useWindowDimensions();
@@ -59,11 +62,13 @@ export function PartyScreen({
           <ElfBand />
         </View>
       )}
-      <Pressable onPress={goBack} className="mb-2 mt-2 self-start px-1 py-2" accessibilityRole="button">
-        <Text className="font-body text-sm font-bold" style={{ color: "#E8DDF5" }}>
-          {backLabel}
-        </Text>
-      </Pressable>
+      {!noBack && (
+        <Pressable onPress={goBack} className="mb-2 mt-2 self-start px-1 py-2" accessibilityRole="button">
+          <Text className="font-body text-sm font-bold" style={{ color: "#E8DDF5" }}>
+            {backLabel}
+          </Text>
+        </Pressable>
+      )}
       {children}
     </View>
   );

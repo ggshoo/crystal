@@ -14,7 +14,7 @@ export const dayName = (n: number) => (n === 2 ? "Sunday" : n === 3 ? "Monday" :
 /** The two round plazas. Booths sit on a ring around the center. */
 type Look = { color: string | null; sticker: string | null; x?: number; y?: number; marketOutfit?: string[]; marketExpressionPrimary?: string; marketPlutchikEmotion?: string } | null;
 
-export function PlazaMap({ plaza, party, onBooth, still, reveal, me, tips }: { plaza: number; party?: PartyState | null; onBooth?: (b: Booth) => void; still?: boolean; reveal?: boolean; me?: Look; tips?: string[] }) {
+export function PlazaMap({ plaza, party, onBooth, still, reveal, me, tips, fillH, children }: { plaza: number; party?: PartyState | null; onBooth?: (b: Booth) => void; still?: boolean; reveal?: boolean; me?: Look; tips?: string[]; fillH?: number; children?: React.ReactNode }) {
   // Tapping an open booth: your grape walks over from the square's entrance
   // first, then you go in (2026-12-16).
   const [go, setGo] = useState<{ b: Booth; x: number; y: number } | null>(null);
@@ -34,10 +34,13 @@ export function PlazaMap({ plaza, party, onBooth, still, reveal, me, tips }: { p
   // On a wide web screen the square spreads out (2026-12-20): up to 1040
   // wide and shorter, so it fills the room. U is the size things are drawn at.
   const wide = Platform.OS === "web" && width >= 900 && !still;
-  const W = wide ? Math.min(width - 80, 1040) : Math.min(width - 36, 524) * (still ? 0.86 : 1);
+  // Phones (2026-12-20): the square goes nearly edge to edge and as tall as
+  // the screen allows (fillH), so the party is as big as it can be.
+  const fill = !wide && !still && !!fillH;
+  const W = wide ? Math.min(width - 80, 1040) : fill ? Math.min(width - 12, 560) : Math.min(width - 36, 524) * (still ? 0.86 : 1);
   const P = PLAZAS[plaza];
   const n = P.ring.length + 1;
-  const H = wide ? W * 0.7 : W * 1.42;
+  const H = wide ? W * 0.7 : fill ? Math.max(W * 1.42, Math.min(fillH!, W * 1.95)) : W * 1.42;
   const U = wide ? H / 1.42 : W;
   const cx = W / 2;
   const icon = U * (wide ? 0.32 : 0.27);
@@ -184,6 +187,7 @@ ${lamps.join("")}
         );
       })()}
       <Sky W={W} H={H} U={U} />
+      {children && <View style={{ position: "absolute", left: 0, right: 0, bottom: 10, alignItems: "center" }}>{children}</View>}
     </View>
   );
 }

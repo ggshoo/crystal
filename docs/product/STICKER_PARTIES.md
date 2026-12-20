@@ -123,3 +123,8 @@ Points are a shared market currency, not a separate jackpot for each game. New g
 - The strip fills in beside your grape as you go. After photo 4, two friends jump into every photo with random props and faces, then the strip is saved and the Snapshot sticker is earned. Friends at the party go first, then any other friend, then the party guest grapes Holly and Jingle so there are always two. The booth says who jumped in, and the strip is stamped "with Ana & Ben" (names are saved in the strip).
 - party_events.data must stay under 2,000 bytes, so a strip is saved packed (`packPhotoStrip`): each grape's look once, then only props and face per photo. About 1,150 bytes with two friends. Older full-frame strips still read.
 - The earned message shows your real strip, not the generic Snapshot art. How it works is hidden behind an (i) button.
+
+## Party card diary and a bigger map (2026-12-20)
+- The "Just now" friend feed under the map is gone.
+- The party card has "What you did", grouped by day (newest open, tap a day to open it): games with net points (the 10 to play and what you won on one line), Soup Kitchen gifts, Cocoa Cabin trades, card stickers, candles, fondue sticks and sticker strips. Built from your own `party_points`, `party_card` and `party_events` rows (`lib/partyActivity.ts`).
+- Phones: the map's top is one slim row (back, day and square name, sound, ⭐ points, 🎟 card). The square goes nearly edge to edge and as tall as the screen allows, and the square switch buttons sit on the bottom of the map.
