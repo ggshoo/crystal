@@ -38,7 +38,7 @@ export function PhotoStrip({ frames, back, width }: { frames: PhotoFrame[]; back
             {frame && (
               <>
                 {frame.friends[0] && <Portrait pose={frame.friends[0]} size={width * 0.24} />}
-                <Portrait pose={frame} size={width * 0.29} />
+                <Portrait pose={frame} size={width * 0.32} />
                 {frame.friends[1] && <Portrait pose={frame.friends[1]} size={width * 0.24} />}
               </>
             )}

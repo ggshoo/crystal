@@ -58,43 +58,7 @@ export function WearingGrape({
       <GrapeCompanion size={size} color={color} still={still} equipped={equipped} emotionPrimary={emotionPrimary} plutchikEmotion={plutchikEmotion} />
       {(has("santa") || has("scarf") || has("antlers") || has("chain") || has("glasses") || has("nose") || has("chef")) && (
         <Svg width={size} height={h} viewBox="0 0 100 130" style={{ position: "absolute", left: 0, top: 0 }}>
-          {has("antlers") && (
-            <G stroke="#8A6446" strokeWidth={4} strokeLinecap="round" fill="none">
-              <Path d="M34 36 L26 14 M29 22 L18 18 M27 16 L30 6" />
-              <Path d="M66 36 L74 14 M71 22 L82 18 M73 16 L70 6" />
-              <Path d="M22 38 Q50 48 78 38" stroke="#B5443A" strokeWidth={3.5} />
-            </G>
-          )}
-          {has("chef") && (
-            <G stroke="#2A1E30" strokeWidth={2.4} strokeLinejoin="round">
-              <Path d="M26 40 Q14 22 30 16 Q36 2 50 8 Q64 2 70 16 Q86 22 74 40 Z" fill="#FFFFFF" />
-              <Rect x="24" y="36" width="52" height="11" rx="3" fill="#FFFFFF" />
-              <Path d="M38 24 v12 M50 20 v16 M62 24 v12" stroke="#D9D3C4" strokeWidth={1.6} />
-            </G>
-          )}
-          {has("santa") && (
-            <G stroke="#2A1E30" strokeWidth={2.4} strokeLinejoin="round">
-              <Path d="M20 44 Q36 6 72 14 Q86 18 88 34 L80 36 Q76 24 66 24 Q58 34 80 44 Z" fill="#C8352E" />
-              <Rect x="16" y="38" width="68" height="11" rx="5.5" fill="#FFFFFF" />
-              <Circle cx="86" cy="36" r="6" fill="#FFFFFF" />
-            </G>
-          )}
-          {has("scarf") && (
-            <G stroke="#2A1E30" strokeWidth={2} strokeLinejoin="round">
-              <Path d="M18 106 Q50 118 82 106 L84 114 Q50 127 16 114 Z" fill="#C8352E" />
-              <Path d="M64 112 L70 128 L60 129 L57 114 Z" fill="#C8352E" />
-              <Path d="M30 110 L32 118 M46 113 L46 121 M62 113 L60 121" stroke="#4E7E5C" strokeWidth={3} />
-            </G>
-          )}
-          {has("chain") && <Path d="M22 104 Q50 122 78 104" fill="none" stroke="#E1B84C" strokeWidth={4} strokeLinecap="round" strokeDasharray="3 3" />}
-          {has("glasses") && (
-            <G stroke="#2A1E30" strokeWidth={2.4} fill="none">
-              <Circle cx="35" cy="81" r="12" />
-              <Circle cx="65" cy="81" r="12" />
-              <Path d="M47 81 H53" />
-            </G>
-          )}
-          {has("nose") && <Circle cx="50" cy="96" r="6" fill="#C8352E" stroke="#2A1E30" strokeWidth={1.8} />}
+          <OutfitShapes outfit={outfit} />
         </Svg>
       )}
       {has("gift") && (
@@ -112,5 +76,71 @@ export function WearingGrape({
         </View>
       )}
     </View>
+  );
+}
+
+/** The worn props, drawn in the grape's 100 x 130 box. */
+function OutfitShapes({ outfit }: { outfit?: Outfit[] }) {
+  const has = (o: Outfit) => !!outfit?.includes(o);
+  return (
+    <>
+    {has("antlers") && (
+      <G stroke="#8A6446" strokeWidth={4} strokeLinecap="round" fill="none">
+        <Path d="M34 36 L26 14 M29 22 L18 18 M27 16 L30 6" />
+        <Path d="M66 36 L74 14 M71 22 L82 18 M73 16 L70 6" />
+        <Path d="M22 38 Q50 48 78 38" stroke="#B5443A" strokeWidth={3.5} />
+      </G>
+    )}
+    {has("chef") && (
+      <G stroke="#2A1E30" strokeWidth={2.4} strokeLinejoin="round">
+        <Path d="M26 40 Q14 22 30 16 Q36 2 50 8 Q64 2 70 16 Q86 22 74 40 Z" fill="#FFFFFF" />
+        <Rect x="24" y="36" width="52" height="11" rx="3" fill="#FFFFFF" />
+        <Path d="M38 24 v12 M50 20 v16 M62 24 v12" stroke="#D9D3C4" strokeWidth={1.6} />
+      </G>
+    )}
+    {has("santa") && (
+      <G stroke="#2A1E30" strokeWidth={2.4} strokeLinejoin="round">
+        <Path d="M20 44 Q36 6 72 14 Q86 18 88 34 L80 36 Q76 24 66 24 Q58 34 80 44 Z" fill="#C8352E" />
+        <Rect x="16" y="38" width="68" height="11" rx="5.5" fill="#FFFFFF" />
+        <Circle cx="86" cy="36" r="6" fill="#FFFFFF" />
+      </G>
+    )}
+    {has("scarf") && (
+      <G stroke="#2A1E30" strokeWidth={2} strokeLinejoin="round">
+        <Path d="M18 106 Q50 118 82 106 L84 114 Q50 127 16 114 Z" fill="#C8352E" />
+        <Path d="M64 112 L70 128 L60 129 L57 114 Z" fill="#C8352E" />
+        <Path d="M30 110 L32 118 M46 113 L46 121 M62 113 L60 121" stroke="#4E7E5C" strokeWidth={3} />
+      </G>
+    )}
+    {has("chain") && <Path d="M22 104 Q50 122 78 104" fill="none" stroke="#E1B84C" strokeWidth={4} strokeLinecap="round" strokeDasharray="3 3" />}
+    {has("glasses") && (
+      <G stroke="#2A1E30" strokeWidth={2.4} fill="none">
+        <Circle cx="35" cy="81" r="12" />
+        <Circle cx="65" cy="81" r="12" />
+        <Path d="M47 81 H53" />
+      </G>
+    )}
+    {has("nose") && <Circle cx="50" cy="96" r="6" fill="#C8352E" stroke="#2A1E30" strokeWidth={1.8} />}
+    </>
+  );
+}
+
+/** Where each prop sits in the grape's 100 x 130 box, for drawing it alone. */
+const PROP_BOX: Partial<Record<Outfit, string>> = {
+  santa: "12 6 84 46",
+  chef: "10 0 80 50",
+  antlers: "14 2 72 50",
+  glasses: "18 62 64 38",
+  nose: "40 86 20 20",
+  chain: "20 98 60 26",
+  scarf: "12 100 76 32",
+};
+
+/** Crystal: one prop on its own, with no grape (photo booth, 2026-12-20). */
+export function PropArt({ outfit, size = 40 }: { outfit: Outfit; size?: number }) {
+  return (
+    <Svg width={size} height={size} viewBox={PROP_BOX[outfit] ?? "0 0 100 130"} preserveAspectRatio="xMidYMid meet">
+      <OutfitShapes outfit={[outfit]} />
+    </Svg>
   );
 }

@@ -107,9 +107,17 @@ Points are a shared market currency, not a separate jackpot for each game. New g
 ## Christmas Sticker Craft (2026-12-20)
 - Eight base stickers, the same every day, in the sticker book's cute style (`lib/craftBases.ts`): chili afro hot dog, K-pop mic, Christmas bee, turtle costume baby, bag salad, kimchi running shoe, horse-hippo, grizzly in a big tee. They replace the old emoji bases that changed by day.
 - Undo steps back one change (a stroke, a base pick, or Clear). Still one sticker a market day.
+
 ## Glühwein Station recipe game (2026-12-20, migration 035)
 - The manager wants an apprentice who can make classic German Glühwein (`components/party/Gluhwein.tsx`, `lib/gluhwein.ts`). Each try costs 5 points. You get 1 minute to tap ingredients into the pot (tap again to take one out), then the manager sips and answers. At 0 seconds the manager tastes whatever is in the pot.
 - The table, shuffled each try: dry red wine, sugar, water, orange peel and juice, cinnamon stick, cloves, star anise (the recipe), plus glue, Cabernet Sauvignon, grapefruit, red grapes, blackberries and cantaloupe. Hover (web) or press and hold (phone) shows the amount, like "1 tbsp sugar".
 - The server checks the recipe (`party_taste_gluhwein`). Right: +30 points, once per level, outside the 120-a-day game cap, and the level shows as passed. Wrong: the manager says why and the pot flashes red, then "Try again". Cabernet or grapefruit: too bitter. Blackberries: seeds. Cantaloupe: too watery. Glue or red grapes: "zat tastes very strange". Several at once are joined in one line. "Something iz missing" only shows when nothing wrong went in.
 - Only the easy level exists. Medium shows "coming soon". The server refuses other levels until they are written.
 - Clinking mugs with a friend stays below the game and still fills the card's Prost Mug slot.
+
+
+## Sticker Booth photo strip (2026-12-20)
+- You pose each of the 4 photos yourself: pick up to 2 props and a face, then tap Snap (3-second countdown, you can still change the pose). Retake last undoes the latest photo.
+- Props show as the prop alone (`PropArt` in `WearingGrape.tsx`), not on a grape.
+- The strip fills in beside your grape as you go. After photo 4, up to two party friends jump into every photo with random props and faces, then the strip is saved and the Snapshot sticker is earned.
+- The earned message shows your real strip, not the generic Snapshot art. How it works is hidden behind an (i) button.
