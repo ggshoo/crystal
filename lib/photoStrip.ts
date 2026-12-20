@@ -26,6 +26,8 @@ export const expressionIntensity = (item: PhotoExpression) => ("intensity" in it
 export type PhotoPose = Partial<Pick<Grape, "color" | "sticker" | "x" | "y">> & {
   props: PhotoPropId[];
   expression: PhotoExpressionId;
+  /** A friend's display name, so the strip can say who jumped in. */
+  name?: string;
 };
 
 export type PhotoFrame = PhotoPose & { friends: PhotoPose[] };
@@ -41,6 +43,7 @@ export function readPhotoStrip(data: Record<string, unknown>) {
       && pose.props.every((prop) => PHOTO_PROPS.some(({ id }) => id === prop))
       && (pose.color == null || (typeof pose.color === "string" && /^#[a-f0-9]{6}$/i.test(pose.color)))
       && (pose.sticker == null || typeof pose.sticker === "string")
+      && (pose.name == null || typeof pose.name === "string")
       && [pose.x, pose.y].every((position) => position == null || (typeof position === "number" && position >= 0 && position <= 1));
   };
   if (!frames.every((frame) => isPose(frame) && "friends" in frame
