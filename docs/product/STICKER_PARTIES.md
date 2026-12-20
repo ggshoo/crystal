@@ -64,7 +64,7 @@ The Mayor's answers are stored in Supabase for admins only, never in PostHog. Pa
 Points are a shared market currency, not a separate jackpot for each game. New game rewards are capped at 120 points per rolling 24-hour period across all four games. This keeps the three-day market playable while making room for trivia fees, donations, and Cocoa Cabin choices. Existing ledger entries are preserved when the balance is recalibrated.
 
 - Skating Pond: 1 point per 25 rink score, up to 60 points per run; the 300-point card threshold is still unchanged.
-- Toy Workshop: a finished match (1 to 60 seconds) earns 5 points plus 1 for every 3 seconds under 60, so 5 to 24 points. An unfinished match earns nothing.
+- Toy Workshop (2026-12-20, migration 034): every day has a 60-second clock; day 1 has 8 pairs, day 2 has 10, the final day 12. A finished match earns 20 points plus 1 for every 2 seconds left, so 20 to 49 points (after the 10-point fee, +10 to +39). An unfinished match earns nothing. The 12 grape colors are picked to look clearly different; the old final-day deck had two dark blues that looked the same, so four grapes seemed to match but only paired up two by two.
 - Vermont Raclette: 3 points per served order, up to 60 points per run.
 - Trivia Tent: 10 points to enter; easy answers pay 5 points and hard answers pay 10 points, for every right answer up to the 30 questions in a game. The shared 120-point cap still limits a day's total.
 - Varwick Soup Kitchen: 50 points become a $1 donation from Crystal (was $5 until 2026-12-19, migration 030). The Varwick Warming Center is real and Gigi pays these amounts. Players give points and stickers, never money.
