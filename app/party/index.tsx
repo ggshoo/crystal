@@ -1,6 +1,6 @@
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Animated, Easing, Pressable, Text, useWindowDimensions, View } from "react-native";
+import { Animated, Easing, Platform, Pressable, Text, useWindowDimensions, View } from "react-native";
 import { SvgXml } from "react-native-svg";
 
 import { MayorGuide } from "@/components/party/MayorGuide";
@@ -41,6 +41,7 @@ const dayName = (n: number) => (n === 2 ? "Sunday" : n === 3 ? "Monday" : `day $
  */
 export default function PartyHome() {
   const router = useRouter();
+  const { width: winW } = useWindowDimensions();
   const user = useAuthStore((s) => s.user);
   const [st, setSt] = useState<PartyState | null | undefined>(undefined);
   const [gs, setGs] = useState<Guest[]>([]);
@@ -176,6 +177,8 @@ export default function PartyHome() {
       />
     );
 
+  // The web gets a wider market square when there's room (2026-12-20).
+  const wideMap = Platform.OS === "web" && winW >= 900;
   const filled = CARD_SLOTS.filter((s) => card.has(s.slot)).length;
   const P = PLAZAS[plaza];
   const newToday = (Object.keys(st.party.booth_days ?? {}) as Booth[]).filter((b) => boothDay(st.party, b) === st.day);
@@ -192,7 +195,7 @@ export default function PartyHome() {
 
   return (
     <View style={{ flex: 1, backgroundColor: NAVY }} onTouchStart={firstTap}>
-    <PartyScreen backLabel="← Home" back={() => router.replace("/")} bg={NAVY} band>
+    <PartyScreen backLabel="← Home" back={() => router.replace("/")} bg={NAVY} maxWidth={wideMap ? 1120 : 560}>
       <View className="flex-row items-center justify-between" style={{ marginTop: -4 }}>
         <View>
           <Kicker>

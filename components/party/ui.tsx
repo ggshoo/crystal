@@ -32,6 +32,7 @@ export function PartyScreen({
   bg = NAVY,
   backdrop,
   band,
+  maxWidth = 560,
 }: {
   children: ReactNode;
   back?: () => void;
@@ -42,6 +43,8 @@ export function PartyScreen({
   backdrop?: ReactNode;
   /** The elf band in the top left corner (market screens, 2026-12-20). */
   band?: boolean;
+  /** The page column's width. The market map is wider on the web. */
+  maxWidth?: number;
 }) {
   const router = useRouter();
   const { width } = useWindowDimensions();
@@ -50,7 +53,7 @@ export function PartyScreen({
   const wide = width >= 900;
   const goBack = back ?? (() => (router.canGoBack() ? router.back() : router.replace("/")));
   const inner = (
-    <View style={{ width: "100%", maxWidth: 560, alignSelf: "center", paddingHorizontal: 18, paddingBottom: 48 }}>
+    <View style={{ width: "100%", maxWidth, alignSelf: "center", paddingHorizontal: 18, paddingBottom: 48 }}>
       {band && !wide && (
         <View style={{ marginTop: 6, marginLeft: -4 }}>
           <ElfBand />
