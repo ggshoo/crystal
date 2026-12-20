@@ -6,6 +6,7 @@ import { PlayFee, usePoints } from "@/components/party/PlayFee";
 import { Body, Bubble, Btn, Card, GOLD, Host, INK, Kicker, RED, SUB } from "@/components/party/ui";
 import {
   type Fault,
+  GLUH_AMOUNTS,
   GLUH_ITEMS,
   GLUHWEIN_COST,
   GLUHWEIN_SECONDS,
@@ -23,7 +24,8 @@ import {
  * The manager wants an apprentice. 5 points a try, 1 minute to fill the pot,
  * then the manager tastes it. Right recipe: +30 points (once per level) and
  * the next level. Wrong: the manager says why, the pot flashes red, and you
- * can try again. Medium and hard are not written yet.
+ * can try again. Advanced (migration 037) opens after Easy: the same 7
+ * ingredients, pick the right amount of each.
  */
 
 const POT = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 130"><g stroke="#2A1E30" stroke-width="3.5" stroke-linejoin="round"><path d="M14 40 q-12 0 -12 12 M186 40 q12 0 12 12" fill="none" stroke-width="6"/><path d="M20 34 h160 v50 q0 40 -40 40 h-80 q-40 0 -40 -40 z" fill="#C8834A"/><ellipse cx="100" cy="34" rx="82" ry="14" fill="#5A3420"/><ellipse cx="100" cy="36" rx="74" ry="10" fill="LIQUID"/></g><path d="M40 60 q0 30 20 46" stroke="#E8B07A" stroke-width="5" fill="none" stroke-linecap="round" opacity=".7"/></svg>`;
@@ -49,7 +51,10 @@ export function GluhweinGame() {
   const [left, setLeft] = useState(GLUHWEIN_SECONDS);
   const [hover, setHover] = useState<string | null>(null);
   const [info, setInfo] = useState(false);
-  const [result, setResult] = useState<{ ok: boolean; faults: Fault[]; pts: number } | null>(null);
+  const [result, setResult] = useState<{ ok: boolean; faults: Fault[]; pts: number; level: GluhLevel } | null>(null);
+  const [picks, setPicks] = useState<Record<string, string>>({});
+  const picksRef = useRef<Record<string, string>>({});
+  const [choiceOrder, setChoiceOrder] = useState(() => GLUH_AMOUNTS.map((a) => ({ id: a.id, choices: shuffle(a.choices) })));
   const [err, setErr] = useState<string | null>(null);
   const [order, setOrder] = useState(() => shuffle(GLUH_ITEMS.map((i) => i.id)));
   const busy = useRef(false);
@@ -60,7 +65,10 @@ export function GluhweinGame() {
   useEffect(() => {
     void gluhweinPassed().then(setPassed);
   }, []);
-  const won = !!passed?.includes("easy");
+  const level: GluhLevel = passed?.includes("easy") ? "advanced" : "easy";
+  const done = !!passed?.includes("advanced");
+  // The level being played or just tasted.
+  const [playing, setPlaying] = useState<GluhLevel>("easy");
 
   // The 1 minute clock. At 0 the manager tastes whatever is in the pot.
   useEffect(() => {
@@ -82,7 +90,7 @@ export function GluhweinGame() {
     if (busy.current) return;
     busy.current = true;
     setErr(null);
-    const paid = await startGluhwein("easy");
+    const paid = await startGluhwein(level);
     busy.current = false;
     if (typeof paid === "string") {
       setErr(paid.includes("not enough") ? null : "That didn't work. Try again.");
@@ -91,14 +99,27 @@ export function GluhweinGame() {
     setPoints(paid);
     potRef.current = [];
     setPot([]);
+    picksRef.current = {};
+    setPicks({});
+    setChoiceOrder(shuffle(GLUH_AMOUNTS).map((a) => ({ id: a.id, choices: shuffle(a.choices) })));
+    setPlaying(level);
     setResult(null);
     setOrder(shuffle(GLUH_ITEMS.map((i) => i.id)));
     setLeft(GLUHWEIN_SECONDS);
     setPhase("playing");
   };
 
-  const toggle = (id: string) => {
+  const pickAmount = (id: string, amount: string) => {
     if (phase !== "playing") return;
+    const next = { ...picksRef.current, [id]: amount };
+    picksRef.current = next;
+    setPicks(next);
+    potRef.current = Object.keys(next);
+    setPot(Object.keys(next));
+  };
+
+  const toggle = (id: string) => {
+    if (phase !== "playing" || playing === "advanced") return;
     const next = potRef.current.includes(id) ? potRef.current.filter((x) => x !== id) : [...potRef.current, id];
     potRef.current = next;
     setPot(next);
@@ -118,7 +139,8 @@ export function GluhweinGame() {
         Animated.timing(sip, { toValue: 0, duration: 400, useNativeDriver: true }),
       ]).start(() => done()),
     );
-    const [r] = await Promise.all([tasteGluhwein(potRef.current), drink]);
+    const sent = playing === "advanced" ? Object.entries(picksRef.current).map(([k, v]) => `${k}=${v}`) : potRef.current;
+    const [r] = await Promise.all([tasteGluhwein(sent), drink]);
     busy.current = false;
     if (typeof r === "string") {
       setErr("The manager couldn't taste that. Try again.");
@@ -126,9 +148,9 @@ export function GluhweinGame() {
       return refresh();
     }
     setPoints(r.points_total);
-    setResult({ ok: r.ok, faults: r.faults, pts: r.points_earned });
+    setResult({ ok: r.ok, faults: r.faults, pts: r.points_earned, level: playing });
     setPhase("said");
-    if (r.ok) setPassed((p) => [...(p ?? []), "easy"]);
+    if (r.ok) setPassed((p) => [...(p ?? []), playing]);
     else {
       flash.setValue(1);
       Animated.timing(flash, { toValue: 0, duration: 900, easing: Easing.out(Easing.quad), useNativeDriver: false }).start();
@@ -142,7 +164,7 @@ export function GluhweinGame() {
   return (
     <Card style={{ overflow: "hidden" }}>
       <View className="flex-row items-center justify-between">
-        <Kicker color={RED}>Apprentice wanted · Easy</Kicker>
+        <Kicker color={RED}>{(phase === "idle" ? level : playing) === "advanced" ? "Master test · Advanced" : "Apprentice wanted · Easy"}</Kicker>
         <Pressable onPress={() => setInfo(!info)} hitSlop={10} accessibilityRole="button" accessibilityLabel="How to play">
           <View style={{ width: 26, height: 26, borderRadius: 13, borderWidth: 2, borderColor: INK, alignItems: "center", justifyContent: "center", backgroundColor: info ? GOLD : "#fff" }}>
             <Text style={{ color: INK, fontWeight: "800", fontStyle: "italic", fontSize: 14 }}>i</Text>
@@ -158,7 +180,9 @@ export function GluhweinGame() {
 
       {info && (
         <Body style={{ marginTop: 10, color: SUB, fontSize: 14 }}>
-          Tap ingredients to throw them in the pot. Tap again to take one out. {Platform.OS === "web" ? "Hover" : "Press and hold"} to see what it is. You have 1 minute, then the manager tastes it. Get it right for {GLUHWEIN_WIN} points and the next level.
+          {(phase === "idle" ? level : playing) === "advanced"
+            ? `Same ingredients as Easy. Pick the right amount of each. You have 1 minute, then the manager tastes it. Get it right for ${GLUHWEIN_WIN} points.`
+            : `Tap ingredients to throw them in the pot. Tap again to take one out. ${Platform.OS === "web" ? "Hover" : "Press and hold"} to see what it is. You have 1 minute, then the manager tastes it. Get it right for ${GLUHWEIN_WIN} points and the Advanced level.`}
         </Body>
       )}
 
@@ -209,7 +233,7 @@ export function GluhweinGame() {
         {phase === "tasting" && <Text className="mt-1 font-body text-sm font-bold" style={{ color: SUB }}>Sip…</Text>}
         {phase === "said" && result && (
           <View style={{ marginTop: 8, alignSelf: "stretch" }}>
-            <Bubble>{managerLine(result.ok, result.faults)}</Bubble>
+            <Bubble>{managerLine(result.ok, result.faults, result.level)}</Bubble>
             {result.ok && (
               <Text className="mt-2 text-center font-body text-base font-extrabold" style={{ color: "#3F6B4C" }}>
                 +{result.pts} points
@@ -219,8 +243,46 @@ export function GluhweinGame() {
         )}
       </View>
 
+      {/* Advanced: the right ingredients, pick an amount for each. */}
+      {phase === "playing" && playing === "advanced" && (
+        <>
+          <View style={{ marginTop: 12, backgroundColor: "#A8764E", borderRadius: 16, borderWidth: 2.5, borderColor: INK, padding: 8, gap: 6 }}>
+            {choiceOrder.map((a) => (
+              <View key={a.id} style={{ flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: "rgba(255,243,221,0.7)", borderRadius: 12, padding: 4 }}>
+                <SvgXml xml={gluhItem(a.id)!.svg} width={36} height={36} />
+                <View style={{ flex: 1, flexDirection: "row", flexWrap: "wrap", gap: 4 }}>
+                  {a.choices.map((c) => {
+                    const on = picks[a.id] === c.id;
+                    return (
+                      <Pressable
+                        key={c.id}
+                        onPress={() => pickAmount(a.id, c.id)}
+                        accessibilityRole="button"
+                        accessibilityState={{ selected: on }}
+                        style={{ borderRadius: 999, paddingHorizontal: 9, paddingVertical: 5, backgroundColor: on ? RED : "#fff", borderWidth: 1.5, borderColor: on ? RED : "#E2D7C4" }}
+                      >
+                        <Text className="font-body text-xs font-bold" style={{ color: on ? "#fff" : INK }}>
+                          {c.label}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              </View>
+            ))}
+          </View>
+          <View style={{ marginTop: 12 }}>
+            <Btn
+              label={Object.keys(picks).length < GLUH_AMOUNTS.length ? `Pick an amount for each (${Object.keys(picks).length}/${GLUH_AMOUNTS.length})` : "Taste it! 🍷"}
+              disabled={Object.keys(picks).length < GLUH_AMOUNTS.length}
+              onPress={() => void taste()}
+            />
+          </View>
+        </>
+      )}
+
       {/* The table. */}
-      {phase === "playing" && (
+      {phase === "playing" && playing === "easy" && (
         <>
           <View style={{ marginTop: 12, minHeight: 22 }}>
             {shown && (
@@ -258,16 +320,16 @@ export function GluhweinGame() {
 
       {(phase === "idle" || phase === "said") && (
         <View style={{ marginTop: 12 }}>
-          {won ? (
-            <View style={{ alignItems: "center", gap: 4 }}>
-              <Text className="font-display text-lg" style={{ color: INK }}>
-                Easy level passed ✓
-              </Text>
-              <Body center style={{ color: SUB }}>Medium level: coming soon.</Body>
-            </View>
+          {done ? (
+            <Text className="text-center font-display text-lg" style={{ color: INK }}>
+              Glühwein master ✓
+            </Text>
           ) : passed === null ? null : (
             <>
-              <Btn label={`${phase === "said" ? "Try again" : "Start (1 minute)"} · ${GLUHWEIN_COST} points`} onPress={() => void start()} />
+              <Btn
+                label={`${phase === "said" && !result?.ok ? "Try again" : level === "advanced" ? "Start Advanced (1 minute)" : "Start (1 minute)"} · ${GLUHWEIN_COST} points`}
+                onPress={() => void start()}
+              />
               <PlayFee points={points} cost={GLUHWEIN_COST} />
             </>
           )}
