@@ -179,7 +179,7 @@ const HOW_TO: Partial<Record<Booth, string[]>> = {
   wish: ["Type your prayer or wish.", "Tap Place your candle, then tap an empty cup.", "Tap a lit candle to read someone's wish."],
   fondue: ["Pick up to 3 treats, top to bottom.", "Pick a dip, then tap Dip it!", "Your stick becomes a sticker. One a day."],
   booth: ["Pick props and a face for each of your 4 photos.", "Your friends join at the end.", "Your strip becomes a sticker for your card."],
-  craft: ["Pick a base sticker.", "Draw on it with the pens. Tap Undo if you slip.", "Print it. You can make one a day."],
+  craft: ["Pick a sticker, add extras, then tap Draw.", "Tap Save when you're done. One a day!"],
   cabin: ["Tap Trade to swap your points for a sticker.", "Rarer stickers cost more."],
   center: ["Games cost 10 points. Give a sticker at the Soup Kitchen to get 50.", "Fill all 9 spots on your party card for the prize."],
 };
