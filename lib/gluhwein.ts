@@ -1,5 +1,5 @@
 /**
- * Crystal — the Glühwein Station recipe game (2026-12-20, migration 035).
+ * Crystal — the Glühwein Station recipe game (2026-12-20, migrations 035 and 037).
  * The server checks the recipe; this file holds the table, the art and the
  * manager's lines.
  */
@@ -10,8 +10,21 @@ export const GLUHWEIN_COST = 5;
 export const GLUHWEIN_WIN = 30;
 export const GLUHWEIN_SECONDS = 60;
 
-export type GluhLevel = "easy" | "medium" | "hard";
-export type Fault = "bitter" | "seeds" | "watery" | "odd" | "missing";
+export type GluhLevel = "easy" | "advanced";
+export type Fault = "bitter" | "seeds" | "watery" | "odd" | "missing" | "weak" | "strong" | "notsweet" | "sweet" | "orange" | "spicy" | "flat";
+
+/** Advanced (2026-12-20, migration 037): the 7 right ingredients, 3 amounts
+ *  each. The first amount listed is the right one; the app shuffles them.
+ *  Keep in step with the server's list in migration 037. */
+export const GLUH_AMOUNTS: { id: string; choices: { id: string; label: string }[] }[] = [
+  { id: "red-wine", choices: [{ id: "cup-and-quarter", label: "1 ¼ cups (300 ml)" }, { id: "half-cup", label: "½ cup (120 ml)" }, { id: "3-cups", label: "3 cups (720 ml)" }] },
+  { id: "sugar", choices: [{ id: "1-tbsp", label: "1 tbsp" }, { id: "1-tsp", label: "1 tsp" }, { id: "half-cup", label: "½ cup" }] },
+  { id: "water", choices: [{ id: "2-3-tbsp", label: "2 to 3 tbsp" }, { id: "1-cup", label: "1 cup" }, { id: "2-cups", label: "2 cups" }] },
+  { id: "orange", choices: [{ id: "strip-juice", label: "1 strip of peel + 1 tbsp juice" }, { id: "3-oranges", label: "3 whole oranges" }, { id: "1-cup-juice", label: "1 cup of juice" }] },
+  { id: "cinnamon", choices: [{ id: "1-small", label: "1 small stick" }, { id: "6-sticks", label: "6 sticks" }, { id: "1-tbsp-ground", label: "1 tbsp ground" }] },
+  { id: "cloves", choices: [{ id: "3-4", label: "3 to 4 cloves" }, { id: "1", label: "1 clove" }, { id: "20", label: "20 cloves" }] },
+  { id: "star-anise", choices: [{ id: "1", label: "1 pod" }, { id: "5", label: "5 pods" }, { id: "12", label: "12 pods" }] },
+];
 
 const O = `stroke="#2A1E30" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"`;
 const svg = (body: string) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">${body}</svg>`;
@@ -112,10 +125,11 @@ export const GLUH_ITEMS: { id: string; label: string; svg: string }[] = [
 export const gluhItem = (id: string) => GLUH_ITEMS.find((i) => i.id === id);
 
 /** What the manager says after tasting. */
-export function managerLine(ok: boolean, all: Fault[]): string {
+export function managerLine(ok: boolean, all: Fault[], level: GluhLevel = "easy"): string {
   // A wrong ingredient is what the manager tastes first; "missing" only
   // comes up when nothing wrong went in.
   const faults = all.length > 1 ? all.filter((f) => f !== "missing") : all;
+  if (ok && level === "advanced") return "Perfekt! Every amount iz just right. You are a true Glühwein master!";
   if (ok) return "Wunderbar! Zat iz classic German Glühwein. You are mijn apprentice!";
   if (faults.length === 1) {
     const only: Record<Fault, string> = {
@@ -124,6 +138,13 @@ export function managerLine(ok: boolean, all: Fault[]): string {
       watery: "Ooh, it's too watery.",
       odd: "Ooh, zat tastes very strange. Not quite.",
       missing: "Hmm, something iz missing. Not quite.",
+      weak: "Hmm, zat iz too weak. Not quite.",
+      strong: "Ooh, zat iz much too strong! Not quite.",
+      notsweet: "Hmm, it iz not sweet enough. Not quite.",
+      sweet: "Ooh, zat iz too sweet! Not quite.",
+      orange: "Ooh, zere iz too much orange. Not quite.",
+      spicy: "Ooh, zat iz too spicy! Not quite.",
+      flat: "Hmm, it needs more spice. Not quite.",
     };
     return only[faults[0]];
   }
@@ -133,8 +154,15 @@ export function managerLine(ok: boolean, all: Fault[]): string {
     watery: "it iz too watery",
     odd: "zat tastes very strange",
     missing: "something iz missing",
+    weak: "it iz too weak",
+    strong: "it iz much too strong",
+    notsweet: "it iz not sweet enough",
+    sweet: "it iz too sweet",
+    orange: "zere iz too much orange",
+    spicy: "it iz too spicy",
+    flat: "it needs more spice",
   };
-  const order: Fault[] = ["seeds", "bitter", "watery", "odd", "missing"];
+  const order: Fault[] = ["seeds", "bitter", "weak", "strong", "watery", "notsweet", "sweet", "orange", "spicy", "flat", "odd", "missing"];
   const parts = order.filter((f) => faults.includes(f)).map((f) => part[f]);
   const said = parts.length > 1 ? `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}` : parts[0];
   return `Ooh, ${said}, not quite how I like it.`;

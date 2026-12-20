@@ -59,8 +59,8 @@ export const POINTS_RULE: Partial<Record<Booth, { earn: string; more: string }>>
     more: `Costs ${E.triviaEntry} points to play. 10 questions a game. Get 8 right for the sticker.`,
   },
   gluhwein: {
-    earn: "30 points for the right Glühwein recipe, once",
-    more: "Costs 5 points to try. You get 1 minute to fill the pot, then the manager tastes it. The 30 points don't count toward the daily game limit.",
+    earn: "30 points for each level you pass: Easy, then Advanced",
+    more: "Costs 5 points to try. You get 1 minute, then the manager tastes it. Easy: pick the right ingredients. Advanced: pick the right amounts. These points don't count toward the daily game limit.",
   },
   soup: {
     earn: `Give a sticker: +${E.stickerDonationPoints} points, once a day`,
