@@ -57,3 +57,6 @@ Added 2026-12-16:
 - "All done" line: nearest goal vs. "Tomorrow's sticker is a surprise" → day-1 return.
 - Farm pack: 3 vs. 5 check-ins to unlock → day-7 return.
 - Mind/Body/Heart: one row vs. two rows → step completion.
+
+## Retention
+The plan for finding out why people stay or stop is in `RETENTION.md`. Read-only queries are in `supabase/analytics/retention.sql`.

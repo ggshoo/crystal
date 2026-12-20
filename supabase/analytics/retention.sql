@@ -1,0 +1,196 @@
+-- Crystal retention queries
+-- Read-only. Run one block at a time in the Supabase SQL Editor (project "krystal").
+-- Every result is a count or a percent. No feelings, scores, journal text or names.
+-- How to read the answers: docs/product/RETENTION.md
+
+-- Shared idea used below: a "day" is the check-in's date in the person's own
+-- time zone (profiles.tz), or New York time if we don't know it.
+
+
+-- 1. Is usage really dropping? People who checked in, per week, last 12 weeks.
+with days as (
+  select c.user_id,
+         (c.occurred_at at time zone coalesce(p.tz, 'America/New_York'))::date as day
+  from public.daily_checkins c
+  left join public.profiles p on p.id = c.user_id
+)
+select date_trunc('week', day)::date as week,
+       count(distinct user_id)        as people_checking_in,
+       count(*)                       as check_ins
+from days
+where day >= current_date - 84
+group by 1
+order by 1;
+
+
+-- 2. Do new people come back? Grouped by the week of their first check-in.
+--    back_day_1 = checked in again the next day. back_week_2 = any check-in 7-13 days later.
+--    back_day_30 = any check-in 30 or more days later.
+with days as (
+  select distinct c.user_id,
+         (c.occurred_at at time zone coalesce(p.tz, 'America/New_York'))::date as day
+  from public.daily_checkins c
+  left join public.profiles p on p.id = c.user_id
+), firsts as (
+  select user_id, min(day) as first_day from days group by 1
+)
+select date_trunc('week', f.first_day)::date as first_week,
+       count(*) as new_people,
+       round(100.0 * count(*) filter (where exists (
+         select 1 from days d where d.user_id = f.user_id and d.day = f.first_day + 1)) / count(*)) as pct_back_day_1,
+       round(100.0 * count(*) filter (where exists (
+         select 1 from days d where d.user_id = f.user_id and d.day between f.first_day + 7 and f.first_day + 13)) / count(*)) as pct_back_week_2,
+       round(100.0 * count(*) filter (where exists (
+         select 1 from days d where d.user_id = f.user_id and d.day >= f.first_day + 30)) / count(*)) as pct_back_day_30
+from firsts f
+group by 1
+order by 1;
+
+
+-- 3. When do people stop? How many check-in days people had before going quiet.
+--    "Quiet" = no check-in in the last 7 days.
+with days as (
+  select distinct c.user_id,
+         (c.occurred_at at time zone coalesce(p.tz, 'America/New_York'))::date as day
+  from public.daily_checkins c
+  left join public.profiles p on p.id = c.user_id
+), per_user as (
+  select user_id, count(*) as check_in_days, max(day) as last_day from days group by 1
+)
+select case
+         when check_in_days = 1 then '1 day'
+         when check_in_days <= 3 then '2-3 days'
+         when check_in_days <= 7 then '4-7 days'
+         when check_in_days <= 14 then '8-14 days'
+         when check_in_days <= 30 then '15-30 days'
+         else '31+ days' end as days_before_stopping,
+       count(*) as quiet_people
+from per_user
+where last_day < current_date - 7
+group by 1
+order by min(check_in_days);
+
+
+-- 4. What do people who stay do differently? (the main question)
+--    Looks at people whose first check-in was 30+ days ago.
+--    "Stayed" = checked in at least once in the last 14 days.
+--    For each group: what share did each thing in their FIRST 7 DAYS.
+with days as (
+  select distinct c.user_id,
+         (c.occurred_at at time zone coalesce(p.tz, 'America/New_York'))::date as day
+  from public.daily_checkins c
+  left join public.profiles p on p.id = c.user_id
+), base as (
+  select user_id, min(day) as first_day, max(day) as last_day
+  from days group by 1
+  having min(day) <= current_date - 30
+), traits as (
+  select b.user_id,
+         (b.last_day >= current_date - 14) as stayed,
+         coalesce(u.is_anonymous, false) as is_guest,
+         coalesce(pr.email_reminders, false) as reminders_on,
+         (select count(*) from days d where d.user_id = b.user_id
+            and d.day < b.first_day + 7) as week1_days,
+         exists (select 1 from public.friendships f
+                 where f.status = 'accepted'
+                   and (f.requester = b.user_id or f.addressee = b.user_id)
+                   and f.created_at < b.first_day + 7) as friend_week1,
+         exists (select 1 from public.notes n
+                 where n.from_user = b.user_id and n.created_at < b.first_day + 7) as sent_note_week1,
+         exists (select 1 from public.notes n
+                 where n.to_user = b.user_id and n.created_at < b.first_day + 7) as got_note_week1,
+         exists (select 1 from public.journal_entries j
+                 where j.user_id = b.user_id and j.created_at < b.first_day + 7
+                   and coalesce(j.sensation, j.meaning, j.helpfulness) is not null) as journaled_week1,
+         exists (select 1 from public.challenge_entries ce
+                 where ce.user_id = b.user_id) as joined_a_challenge
+  from base b
+  left join auth.users u on u.id = b.user_id
+  left join public.profiles pr on pr.id = b.user_id
+)
+select case when stayed then 'stayed' else 'left' end as grp,
+       count(*) as people,
+       round(avg(week1_days), 1) as avg_check_in_days_week1,
+       round(100.0 * avg(is_guest::int))          as pct_guest,
+       round(100.0 * avg(reminders_on::int))      as pct_reminders_on,
+       round(100.0 * avg(friend_week1::int))      as pct_friend_week1,
+       round(100.0 * avg(sent_note_week1::int))   as pct_sent_note_week1,
+       round(100.0 * avg(got_note_week1::int))    as pct_got_note_week1,
+       round(100.0 * avg(journaled_week1::int))   as pct_journaled_week1,
+       round(100.0 * avg(joined_a_challenge::int)) as pct_joined_challenge
+from traits
+group by 1;
+
+
+-- 5. Did a broken streak come right before leaving?
+--    For quiet people (nothing in 7 days): the gap before their LAST check-in.
+--    A big share with "missed 2+ days" means a lost streak may have pushed them out.
+with days as (
+  select distinct c.user_id,
+         (c.occurred_at at time zone coalesce(p.tz, 'America/New_York'))::date as day
+  from public.daily_checkins c
+  left join public.profiles p on p.id = c.user_id
+), gaps as (
+  select user_id, day, day - lag(day) over (partition by user_id order by day) as gap,
+         row_number() over (partition by user_id order by day desc) as rn
+  from days
+)
+select case when gap is null then 'only one check-in'
+            when gap = 1 then 'came the day before (streak alive)'
+            when gap = 2 then 'missed 1 day'
+            else 'missed 2+ days' end as before_last_check_in,
+       count(*) as quiet_people
+from gaps
+where rn = 1 and day < current_date - 7
+group by 1
+order by 2 desc;
+
+
+-- 6. Do reminder emails help? Active vs quiet, by reminder setting and ignored count.
+with last as (
+  select user_id, max(occurred_at) as last_at from public.daily_checkins group by 1
+)
+select pr.email_reminders,
+       case when pr.reminder_ignored = 0 then '0'
+            when pr.reminder_ignored <= 3 then '1-3'
+            else '4+' end as reminders_ignored,
+       count(*) filter (where l.last_at >= now() - interval '7 days') as active_people,
+       count(*) filter (where l.last_at <  now() - interval '7 days') as quiet_people
+from public.profiles pr
+join last l on l.user_id = pr.id
+group by 1, 2
+order by 1, 2;
+
+
+-- 7. Party pull: did the Christmas invite bring quiet people back?
+--    Run after Dec 26. Counts RSVPs among people who had been quiet 7+ days before Dec 19.
+with last_before as (
+  select user_id, max(occurred_at) as last_at
+  from public.daily_checkins
+  where occurred_at < '2026-12-19'
+  group by 1
+)
+select case when lb.last_at < timestamptz '2026-12-12' then 'quiet before invite' else 'active before invite' end as grp,
+       count(*) as people,
+       count(g.user_id) as rsvped,
+       count(*) filter (where exists (select 1 from public.daily_checkins c
+                                      where c.user_id = lb.user_id and c.occurred_at >= '2026-12-19')) as checked_in_since
+from last_before lb
+left join public.party_guests g on g.user_id = lb.user_id and g.party_id like 'christmas%'
+group by 1;
+
+
+-- 8. Feedback inbox: how much came in, by week and kind.
+select date_trunc('week', created_at)::date as week, kind, count(*)
+from public.feedback_submissions
+group by 1, 2
+order by 1 desc, 2;
+
+
+-- 9. Open item: were the clashing migrations 019_feedback_submissions and
+--    020_candle_wishes ever run live? Each row says yes or no.
+select 'feedback_submissions table' as thing, to_regclass('public.feedback_submissions') is not null as exists_live
+union all
+select 'candle_wishes table', to_regclass('public.candle_wishes') is not null
+union all
+select 'sticker_gifts table (019_sticker_gifts)', to_regclass('public.sticker_gifts') is not null;

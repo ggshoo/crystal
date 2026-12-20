@@ -5,7 +5,7 @@ Crystal is Gigi's daily emotional check-in app: Mind/Body/Heart, a feelings whee
 Last updated 2026-12-15. Keep this file current when the way we work changes.
 
 ## Read first
-- `docs/product/` holds the current product docs: STICKER_BOOK, STREAKS, EMAILS, ANALYTICS, ACCOUNT_DELETION, APP_STORE, STICKER_PARTIES. When you change a feature, update its doc in the same commit.
+- `docs/product/` holds the current product docs: STICKER_BOOK, STREAKS, EMAILS, ANALYTICS, RETENTION, ACCOUNT_DELETION, APP_STORE, STICKER_PARTIES. `docs/ROADMAP.md` says what comes next and links each item to a GitHub issue; update it when you finish one. When you change a feature, update its doc in the same commit.
 - `ai_context/` is the older agent guide. `current_state.md` there was last fully updated Nov 30, so use it for background and trust the code and `docs/product/` when they disagree.
 
 ## How Gigi works (follow these)
