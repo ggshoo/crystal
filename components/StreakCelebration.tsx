@@ -12,6 +12,7 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 
+import { checkinNote } from "@/lib/checkinNotes";
 import { haptic } from "@/lib/haptics";
 
 type Props = {
@@ -35,7 +36,7 @@ const out = Easing.out(Easing.cubic);
  * The small "you did it" after a check-in and journal (2026-12-20).
  * Yesterday's number rolls up and away, today's rises in, a thin ring
  * breathes out once and six small dots drift off. One haptic, one short
- * line. No confetti, no sound. Reduced motion shows the end state.
+ * kind note about checking in. No confetti, no sound. Reduced motion shows the end state.
  */
 export function StreakCelebration({ from, to, color, ink, subInk, journaled }: Props) {
   const reduceMotion = useReducedMotion();
@@ -78,15 +79,11 @@ export function StreakCelebration({ from, to, color, ink, subInk, journaled }: P
     transform: [{ scale: 0.7 + 0.45 * burst.value }],
   }));
 
-  const line =
-    to === 1
-      ? "Day one. A good place to start."
-      : grew
-        ? `${journaled ? "Checked in and journaled." : "Checked in."} That's ${to} days in a row.`
-        : null;
+  // A kind word about checking in, not about the streak (2026-12-20).
+  const line = checkinNote({ journaled, firstDay: to === 1 && grew });
 
   return (
-    <View className="mb-6 items-center" accessible accessibilityLabel={`${to} day streak${line ? `. ${line}` : ""}`}>
+    <View className="mb-6 items-center" accessible accessibilityLabel={`${to} day streak. ${line}`}>
       <View style={{ width: BOX, height: BOX, alignItems: "center", justifyContent: "center" }}>
         {animate && (
           <>
@@ -131,19 +128,17 @@ export function StreakCelebration({ from, to, color, ink, subInk, journaled }: P
         day streak
       </Text>
       {/* Space is kept for the line so nothing below jumps when it shows. */}
-      {line && (
-        <View style={{ minHeight: 44, marginTop: 12, maxWidth: 260 }}>
-          {ticked && (
-            <Animated.Text
-              entering={reduceMotion ? undefined : FadeIn.delay(250).duration(500)}
-              className="font-body text-sm font-semibold"
-              style={{ color: ink, textAlign: "center" }}
-            >
-              {line}
-            </Animated.Text>
-          )}
-        </View>
-      )}
+      <View style={{ minHeight: 44, marginTop: 14, maxWidth: 280 }}>
+        {ticked && (
+          <Animated.Text
+            entering={reduceMotion ? undefined : FadeIn.delay(250).duration(500)}
+            className="font-body text-sm font-semibold"
+            style={{ color: ink, textAlign: "center" }}
+          >
+            {line}
+          </Animated.Text>
+        )}
+      </View>
     </View>
   );
 }
