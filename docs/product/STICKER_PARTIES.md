@@ -89,3 +89,8 @@ Points are a shared market currency, not a separate jackpot for each game. New g
 - Build a stick like the craft table: pick up to 3 treats (marshmallow, strawberry, cheesecake cube, pretzel, banana, brownie bite, pineapple, gingerbread), in order from the top, then a dip (milk chocolate, strawberry or white chocolate). One stick per guest per market day, enforced by `party_make_fondue` and the `party_fondue_day_once` index.
 - Each stick is its own sticker. The sticker id carries the recipe: `party:christmas-2026:fondue-stick:<item>.<item>~<dip>~<day>`, drawn by `lib/fondue.ts`. The first stick also fills the party card's fondue slot.
 - Wording (2026-12-19): the booth, Community Center card, game fee note and Mayor guide say you can give a sticker every day and that Crystal gives $1 of real money to the Varwick Warming Center in New Haven, CT.
+
+## Trivia Tent deck (2026-12-19)
+- 50 questions per level (`lib/partyTriviaBank.ts`). Each game is 10 questions (`lib/triviaDeck.ts`): ones you haven't seen yet, then the deck starts over once all 50 are used. Seen questions are kept on the device, per account and level. Answers are shuffled every game (before, the right answer was always first on Hard).
+- Four Hard questions that were wrong or unclear were replaced (the O Come, All Ye Faithful composer, the "not stated" suit color, the Saturnalia evergreen, and the Jingle Bells Thanksgiving claim). Only add new questions to the end of a list.
+- Still 5 right for the Trivia Star sticker, and 5 or 10 points a right answer.
