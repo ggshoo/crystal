@@ -5,9 +5,11 @@ import { ArtSticker } from "@/components/ArtSticker";
 import { stickerById } from "@/lib/book";
 import { SvgXml } from "react-native-svg";
 
-import { Body, Btn, Card, GOLD, INK, Kicker, Loading, PartyScreen, SUB, Title } from "@/components/party/ui";
+import { Body, Btn, Card, GOLD, Info, INK, Kicker, Loading, PartyScreen, RED, SUB, Title } from "@/components/party/ui";
 import { BOOTH_NAME, boothOpen, CARD_SLOTS, loadParty, myCard, myPartyStickers, type PartyState, PRIZE_NAME, SLOT_STICKER } from "@/lib/party";
 import { PARTY_STICKER } from "@/lib/partyArt";
+import { type ActivityDay, myActivity } from "@/lib/partyActivity";
+import { useAuthStore } from "@/store/useAuthStore";
 
 /** Crystal — your party card: 9 sticker spots, then the prize (2026-12-16). */
 export default function CardScreen() {
@@ -15,6 +17,13 @@ export default function CardScreen() {
   const [card, setCard] = useState<Set<string> | null>(null);
   const [st, setSt] = useState<PartyState | null>(null);
   const [bag, setBag] = useState<string[]>([]);
+  const [days, setDays] = useState<ActivityDay[] | null>(null);
+  const [openDay, setOpenDay] = useState<string | null>(null);
+  const user = useAuthStore((s) => s.user);
+  useEffect(() => {
+    if (!user) return;
+    void myActivity(user.id).then(setDays).catch(() => setDays([]));
+  }, [user]);
   useEffect(() => {
     void Promise.all([myCard(), loadParty(), myPartyStickers()]).then(([c, s, stickers]) => {
       setCard(c);
@@ -94,14 +103,54 @@ export default function CardScreen() {
       <Card style={{ marginTop: 16, backgroundColor: "#3B2358" }}>
         <Text className="font-body text-[11px] font-bold uppercase" style={{ color: GOLD, letterSpacing: 1.5 }}>Christmas bag</Text>
         <Text className="mt-1 font-display text-xl" style={{ color: "#FFF7EC" }}>{bag.length ? `${bag.length} market sticker${bag.length === 1 ? "" : "s"}` : "Your market stickers will appear here"}</Text>
-        <Body style={{ marginTop: 4, color: "#E8DDF5", fontSize: 13 }}>Stickers you earn at booths and trade for at Cocoa Cabin show up in your Sticker Collection too.</Body>
+        <Info light style={{ marginTop: 4 }}>Stickers you earn at booths and trade for at the Cocoa Cabin show up in your sticker book too.</Info>
         {!!bag.length && <View className="mt-3 flex-row flex-wrap" style={{ gap: 6 }}>{bag.slice(0, 12).map((id) => <View key={id} className="rounded-full px-2 py-1" style={{ backgroundColor: "rgba(255,255,255,0.14)" }}><Text className="font-body text-[11px] font-bold" style={{ color: "#FFF7EC" }}>{stickerById(id)?.name ?? id.split(":")[2]?.replaceAll("-", " ")}</Text></View>)}</View>}
       </Card>
+      {/* What you did, day by day (2026-12-20). The newest day is open. */}
       <Card style={{ marginTop: 16 }}>
-        <Body style={{ fontSize: 13, color: SUB }}>
-          Trivia Star and the Fondue Stick are bonus stickers. They go in your book and count toward your party score, but not the card.
-        </Body>
+        <Kicker color={RED}>What you did</Kicker>
+        {days === null ? (
+          <Body style={{ marginTop: 6, color: SUB }}>…</Body>
+        ) : !days.length ? (
+          <Body style={{ marginTop: 6, color: SUB }}>Nothing yet. Go play!</Body>
+        ) : (
+          days.map((d, i) => {
+            const open = (openDay ?? days[0].key) === d.key;
+            const net = d.lines.reduce((a, l) => a + (l.delta ?? 0), 0);
+            return (
+              <View key={d.key} style={{ marginTop: i ? 8 : 10, borderTopWidth: i ? 1 : 0, borderColor: "#EFE6D6", paddingTop: i ? 8 : 0 }}>
+                <Pressable onPress={() => setOpenDay(open ? "" : d.key)} accessibilityRole="button" accessibilityState={{ expanded: open }} className="flex-row items-center justify-between">
+                  <Text className="font-body text-sm font-extrabold" style={{ color: INK }}>
+                    {open ? "▾" : "▸"} {d.label}
+                  </Text>
+                  <Text className="font-body text-xs font-bold" style={{ color: SUB }}>
+                    {d.lines.length} thing{d.lines.length === 1 ? "" : "s"} · ⭐ {net >= 0 ? "+" : ""}
+                    {net}
+                  </Text>
+                </Pressable>
+                {open &&
+                  d.lines.map((l, k) => (
+                    <View key={k} className="mt-2 flex-row items-center" style={{ gap: 8 }}>
+                      <Text style={{ width: 22, fontSize: 15, textAlign: "center" }}>{l.icon}</Text>
+                      <Text className="flex-1 font-body text-[13px]" style={{ color: INK }}>
+                        {l.text}
+                      </Text>
+                      {l.delta !== undefined && (
+                        <Text className="font-body text-[13px] font-extrabold" style={{ color: l.delta >= 0 ? "#3F6B4C" : RED }}>
+                          {l.delta >= 0 ? "+" : ""}
+                          {l.delta}
+                        </Text>
+                      )}
+                    </View>
+                  ))}
+              </View>
+            );
+          })
+        )}
       </Card>
+      <Info light style={{ marginTop: 12 }}>
+        Trivia Star and the Fondue Stick are bonus stickers. They go in your book and count toward your party score, but not the card.
+      </Info>
     </PartyScreen>
   );
 }
