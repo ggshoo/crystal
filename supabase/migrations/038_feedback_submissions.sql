@@ -1,6 +1,6 @@
 -- 038: in-app feedback and questions (2026-12-16)
 -- Was 019_feedback_submissions, which clashed with 019_sticker_gifts and was
--- never run live. Renumbered and run on 2026-12-19 or later.
+-- never run live. Renumbered and run live on 2026-12-19; send-feedback deployed the same day.
 -- The client may submit a message for the signed-in or anonymous Supabase
 -- session. Only the server-side feedback function can read the full inbox;
 -- users do not get a broad read policy for other people's messages.
