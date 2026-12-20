@@ -317,7 +317,7 @@ export function SoupKitchen() {
       setSelected(null);
       setCommunity(r.totalCents);
       setPoints((v) => (v === null ? v : v + 50));
-      setMsg({ text: "+50 points for you, and Crystal added $1 to the Varwick Warming Center. Now go play!", good: true });
+      setMsg({ text: "+50 points for you, and Crystal added $1 to the Varwick Warming Center in New Haven. Come back tomorrow to give again. Now go play!", good: true });
     } else setMsg({ text: r.message, good: false });
     await reload();
     setBusy(null);
@@ -344,12 +344,12 @@ export function SoupKitchen() {
         <Text accessibilityLiveRegion="polite" className="my-1 text-center font-display text-5xl font-extrabold" style={{ color: "#fff" }}>
           {points === null ? "—" : `$${(community / 100).toFixed(2)}`}
         </Text>
-        <Body center style={{ color: "#fff" }}>Total donated to the Varwick Warming Center.</Body>
+        <Body center style={{ color: "#fff" }}>Real money raised for the Varwick Warming Center in New Haven, CT.</Body>
       </View>
       {got && <EarnedSticker slot="soup" />}
       <Card>
         <Kicker color={RED}>Today at the kitchen</Kicker>
-        <Body style={{ marginTop: 6 }}>Give one sticker a day: you get 50 points to play games with, and Crystal gives $1 to the Varwick Warming Center. You can also give 50 points once, and Crystal adds another $1. You never pay anything.</Body>
+        <Body style={{ marginTop: 6 }}>You can give a sticker every day. Each one gets you 50 points to play games with, and Crystal gives $1 of real money to the Varwick Warming Center in New Haven, CT. You can also give 50 points once, and Crystal adds another $1. You never pay anything.</Body>
         {loadError && <Body style={{ marginTop: 8, color: RED }}>{donationError("schema cache")}</Body>}
       </Card>
       <Card>
@@ -1072,7 +1072,7 @@ export function CommunityCenter() {
       <Card style={{ borderWidth: 3, borderColor: GOLD }}>
         <Kicker color={RED}>Start here</Kicker>
         <Body style={{ marginTop: 6 }}>
-          Every game costs 10 points to play. Head to the Varwick Soup Kitchen and give a sticker: you get 50 points, and Crystal gives $1 to the Varwick Warming Center.
+          Every game costs 10 points to play. Head to the Varwick Soup Kitchen and give a sticker: you get 50 points, and Crystal gives $1 of real money to the Varwick Warming Center in New Haven, CT. You can give one every day.
         </Body>
         <View style={{ marginTop: 10 }}>
           <Btn label="Go to the Soup Kitchen 🍲" onPress={() => router.push("/party/b/soup")} />

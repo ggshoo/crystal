@@ -89,3 +89,4 @@ Points are a shared market currency, not a separate jackpot for each game. New g
 ## Chocolate Fondue (2026-12-19, migration 033)
 - Build a stick like the craft table: pick up to 3 treats (marshmallow, strawberry, cheesecake cube, pretzel, banana, brownie bite, pineapple, gingerbread), in order from the top, then a dip (milk chocolate, strawberry or white chocolate). One stick per guest per market day, enforced by `party_make_fondue` and the `party_fondue_day_once` index.
 - Each stick is its own sticker. The sticker id carries the recipe: `party:christmas-2026:fondue-stick:<item>.<item>~<dip>~<day>`, drawn by `lib/fondue.ts`. The first stick also fills the party card's fondue slot.
+- Wording (2026-12-19): the booth, Community Center card, game fee note and Mayor guide say you can give a sticker every day and that Crystal gives $1 of real money to the Varwick Warming Center in New Haven, CT.

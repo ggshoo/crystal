@@ -34,7 +34,7 @@ export function PlayFee({ points, short }: { points: number | null; short?: bool
       {low && !short && (
         <>
           <Body center style={{ color: SUB }}>
-            Give a sticker at the Varwick Soup Kitchen to get {PARTY_ECONOMY.stickerDonationPoints} points. Crystal gives $1 to the Varwick Warming Center too.
+            Give a sticker at the Varwick Soup Kitchen to get {PARTY_ECONOMY.stickerDonationPoints} points. Crystal gives $1 of real money to the Varwick Warming Center in New Haven, CT too. You can give one every day.
           </Body>
           <Btn label="Go to the Soup Kitchen 🍲" color="#fff" text="#2A1E30" onPress={() => router.push("/party/b/soup")} />
         </>

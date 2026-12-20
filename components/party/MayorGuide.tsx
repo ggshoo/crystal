@@ -36,7 +36,7 @@ export function MayorGuide({ at, setAt, onDone, day, replay, party }: { at: numb
       title: "Start at the Soup Kitchen",
       text: (
         <>
-          Every game costs <B>10 points to play</B>. To get your first points, head to the <B>Varwick Soup Kitchen</B> and give a sticker. You get <B>50 points</B>, and Crystal gives <B>$1 to the Varwick Warming Center</B>. Then go play and win more!
+          Every game costs <B>10 points to play</B>. To get your first points, head to the <B>Varwick Soup Kitchen</B> and give a sticker. You get <B>50 points</B>, and Crystal gives <B>$1 of real money to the Varwick Warming Center in New Haven, CT</B>. You can give a sticker every day. Then go play and win more!
         </>
       ),
       pics: [
