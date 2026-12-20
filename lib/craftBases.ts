@@ -146,3 +146,51 @@ export const CRAFT_BASES: CraftBase[] = [
   { id: "horse-hippo", label: "Horse-hippo", svg: horseHippo },
   { id: "tee-grizzly", label: "Grizzly", svg: grizzly },
 ];
+
+/**
+ * Small accessory stickers (2026-12-20): tap one, then tap the canvas to stamp
+ * it on. Same style as the bases, drawn to fill most of a 100 x 100 box.
+ */
+export type CraftAccessory = { id: string; label: string; svg: string };
+
+export const CRAFT_ACCESSORIES: CraftAccessory[] = [
+  { id: "santa-hat", label: "Santa hat", svg: svg(
+    `<path d="M14 70 q14 -54 56 -52 q-10 12 -4 34 q-28 -2 -52 18 z" fill="#D9473B" ${O}/>`
+    + `<path d="M10 72 q28 -22 60 -18" fill="none" stroke="${L}" stroke-width="16" stroke-linecap="round"/>`
+    + `<path d="M10 72 q28 -22 60 -18" fill="none" stroke="#fff" stroke-width="11" stroke-linecap="round"/>`
+    + `<circle cx="74" cy="18" r="10" fill="#fff" ${O}/>`) },
+  { id: "bow", label: "Bow", svg: svg(
+    `<path d="M50 50 L16 28 q-8 22 0 44 z M50 50 L84 28 q8 22 0 44 z" fill="#F49AC1" ${O}/>`
+    + `<path d="M46 54 l-10 30 l8 -4 l4 8 l4 -30 z M54 54 l10 30 l-8 -4 l-4 8 l-4 -30 z" fill="#F49AC1" ${O}/>`
+    + `<rect x="40" y="40" width="20" height="20" rx="7" fill="#F59BB0" ${O}/>`
+    + `<circle cx="22" cy="40" r="3" fill="#fff"/><circle cx="78" cy="40" r="3" fill="#fff"/>`) },
+  { id: "shades", label: "Shades", svg: svg(
+    `<path d="M10 40 h80" fill="none" ${O}/>`
+    + `<path d="M12 40 h32 q0 22 -16 22 q-16 0 -16 -22 z M56 40 h32 q0 22 -16 22 q-16 0 -16 -22 z" fill="#2E2436" ${O}/>`
+    + `<path d="M18 46 l8 -4 M62 46 l8 -4" stroke="#fff" stroke-width="3" stroke-linecap="round"/>`
+    + `<path d="M44 42 q6 -4 12 0" fill="none" ${O}/>`) },
+  { id: "heart", label: "Heart", svg: svg(
+    `<path d="M50 84 C20 64 10 48 14 34 C18 20 38 16 50 32 C62 16 82 20 86 34 C90 48 80 64 50 84 Z" fill="#F2667E" ${O}/>`
+    + `<ellipse cx="32" cy="36" rx="6" ry="4" fill="#fff" opacity=".8" transform="rotate(-30 32 36)"/>`) },
+  { id: "star", label: "Star", svg: svg(
+    `<path d="M50 10 L61 37 L90 39 L68 58 L75 87 L50 71 L25 87 L32 58 L10 39 L39 37 Z" fill="#FFD86B" ${O}/>`
+    + face(50, 52, 1.1)) },
+  { id: "crown", label: "Crown", svg: svg(
+    `<path d="M14 74 L10 30 L32 50 L50 22 L68 50 L90 30 L86 74 Z" fill="#FFD34E" ${O}/>`
+    + `<rect x="14" y="70" width="72" height="12" rx="3" fill="#F2B632" ${O}/>`
+    + `<g stroke="${L}" stroke-width="1.6"><circle cx="50" cy="56" r="5" fill="#F2667E"/><circle cx="30" cy="62" r="4" fill="#9FE3F0"/><circle cx="70" cy="62" r="4" fill="#9FE3F0"/></g>`) },
+  { id: "snowflake", label: "Snowflake", svg: svg(
+    `<g stroke="${L}" stroke-width="9" stroke-linecap="round"><path d="M50 12 V88 M17 31 L83 69 M17 69 L83 31"/></g>`
+    + `<g stroke="#BFE3F7" stroke-width="5" stroke-linecap="round"><path d="M50 12 V88 M17 31 L83 69 M17 69 L83 31"/></g>`
+    + `<circle cx="50" cy="50" r="10" fill="#fff" ${O}/>`) },
+  { id: "candy-cane", label: "Candy cane", svg: svg(
+    `<path d="M40 88 V36 q0 -20 18 -20 q18 0 18 18" fill="none" stroke="${L}" stroke-width="17" stroke-linecap="round"/>`
+    + `<path d="M40 88 V36 q0 -20 18 -20 q18 0 18 18" fill="none" stroke="#fff" stroke-width="12" stroke-linecap="round"/>`
+    + `<path d="M35 86 l10 -7 M35 74 l10 -7 M35 62 l10 -7 M35 50 l10 -7 M36 37 l9 -5 M44 22 l6 6 M58 16 l0 8 M70 20 l-5 6" stroke="#D9473B" stroke-width="4.5" stroke-linecap="round"/>`) },
+  { id: "music", label: "Music note", svg: svg(
+    `<path d="M38 74 V26 l40 -10 V64" fill="none" stroke="${L}" stroke-width="6" stroke-linejoin="round"/>`
+    + `<path d="M38 26 l40 -10 v10 l-40 10 z" fill="${L}"/>`
+    + `<ellipse cx="28" cy="74" rx="12" ry="9" fill="#8E5CB8" ${O}/><ellipse cx="68" cy="64" rx="12" ry="9" fill="#8E5CB8" ${O}/>`) },
+  { id: "sparkles", label: "Sparkles", svg: svg(
+    sparkle(38, 40, 26) + sparkle(74, 70, 14, "#9FE3F0") + sparkle(76, 24, 9, "#F59BB0")) },
+];

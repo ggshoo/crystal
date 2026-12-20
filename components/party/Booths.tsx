@@ -16,7 +16,7 @@ import { earnedDaily, stickerById, stickerDayOf } from "@/lib/book";
 import { giftsFromMe } from "@/lib/social";
 import { fetchAllEntries } from "@/lib/history";
 import { addEvent, donatePoints, donateSticker, donationError, events, fondueToday, getMarketLook, hangOrnament, hasCustomStickerToday, loadParty, makeCustomSticker, makeFondue, makeSoupSticker, myCard, myGifts, myPoints, mySanta, myTrades, openGift, setMarketLook, soupState, treeOrnaments, type PartyEvent, type SantaGift, thankSanta, trade } from "@/lib/party";
-import { CRAFT_BASES } from "@/lib/craftBases";
+import { CRAFT_ACCESSORIES, CRAFT_BASES } from "@/lib/craftBases";
 import { FONDUE_DIPS, FONDUE_ITEMS, FONDUE_MAX, type FondueDip, type FondueItem, fondueSvg } from "@/lib/fondue";
 import { BOOTH_EXPRESSIONS, BOOTH_PROPS, expressionIntensity, packPhotoStrip, PHOTO_EXPRESSIONS, PHOTO_PROPS, type PhotoExpressionId, type PhotoFrame, type PhotoPropId } from "@/lib/photoStrip";
 import { PARTY_STICKER } from "@/lib/partyArt";
@@ -883,6 +883,9 @@ export function StickerBooth() {
 const CRAFT_PENS = ["#2B2A5E", "#B5443A", "#4E7E5C", "#D69B2D", "#8E5CB8", "#2C8EA3"];
 const CANVAS_SIZE = 292;
 type CraftPoint = { x: number; y: number };
+type CraftExtra = { id: string; k: string; x: number; y: number };
+const CRAFT_EXTRA_MAX = 12;
+const EXTRA_SIZE = 64;
 type CraftStroke = { id: string; color: string; width: number; points: CraftPoint[] };
 const pathFor = (points: CraftPoint[]) => points.map((p, i) => `${i ? "L" : "M"}${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(" ");
 
@@ -890,17 +893,20 @@ export function StickerCraft() {
   const me = useMe();
   const [selectedBase, setSelectedBase] = useState<string | null>(null);
   const [pen, setPen] = useState(CRAFT_PENS[0]);
-  const [tool, setTool] = useState<"pen" | "eraser">("pen");
+  const [tool, setTool] = useState<"pen" | "eraser" | "stamp">("pen");
+  const [stamp, setStamp] = useState<string | null>(null);
   const [strokes, setStrokes] = useState<CraftStroke[]>([]);
-  // Undo: each change (a stroke, a base, Clear) saves the canvas before it.
-  const [history, setHistory] = useState<{ base: string | null; strokes: CraftStroke[] }[]>([]);
-  const remember = () => setHistory((h) => [...h.slice(-40), { base: selectedBase, strokes }]);
+  const [extras, setExtras] = useState<CraftExtra[]>([]);
+  // Undo: each change (a stroke, a stamp, a base, Clear) saves the canvas before it.
+  const [history, setHistory] = useState<{ base: string | null; strokes: CraftStroke[]; extras: CraftExtra[] }[]>([]);
+  const remember = () => setHistory((h) => [...h.slice(-40), { base: selectedBase, strokes, extras }]);
   const undo = () => {
     const last = history[history.length - 1];
     if (!last) return;
     setHistory((h) => h.slice(0, -1));
     setSelectedBase(last.base);
     setStrokes(last.strokes);
+    setExtras(last.extras);
   };
   const [made, setMade] = useState<boolean | null>(null);
   const [saving, setSaving] = useState(false);
@@ -924,6 +930,12 @@ export function StickerCraft() {
     if (made || saving) return;
     const id = `${Date.now()}-${Math.random()}`;
     remember();
+    if (tool === "stamp" && stamp) {
+      if (extras.length >= CRAFT_EXTRA_MAX) return;
+      const p = pointFromEvent(event);
+      setExtras((current) => [...current, { id, k: stamp, x: p.x, y: p.y }]);
+      return;
+    }
     setStrokes((current) => [...current, { id, color: tool === "eraser" ? "#FFFDF6" : pen, width: tool === "eraser" ? 18 : 5, points: [pointFromEvent(event)] }]);
     activeStroke.current = id;
   };
@@ -961,7 +973,7 @@ export function StickerCraft() {
       width: stroke.width,
       points: stroke.points.slice(-24).map((point) => [Math.round(point.x * 10) / 10, Math.round(point.y * 10) / 10]),
     }));
-    const result = await makeCustomSticker({ base: selectedBase, strokes: compactStrokes });
+    const result = await makeCustomSticker({ base: selectedBase, strokes: compactStrokes, extras: extras.map((e) => ({ k: e.k, x: Math.round(e.x), y: Math.round(e.y) })) });
     setSaving(false);
     if (result === true) {
       setMade(true);
@@ -984,10 +996,13 @@ export function StickerCraft() {
           {base && <View pointerEvents="none" style={{ position: "absolute", left: 0, top: 0, right: 0, bottom: 0, alignItems: "center", justifyContent: "center" }}>
             <SvgXml xml={base.svg} width={200} height={200} />
           </View>}
+          {extras.map((e) => <View key={e.id} pointerEvents="none" style={{ position: "absolute", left: e.x - EXTRA_SIZE / 2, top: e.y - EXTRA_SIZE / 2 }}>
+            <SvgXml xml={CRAFT_ACCESSORIES.find((a) => a.id === e.k)?.svg ?? ""} width={EXTRA_SIZE} height={EXTRA_SIZE} />
+          </View>)}
           <Svg width={CANVAS_SIZE} height={CANVAS_SIZE} style={{ position: "absolute", left: 0, top: 0 }} pointerEvents="none">
             {strokes.map((stroke) => <Path key={stroke.id} d={pathFor(stroke.points)} stroke={stroke.color} strokeWidth={stroke.width} strokeLinecap="round" strokeLinejoin="round" fill="none" />)}
           </Svg>
-          {!base && !strokes.length && <Text pointerEvents="none" className="font-body text-sm font-semibold" style={{ color: "#9B8B75" }}>Pick a sticker below or draw</Text>}
+          {!base && !strokes.length && !extras.length && <Text pointerEvents="none" className="font-body text-sm font-semibold" style={{ color: "#9B8B75" }}>Pick a sticker below or draw</Text>}
         </View>
         {!made && <>
           <View className="mt-4 flex-row flex-wrap justify-center" style={{ gap: 8 }}>
@@ -996,11 +1011,21 @@ export function StickerCraft() {
               <Text className="mt-1 text-center font-body text-[9px] font-bold" style={{ color: INK }} numberOfLines={2}>{item.label}</Text>
             </Pressable>)}
           </View>
+          <Text className="mt-4 font-body text-xs font-bold" style={{ color: SUB }}>Add-ons: tap one, then tap the canvas</Text>
+          <View className="mt-2 flex-row flex-wrap justify-center" style={{ gap: 6 }}>
+            {CRAFT_ACCESSORIES.map((a) => {
+              const on = tool === "stamp" && stamp === a.id;
+              return <Pressable key={a.id} accessibilityLabel={a.label} onPress={() => { setStamp(a.id); setTool("stamp"); }} className="items-center justify-center rounded-xl" style={{ width: 46, height: 46, backgroundColor: on ? "#FFF3DD" : "#fff", borderWidth: 2, borderColor: on ? GOLD : "#EFE6D6" }}>
+                <SvgXml xml={a.svg} width={32} height={32} />
+              </Pressable>;
+            })}
+          </View>
+          {extras.length >= CRAFT_EXTRA_MAX && <Text className="mt-1 font-body text-[11px]" style={{ color: SUB }}>That's the most add-ons for one sticker.</Text>}
           <View className="mt-4 flex-row flex-wrap items-center justify-center" style={{ gap: 7 }}>
             {CRAFT_PENS.map((color) => <Pressable key={color} accessibilityLabel={`Use ${color} pen`} onPress={() => { setPen(color); setTool("pen"); }} style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: color, borderWidth: tool === "pen" && pen === color ? 3 : 1, borderColor: tool === "pen" && pen === color ? INK : "#EFE6D6" }} />)}
             <Pressable onPress={() => setTool("eraser")} className="items-center justify-center rounded-lg" style={{ width: 46, height: 30, backgroundColor: tool === "eraser" ? "#FFF3DD" : "#fff", borderWidth: 2, borderColor: tool === "eraser" ? GOLD : "#EFE6D6" }}><Text style={{ fontSize: 16 }}>⌫</Text></Pressable>
             <Pressable accessibilityLabel="Undo" onPress={undo} disabled={!history.length} className="items-center justify-center rounded-lg px-2" style={{ height: 30, backgroundColor: "#fff", borderWidth: 2, borderColor: "#EFE6D6", opacity: history.length ? 1 : 0.4 }}><Text className="font-body text-[11px] font-bold" style={{ color: INK }}>↶ Undo</Text></Pressable>
-            <Pressable onPress={() => { if (strokes.length || selectedBase) { remember(); setStrokes([]); setSelectedBase(null); } }} className="items-center justify-center rounded-lg px-2" style={{ height: 30, backgroundColor: "#fff", borderWidth: 2, borderColor: "#EFE6D6" }}><Text className="font-body text-[11px] font-bold" style={{ color: INK }}>Clear</Text></Pressable>
+            <Pressable onPress={() => { if (strokes.length || selectedBase || extras.length) { remember(); setStrokes([]); setExtras([]); setSelectedBase(null); } }} className="items-center justify-center rounded-lg px-2" style={{ height: 30, backgroundColor: "#fff", borderWidth: 2, borderColor: "#EFE6D6" }}><Text className="font-body text-[11px] font-bold" style={{ color: INK }}>Clear</Text></Pressable>
           </View>
           <View className="mt-4 self-stretch"><Btn label={saving ? "Saving your sticker…" : "Save sticker craft ✨"} onPress={() => void make()} disabled={saving} /></View>
         </>}
