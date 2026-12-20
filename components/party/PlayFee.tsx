@@ -5,9 +5,10 @@
  */
 import { useRouter } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
-import { View } from "react-native";
+import { Text, View } from "react-native";
 
-import { Body, Btn, RED, SUB } from "@/components/party/ui";
+import { Body, Btn, GOLD, Info, INK, RED, SUB } from "@/components/party/ui";
+import type { Booth } from "@/lib/party";
 import { myPoints } from "@/lib/party";
 import { PARTY_ECONOMY } from "@/lib/partyEconomy";
 
@@ -27,18 +28,53 @@ export function PlayFee({ points, short }: { points: number | null; short?: bool
   return (
     <View style={{ marginTop: 8, gap: 8 }}>
       <Body center style={{ color: low ? RED : SUB, fontWeight: "700" }}>
-        {low
-          ? `You need ${PARTY_ECONOMY.gameEntry} points to play. You have ${points}.`
-          : `Each play costs ${PARTY_ECONOMY.gameEntry} points.${points === null ? "" : ` You have ${points}.`}`}
+        {low ? `You need ${PARTY_ECONOMY.gameEntry} points. You have ${points}.` : points === null ? "" : `You have ${points} points.`}
       </Body>
-      {low && !short && (
-        <>
-          <Body center style={{ color: SUB }}>
-            Give a sticker at the Varwick Soup Kitchen to get {PARTY_ECONOMY.stickerDonationPoints} points. Crystal gives $1 of real money to the Varwick Warming Center in New Haven, CT too. You can give one every day.
-          </Body>
-          <Btn label="Go to the Soup Kitchen 🍲" color="#fff" text="#2A1E30" onPress={() => router.push("/party/b/soup")} />
-        </>
-      )}
+      {low && !short && <Btn label={`Get ${PARTY_ECONOMY.stickerDonationPoints} points at the Soup Kitchen 🍲`} color="#fff" text="#2A1E30" onPress={() => router.push("/party/b/soup")} />}
+    </View>
+  );
+}
+
+/**
+ * What each booth pays and how (2026-12-20). Shown at the top of every booth
+ * that earns market points, so nobody has to guess. Keep these in step with
+ * the game's server rules (migrations 028, 031, 032).
+ */
+const E = PARTY_ECONOMY;
+export const POINTS_RULE: Partial<Record<Booth, { earn: string; more: string }>> = {
+  rink: {
+    earn: `1 point for every 25 you score, up to ${E.rinkRunCap} a run`,
+    more: `Costs ${E.gameEntry} points to play. Grab pretzels and fries for +25 score. Score 300 for the Skate Star sticker.`,
+  },
+  cheese: {
+    earn: `${E.raclettePerOrder} points for every order you serve, up to ${E.racletteRunCap} a run`,
+    more: `Costs ${E.gameEntry} points to play. In the kitchen, each order scores 10 and a wrong plate takes 10 off. Serve 10 orders in one run for the sticker.`,
+  },
+  match: {
+    earn: `${E.matchMinimum} to ${E.matchMaximum} points for finishing a match. Faster pays more`,
+    more: `Costs ${E.gameEntry} points to play. ${E.matchMinimum} points for a finished match, plus 1 for every 3 seconds left on the clock. An unfinished match pays nothing.`,
+  },
+  trivia: {
+    earn: `${E.triviaEasyPerAnswer} points a right answer on Easy, ${E.triviaHardPerAnswer} on Hard`,
+    more: `Costs ${E.triviaEntry} points to play. 10 questions a game.`,
+  },
+  soup: {
+    earn: `Give a sticker: +${E.stickerDonationPoints} points, once a day`,
+    more: `Crystal gives $1 of real money to the Varwick Warming Center in New Haven, CT for every sticker. You never pay anything.`,
+  },
+};
+
+export function PointsRule({ booth }: { booth: Booth }) {
+  const r = POINTS_RULE[booth];
+  if (!r) return null;
+  return (
+    <View style={{ backgroundColor: "#FFF3DD", borderRadius: 18, borderWidth: 2, borderColor: GOLD, paddingHorizontal: 14, paddingVertical: 10 }}>
+      <Text className="font-body text-sm font-extrabold" style={{ color: INK }}>
+        ⭐ {r.earn}
+      </Text>
+      <Info label="More" style={{ marginTop: 4 }}>
+        {booth === "soup" ? r.more : `${r.more} Games pay up to ${E.dailyGameCap} points a day in all.`}
+      </Info>
     </View>
   );
 }
