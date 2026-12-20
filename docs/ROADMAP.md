@@ -32,7 +32,7 @@ Goal: a party that works on every booth, on web and phone.
 | [#3](https://github.com/ggshoo/crystal/issues/3) | Run migrations 034 and 036 | Gigi | To do |
 | [#4](https://github.com/ggshoo/crystal/issues/4) | Publish the latest party changes to the website | Claude, after your yes | Waiting on #3 |
 | [#6](https://github.com/ggshoo/crystal/issues/6) | Full party dry run on phone and web | Claude + Gigi | To do |
-| [#5](https://github.com/ggshoo/crystal/issues/5) | Physical sticker challenge tracker | Claude | Not started |
+| [#5](https://github.com/ggshoo/crystal/issues/5) | Physical sticker challenge tracker | Claude | Built on sdk58 (migration 039); needs 039 run and send-reminders deployed |
 | [#7](https://github.com/ggshoo/crystal/issues/7) | Check if feedback and candle wish tables are live | Gigi runs one query | To do |
 | [#8](https://github.com/ggshoo/crystal/issues/8) | Confirm phone events reach PostHog | Gigi | To do |
 | [#9](https://github.com/ggshoo/crystal/issues/9) | Is the "are you going" email in Gmail Primary? | Gigi, after Dec 21 | Waiting |

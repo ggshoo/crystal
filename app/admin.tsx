@@ -2,8 +2,10 @@ import { useRouter } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from "react-native";
 
+import { mailStatusShort } from "@/components/MailTracker";
 import { Scene } from "@/components/Scene";
 import { adminStats, type AdminStats, fmtDay, loadParty, type PartyState, setFlag, setLaunched, setPretend } from "@/lib/party";
+import { adminMail, type AdminMail, adminSetMailStatus, type MailStatus } from "@/lib/challenges";
 import { currentScene } from "@/lib/scene";
 import { supabase } from "@/lib/supabase";
 import { useAuthStore } from "@/store/useAuthStore";
@@ -23,10 +25,16 @@ export default function AdminScreen() {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
 
+  const [mail, setMail] = useState<AdminMail[] | null>(null);
+  const [showDone, setShowDone] = useState(false);
+
   const reload = useCallback(async () => {
     const s = await loadParty();
     setSt(s);
-    if (s?.admin) setStats(await adminStats());
+    if (s?.admin) {
+      setStats(await adminStats());
+      setMail(await adminMail());
+    }
   }, []);
   useEffect(() => {
     if (user) void reload();
@@ -93,6 +101,24 @@ export default function AdminScreen() {
     const sent = (data as { sent?: number } | null)?.sent;
     setMsg(error ? "The test emails didn't send." : `Sent ${sent ?? "the"} party emails to ${user.email}.`);
   };
+
+  // Physical stickers (2026-12-19, migration 039): move each one along.
+  const MAIL_STEPS: { key: MailStatus; label: string }[] = [
+    { key: "to_send", label: "Ordered" },
+    { key: "confirmed", label: "Confirmed" },
+    { key: "sent", label: "Mailed" },
+    { key: "on_the_way", label: "On the way" },
+    { key: "delivered", label: "Delivered" },
+  ];
+  const moveMail = async (id: string, status: MailStatus) => {
+    setBusy(true);
+    const ok = await adminSetMailStatus(id, status);
+    setBusy(false);
+    if (!ok) return setMsg("That didn't save. Try again.");
+    setMail(await adminMail());
+  };
+  const openMail = (mail ?? []).filter((m) => m.status !== "delivered");
+  const doneMail = (mail ?? []).filter((m) => m.status === "delivered");
 
   const card = { backgroundColor: "rgba(255,255,255,0.7)" };
   return (
@@ -212,6 +238,61 @@ export default function AdminScreen() {
             </Text>
           </Pressable>
         </View>
+
+        {mail && (
+          <View className="mt-4 rounded-3xl px-4 py-4" style={card}>
+            <Text className="font-body text-xs font-bold uppercase tracking-widest" style={{ color: "#8A7A66" }}>
+              Physical stickers to mail
+            </Text>
+            <Text className="mt-1 font-body text-xs font-semibold" style={{ color: "#6B5B44" }}>
+              You get an email within the hour when someone adds an address. Tap a step to move a sticker there. Mailed sends them the "on its way" email.
+            </Text>
+            {openMail.length === 0 && (
+              <Text className="mt-3 font-body text-sm font-semibold" style={{ color: "#2E2416" }}>
+                Nothing waiting.
+              </Text>
+            )}
+            {[...openMail, ...(showDone ? doneMail : [])].map((m) => (
+              <View key={m.id} className="mt-3 rounded-2xl px-3 py-3" style={{ backgroundColor: m.status === "not_arrived" ? "#FBEAE4" : "#fff" }}>
+                <View className="flex-row justify-between">
+                  <Text className="flex-1 font-body text-sm font-bold" style={{ color: "#2E2416" }}>
+                    {m.sender_name || m.sender_email || "Someone"}
+                    {m.kind === "gift" ? " (gift)" : ""}
+                  </Text>
+                  <Text className="font-body text-xs font-bold" style={{ color: m.status === "not_arrived" ? "#B4493A" : "#6B5B44" }}>
+                    {m.status === "not_arrived" ? "Says it hasn't come" : mailStatusShort(m)}
+                  </Text>
+                </View>
+                <Text selectable className="mt-1 font-body text-sm" style={{ color: "#2E2416" }}>
+                  {[m.recipient_name, m.address_line1, m.address_line2, `${[m.city, m.region].filter(Boolean).join(", ")} ${m.postal_code}`, m.country].filter((x) => x && String(x).trim()).join("\n")}
+                </Text>
+                <Text className="mt-1 font-body text-xs" style={{ color: "#8A7A66" }}>
+                  {m.sticker} · added {new Date(m.created_at).toLocaleDateString()}
+                  {m.kind === "gift" && m.note ? ` · note: "${m.note}"` : ""}
+                </Text>
+                <View className="mt-2 flex-row flex-wrap" style={{ gap: 6 }}>
+                  {MAIL_STEPS.map((step) => {
+                    const on = m.status === step.key;
+                    return (
+                      <Pressable key={step.key} disabled={busy || on} onPress={() => void moveMail(m.id, step.key)} className="rounded-full px-3 py-1.5" style={{ backgroundColor: on ? "#2B2A5E" : "#F4EEE4" }}>
+                        <Text className="font-body text-xs font-bold" style={{ color: on ? "#fff" : "#2E2416" }}>
+                          {step.label}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              </View>
+            ))}
+            {doneMail.length > 0 && (
+              <Pressable onPress={() => setShowDone(!showDone)} className="mt-3 self-start px-1 py-1">
+                <Text className="font-body text-xs font-bold underline" style={{ color: "#6B5B44" }}>
+                  {showDone ? "Hide delivered" : `Show ${doneMail.length} delivered`}
+                </Text>
+              </Pressable>
+            )}
+          </View>
+        )}
 
         {stats && (
           <View className="mt-4 rounded-3xl px-4 py-4" style={card}>

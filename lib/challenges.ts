@@ -33,9 +33,17 @@ export type MailRequest = {
   kind: "self" | "gift";
   recipient_name: string;
   note: string | null;
-  status: "to_send" | "sent";
+  status: MailStatus;
   created_at: string;
+  confirmed_at?: string | null;
+  sent_at?: string | null;
+  on_the_way_at?: string | null;
+  delivered_at?: string | null;
+  not_arrived_at?: string | null;
 };
+
+/** Steps of a mailed sticker (migration 039). "to_send" is Ordered, "sent" is Mailed. */
+export type MailStatus = "to_send" | "confirmed" | "sent" | "on_the_way" | "delivered" | "not_arrived";
 
 export async function fetchChallenges(): Promise<Challenge[]> {
   const { data, error } = await supabase.from("challenges").select("*").order("created_at");
@@ -73,10 +81,39 @@ export async function markCompleted(_me: string, id: string): Promise<void> {
 export async function myMail(me: string): Promise<MailRequest[]> {
   const { data, error } = await supabase
     .from("mail_requests")
-    .select("id,challenge_id,sticker,kind,recipient_name,note,status,created_at")
+    .select("id,challenge_id,sticker,kind,recipient_name,note,status,created_at,confirmed_at,sent_at,on_the_way_at,delivered_at,not_arrived_at")
     .eq("user_id", me)
     .order("created_at", { ascending: false });
   return error || !data ? [] : (data as MailRequest[]);
+}
+
+/** The person says their sticker arrived (or not yet). Server checks it's theirs and mailed. */
+export async function reportArrival(id: string, arrived: boolean): Promise<boolean> {
+  const { data, error } = await supabase.rpc("mail_report_arrival", { mid: id, arrived });
+  return !error && data === "ok";
+}
+
+// ─── Admin (migration 039) ──────────────────────────────────────────────────
+
+export type AdminMail = MailRequest & {
+  sender_name: string | null;
+  sender_email: string | null;
+  address_line1: string;
+  address_line2: string | null;
+  city: string;
+  region: string | null;
+  postal_code: string;
+  country: string;
+};
+
+export async function adminMail(): Promise<AdminMail[] | null> {
+  const { data, error } = await supabase.rpc("admin_mail_requests");
+  return error || !data ? null : (data as AdminMail[]);
+}
+
+export async function adminSetMailStatus(id: string, status: MailStatus): Promise<boolean> {
+  const { data, error } = await supabase.rpc("admin_set_mail_status", { mid: id, new_status: status });
+  return !error && data === "ok";
 }
 
 export type Address = {

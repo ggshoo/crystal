@@ -18,6 +18,11 @@ At **3 PM in the person's own time zone**, to signed-in accounts with reminders 
 - Within the hour, the sender gets "Your sticker is on its way." or "Your sticker to {name} is on its way." (a gift).
 - The gift form has an optional **Their email** box. If filled, the recipient also gets "{Sender} sent you a sticker." with the note.
 - One-off notices, sent even if reminder emails are off.
+- The "on its way" email goes out when a sticker reaches Mailed or On the way (migration 039), so it still goes if Admin skips a step.
+
+## New address for a physical sticker (to Gigi, 2026-12-19)
+
+- When someone adds an address, the next hourly run emails every admin (`profiles.is_admin`) the name, address, sticker and gift note, with a link to Admin. One email per request (`mail_requests.admin_emailed_at`). Requests made before migration 039 are marked as already sent.
 
 ## How it's set up
 

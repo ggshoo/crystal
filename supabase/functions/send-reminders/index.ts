@@ -167,6 +167,43 @@ async function mailNotices(now: Date) {
   return n;
 }
 
+/** New addresses for a physical sticker (2026-12-19, migration 039): email every admin
+ *  the address so Gigi can mail it, then mark it. One email per request. */
+async function adminMailNotices() {
+  const { data: rows } = await SB.rpc("mail_admin_to_notify");
+  const list = (rows ?? []) as { id: string; kind: string; sticker: string; sender_name: string | null; recipient_name: string; address_line1: string; address_line2: string | null; city: string; region: string | null; postal_code: string; country: string; note: string | null }[];
+  if (!list.length) return 0;
+  const { data: admins } = await SB.rpc("admin_emails");
+  const to = ((admins ?? []) as { email: string }[]).map((a) => a.email).filter(Boolean);
+  if (!to.length) return 0;
+  let n = 0;
+  for (const m of list) {
+    const sticker = MAIL_NAME[m.sticker] ?? m.sticker;
+    const who = m.sender_name?.trim() || "Someone";
+    const lines = [
+      m.recipient_name,
+      m.address_line1,
+      m.address_line2,
+      [m.city, m.region].filter(Boolean).join(", ") + " " + m.postal_code,
+      m.country,
+    ].filter((x) => x && x.trim()) as string[];
+    const subject = m.kind === "gift" ? `${who} wants a sticker mailed to a friend` : `${who} added an address for their sticker`;
+    const noteLine = m.kind === "gift" && m.note ? `<p style="margin:0 0 12px">Note to include: \u201c${esc(m.note)}\u201d</p>` : "";
+    const html = `<div style="${BODY}">
+<p style="margin:0 0 12px">${esc(subject)}. Sticker: ${esc(sticker)}.</p>
+<p style="margin:0 0 12px">${lines.map(esc).join("<br>")}</p>
+${noteLine}<p style="margin:0 0 12px"><a href="${APP}/admin" style="${LINK}">Open Admin to move it along</a></p></div>`;
+    const text = `${subject}. Sticker: ${sticker}.\n\n${lines.join("\n")}\n${m.kind === "gift" && m.note ? `\nNote to include: "${m.note}"\n` : ""}\nOpen Admin: ${APP}/admin`;
+    let ok = true;
+    for (const addr of to) ok = (await send(addr, { subject, html, text })).ok && ok;
+    if (ok) {
+      await SB.from("mail_requests").update({ admin_emailed_at: new Date().toISOString() }).eq("id", m.id);
+      n++;
+    }
+  }
+  return n;
+}
+
 /** Pick the message: milestone first, then streak. Null means no email today. */
 function pick(s: ReturnType<typeof streakOf>) {
   const ms = STREAK_MS[s.streak + 1] ?? TOTAL_MS[s.total + 1];
@@ -322,6 +359,7 @@ Deno.serve(async (req) => {
 
   const now = new Date();
   const mailed = await mailNotices(now);
+  const addresses = await adminMailNotices();
   const { data: people, error } = await SB.rpc("reminder_candidates");
   if (error) return new Response(error.message, { status: 500 });
   let sent = 0;
@@ -373,5 +411,5 @@ Deno.serve(async (req) => {
       if (notes.ids.length) await SB.from("notes").update({ emailed_at: new Date().toISOString() }).in("id", notes.ids);
     }
   }
-  return new Response(JSON.stringify({ sent, mailed }), { headers: { "content-type": "application/json" } });
+  return new Response(JSON.stringify({ sent, mailed, addresses }), { headers: { "content-type": "application/json" } });
 });

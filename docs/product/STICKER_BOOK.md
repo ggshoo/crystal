@@ -62,6 +62,15 @@ Decided with Gigi on 2026-12-07, updated 2026-12-18. Live at crystal.gigihsu.com
 - The app names them from the goal ("7-day streak", "14-day streak") with a one-line description (2026-12-16). The old titles in the table ("First week", "Two weeks of showing up") are no longer shown.
 - They show in their own card under the book, in the Physical ★ tab of the collection, and in All stickers (2026-12-16).
 
+### Tracker (2026-12-19, migration 039, issue #5)
+- Earning one: home shows "You've got mail". It opens the envelope page (`app/mail.tsx`), whose button opens the challenge box in the sticker book.
+- The challenge box (`components/MailTracker.tsx`, in the "challenge" sheet of `app/stickers.tsx`) asks for the address. After that it shows the tracker: Ordered, Confirmed, Mailed (with the date), On the way, Delivered. Each step shows its date.
+- Once mailed, the box asks "Did it come?": "Yes, it's here" marks it Delivered; "Not yet" marks it `not_arrived` and Gigi sees it in red in Admin. They can still tap "Yes" later. Server function `mail_report_arrival`.
+- The challenge row shows the step in a few words ("Mailed Dec 22").
+- `mail_requests.status`: `to_send` (Ordered), `confirmed`, `sent` (Mailed), `on_the_way`, `delivered`, `not_arrived`. A trigger stamps `confirmed_at`, `sent_at`, `on_the_way_at`, `delivered_at`, `not_arrived_at`; skipping ahead fills in the earlier dates.
+- Admin page, "Physical stickers to mail": every open request with the full address (selectable to copy) and a button per step (`admin_mail_requests`, `admin_set_mail_status`, admins only). Delivered ones fold away.
+- Gigi gets an email with the address within the hour of someone adding one (see EMAILS.md).
+
 ## Open questions
 - Final challenge list for each pack; more packs (Seaside, Night garden, Snowy cabin, Orchard).
 - Whether physical ★ stickers stay as separate challenges or fold into packs.

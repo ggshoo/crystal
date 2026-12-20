@@ -18,6 +18,7 @@ import { usePullRefresh, withPullRefresh } from "@/lib/pullRefresh";
 
 import { ArtSticker, artBox } from "@/components/ArtSticker";
 import { DECOR, type DecorKind, DECOR_W_MAX, DECOR_W_MIN, DIGITS, isDecor, LETTERS, newDecorId, PACK_DECOR, unlockName } from "@/lib/decor";
+import { MailAddressForm, mailStatusShort, MailTrackerView } from "@/components/MailTracker";
 import { Envelope } from "@/components/Envelope";
 import { noteInfo, registerNote } from "@/lib/noteStickers";
 import { MailboxIcon } from "@/components/NavIcons";
@@ -367,6 +368,7 @@ function StickerBook() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [challenges, chEntries, entries, user]);
   const claimed = new Set(mail.map((m) => m.challenge_id));
+  const mailFor = (id: string) => mail.find((m) => m.challenge_id === id);
   const physical = challenges.filter((c) => c.reward !== "digital");
   const join = async (c: Challenge) => {
     if (!user) return;
@@ -1057,12 +1059,12 @@ function StickerBook() {
                             <Text className="font-body text-xs font-bold text-white">Join</Text>
                           </Pressable>
                         ) : done && !claimed.has(c.id) ? (
-                          <Pressable onPress={() => router.push(`/mail?c=${c.id}`)} className="rounded-full px-4 py-2 hover:scale-105" style={{ backgroundColor: "#E8826F" }}>
+                          <Pressable onPress={() => setSheet({ type: "challenge", id: c.id })} className="rounded-full px-4 py-2 hover:scale-105" style={{ backgroundColor: "#E8826F" }}>
                             <Text className="font-body text-xs font-bold text-white">Claim</Text>
                           </Pressable>
                         ) : (
                           <Text className="font-body text-xs font-bold" style={{ color: done ? "#3E7D3A" : SUB }}>
-                            {claimed.has(c.id) ? "Mailing ✓" : done ? "Done ✓" : "Joined"}
+                            {mailFor(c.id) ? mailStatusShort(mailFor(c.id)!) : done ? "Done ✓" : "Joined"}
                           </Text>
                         )}
                       </View>
@@ -1608,11 +1610,32 @@ function StickerBook() {
         "Physical sticker challenge ★",
         <View>
           {challengeRow(c, true)}
-          <Text className="mt-2 font-body text-xs" style={{ color: SUB }}>
-            {c.reward === "shareable"
-              ? "Finish it and we'll mail a real sticker to someone you choose, with your note."
-              : "Finish it and we'll mail a real sticker to you. It goes in your sticker book too."}
-          </Text>
+          {(() => {
+            // The tracker (2026-12-19, migration 039): address first, then where it is.
+            const m = mailFor(c.id);
+            const done = !!entryFor(c.id)?.completed_at || (!!entryFor(c.id) && !!prog.get(c.id)?.done);
+            if (m)
+              return <MailTrackerView mail={m} onChange={(next) => setMail((all) => all.map((x) => (x.id === next.id ? next : x)))} />;
+            if (done && user)
+              return (
+                <View className="mt-3">
+                  <Text className="mb-1 font-display text-2xl font-medium" style={{ color: INK }}>
+                    {c.reward === "shareable" ? "You earned a sticker to share!" : "You earned a real sticker!"}
+                  </Text>
+                  <Text className="mb-3 font-body text-sm" style={{ color: SUB }}>
+                    {c.reward === "shareable" ? "Who should we mail it to?" : "Where should we mail it?"}
+                  </Text>
+                  <MailAddressForm userId={user.id} challenge={c} onSent={() => void myMail(user.id).then(setMail)} />
+                </View>
+              );
+            return (
+              <Text className="mt-2 font-body text-xs" style={{ color: SUB }}>
+                {c.reward === "shareable"
+                  ? "Finish it and we'll mail a real sticker to someone you choose, with your note."
+                  : "Finish it and we'll mail a real sticker to you. It goes in your sticker book too."}
+              </Text>
+            );
+          })()}
         </View>
       );
     }
@@ -1720,7 +1743,7 @@ function StickerBook() {
     const done = !!completedOn(c.id);
     if (done && !claimed.has(c.id)) {
       return (
-        <Pressable key={c.id} onPress={() => router.push(`/mail?c=${c.id}`)} className="items-center hover:scale-105" style={{ width: 64 }}>
+        <Pressable key={c.id} onPress={() => setSheet({ type: "challenge", id: c.id })} className="items-center hover:scale-105" style={{ width: 64 }}>
           <Envelope size={TRAY} />
           <Text className="font-body text-xs font-bold" style={{ color: scene.ink }}>
             Open me
