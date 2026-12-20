@@ -38,7 +38,7 @@ export function PlayFee({ points, short, cost = PARTY_ECONOMY.gameEntry }: { poi
 /**
  * What each booth pays and how (2026-12-20). Shown at the top of every booth
  * that earns market points, so nobody has to guess. Keep these in step with
- * the game's server rules (migrations 028, 031, 032).
+ * the game's server rules (migrations 028, 031, 032, 034).
  */
 const E = PARTY_ECONOMY;
 export const POINTS_RULE: Partial<Record<Booth, { earn: string; more: string }>> = {
@@ -51,8 +51,8 @@ export const POINTS_RULE: Partial<Record<Booth, { earn: string; more: string }>>
     more: `Costs ${E.gameEntry} points to play. In the kitchen, each order scores 10 and a wrong plate takes 10 off. Serve 10 orders in one run for the sticker.`,
   },
   match: {
-    earn: `${E.matchMinimum} to ${E.matchMaximum} points for finishing a match. Faster pays more`,
-    more: `Costs ${E.gameEntry} points to play. ${E.matchMinimum} points for a finished match, plus 1 for every 3 seconds left on the clock. An unfinished match pays nothing.`,
+    earn: `${E.matchFinish} points for finishing, +1 for every 2 seconds left`,
+    more: `Costs ${E.gameEntry} points to play. You have ${E.matchSeconds} seconds. A finished match pays ${E.matchFinish} points, plus 1 for every 2 seconds left on the clock. An unfinished match pays nothing.`,
   },
   trivia: {
     earn: `${E.triviaEasyPerAnswer} points a right answer on Easy, ${E.triviaHardPerAnswer} on Hard`,

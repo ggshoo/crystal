@@ -178,9 +178,6 @@ export function OrnamentMatch() {
       {got && <EarnedSticker slot="match" />}
       <Card style={{ alignItems: "center" }}>
         <Kicker color={RED}>{playing ? `${left} seconds left` : `Day ${config.day} · ${config.pairs.length} pairs · ${config.seconds} seconds`}</Kicker>
-        <Body center style={{ marginTop: 4, color: SUB }}>
-          Finish: {PARTY_ECONOMY.matchFinish} points, +1 for every 2 seconds left.
-        </Body>
         <View className="mt-3 flex-row flex-wrap justify-center" style={{ gap: 8, width: size * 4 + 30 }}>
           {(cards.length ? cards : Array.from({ length: config.pairs.length * 2 }, () => ({ color: "", done: false }))).map((c, i) => {
             const up = c.done || open.includes(i);
