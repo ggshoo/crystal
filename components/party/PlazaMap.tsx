@@ -109,18 +109,24 @@ export function PlazaMap({ plaza, party, onBooth, still, reveal, me, tips, fillH
     ).start();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [reveal, plaza]);
+  const L = squareLook(plaza);
+  const plazaEl = { cx, cy: CY, rx: R * 1.24, ry: RY * 1.2 };
   const bg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}">
-<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#141433"/><stop offset="1" stop-color="#4A3F78"/></linearGradient></defs>
-<rect x="0" y="0" width="${W}" height="${H}" rx="${U * 0.07}" fill="#EEEAF6"/>
+<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${L.sky[0]}"/><stop offset="1" stop-color="${L.sky[1]}"/></linearGradient>
+<clipPath id="plz"><ellipse cx="${plazaEl.cx}" cy="${plazaEl.cy}" rx="${plazaEl.rx}" ry="${plazaEl.ry}"/></clipPath></defs>
+<rect x="0" y="0" width="${W}" height="${H}" rx="${U * 0.07}" fill="${L.ground}"/>
 <path d="M0 ${U * 0.07} Q0 0 ${U * 0.07} 0 H${W - U * 0.07} Q${W} 0 ${W} ${U * 0.07} V${H * 0.17} Q${W * 0.75} ${H * 0.2} ${W * 0.5} ${H * 0.175} T0 ${H * 0.18} Z" fill="url(#sky)"/>
-<circle cx="${W * 0.86}" cy="${H * 0.075}" r="${W * 0.04}" fill="#FBEFC0"/>
-<circle cx="${W * 0.12}" cy="${H * 0.05}" r="1.6" fill="#fff"/><circle cx="${W * 0.34}" cy="${H * 0.1}" r="1.2" fill="#fff"/><circle cx="${W * 0.62}" cy="${H * 0.04}" r="1.6" fill="#fff"/>
-<ellipse cx="${cx}" cy="${CY}" rx="${R * 1.24}" ry="${RY * 1.2}" fill="#E3DCF0"/>
-<path d="${ringPath}" fill="none" stroke="#D2C7B4" stroke-width="${U * 0.05}" stroke-linejoin="round"/>
+${L.backdrop(W, H)}
+<circle cx="${W * 0.86}" cy="${H * 0.075}" r="${W * 0.04}" fill="${L.moon}"/>
+${L.stars ? `<circle cx="${W * 0.12}" cy="${H * 0.05}" r="1.6" fill="#fff"/><circle cx="${W * 0.34}" cy="${H * 0.1}" r="1.2" fill="#fff"/><circle cx="${W * 0.62}" cy="${H * 0.04}" r="1.6" fill="#fff"/>` : ""}
+<ellipse cx="${cx}" cy="${CY}" rx="${R * 1.24}" ry="${RY * 1.2}" fill="${L.plaza}"/>
+<g clip-path="url(#plz)">${L.texture(W, H, U)}</g>
+<path d="${ringPath}" fill="none" stroke="${L.path}" stroke-width="${U * 0.05}" stroke-linejoin="round"/>
 <path d="${ringPath}" fill="none" stroke="#fff" stroke-width="2.5" stroke-dasharray="1 9" stroke-linecap="round"/>
-<path d="${curl}" fill="none" stroke="#D2C7B4" stroke-width="${U * 0.03}" stroke-linecap="round"/>
+<path d="${curl}" fill="none" stroke="${L.path}" stroke-width="${U * 0.03}" stroke-linecap="round"/>
 <path d="${curl}" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="1 8" stroke-linecap="round"/>
-${still ? tree(W * 0.07, H * 0.25, 0.8) : ""}${tree(W * 0.93, H * 0.27, 0.75)}${tree(W * 0.06, H * 0.94, 0.85)}${tree(W * 0.94, H * 0.95, 0.8)}
+${L.trees ? `${still ? tree(W * 0.07, H * 0.25, 0.8) : ""}${tree(W * 0.93, H * 0.27, 0.75)}${tree(W * 0.06, H * 0.94, 0.85)}${tree(W * 0.94, H * 0.95, 0.8)}` : ""}
+${L.front(W, H)}
 ${swags}
 ${lamps.join("")}
 </svg>`;
@@ -190,6 +196,70 @@ ${lamps.join("")}
       {children && <View style={{ position: "absolute", left: 0, right: 0, bottom: 10, alignItems: "center" }}>{children}</View>}
     </View>
   );
+}
+
+// ─── How each square looks ──────────────────────────────────────────────────
+type SquareLook = {
+  sky: [string, string];
+  moon: string;
+  stars: boolean;
+  ground: string;
+  plaza: string;
+  path: string;
+  trees: boolean;
+  /** Behind the square, below the sky (hills, a tree line). */
+  backdrop: (W: number, H: number) => string;
+  /** Inside the round plaza (cobbles, grass tufts). */
+  texture: (W: number, H: number, U: number) => string;
+  /** In front, along the bottom (a fence, a wall). */
+  front: (W: number, H: number) => string;
+};
+const none = () => "";
+const ORIGINAL: SquareLook = { sky: ["#141433", "#4A3F78"], moon: "#FBEFC0", stars: true, ground: "#EEEAF6", plaza: "#E3DCF0", path: "#D2C7B4", trees: true, backdrop: none, texture: none, front: none };
+
+const cobbles = (W: number, H: number, U: number, fill: string, line: string) => {
+  const s = U * 0.05;
+  let out = "";
+  for (let y = H * 0.2, r = 0; y < H; y += s * 0.75, r++)
+    for (let x = (r % 2) * s * 0.5 - s; x < W; x += s) out += `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${(s * 0.9).toFixed(1)}" height="${(s * 0.65).toFixed(1)}" rx="${(s * 0.25).toFixed(1)}" fill="${fill}" stroke="${line}" stroke-width=".8"/>`;
+  return out;
+};
+const tufts = (W: number, H: number, color: string) => {
+  let out = "";
+  for (let i = 0; i < 70; i++) {
+    const x = ((i * 137) % 100) / 100 * W;
+    const y = H * 0.22 + (((i * 61) % 100) / 100) * H * 0.75;
+    out += `<path d="M${x.toFixed(1)} ${y.toFixed(1)} l2 -6 l2 6 l2 -5 l2 5" fill="none" stroke="${color}" stroke-width="1.4" stroke-linecap="round"/>`;
+  }
+  return out;
+};
+const picket = (W: number, H: number, color: string) => {
+  const y = H * 0.965;
+  let out = `<path d="M0 ${(y - 8).toFixed(1)} H${W}" stroke="${color}" stroke-width="3"/><path d="M0 ${(y - 2).toFixed(1)} H${W}" stroke="${color}" stroke-width="3"/>`;
+  for (let x = 6; x < W; x += 12) out += `<path d="M${x} ${y + 4} V${y - 14} l3 -4 l3 4 V${y + 4} Z" fill="${color}" stroke="#2A1E30" stroke-width=".8"/>`;
+  return out;
+};
+const hills = (W: number, H: number, c1: string, c2: string) =>
+  `<path d="M0 ${H * 0.2} Q${W * 0.2} ${H * 0.13} ${W * 0.45} ${H * 0.19} T${W} ${H * 0.17} V${H * 0.26} H0 Z" fill="${c1}"/><path d="M0 ${H * 0.23} Q${W * 0.35} ${H * 0.18} ${W * 0.65} ${H * 0.22} T${W} ${H * 0.21} V${H * 0.28} H0 Z" fill="${c2}"/>`;
+const bunting = (W: number, H: number, colors: string[]) => {
+  let out = `<path d="M0 ${H * 0.215} Q${W / 2} ${H * 0.25} ${W} ${H * 0.215}" fill="none" stroke="#2A1E30" stroke-width="1"/>`;
+  for (let i = 0, x = 8; x < W - 4; x += 16, i++) {
+    const t = x / W;
+    const y = H * 0.215 + Math.sin(t * Math.PI) * H * 0.0175;
+    out += `<path d="M${x - 5} ${y.toFixed(1)} L${x + 5} ${y.toFixed(1)} L${x} ${(y + 10).toFixed(1)} Z" fill="${colors[i % colors.length]}" stroke="#2A1E30" stroke-width=".6"/>`;
+  }
+  return out;
+};
+
+/**
+ * Each square has its own look (2026-12-20, Gigi picked "A"): Market Square
+ * is warm cobblestones under bunting; Village Green is a lawn with snowy
+ * hills behind it and a white picket fence in front.
+ */
+function squareLook(plaza: number): SquareLook {
+  return plaza === 0
+    ? { ...ORIGINAL, ground: "#EADBC8", plaza: "#DCC6AA", path: "#B99A78", texture: (W, H, U) => cobbles(W, H, U, "#E5D2BA", "#B99A78"), backdrop: (W, H) => bunting(W, H, ["#B5443A", "#FFD86B", "#4E7E5C"]) }
+    : { ...ORIGINAL, sky: ["#1E2B4F", "#5C7BA8"], ground: "#E6F0E1", plaza: "#C7DFBC", path: "#D9CBB0", texture: (W, H) => tufts(W, H, "#8DB57F"), backdrop: (W, H) => hills(W, H, "#B8D2AE", "#D5E6CD"), front: (W, H) => picket(W, H, "#FFFFFF") };
 }
 
 /**
