@@ -117,7 +117,7 @@ Points are a shared market currency, not a separate jackpot for each game. New g
 
 
 ## Sticker Booth photo strip (2026-12-20)
-- You pose each of the 4 photos yourself: pick up to 2 props and a face, then tap Snap (3-second countdown, you can still change the pose). Retake last undoes the latest photo.
+- Tap Start once and the 4 photos take themselves, each after its own 5-second countdown. Change props (up to 2) and face during a countdown to pose for that photo.
 - Props show as the prop alone (`PropArt` in `WearingGrape.tsx`), not on a grape.
 - The strip fills in beside your grape as you go. After photo 4, up to two party friends jump into every photo with random props and faces, then the strip is saved and the Snapshot sticker is earned.
 - The earned message shows your real strip, not the generic Snapshot art. How it works is hidden behind an (i) button.
