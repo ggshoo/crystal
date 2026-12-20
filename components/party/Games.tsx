@@ -7,7 +7,9 @@ import { Body, Btn, Card, GOLD, INK, Kicker, NAVY, RED, SUB } from "@/components
 import { WearingGrape } from "@/components/WearingGrape";
 import { PARTY_ECONOMY } from "@/lib/partyEconomy";
 import { loadParty, startGame, startTrivia, type Game, leaderboard, type LeaderRow, submitScore } from "@/lib/party";
-import { TRIVIA_BANK, type TriviaQuestion } from "@/lib/partyTriviaBank";
+import { type TriviaQuestion } from "@/lib/partyTriviaBank";
+import { dealTrivia, TRIVIA_PER_GAME } from "@/lib/triviaDeck";
+import { useAuthStore } from "@/store/useAuthStore";
 
 /** Crystal — the party games and their leaderboards (2026-12-16). */
 
@@ -213,6 +215,7 @@ export function OrnamentMatch() {
 // ─── Trivia Tent: Easy (5 points, 20 s) or Hard (10 points, 12 s) ──────────
 export function TriviaTent() {
   const { got, claim } = useEarn();
+  const uid = useAuthStore((st) => st.user?.id);
   const [level, setLevel] = useState<"easy" | "hard" | null>(null);
   const [q, setQ] = useState(0);
   const [right, setRight] = useState(0);
@@ -272,14 +275,16 @@ export function TriviaTent() {
         return;
       }
       setPoints(r);
-      const shuffled = [...TRIVIA_BANK[lv]].sort(() => Math.random() - 0.5);
-      setQs(shuffled);
-      setLevel(lv);
-      setQ(0);
-      setRight(0);
-      setPicked(null);
-      setDone(null);
-      setLeft(lv === "hard" ? 12 : 20);
+      // 10 questions you haven't seen yet, answers shuffled (2026-12-19).
+      void dealTrivia(uid ?? "guest", lv).then((list) => {
+        setQs(list);
+        setLevel(lv);
+        setQ(0);
+        setRight(0);
+        setPicked(null);
+        setDone(null);
+        setLeft(lv === "hard" ? 12 : 20);
+      });
     });
   };
   const cur = qs[q];
@@ -330,7 +335,7 @@ export function TriviaTent() {
             <Btn label={`Hard · ${PARTY_ECONOMY.triviaEntry} point entry · 12 seconds`} color={RED} onPress={() => begin("hard")} />
           </View>
           <PlayFee points={points} />
-          <Body style={{ marginTop: 8, fontSize: 13, color: SUB }}>Each level has 30 questions. Get 5 right at either level for the Trivia Star sticker. All market games share a {PARTY_ECONOMY.dailyGameCap}-point rolling 24-hour cap.</Body>
+          <Body style={{ marginTop: 8, fontSize: 13, color: SUB }}>Each game is {TRIVIA_PER_GAME} questions, picked from 50 per level. You won't get a repeat until you've seen all 50. Get 5 right at either level for the Trivia Star sticker. All market games share a {PARTY_ECONOMY.dailyGameCap}-point rolling 24-hour cap.</Body>
         </Card>
       )}
       {!level && (
