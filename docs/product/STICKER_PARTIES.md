@@ -107,7 +107,7 @@ Points are a shared market currency, not a separate jackpot for each game. New g
 
 ## Christmas Sticker Craft (2026-12-20)
 - Eight base stickers, the same every day, in the sticker book's cute style (`lib/craftBases.ts`): chili afro hot dog, K-pop mic, Christmas bee, turtle costume baby, bag salad, kimchi running shoe, horse-hippo, grizzly in a big tee. They replace the old emoji bases that changed by day.
-- Undo steps back one change (a stroke, a base pick, or Clear). Still one sticker a market day.
+- Undo steps back one change (a stroke, a base pick, or Clear). Still one sticker a market day. On phones, drawing no longer scrolls the page: the canvas holds the touch and page scroll is off until the finger lifts (`usePageScroll` in `components/party/ui.tsx`). The button says "Save sticker craft".
 
 ## Glühwein Station recipe game (2026-12-20, migration 035)
 - The manager wants an apprentice who can make classic German Glühwein (`components/party/Gluhwein.tsx`, `lib/gluhwein.ts`). Each try costs 5 points. You get 1 minute to tap ingredients into the pot (tap again to take one out), then the manager sips and answers. At 0 seconds the manager tastes whatever is in the pot.
