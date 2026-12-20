@@ -56,7 +56,7 @@ export const POINTS_RULE: Partial<Record<Booth, { earn: string; more: string }>>
   },
   trivia: {
     earn: `${E.triviaEasyPerAnswer} points a right answer on Easy, ${E.triviaHardPerAnswer} on Hard`,
-    more: `Costs ${E.triviaEntry} points to play. 10 questions a game.`,
+    more: `Costs ${E.triviaEntry} points to play. 10 questions a game. Get 8 right for the sticker.`,
   },
   soup: {
     earn: `Give a sticker: +${E.stickerDonationPoints} points, once a day`,
