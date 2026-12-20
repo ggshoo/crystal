@@ -139,3 +139,4 @@ Points are a shared market currency, not a separate jackpot for each game. New g
 
 ## Trivia Tent words (2026-12-20)
 - The host says "Welcome", then "Pick Easy or Hard" and "Get 8 of 10 right for the Trivia Star!". Points per answer are only on the gold points line, and the cost only under the buttons. One small line under the buttons gives the sticker rule and the timers. The separate "What you can earn" card is gone.
+- Once a level is picked, the questions take the whole screen: no host, sign or leaderboard. "✕ Quit" ends the game early and counts the right answers so far. The result shows at the top when you come back. Details players don't need (questions per game, no repeats) are gone from the screen and the (i).
