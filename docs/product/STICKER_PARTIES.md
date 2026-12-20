@@ -16,7 +16,7 @@ The Christmas Sticker Party: invites Sat Dec 19, wrap by Wed Dec 23, party Sat D
 - `app/party/invite.tsx` (who's going, 3-friend rule, RSVP, wish, Secret Santa), `forward.tsx`, `wrap.tsx`.
 - `app/party/index.tsx`: doors (said yes, 3 friends, checked in today), entry movie, the Mayor's guide (gives card and map), the two plazas. Each plaza is a winding market lane (`components/party/PlazaMap.tsx`) with a booth at every bend, trees, lamps and string lights.
 - `app/party/b/[booth].tsx` → `components/party/Booths.tsx` and `Games.tsx`.
-- `card.tsx`, `prize.tsx`, `finale.tsx` (top 3 movie, then the Mayor's 4 questions), `promo.tsx`.
+- `card.tsx`, `prize.tsx`, `finale.tsx` (recap movie, top 3 with awards, then the Mayor's 4 questions), `promo.tsx`.
 - Your grape: `app/profile.tsx`, `components/WearingGrape.tsx`, `lib/grape.ts`. A "Dress up your grape" home card (`components/GrapeNewsCard.tsx`) shows Dec 16 and 17, 2026 to people who haven't set a grape; closing it hides it on that device.
 
 ## Data (migrations 021–028)
@@ -139,3 +139,10 @@ Points are a shared market currency, not a separate jackpot for each game. New g
 ## Trivia Tent words (2026-12-20)
 - The host says "Welcome", then "Pick Easy or Hard" and "Get 8 of 10 right for the Trivia Star!". Points per answer are only on the gold points line, and the cost only under the buttons. One small line under the buttons gives the sticker rule and the timers. The separate "What you can earn" card is gone.
 - Once a level is picked, the questions take the whole screen: no host, sign or leaderboard. "✕ Quit" ends the game early and counts the right answers so far. The result shows at the top when you come back. Details players don't need (questions per game, no repeats) are gone from the screen and the (i).
+
+## Recap movie (2026-12-20, migration 041)
+- From Dec 29 the finale opens with a recap movie (`components/party/Recap.tsx`, data in `lib/partyRecap.ts`). Scenes play by themselves, 9 seconds each, with story bars at the top. Tap to go on; "Skip to the leaderboard" jumps ahead. "Watch the movie again" starts from the recap.
+- Scenes: doors (Mayor Vienka), the whole market (guests, dollars to the Varwick Warming Center, games played, candles, card stickers, strips and fondue sticks, counting up), your party (days you came, your party stickers, best game, Soup Kitchen gifts), prayers and wishes, notes to you. Then the top 3 leaderboard, now with awards: Most generous, Raclette chef, Skating star, Toy Workshop whiz, Trivia champ (first names only).
+- Privacy: market totals have no names. Wishes are the same candles the cathedral already shows you (your own plus friends'), anonymous; your own is marked "Yours". Candle counts are totals only, so nobody is linked to a wish. Notes are only ones written to you during the party (Secret Santa note, friend notes, notes on sticker gifts), and only you see them.
+- Scenes with nothing to show are skipped. Until 041 is run, the market scene and awards are skipped and the rest still plays.
+- Admins can see it early with "Pretend it's another day" set to Dec 29.

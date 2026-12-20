@@ -3,8 +3,10 @@ import { useEffect, useRef, useState } from "react";
 import { Animated, Easing, Pressable, Text, TextInput, View } from "react-native";
 
 import { Body, Bubble, Btn, Card, GOLD, Host, INK, Kicker, Loading, NAVY, PartyScreen, RED, SUB, Title } from "@/components/party/ui";
+import { RecapMovie } from "@/components/party/Recap";
 import { WearingGrape } from "@/components/WearingGrape";
 import { answerMayor, BOOTH_NAME, loadParty, type PartyState, type Standing, standings } from "@/lib/party";
+import { AWARD_NAME, loadRecap, type Recap } from "@/lib/partyRecap";
 import { useAuthStore } from "@/store/useAuthStore";
 
 const THEMES = ["Valentine's", "Lunar New Year", "Spring garden", "Summer beach"];
@@ -18,23 +20,29 @@ const FACES = [
 const BOOTHS = Object.values(BOOTH_NAME).filter((b) => b !== "Community Center");
 
 /**
- * Crystal — after the party (2026-12-16): a short movie of the top 3 by party
- * score, your own place, then the Mayor's questions and a thank-you.
+ * Crystal — after the party (2026-12-16): the recap movie (2026-12-20: doors,
+ * the market, your party, wishes, notes), then the top 3 by party score with
+ * awards and your own place, then the Mayor's questions and a thank-you.
  */
 export default function FinaleScreen() {
   const router = useRouter();
   const user = useAuthStore((s) => s.user);
   const [st, setSt] = useState<PartyState | null | undefined>(undefined);
   const [rows, setRows] = useState<Standing[] | null>(null);
-  const [step, setStep] = useState<"movie" | "ask" | "thanks">("movie");
+  const [recap, setRecap] = useState<Recap | null>(null);
+  const [step, setStep] = useState<"recap" | "movie" | "ask" | "thanks">("recap");
   useEffect(() => {
     void Promise.all([loadParty(), standings()]).then(([s, r]) => {
       setSt(s);
       setRows(r);
     });
   }, []);
-  if (!user || st === undefined || rows === null) return <Loading />;
-  if (step === "movie") return <Movie rows={rows} onDone={() => setStep("ask")} />;
+  useEffect(() => {
+    if (user) void loadRecap(user.id).then(setRecap).catch(() => setStep((s) => (s === "recap" ? "movie" : s)));
+  }, [user]);
+  if (!user || st === undefined || rows === null || (step === "recap" && !recap)) return <Loading />;
+  if (step === "recap" && recap) return <RecapMovie recap={recap} onDone={() => setStep("movie")} />;
+  if (step === "movie") return <Movie rows={rows} awards={recap?.totals?.awards ?? {}} onDone={() => setStep("ask")} />;
   if (step === "ask") return <MayorAsk me={user.id} onDone={(sent) => setStep(sent ? "thanks" : "thanks")} />;
   return (
     <PartyScreen backLabel="← Home" back={() => router.replace("/")}>
@@ -46,14 +54,15 @@ export default function FinaleScreen() {
         </Body>
         <View style={{ marginTop: 20, alignSelf: "stretch", gap: 10 }}>
           <Btn label="See my stickers" onPress={() => router.replace("/stickers")} />
-          <Btn label="Watch the movie again" color="#fff" text={INK} onPress={() => setStep("movie")} />
+          <Btn label="Watch the movie again" color="#fff" text={INK} onPress={() => setStep("recap")} />
         </View>
       </View>
     </PartyScreen>
   );
 }
 
-function Movie({ rows, onDone }: { rows: Standing[]; onDone: () => void }) {
+function Movie({ rows, awards, onDone }: { rows: Standing[]; awards: Partial<Record<string, string>>; onDone: () => void }) {
+  const awardRows = Object.keys(AWARD_NAME).filter((k) => awards[k]);
   const top = rows.slice(0, 3);
   const mine = rows.find((r) => r.mine);
   const a = useRef([0, 1, 2, 3, 4].map(() => new Animated.Value(0))).current;
@@ -107,6 +116,18 @@ function Movie({ rows, onDone }: { rows: Standing[]; onDone: () => void }) {
           <Card>
             <Body center>Thanks for watching!</Body>
           </Card>
+        )}
+        {awardRows.length > 0 && (
+          <View style={{ marginTop: 10, backgroundColor: "rgba(255,255,255,0.1)", borderRadius: 18, padding: 14, gap: 4 }}>
+            <Text className="font-body text-[11px] font-bold uppercase" style={{ color: GOLD, letterSpacing: 1.5 }}>
+              Awards
+            </Text>
+            {awardRows.map((k) => (
+              <Text key={k} className="font-body text-sm" style={{ color: "#FFF7EC" }}>
+                {AWARD_NAME[k]}: <Text style={{ fontWeight: "800" }}>{awards[k]}</Text>
+              </Text>
+            ))}
+          </View>
         )}
         <View className="mt-3 flex-row items-end" style={{ gap: 8 }}>
           <Host booth="mayor" size={90} />
