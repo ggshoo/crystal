@@ -12,7 +12,7 @@ Until the Supabase CLI is adopted, run them in the Supabase SQL Editor:
 4. Run `supabase/007_inventory.sql` at its historical position in the sequence; it is outside this directory but creates the inventory table used by the app.
 5. Verify tables, functions, grants, and RLS policies in the dashboard and with the checks below.
 
-The exact sequence and purpose of every file is documented in [`../../docs/DATA_MODEL.md`](../../docs/DATA_MODEL.md). The sequence has historical numbering quirks, including two files beginning with `007` and two beginning with `008`; do not infer execution order from filenames alone. Apply `019_feedback_submissions.sql` before enabling the in-app feedback button in production.
+The exact sequence and purpose of every file is documented in [`../../docs/DATA_MODEL.md`](../../docs/DATA_MODEL.md). The sequence has historical numbering quirks, including two files beginning with `007` and two beginning with `008`; do not infer execution order from filenames alone. The feedback table is `038_feedback_submissions.sql` (it was `019_feedback_submissions.sql`, which clashed and was never run). `020_candle_wishes.sql` was never run live either; the party chapel keeps candles in `party_events` instead.
 
 ## Re-running
 

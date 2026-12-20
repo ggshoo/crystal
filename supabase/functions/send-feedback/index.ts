@@ -29,14 +29,22 @@ const esc = (value: string) =>
       })[character]!,
   );
 
+// The website calls this from the browser, so it needs CORS (2026-12-19).
+const CORS = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+
 function json(body: Record<string, unknown>, status = 200) {
   return new Response(JSON.stringify(body), {
     status,
-    headers: { "content-type": "application/json" },
+    headers: { "content-type": "application/json", ...CORS },
   });
 }
 
 Deno.serve(async (request) => {
+  if (request.method === "OPTIONS") return new Response("ok", { headers: CORS });
   if (request.method !== "POST")
     return json({ error: "method_not_allowed" }, 405);
 
