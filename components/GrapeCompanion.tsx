@@ -38,7 +38,9 @@ type Mood =
   | "disgust"
   | "trust"
   | "bad"
-  | "anticipation";
+  | "anticipation"
+  | "cheeky"
+  | "wink";
 
 type Props = {
   emotionPrimary?: string;
@@ -84,6 +86,11 @@ function moodFromPrimary(primary?: string, intensity?: string): Mood {
       return "bad";
     case "anticipation":
       return "anticipation";
+    // Photo booth faces (2026-12-20).
+    case "cheeky":
+      return "cheeky";
+    case "wink":
+      return "wink";
     default:
       return "default";
   }
@@ -223,6 +230,25 @@ function face(mood: Mood): ReactNode {
           <Circle cx="38.4" cy="84.6" r="1.4" fill="#FFFFFF" />
           <Circle cx="64.4" cy="84.6" r="1.4" fill="#FFFFFF" />
           <Path d="M 45 95 Q 50 100 55 95" {...stroke()} />
+        </>
+      );
+    case "cheeky":
+      return (
+        <>
+          {dots(4.2)}
+          <Path d="M 42 94 Q 50 101 58 94" {...stroke(2.6)} />
+          {/* tongue out */}
+          <Path d="M 47 97.5 Q 47 104 51 104 Q 55 104 55 97" fill="#E8738A" stroke={LINE} strokeWidth={2} strokeLinejoin="round" />
+        </>
+      );
+    case "wink":
+      return (
+        <>
+          {/* left eye closed in a wink, right eye open, a sly smile */}
+          <Path d="M 31 87 Q 37 92 43 87" {...stroke(3)} />
+          <Path d="M 30 79 Q 36 76 42 79" {...stroke(2.2)} />
+          <Circle cx="63" cy="86" r={4.2} fill={LINE} />
+          <Path d="M 44 96 Q 51 101 58 94" {...stroke(2.8)} />
         </>
       );
     case "sadnessLow":

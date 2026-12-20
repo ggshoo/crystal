@@ -18,7 +18,7 @@ import { fetchAllEntries } from "@/lib/history";
 import { addEvent, donatePoints, donateSticker, donationError, events, fondueToday, getMarketLook, hangOrnament, hasCustomStickerToday, loadParty, makeCustomSticker, makeFondue, makeSoupSticker, myCard, myGifts, myPoints, mySanta, myTrades, openGift, setMarketLook, soupState, treeOrnaments, type PartyEvent, type SantaGift, thankSanta, trade } from "@/lib/party";
 import { CRAFT_BASES } from "@/lib/craftBases";
 import { FONDUE_DIPS, FONDUE_ITEMS, FONDUE_MAX, type FondueDip, type FondueItem, fondueSvg } from "@/lib/fondue";
-import { expressionIntensity, packPhotoStrip, PHOTO_EXPRESSIONS, PHOTO_PROPS, type PhotoExpressionId, type PhotoFrame, type PhotoPropId } from "@/lib/photoStrip";
+import { BOOTH_EXPRESSIONS, BOOTH_PROPS, expressionIntensity, packPhotoStrip, PHOTO_EXPRESSIONS, PHOTO_PROPS, type PhotoExpressionId, type PhotoFrame, type PhotoPropId } from "@/lib/photoStrip";
 import { PARTY_STICKER } from "@/lib/partyArt";
 import { COCOA_SHOP } from "@/lib/partyEconomy";
 import { setQuiet } from "@/lib/partySound";
@@ -661,8 +661,8 @@ export function StickerBooth() {
     void friendGrapes().then((map) => setAllFriends([...map.values()].filter((g) => g.id !== me.id))).catch(() => {});
     void getMarketLook(me.id).then((look) => {
       if (!look) return;
-      const savedProps = look.outfit.flatMap((outfit) => PHOTO_PROPS.filter((item) => item.outfit.includes(outfit as Outfit)).map((item) => item.id));
-      const savedExpression = PHOTO_EXPRESSIONS.find((item) => item.primary === look.expressionPrimary && expressionIntensity(item) === look.plutchikEmotion)?.id ?? PHOTO_EXPRESSIONS.find((item) => item.primary === look.expressionPrimary)?.id;
+      const savedProps = look.outfit.flatMap((outfit) => BOOTH_PROPS.filter((item) => item.outfit.includes(outfit as Outfit)).map((item) => item.id));
+      const savedExpression = BOOTH_EXPRESSIONS.find((item) => item.primary === look.expressionPrimary && expressionIntensity(item) === look.plutchikEmotion)?.id ?? BOOTH_EXPRESSIONS.find((item) => item.primary === look.expressionPrimary)?.id;
       if (savedProps.length) {
         const next = savedProps.slice(0, 2);
         propsRef.current = next;
@@ -679,8 +679,8 @@ export function StickerBooth() {
 
   const chooseProp = (id: PhotoPropId) => {
     const current = propsRef.current;
-    if (!current.includes(id) && current.length >= 2) return;
-    const next = current.includes(id) ? current.filter((item) => item !== id) : [...current, id];
+    // Tap a new prop with two on: it swaps out the one put on first.
+    const next = current.includes(id) ? current.filter((item) => item !== id) : [...current, id].slice(-2);
     propsRef.current = next;
     setProps(next);
   };
@@ -691,10 +691,12 @@ export function StickerBooth() {
   };
 
   const randomProps = () => {
-    const shuffled = [...PHOTO_PROPS].sort(() => Math.random() - 0.5);
+    const shuffled = [...BOOTH_PROPS].sort(() => Math.random() - 0.5);
     return shuffled.slice(0, Math.random() > 0.35 ? 2 : 1).map((item) => item.id) as PhotoPropId[];
   };
-  const randomExpression = () => PHOTO_EXPRESSIONS[Math.floor(Math.random() * PHOTO_EXPRESSIONS.length)].id;
+  // Friends mostly smile: the two less happy faces are left out of their picks.
+  const FRIEND_FACES = BOOTH_EXPRESSIONS.filter((item) => item.id !== "nervous" && item.id !== "grumpy");
+  const randomExpression = () => FRIEND_FACES[Math.floor(Math.random() * FRIEND_FACES.length)].id;
   // Always two friends: first friends at the party, then any other friend,
   // then a party guest grape so nobody's strip is left with an empty spot.
   const pickTwo = (pool: Grape[], taken: Grape[]) => {
@@ -816,7 +818,7 @@ export function StickerBooth() {
           <>
             <Text className="mt-4 text-center font-body text-xs font-bold" style={{ color: INK }}>Props {props.length}/2</Text>
             <View className="mt-2 flex-row flex-wrap justify-center" style={{ gap: 7 }}>
-              {PHOTO_PROPS.map((item) => {
+              {BOOTH_PROPS.map((item) => {
                 const on = props.includes(item.id);
                 return (
                   <Pressable key={item.id} onPress={() => chooseProp(item.id)} accessibilityLabel={item.label} className="items-center justify-center rounded-xl" style={{ width: 60, height: 60, backgroundColor: on ? "#EFE7F8" : "#fff", borderWidth: 2, borderColor: on ? "#8E5CB8" : "#EFE6D6" }}>
@@ -827,7 +829,7 @@ export function StickerBooth() {
             </View>
             <Text className="mt-3 text-center font-body text-xs font-bold" style={{ color: INK }}>Face</Text>
             <View className="mt-2 flex-row flex-wrap justify-center" style={{ gap: 6 }}>
-              {PHOTO_EXPRESSIONS.map((item) => (
+              {BOOTH_EXPRESSIONS.map((item) => (
                 <Pressable key={item.id} onPress={() => chooseExpression(item.id)} accessibilityLabel={item.label} className="items-center justify-center rounded-xl px-1" style={{ width: 62, minHeight: 58, backgroundColor: expression === item.id ? "#FFF3DD" : "#fff", borderWidth: 2, borderColor: expression === item.id ? GOLD : "#EFE6D6" }}>
                   <WearingGrape color={profile?.color} size={28} emotionPrimary={item.primary} plutchikEmotion={expressionIntensity(item)} />
                   <Text className="mt-1 text-center font-body text-[9px] font-bold" style={{ color: INK }}>{item.label}</Text>

@@ -1,12 +1,12 @@
 import { View } from "react-native";
-import Svg, { Circle, G, Path, Rect } from "react-native-svg";
+import Svg, { Circle, G, Path, Rect, Text as SvgText } from "react-native-svg";
 
 import { ArtSticker } from "@/components/ArtSticker";
 import { GrapeCompanion } from "@/components/GrapeCompanion";
 import type { ItemSlug } from "@/lib/inventory";
 import { DEFAULT_SPOT } from "@/lib/grape";
 
-export type Outfit = "santa" | "scarf" | "skates" | "antlers" | "gift" | "chain" | "glasses" | "nose" | "chef";
+export type Outfit = "santa" | "scarf" | "skates" | "antlers" | "gift" | "chain" | "glasses" | "nose" | "chef" | "beard" | "sign";
 
 /**
  * Crystal — a person's grape in their color, wearing one sticker (2026-12-16).
@@ -56,7 +56,7 @@ export function WearingGrape({
         </Svg>
       )}
       <GrapeCompanion size={size} color={color} still={still} equipped={equipped} emotionPrimary={emotionPrimary} plutchikEmotion={plutchikEmotion} />
-      {(has("santa") || has("scarf") || has("antlers") || has("chain") || has("glasses") || has("nose") || has("chef")) && (
+      {(has("santa") || has("scarf") || has("antlers") || has("chain") || has("glasses") || has("nose") || has("chef") || has("beard") || has("sign")) && (
         <Svg width={size} height={h} viewBox="0 0 100 130" style={{ position: "absolute", left: 0, top: 0 }}>
           <OutfitShapes outfit={outfit} />
         </Svg>
@@ -121,6 +121,18 @@ function OutfitShapes({ outfit }: { outfit?: Outfit[] }) {
       </G>
     )}
     {has("nose") && <Circle cx="50" cy="96" r="6" fill="#C8352E" stroke="#2A1E30" strokeWidth={1.8} />}
+    {has("beard") && (
+      <G stroke="#2A1E30" strokeWidth={2.2} strokeLinejoin="round">
+        <Path d="M24 96 Q22 116 35 123 Q42 129 50 127 Q58 129 65 123 Q78 116 76 96 Q70 104 62 103 Q56 108 50 106 Q44 108 38 103 Q30 104 24 96 Z" fill="#FFFFFF" />
+      </G>
+    )}
+    {has("sign") && (
+      <G>
+        <Rect x="47" y="114" width="6" height="16" fill="#8A6446" stroke="#2A1E30" strokeWidth={1.8} />
+        <Rect x="8" y="98" width="84" height="20" rx="4" fill="#FFF9EC" stroke="#B5443A" strokeWidth={2.6} />
+        <SvgText x="50" y="112" textAnchor="middle" fontSize="11" fontWeight="800" fill="#B5443A">Merry Christmas</SvgText>
+      </G>
+    )}
     </>
   );
 }
@@ -134,6 +146,8 @@ const PROP_BOX: Partial<Record<Outfit, string>> = {
   nose: "40 86 20 20",
   chain: "20 98 60 26",
   scarf: "12 100 76 32",
+  beard: "20 92 60 40",
+  sign: "6 96 88 26",
 };
 
 /** Crystal: one prop on its own, with no grape (photo booth, 2026-12-20). */

@@ -1,27 +1,37 @@
 import type { Outfit } from "@/components/WearingGrape";
 import type { Grape } from "@/lib/grape";
 
+// `old: true` items aren't offered any more, but strips saved with them still show.
 export const PHOTO_PROPS = [
   { id: "santa-hat", label: "Santa hat", icon: "🎩", outfit: ["santa"] as Outfit[] },
-  { id: "gold-chain", label: "Gold chain", icon: "⛓️", outfit: ["chain"] as Outfit[] },
+  { id: "white-beard", label: "White beard", icon: "🧔", outfit: ["beard"] as Outfit[] },
+  { id: "merry-sign", label: "Merry Christmas sign", icon: "🪧", outfit: ["sign"] as Outfit[] },
   { id: "round-glasses", label: "Round glasses", icon: "👓", outfit: ["glasses"] as Outfit[] },
   { id: "reindeer-headband", label: "Reindeer headband", icon: "🦌", outfit: ["antlers"] as Outfit[] },
   { id: "red-nose", label: "Reindeer red nose", icon: "🔴", outfit: ["nose"] as Outfit[] },
+  { id: "gold-chain", label: "Gold chain", icon: "⛓️", outfit: ["chain"] as Outfit[], old: true },
 ] as const;
 export type PhotoPropId = (typeof PHOTO_PROPS)[number]["id"];
+/** The props on offer in the booth. */
+export const BOOTH_PROPS = PHOTO_PROPS.filter((item) => !("old" in item));
 
+// Mostly happy faces (2026-12-20). `old: true` faces only show in older strips.
 export const PHOTO_EXPRESSIONS = [
   { id: "happy", label: "Happy", emoji: "😊", primary: "happy" },
   { id: "excited", label: "Excited", emoji: "🥳", primary: "anticipation" },
+  { id: "cheeky", label: "Cheeky", emoji: "😛", primary: "cheeky" },
+  { id: "flirty", label: "Flirty", emoji: "😉", primary: "wink" },
+  { id: "trusting", label: "Sweet", emoji: "🤗", primary: "trust" },
   { id: "surprised", label: "Surprised", emoji: "😮", primary: "surprise" },
-  { id: "trusting", label: "Trusting", emoji: "🤗", primary: "trust" },
   { id: "nervous", label: "Nervous", emoji: "😬", primary: "fear" },
   { id: "grumpy", label: "Grumpy", emoji: "😠", primary: "anger" },
-  { id: "pensive", label: "Pensive", emoji: "😔", primary: "sad", intensity: "pensiveness" },
-  { id: "silly", label: "Silly", emoji: "😝", primary: "disgust" },
+  { id: "pensive", label: "Pensive", emoji: "😔", primary: "sad", intensity: "pensiveness", old: true },
+  { id: "silly", label: "Silly", emoji: "😝", primary: "disgust", old: true },
 ] as const;
 export type PhotoExpressionId = (typeof PHOTO_EXPRESSIONS)[number]["id"];
 type PhotoExpression = (typeof PHOTO_EXPRESSIONS)[number];
+/** The faces on offer in the booth. */
+export const BOOTH_EXPRESSIONS = PHOTO_EXPRESSIONS.filter((item) => !("old" in item));
 export const expressionIntensity = (item: PhotoExpression) => ("intensity" in item ? item.intensity : undefined);
 export type PhotoPose = Partial<Pick<Grape, "color" | "sticker" | "x" | "y">> & {
   props: PhotoPropId[];
