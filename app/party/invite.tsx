@@ -6,14 +6,16 @@ import { SvgXml } from "react-native-svg";
 import { Body, Btn, Card, FriendBar, GOLD, INK, Kicker, Loading, NAVY, PartyScreen, RED, SUB, Title } from "@/components/party/ui";
 import { WearingGrape } from "@/components/WearingGrape";
 import { friendGrapes, type Grape } from "@/lib/grape";
-import { countdownText, daysUntil, fmtDay, guests, type Guest, type Invite, invitesForMe, loadParty, mySanta, type PartyState, rsvp, type Santa, setWish } from "@/lib/party";
+import { countdownText, daysUntil, fmtDay, FRIENDS_NEEDED, guests, type Guest, type Invite, invitesForMe, loadParty, mySanta, type PartyState, rsvp, type Santa, santaOn, setWish } from "@/lib/party";
+import { shareInvite } from "@/lib/share";
 import { PARTY_ICON } from "@/lib/partyArt";
 import { useAuthStore } from "@/store/useAuthStore";
 
 /**
  * Crystal — the party invitation (2026-12-16). Shows who's going, the
- * 3-friend rule, "I'll be there", inviting friends, your sticker wish and,
- * once 3 friends say yes, your Secret Santa.
+ * 2-friend rule (3 people with you, 2026-12-20), "I'll be there", inviting
+ * friends (in the app or by a link), your sticker wish and, from the draw day
+ * (Dec 23) once 2 friends say yes, your Secret Santa.
  */
 export default function InviteScreen() {
   const router = useRouter();
@@ -26,6 +28,7 @@ export default function InviteScreen() {
   const [wish, setWishText] = useState("");
   const [wishSaved, setWishSaved] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [shared, setShared] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     if (!user) return;
@@ -69,6 +72,22 @@ export default function InviteScreen() {
     setBusy(false);
     await load();
   };
+  const share = async () => {
+    const r = await shareInvite(user.id, { name: p.name, dates: `${fmtDay(p.starts_on)} to ${fmtDay(p.ends_on)}` });
+    setShared(r === "copied" ? "Link copied. Paste it in a text or email." : r === "failed" ? "That didn't work. Try again." : null);
+  };
+  const need = Math.max(0, FRIENDS_NEEDED - friendsGoing.length);
+  const santaDrawn = st.today >= santaOn(p);
+  const ShareBtn = (
+    <>
+      <Btn label="Share a link 🔗" color="#fff" text={INK} onPress={() => void share()} />
+      {shared && (
+        <Text className="text-center font-body text-sm font-bold" style={{ color: "#B5D68E" }}>
+          {shared}
+        </Text>
+      )}
+    </>
+  );
   const saveWish = async () => {
     if (words > 10) return;
     await setWish(user.id, wish);
@@ -131,7 +150,7 @@ export default function InviteScreen() {
         <View style={{ marginTop: 14 }}>
           <FriendBar have={friendsGoing.length} />
         </View>
-        <Body style={{ marginTop: 8, color: SUB, fontSize: 13 }}>The party needs at least 3 of your friends to say yes before you can get in.</Body>
+        <Body style={{ marginTop: 8, color: SUB, fontSize: 13 }}>You get in once 2 of your friends say yes, so it's at least 3 of you.</Body>
       </Card>
 
       {!going ? (
@@ -144,6 +163,7 @@ export default function InviteScreen() {
             <>
               <Btn label={busy ? "…" : "I'll be there 🎄"} onPress={() => void yes()} disabled={busy} />
               <Btn label="Invite friends" color="#fff" text={INK} onPress={() => router.push("/party/forward")} />
+              {ShareBtn}
               <Pressable onPress={() => router.replace("/")} className="items-center py-3">
                 <Text className="font-body text-sm font-bold" style={{ color: "#E8DDF5" }}>
                   Maybe later
@@ -159,8 +179,17 @@ export default function InviteScreen() {
               ✓ You're going
             </Text>
           </View>
-          <View style={{ marginTop: 12 }}>
-            <Btn label="Invite friends" color="#fff" text={INK} onPress={() => router.push("/party/forward")} />
+          {need > 0 && !closed && (
+            <Card style={{ marginTop: 12 }}>
+              <Kicker color={RED}>Almost there</Kicker>
+              <Body style={{ marginTop: 6 }}>
+                {need === 1 ? "One more friend" : `${need} more friends`} and you're in. Remind friends who haven't said yes, or send your link to someone new.
+              </Body>
+            </Card>
+          )}
+          <View style={{ marginTop: 12, gap: 10 }}>
+            <Btn label={need > 0 ? "Invite or remind friends" : "Invite friends"} color="#fff" text={INK} onPress={() => router.push("/party/forward")} />
+            {ShareBtn}
           </View>
 
           <Card style={{ marginTop: 14 }}>
@@ -204,7 +233,11 @@ export default function InviteScreen() {
                 )}
               </>
             ) : (
-              <Body style={{ marginTop: 6, color: SUB }}>Once 3 friends say yes, you'll draw a friend to give a gift to.</Body>
+              <Body style={{ marginTop: 6, color: SUB }}>
+                {!santaDrawn
+                  ? `Names are drawn on ${fmtDay(santaOn(p))}. Save your wish now so your Secret Santa sees it.`
+                  : "Once 2 friends say yes, you'll draw a friend to give a gift to."}
+              </Body>
             )}
           </Card>
 

@@ -4,7 +4,7 @@ import { Pressable, Text, View } from "react-native";
 import { SvgXml } from "react-native-svg";
 
 import { PartyFanfare } from "@/components/party/PartyFanfare";
-import { BOOTH_NAME, type Booth, countdownText, daysUntil, fmtShort, getFlag, guests, loadParty, mySanta, type PartyState, setFlag } from "@/lib/party";
+import { BOOTH_NAME, type Booth, countdownText, daysUntil, fmtShort, FRIENDS_NEEDED, getFlag, guests, loadParty, mySanta, type PartyState, setFlag } from "@/lib/party";
 import { PARTY_ICON } from "@/lib/partyArt";
 
 /**
@@ -73,9 +73,10 @@ export function PartyHomeCard({ userId, checkedIn, isGuest }: { userId: string; 
     } else {
       kicker = "You're going";
       title = p.name;
-      sub = friendsGoing >= 3 ? `Doors open ${fmtShort(p.starts_on)}.` : `${friendsGoing} of 3 friends going. Invite a few more!`;
-      cta = friendsGoing >= 3 ? "See invitation" : "Invite friends";
-      go = friendsGoing >= 3 ? "/party/invite" : "/party/forward";
+      const need = FRIENDS_NEEDED - friendsGoing;
+      sub = need <= 0 ? `Doors open ${fmtShort(p.starts_on)}.` : `${need === 1 ? "One more friend" : `${need} more friends`} and you're in. Invite or remind a friend.`;
+      cta = need <= 0 ? "See invitation" : "Invite friends";
+      go = need <= 0 ? "/party/invite" : "/party/forward";
     }
   } else if (st.phase === "open") {
     if (!going) {
@@ -83,6 +84,13 @@ export function PartyHomeCard({ userId, checkedIn, isGuest }: { userId: string; 
       title = p.name;
       sub = `Until ${fmtShort(p.ends_on)}. Say yes to join.`;
       cta = "Open invitation";
+    } else if (friendsGoing < FRIENDS_NEEDED && !st.admin) {
+      const need = FRIENDS_NEEDED - friendsGoing;
+      kicker = "Almost there";
+      title = `${need === 1 ? "One more friend" : `${need} more friends`} and you're in`;
+      sub = "Remind friends who haven't said yes, or send your link to someone new.";
+      cta = "Invite friends";
+      go = "/party/forward";
     } else {
       const newToday = (Object.entries(p.booth_days ?? {}) as [Booth, number][]).filter(([, d]) => d === st.day).map(([b]) => BOOTH_NAME[b]);
       kicker = st.day === st.days ? "Last day of the party" : `Party day ${st.day} of ${st.days}`;

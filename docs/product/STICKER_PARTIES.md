@@ -13,8 +13,8 @@ The Christmas Sticker Party: invites Sat Dec 19, wrap by Wed Dec 23, party Sat D
 
 ## Screens
 - Home card: `components/party/PartyHomeCard.tsx` (quiet on Dec 24 and 25).
-- `app/party/invite.tsx` (who's going, 3-friend rule, RSVP, wish, Secret Santa), `forward.tsx`, `wrap.tsx`.
-- `app/party/index.tsx`: doors (said yes, 3 friends, checked in today), entry movie, the Mayor's guide (gives card and map), the two plazas. Each plaza is a winding market lane (`components/party/PlazaMap.tsx`) with a booth at every bend, trees, lamps and string lights.
+- `app/party/invite.tsx` (who's going, 2-friend rule, RSVP, wish, Secret Santa, share a link), `forward.tsx` (invite or remind friends, share a link), `wrap.tsx`.
+- `app/party/index.tsx`: doors (said yes, 2 friends, checked in today), entry movie, the Mayor's guide (gives card and map), the two plazas. Each plaza is a winding market lane (`components/party/PlazaMap.tsx`) with a booth at every bend, trees, lamps and string lights.
 - `app/party/b/[booth].tsx` → `components/party/Booths.tsx` and `Games.tsx`.
 - `card.tsx`, `prize.tsx`, `finale.tsx` (recap movie, top 3 with awards, then the Mayor's 4 questions), `promo.tsx`.
 - Your grape: `app/profile.tsx`, `components/WearingGrape.tsx`, `lib/grape.ts`. A "Dress up your grape" home card (`components/GrapeNewsCard.tsx`) shows Dec 16 and 17, 2026 to people who haven't set a grape; closing it hides it on that device.
@@ -26,7 +26,7 @@ The Christmas Sticker Party: invites Sat Dec 19, wrap by Wed Dec 23, party Sat D
 Party stickers are `party:christmas-2026:<slug>` (art in `lib/partyArt.ts`, made from the mockups by `/tmp/gen/export_art.py`). The Santa gift moves through `sticker_gifts` when opened.
 
 ## Emails
-`send-reminders` sends at most one party email a day in place of the 3 PM reminder: invite (Dec 19), nudge (Dec 21, not RSVP'd, friends going), Secret Santa (once 3 friends say yes), doors open (Dec 26, not checked in), last day (Dec 28). None on Dec 24 or 25.
+`send-reminders` sends at most one party email a day in place of the 3 PM reminder: invite (Dec 19), a friend invited or reminded you (any day, once per invite or reminder), nudge (Dec 21, not RSVP'd, friends going), Secret Santa (from Dec 23, once 2 friends say yes), not enough friends yet (Dec 21, 23, 26 and 27, said yes but fewer than 2 friends going), doors open (Dec 26, not checked in), last day (Dec 28). None on Dec 24 or 25.
 
 ## Privacy
 The Mayor's answers are stored in Supabase for admins only, never in PostHog. Party events hold actions, never feelings.
@@ -150,3 +150,10 @@ Points are a shared market currency, not a separate jackpot for each game. New g
 - Privacy: market totals have no names. Wishes are the same candles the cathedral already shows you (your own plus friends'), anonymous; your own is marked "Yours". Candle counts are totals only, so nobody is linked to a wish. Notes are only ones written to you during the party (Secret Santa note, friend notes, notes on sticker gifts), and only you see them.
 - Scenes with nothing to show are skipped. If `party_recap` fails, the market scene and awards are skipped and the rest still plays. Migration 041 was run 2026-12-20.
 - Admins can see it early with "Pretend it's another day" set to Dec 29.
+
+## Three people, invite links, Secret Santa on Dec 23 (2026-12-20, migration 043)
+- Entry is now 3 people: you plus 2 friends who said yes (`FRIENDS_NEEDED` in `lib/party.ts` and in `send-reminders`). The doors, the friend bar, the home card and the emails all use it.
+- Secret Santa is drawn from `parties.santa_on` (Wed, Dec 23), in the guest's own time zone. Before then `party_my_santa` returns nothing, even for pairings made earlier; admins can always draw. Guests can save their wish any time after saying yes. Wrapping now runs to `wrap_by` = Sat, Dec 26 (the booth still opens Sun, Dec 27).
+- Share a link (`lib/share.ts`): the phone opens the share sheet (Messages, Mail, any app); the web uses the browser's share sheet when there is one and copies the text otherwise. The link is the friend invite link (`/invite/<id>`); after they become friends, that page offers "See the party invitation" while a party is on. The Friends page has a Share button too.
+- Remind: on Invite friends, a friend you already invited shows "Invited · remind". Sending again calls `party_remind`, once a day per friend. Each new invite or reminder sends that friend one email ("Ana wants you at the party"), tracked by `party_invites.emailed_at`.
+- Short on friends: the invitation shows "One more friend and you're in", the home card says the same (also during the party), and emails go out on Dec 21, 23, 26 and 27.

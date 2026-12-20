@@ -9,7 +9,7 @@ import { PARTY_ICON } from "@/lib/partyArt";
 const POST = `You're invited to The Christmas Sticker Party on Crystal 🎄
 Sat, Dec 26 to Mon, Dec 28.
 Games, giggles, gifts, and glühwein. Come and see.
-Check in, bring 3 friends, and fill your party card.
+Check in, bring 2 friends, and fill your party card.
 crystal.gigihsu.com`;
 
 /**

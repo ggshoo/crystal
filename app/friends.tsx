@@ -31,6 +31,7 @@ import {
 } from "@/lib/social";
 import { useAuthStore } from "@/store/useAuthStore";
 import { trackFriendAdded, trackLeaderboardTab } from "@/lib/analytics";
+import { shareInvite } from "@/lib/share";
 
 /**
  * Friends (2026-12-03): invite link, find people who opted in, requests,
@@ -105,6 +106,12 @@ function Friends() {
 
   const copy = async () => {
     await Clipboard.setStringAsync(inviteLink(user.id));
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  };
+
+  const share = async () => {
+    if ((await shareInvite(user.id)) !== "copied") return;
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
@@ -289,7 +296,7 @@ function Friends() {
             {/* Invite */}
             <Card title="Invite a friend">
               <Text className="mb-3 font-body text-sm" style={{ color: scene.ink }}>
-                Send this link. When they open it and sign in, you'll be friends.
+                Send this link by text, email or any app. When they open it and sign in, you'll be friends.
               </Text>
               {code && (
                 <Text selectable className="mb-3 font-body text-sm" style={{ color: scene.ink }}>
@@ -301,6 +308,7 @@ function Friends() {
                   {inviteLink(user.id)}
                 </Text>
                 <Btn label={copied ? "Copied ✓" : "Copy"} onPress={copy} />
+                <Btn label="Share" onPress={share} />
               </View>
             </Card>
 

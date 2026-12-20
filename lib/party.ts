@@ -16,11 +16,16 @@ import { supabase } from "@/lib/supabase";
 
 export const PARTY_ID = "christmas-2026";
 
+/** Friends who must say yes before you get in: 3 people with you (2026-12-20). */
+export const FRIENDS_NEEDED = 2;
+
 export type Party = {
   id: string;
   name: string;
   invite_on: string; // yyyy-mm-dd
   wrap_by: string;
+  /** The day Secret Santa pairings are drawn (043). */
+  santa_on?: string | null;
   starts_on: string;
   ends_on: string;
   booth_days: Record<string, number>;
@@ -241,6 +246,12 @@ export async function invitesForMe(me: string): Promise<Invite[]> {
     .order("created_at", { ascending: false });
   return (data as Invite[]) ?? [];
 }
+/** Nudge a friend who hasn't said yes. Once a day per friend (migration 043). */
+export async function remindFriend(to: string, message: string): Promise<boolean> {
+  const { data, error } = await supabase.rpc("party_remind", { p_party: PARTY_ID, p_to: to, p_message: message });
+  return !error && data !== false;
+}
+
 export async function invitesFromMe(me: string): Promise<string[]> {
   const { data } = await supabase.from("party_invites").select("to_user").eq("party_id", PARTY_ID).eq("from_user", me);
   return ((data as { to_user: string }[]) ?? []).map((r) => r.to_user);
@@ -250,7 +261,10 @@ export async function invitesFromMe(me: string): Promise<string[]> {
 
 export type Santa = { receiver: string; receiver_name: string | null; receiver_wish: string | null; sticker: string | null; note: string | null; wrapped_at: string | null };
 
-/** My pairing (made once 3 of my friends have said yes). Null until then. */
+/** The day Secret Santa is drawn. */
+export const santaOn = (p: Party) => p.santa_on ?? "2026-12-23";
+
+/** My pairing (drawn from santa_on, once 2 of my friends have said yes). Null until then. */
 export async function mySanta(): Promise<Santa | null> {
   const { data, error } = await supabase.rpc("party_my_santa", { p_party: PARTY_ID });
   if (error || !data) return null;
