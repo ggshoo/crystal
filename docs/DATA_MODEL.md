@@ -42,6 +42,7 @@ The database is intentionally split between private reflection data, relationshi
 | `030_points_donation_one_dollar.sql` | Soup Kitchen points donation is $1 (was $5); old $5 rows stay valid | 
 | `031_raclette_sticker_ten_orders.sql` | Raclette sticker needs 10 net orders in one run (applied 2026-12-19) |
 | `032_pay_to_play.sql` | Games cost 10 points (party_plays, party_start_game); a sticker donation gives 50 points (applied 2026-12-19) |
+| `033_fondue_sticks.sql` | Build-your-own fondue sticks, one per guest per market day (applied 2026-12-19) |
 
 The sequence has historical numbering quirks. Always follow the repository’s documented order and inspect the SQL comments before applying a file to an existing project.
 

@@ -8,6 +8,7 @@
  * Product notes: the "crystal/STICKER_PARTIES.md" doc in the Build project.
  */
 
+import { type FondueDip, type FondueItem, fondueTail } from "@/lib/fondue";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
 import { stickerDayOf } from "@/lib/book";
@@ -529,12 +530,39 @@ async function mySnapshotId(): Promise<string> {
   return data?.id ? `${partyStickerId("snapshot")}:${data.id}` : partyStickerId("snapshot");
 }
 
+// ─── Fondue sticks (2026-12-19, migration 033) ──────────────────────────────
+/** Today's fondue stick, if I made one. */
+export async function fondueToday(): Promise<{ items: FondueItem[]; dip: FondueDip; fondue_day: string } | null> {
+  const { data, error } = await supabase.rpc("party_fondue_today", { p_party: PARTY_ID });
+  return error || !data ? null : (data as { items: FondueItem[]; dip: FondueDip; fondue_day: string });
+}
+/** Make today's stick. Returns its sticker id, "already" if one was made today, or an error message. */
+export async function makeFondue(items: FondueItem[], dip: FondueDip): Promise<{ id: string } | "already" | { message: string }> {
+  const { data, error } = await supabase.rpc("party_make_fondue", { p_party: PARTY_ID, p_items: items, p_dip: dip });
+  if (error) return { message: "The fondue pot is busy. Try again." };
+  if (!data) return "already";
+  return { id: `${partyStickerId("fondue-stick")}:${fondueTail(items, dip, String(data))}` };
+}
+/** Every fondue stick I've made, as sticker ids. */
+async function myFondueIds(): Promise<string[]> {
+  const me = (await supabase.auth.getUser()).data.user?.id;
+  if (!me) return [];
+  const { data } = await supabase.from("party_events")
+    .select("data").eq("party_id", PARTY_ID).eq("user_id", me).eq("kind", "fondue_stick")
+    .order("created_at", { ascending: true });
+  return ((data ?? []) as { data: { items?: FondueItem[]; dip?: FondueDip; fondue_day?: string } }[])
+    .filter((r) => r.data?.items?.length && r.data.dip && r.data.fondue_day)
+    .map((r) => `${partyStickerId("fondue-stick")}:${fondueTail(r.data.items!, r.data.dip!, r.data.fondue_day!)}`);
+}
+
 /** Every party sticker I've earned: card slots, the prize and Cocoa Cabin trades. */
 export async function myPartyStickers(): Promise<string[]> {
-  const [card, trades] = await Promise.all([myCard(), myTrades()]);
-  const ids = [...card].map((s) => SLOT_STICKER[s]).filter(Boolean).map(partyStickerId);
+  const [card, trades, sticks] = await Promise.all([myCard(), myTrades(), myFondueIds()]);
+  let ids = [...card].map((s) => SLOT_STICKER[s]).filter(Boolean).map(partyStickerId);
   const snapshot = ids.indexOf(partyStickerId("snapshot"));
   if (snapshot !== -1) ids[snapshot] = await mySnapshotId();
+  // Each fondue stick you built is its own sticker (2026-12-19).
+  if (sticks.length) ids = [...ids.filter((x) => x !== partyStickerId("fondue-stick")), ...sticks];
   for (const t of trades) ids.push(partyStickerId(`cabin-${t}`));
   return ids;
 }
