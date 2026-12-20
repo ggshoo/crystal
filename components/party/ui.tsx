@@ -1,5 +1,5 @@
 import { useRouter } from "expo-router";
-import { createContext, type ReactNode, useContext, useState } from "react";
+import { createContext, type ReactNode, useContext, useState, useRef } from "react";
 import { ActivityIndicator, Platform, Pressable, ScrollView, Text, useWindowDimensions, View, type ViewStyle } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { SvgXml } from "react-native-svg";
@@ -57,6 +57,13 @@ export function PartyScreen({
   const router = useRouter();
   const { width } = useWindowDimensions();
   const [scrollOn, setScrollOn] = useState(true);
+  // Same trick as the sticker book: flip the native prop right away, then the
+  // state, so the scroll view can't start moving before React re-renders.
+  const scrollRef = useRef<any>(null);
+  const lockRef = useRef((on: boolean) => {
+    scrollRef.current?.setNativeProps?.({ scrollEnabled: on });
+    setScrollOn(on);
+  });
   // Wide screens: the band sits in the window's own top left corner. Phones:
   // at the top left of the page, above the back button.
   const wide = width >= 900;
@@ -85,8 +92,8 @@ export function PartyScreen({
       </View>
       {backdrop}
       <SafeAreaView style={{ flex: 1 }} edges={["top", "bottom"]}>
-        <ScrollLock.Provider value={setScrollOn}>
-          {scroll ? <ScrollView scrollEnabled={scrollOn} contentContainerStyle={{ flexGrow: 1 }}>{inner}</ScrollView> : inner}
+        <ScrollLock.Provider value={lockRef.current}>
+          {scroll ? <ScrollView ref={scrollRef} scrollEnabled={scrollOn} contentContainerStyle={{ flexGrow: 1 }}>{inner}</ScrollView> : inner}
         </ScrollLock.Provider>
         {band && wide && (
           <View pointerEvents="none" style={{ position: "absolute", left: 20, top: 14 }}>
