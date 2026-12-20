@@ -52,6 +52,6 @@ Seeds and R&R days are called **streak savers** in the app.
 After a check-in and its journal (or Skip), the done screen shows the streak going up (`components/StreakCelebration.tsx`).
 - Yesterday's number rolls up and out, today's rolls in, in today's feeling color.
 - A thin ring breathes out once and six small dots drift off. One success haptic on the phone. No sound or confetti.
-- One short line: "Checked in and journaled. That's N days in a row." ("Checked in." when the journal was skipped, "Day one. A good place to start." on day one.)
-- A second check-in the same day shows the number with no animation or line.
+- Under it, one kind note about the practice of checking in, not the streak, in a warm therapist's voice (`lib/checkinNotes.ts`). One note a day from a list of 14, plus 3 more about writing when something was journaled. Day one has its own note.
+- A second check-in the same day shows the number with no animation, and the same note.
 - Reduced motion shows the end state with no movement.
