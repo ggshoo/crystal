@@ -412,6 +412,13 @@ export function ChristmasWish() {
   useEffect(() => {
     void reload();
   }, []);
+  // A quiet place: the music goes very faint and the crowd goes silent while
+  // you're in the cathedral (restored 2026-12-20; lost when the candle stand
+  // replaced the old friend picker).
+  useEffect(() => {
+    setQuiet(true);
+    return () => setQuiet(false);
+  }, []);
 
   // Each candle keeps the spot its person chose. Older candles with no spot,
   // or two that picked the same spot, fill the first free cups, oldest first.
