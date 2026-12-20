@@ -68,4 +68,19 @@ Where possible, test a fix with `experimentVariant()` ([#19](https://github.com/
 4. Add one line to Findings.
 
 ## Findings
-_None yet. Add dated lines here._
+
+### 2026-12-19 (first run, all-time data)
+Small numbers, so read these as leads, not proof. Gigi's own account is in them.
+- **18 people have ever checked in. 13 of them are guests** (no account).
+- **People checking in per week:** 8 (week of Nov 30), 6 (Dec 7), 4 (Dec 14). That is the drop.
+- **Most people leave after one check-in.** 13 people have been quiet for 7+ days: 11 checked in once, 1 checked in 2-3 times, 1 checked in 4-7 times.
+- **Everyone who left was a guest. Everyone who stayed has an account and a friend.** Of the 14 people who started 14+ days ago: the 11 who left were all guests, with no friends, notes, journal lines or challenges in week 1. The 3 who stayed all have an account and at least one friend, and 2 of 3 joined a challenge.
+- **Reminders can't explain it yet.** Guests never get emails, and `reminder_ignored` is 0 for everyone, so we can't tell if emails help.
+- **Party:** 2 RSVPs so far. **Feedback:** 0 (the table went live tonight).
+
+**Best guess:** the leak is the first visit. A guest checks in once, has no account, gets no email and has no friends, so nothing brings them back. People who sign up and add a friend stay.
+
+**What to try first:**
+1. After the first check-in, ask guests to save their account with an email, so they get the next-day reminder.
+2. Make "add a friend" part of week 1 (an invite link to share right after signing up).
+3. Check why `reminder_ignored` is always 0 before using it to judge emails.
