@@ -7,7 +7,6 @@
     "scheme": "crystal",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
-    "newArchEnabled": true,
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "com.gigihsu.crystal",
@@ -53,6 +52,12 @@
         }
       ],
       "expo-localization"
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "abe90bd9-f06a-4d30-b1b4-d76572825a41"
+      }
+    },
+    "owner": "ggshoo"
   }
 }

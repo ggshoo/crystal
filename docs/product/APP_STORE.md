@@ -18,8 +18,18 @@ Started 2026-12-11. Things to have in place when Crystal moves from Expo Go test
 - Ship with email sign-in (a typed code, or the link) and "try it without an account". Sign in with Apple and phone sign-in move to 1.1. Apple only requires Sign in with Apple when an app offers another company's login.
 - App name "Crystal", version 1.0.0, bundle id `com.gigihsu.crystal`. The icon is 1024 x 1024 with no transparency.
 - `crystal://auth-callback` is in Supabase's redirect list, so the sign-in link opens the installed app. Typing the code works too.
-- The App Store build is made on Expo's servers and can't see the Mac's `.env`. Add `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_ANON_KEY`, `EXPO_PUBLIC_POSTHOG_API_KEY` and `EXPO_PUBLIC_POSTHOG_HOST` to the project's production environment variables on expo.dev.
+- The App Store build is made on Expo's servers and can't see the Mac's `.env`. They are added (2026-12-20): `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_ANON_KEY`, `EXPO_PUBLIC_POSTHOG_API_KEY` and `EXPO_PUBLIC_POSTHOG_HOST` are in the production and preview environments of @ggshoo/crystal on expo.dev. If a key in `.env` changes, change it there too.
 - Soup Kitchen wording: players give points and stickers, never money, and the copy says Crystal adds the dollars.
+
+## Build and submit (set up 2026-12-20)
+- Expo project: @ggshoo/crystal (https://expo.dev/accounts/ggshoo/projects/crystal). The id is in `app.json` under `extra.eas.projectId`.
+- `eas.json` production builds take the build number from Expo's servers and add 1 each time, so `buildNumber` in `app.json` is ignored.
+- `react-native-worklets` is installed because Reanimated needs it outside Expo Go.
+- Steps, from `~/crystal` on `sdk58`:
+  1. `eas build --platform ios --profile production`. Sign in to Apple when it asks and let EAS make the certificate and profile. About 20 minutes.
+  2. `eas submit --platform ios --latest`. It makes the app in App Store Connect if it isn't there and uploads the build. Apple then processes it for 10 to 30 minutes.
+  3. Install it from TestFlight on the phone and try sign-in, a check-in and the party screen.
+  4. In App Store Connect, fill in the listing, App Privacy and age rating from this file, add screenshots (6.9 inch iPhone, 1320 x 2868), pick the build, and submit for review.
 
 ## Store listing (paste into App Store Connect)
 - **Name:** Crystal (if taken: Crystal: Daily Check-in)
