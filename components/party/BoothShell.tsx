@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { Pressable, Text, useWindowDimensions, View } from "react-native";
+import { Platform, Pressable, Text, useWindowDimensions, View } from "react-native";
 import Svg, { Defs, LinearGradient, Rect, Stop, SvgXml } from "react-native-svg";
 
 import {
@@ -13,7 +13,9 @@ import {
   PartyScreen,
   RED,
   GlassCards,
+  Info,
 } from "@/components/party/ui";
+import { PointsRule } from "@/components/party/PlayFee";
 import { CraftTableArt } from "@/components/party/CraftTableArt";
 import { WearingGrape } from "@/components/WearingGrape";
 import { friendGrapes, type Grape } from "@/lib/grape";
@@ -41,6 +43,13 @@ export function BoothShell({
   bg?: string;
 }) {
   const { width, height } = useWindowDimensions();
+  // The host is 3 times bigger on the web (2026-12-20): 216 instead of 72.
+  // Phones get a little bigger too, and keep room for the bubble.
+  const web = Platform.OS === "web" && width >= 600;
+  const hostSize = web ? 216 : 96;
+  // Fewer words on screen (2026-12-20): the bubble shows the first sentence;
+  // the rest is behind an (i).
+  const [first, rest] = splitLine(line);
   // The booth is the background (2026-12-17): big, centered behind the whole
   // page, and it stays put while you scroll. Cards are a little see-through.
   const artH = Math.min(height * 0.62, (Math.min(width, 900) * 1.15 * 150) / 180);
@@ -85,24 +94,37 @@ export function BoothShell({
     </View>
   );
   return (
-    <PartyScreen backLabel="← Party map" bg={bg} backdrop={backdrop}>
-      {/* Room at the top for the booth to peek out above the sign (2026-12-17). */}
-      <View style={{ height: Math.min(210, height * 0.25) }} />
+    <PartyScreen backLabel="← Party map" bg={bg} backdrop={backdrop} band>
+      {/* Room at the top for the booth to peek out above the sign (2026-12-17).
+          Less on the web, where the bigger host takes the room. */}
+      <View style={{ height: web ? Math.min(110, height * 0.12) : Math.min(150, height * 0.18) }} />
       <MarketSign>{BOOTH_NAME[booth]}</MarketSign>
       {/* The host, small, with what they say beside them. */}
       <View style={{ flexDirection: "row", alignItems: "flex-end", marginTop: 6 }}>
-        <View style={{ marginLeft: -8, marginBottom: -4 }}>
-          <Host booth={booth} size={72} />
+        <View style={{ marginLeft: web ? -24 : -8, marginBottom: -4 }}>
+          <Host booth={booth} size={hostSize} />
         </View>
-        <View style={{ flex: 1, marginLeft: -2, marginBottom: 18 }}>
-          <Bubble>{line}</Bubble>
+        <View style={{ flex: 1, marginLeft: web ? -10 : -2, marginBottom: web ? hostSize * 0.45 : 18 }}>
+          <Bubble>{first}</Bubble>
+          {!!rest && <Info light style={{ marginTop: 6, marginLeft: 6 }}>{rest}</Info>}
         </View>
       </View>
       <GlassCards.Provider value>
-        <View style={{ marginTop: 10, gap: 12 }}>{children}</View>
+        <View style={{ marginTop: 10, gap: 12 }}>
+          <PointsRule booth={booth} />
+          {children}
+        </View>
       </GlassCards.Provider>
     </PartyScreen>
   );
+}
+
+/** A host's line, cut to its first sentence when it's long. */
+export function splitLine(line: string): [string, string] {
+  if (line.length <= 70) return [line, ""];
+  const m = line.match(/^(.+?[.!?])\s+(.+)$/s);
+  if (!m || m[1].length < 8) return [line, ""];
+  return [m[1], m[2]];
 }
 
 /** Ask the server for a card sticker and show it. */

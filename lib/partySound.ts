@@ -44,12 +44,35 @@ export async function soundOn(): Promise<boolean> {
   return on;
 }
 
+/** What the elf band shows (2026-12-20): the song that is playing now, or null. */
+export const SONG_TITLE: Record<"song" | "jingle", string> = { song: "Christmas music", jingle: "Jingle Bells" };
+const listeners = new Set<(m: Music) => void>();
+let lastSent: Music = null;
+export function musicPlaying(): Music {
+  return players && on ? current : null;
+}
+/** Hear when music starts, stops or changes song. Returns an unsubscribe. */
+export function onMusic(cb: (m: Music) => void): () => void {
+  listeners.add(cb);
+  cb(musicPlaying());
+  return () => {
+    listeners.delete(cb);
+  };
+}
+function emit() {
+  const m = musicPlaying();
+  if (m === lastSent) return;
+  lastSent = m;
+  for (const cb of listeners) cb(m);
+}
+
 function playing(t: Track) {
   if (t === "crowd" || t === "kids") return true;
   return t === current;
 }
 
 function apply() {
+  emit();
   if (!players) return;
   const v = quiet ? QUIET : LOUD;
   for (const t of TRACKS) {
@@ -118,6 +141,7 @@ export function stopPartySound() {
   }
   players = null;
   current = null;
+  emit();
 }
 
 export async function setSoundOn(v: boolean) {

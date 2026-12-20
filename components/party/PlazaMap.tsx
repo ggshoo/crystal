@@ -13,7 +13,7 @@ export const dayName = (n: number) => (n === 2 ? "Sunday" : n === 3 ? "Monday" :
 /** The two round plazas. Booths sit on a ring around the center. */
 type Look = { color: string | null; sticker: string | null; x?: number; y?: number; marketOutfit?: string[]; marketExpressionPrimary?: string; marketPlutchikEmotion?: string } | null;
 
-export function PlazaMap({ plaza, party, onBooth, still, reveal, me }: { plaza: number; party?: PartyState | null; onBooth?: (b: Booth) => void; still?: boolean; reveal?: boolean; me?: Look }) {
+export function PlazaMap({ plaza, party, onBooth, still, reveal, me, tips }: { plaza: number; party?: PartyState | null; onBooth?: (b: Booth) => void; still?: boolean; reveal?: boolean; me?: Look; tips?: string[] }) {
   // Tapping an open booth: your grape walks over from the square's entrance
   // first, then you go in (2026-12-16).
   const [go, setGo] = useState<{ b: Booth; x: number; y: number } | null>(null);
@@ -150,7 +150,7 @@ ${lamps.join("")}
           </Pressable>
         );
       })}
-      {!still && <MayorStroll lane={lane} W={W} />}
+      {!still && <MayorStroll lane={lane} W={W} tips={tips} />}
       {go && (() => {
         const from = lane(0.5);
         const size = W * 0.1;
@@ -179,39 +179,51 @@ ${lamps.join("")}
 
 /**
  * Mayor Vienka strolls round the square now and then (2026-12-16): she walks
- * part of the ring, says "Ahoj!", and leaves, then comes back a while later.
+ * part of the ring, stops to talk, and leaves, then comes back a while later.
+ * Most visits (7 in 10, 2026-12-20) she suggests an open booth you haven't
+ * filled on your card yet; otherwise, or when your card is full, "Ahoj!".
  */
-function MayorStroll({ lane, W }: { lane: (t: number) => { x: number; y: number }; W: number }) {
+function MayorStroll({ lane, W, tips }: { lane: (t: number) => { x: number; y: number }; W: number; tips?: string[] }) {
   const t = useRef(new Animated.Value(0)).current;
   const step = useRef(new Animated.Value(0)).current;
   const say = useRef(new Animated.Value(0)).current;
+  const [line, setLine] = useState("Ahoj!");
+  const tipsRef = useRef(tips);
+  tipsRef.current = tips;
   useEffect(() => {
-    const a = Animated.loop(
-      Animated.sequence([
-        Animated.delay(7000),
-        Animated.parallel([
-          Animated.timing(t, { toValue: 1, duration: 16000, easing: Easing.linear, useNativeDriver: true }),
-          Animated.sequence([
-            Animated.delay(4500),
-            Animated.timing(say, { toValue: 1, duration: 300, useNativeDriver: true }),
-            Animated.delay(2600),
-            Animated.timing(say, { toValue: 0, duration: 300, useNativeDriver: true }),
-          ]),
-        ]),
-        Animated.timing(t, { toValue: 0, duration: 0, useNativeDriver: true }),
-        Animated.delay(30000),
-      ])
-    );
+    let alive = true;
+    let pass: Animated.CompositeAnimation | null = null;
+    const STOP = 0.42;
+    const run = (wait: number) => {
+      const list = tipsRef.current ?? [];
+      const tip = list.length && Math.random() < 0.7 ? list[Math.floor(Math.random() * list.length)] : null;
+      setLine(tip ?? "Ahoj!");
+      const talk = tip ? 5200 : 2600;
+      t.setValue(0);
+      pass = Animated.sequence([
+        Animated.delay(wait),
+        Animated.timing(t, { toValue: STOP, duration: 6700, easing: Easing.linear, useNativeDriver: true }),
+        // She stops to talk, then walks on.
+        Animated.timing(say, { toValue: 1, duration: 300, useNativeDriver: true }),
+        Animated.delay(talk),
+        Animated.timing(say, { toValue: 0, duration: 300, useNativeDriver: true }),
+        Animated.timing(t, { toValue: 1, duration: 9300, easing: Easing.linear, useNativeDriver: true }),
+      ]);
+      pass.start(({ finished }) => {
+        if (alive && finished) run(30000);
+      });
+    };
+    run(7000);
     const b = Animated.loop(
       Animated.sequence([
         Animated.timing(step, { toValue: 1, duration: 320, useNativeDriver: true }),
         Animated.timing(step, { toValue: 0, duration: 320, useNativeDriver: true }),
       ])
     );
-    a.start();
     b.start();
     return () => {
-      a.stop();
+      alive = false;
+      pass?.stop();
       b.stop();
     };
   }, [t, step, say]);
@@ -221,6 +233,7 @@ function MayorStroll({ lane, W }: { lane: (t: number) => { x: number; y: number 
   const ins = Array.from({ length: N + 1 }, (_, i) => i / N);
   // She walks the lower half of the ring, left to right, past the front booths.
   const pts = ins.map((u) => lane(0.75 - u * 0.5));
+  const long = line.length > 8;
   return (
     <Animated.View
       pointerEvents="none"
@@ -237,9 +250,24 @@ function MayorStroll({ lane, W }: { lane: (t: number) => { x: number; y: number 
         ],
       }}
     >
-      <Animated.View style={{ position: "absolute", left: size * 0.55, top: -size * 0.3, opacity: say, backgroundColor: CREAM, borderRadius: 12, paddingHorizontal: 8, paddingVertical: 3, borderWidth: 1.5, borderColor: INK }}>
-        <Text className="font-body text-[11px] font-extrabold" style={{ color: INK }}>
-          Ahoj!
+      <Animated.View
+        style={{
+          position: "absolute",
+          // A tip is wider, so it sits above her, centered on the square.
+          left: long ? size / 2 - W * 0.26 : size * 0.55,
+          top: long ? -size * 0.75 : -size * 0.3,
+          width: long ? W * 0.52 : undefined,
+          opacity: say,
+          backgroundColor: CREAM,
+          borderRadius: 12,
+          paddingHorizontal: 8,
+          paddingVertical: 4,
+          borderWidth: 1.5,
+          borderColor: INK,
+        }}
+      >
+        <Text className={`font-body font-extrabold ${long ? "text-center text-[12px]" : "text-[11px]"}`} style={{ color: INK }}>
+          {line}
         </Text>
       </Animated.View>
       <SvgXml xml={PARTY_HOST.mayor} width={size} height={h} />

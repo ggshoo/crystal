@@ -192,7 +192,7 @@ export default function PartyHome() {
 
   return (
     <View style={{ flex: 1, backgroundColor: NAVY }} onTouchStart={firstTap}>
-    <PartyScreen backLabel="← Home" back={() => router.replace("/")} bg={NAVY}>
+    <PartyScreen backLabel="← Home" back={() => router.replace("/")} bg={NAVY} band>
       <View className="flex-row items-center justify-between" style={{ marginTop: -4 }}>
         <View>
           <Kicker>
@@ -228,7 +228,7 @@ export default function PartyHome() {
 
       <ZoomIn>
         {/* Keep the plaza scene mounted while StreetWalk crossfades between squares. */}
-        <PlazaMap plaza={plaza} party={st} onBooth={openBooth} reveal me={myLook} />
+        <PlazaMap plaza={plaza} party={st} onBooth={openBooth} reveal me={myLook} tips={mayorTips(st, card)} />
       </ZoomIn>
 
       <View className="mt-2 flex-row justify-center" style={{ gap: 8 }}>
@@ -280,6 +280,25 @@ export default function PartyHome() {
     )}
     </View>
   );
+}
+
+/**
+ * What Mayor Vienka suggests on the map (2026-12-20): an open booth whose
+ * card slot you haven't filled yet, in one short line.
+ */
+const TIP: Record<string, string> = {
+  gifts: "Grab your gift at the Gift Tree!",
+  santa: "Open your gift at Secret Santa!",
+  wish: "Light a candle at the Christmas Wish Cathedral!",
+  soup: "Get 50 points at the Varwick Soup Kitchen!",
+  rink: "Earn points at the Skating Pond!",
+  gluhwein: "Grab a sticker at the Glühwein Station!",
+  cheese: "Earn points at Vermont Raclette!",
+  match: "Earn points at the Toy Workshop!",
+  booth: "Grab a sticker strip at the Sticker Booth!",
+};
+function mayorTips(st: PartyState, card: Set<string>): string[] {
+  return CARD_SLOTS.filter((s) => !card.has(s.slot) && boothOpen(st.party, s.booth, st.day) && TIP[s.slot]).map((s) => TIP[s.slot]);
 }
 
 function feedText(e: PartyEvent, target: string) {

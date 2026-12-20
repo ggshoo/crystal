@@ -1,9 +1,10 @@
 import { useRouter } from "expo-router";
-import { createContext, type ReactNode, useContext } from "react";
-import { ActivityIndicator, Pressable, ScrollView, Text, View, type ViewStyle } from "react-native";
+import { createContext, type ReactNode, useContext, useState } from "react";
+import { ActivityIndicator, Platform, Pressable, ScrollView, Text, useWindowDimensions, View, type ViewStyle } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { SvgXml } from "react-native-svg";
 
+import { ElfBand } from "@/components/party/ElfBand";
 import { PARTY_HOST, PARTY_ICON } from "@/lib/partyArt";
 
 /** Crystal — shared look for the Sticker Party screens (2026-12-16). */
@@ -30,6 +31,7 @@ export function PartyScreen({
   scroll = true,
   bg = NAVY,
   backdrop,
+  band,
 }: {
   children: ReactNode;
   back?: () => void;
@@ -38,11 +40,22 @@ export function PartyScreen({
   bg?: string;
   /** Art that stays put behind the page while it scrolls (2026-12-17). */
   backdrop?: ReactNode;
+  /** The elf band in the top left corner (market screens, 2026-12-20). */
+  band?: boolean;
 }) {
   const router = useRouter();
+  const { width } = useWindowDimensions();
+  // Wide screens: the band sits in the window's own top left corner. Phones:
+  // at the top left of the page, above the back button.
+  const wide = width >= 900;
   const goBack = back ?? (() => (router.canGoBack() ? router.back() : router.replace("/")));
   const inner = (
     <View style={{ width: "100%", maxWidth: 560, alignSelf: "center", paddingHorizontal: 18, paddingBottom: 48 }}>
+      {band && !wide && (
+        <View style={{ marginTop: 6, marginLeft: -4 }}>
+          <ElfBand />
+        </View>
+      )}
       <Pressable onPress={goBack} className="mb-2 mt-2 self-start px-1 py-2" accessibilityRole="button">
         <Text className="font-body text-sm font-bold" style={{ color: "#E8DDF5" }}>
           {backLabel}
@@ -59,6 +72,11 @@ export function PartyScreen({
       {backdrop}
       <SafeAreaView style={{ flex: 1 }} edges={["top", "bottom"]}>
         {scroll ? <ScrollView contentContainerStyle={{ flexGrow: 1 }}>{inner}</ScrollView> : inner}
+        {band && wide && (
+          <View pointerEvents="none" style={{ position: "absolute", left: 20, top: 14 }}>
+            <ElfBand />
+          </View>
+        )}
       </SafeAreaView>
     </View>
   );
@@ -187,6 +205,52 @@ export function FriendBar({ have, need = 3 }: { have: number; need?: number }) {
       <Text className="mt-2 font-body text-[13px] font-bold" style={{ color: have >= need ? "#3F6B4C" : SUB }}>
         {have >= need ? `${have} friends are going. The party is on!` : `${have} of ${need} friends are going.`}
       </Text>
+    </View>
+  );
+}
+
+/**
+ * An (i) button (2026-12-20). The details stay hidden until you tap it. On
+ * the web, hovering shows them too; a click keeps them open.
+ */
+export function Info({ label, children, color = SUB, light, style }: { label?: string; children: ReactNode; color?: string; light?: boolean; style?: ViewStyle }) {
+  const [pinned, setPinned] = useState(false);
+  const [hover, setHover] = useState(false);
+  const open = pinned || hover;
+  const fg = light ? "#E8DDF5" : color;
+  return (
+    <View style={style}>
+      <Pressable
+        onPress={() => setPinned((v) => !v)}
+        onHoverIn={Platform.OS === "web" ? () => setHover(true) : undefined}
+        onHoverOut={Platform.OS === "web" ? () => setHover(false) : undefined}
+        accessibilityRole="button"
+        accessibilityLabel={open ? `Hide ${label ?? "info"}` : `Show ${label ?? "info"}`}
+        accessibilityState={{ expanded: open }}
+        hitSlop={8}
+        className="flex-row items-center self-start"
+        style={{ gap: 5 }}
+      >
+        <View style={{ width: 18, height: 18, borderRadius: 9, borderWidth: 1.5, borderColor: fg, alignItems: "center", justifyContent: "center", backgroundColor: open ? fg : "transparent" }}>
+          <Text style={{ color: open ? (light ? NAVY : "#fff") : fg, fontSize: 11, fontWeight: "900", fontStyle: "italic", lineHeight: 13 }}>i</Text>
+        </View>
+        {!!label && (
+          <Text className="font-body text-xs font-bold" style={{ color: fg }}>
+            {label}
+          </Text>
+        )}
+      </Pressable>
+      {open && (
+        <View style={{ marginTop: 6 }}>
+          {typeof children === "string" ? (
+            <Text className="font-body text-[13px]" style={{ color: light ? "#E8DDF5" : INK, lineHeight: 19 }}>
+              {children}
+            </Text>
+          ) : (
+            children
+          )}
+        </View>
+      )}
     </View>
   );
 }

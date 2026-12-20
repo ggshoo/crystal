@@ -5,7 +5,7 @@ import Svg, { Circle, Ellipse, G, Path, Rect } from "react-native-svg";
 import { BoothShell, EarnedSticker, useEarn } from "@/components/party/BoothShell";
 import { Leaderboard, ResultCard } from "@/components/party/Games";
 import { PlayFee, usePoints } from "@/components/party/PlayFee";
-import { Body, Btn, Card, INK, Kicker, RED, SUB } from "@/components/party/ui";
+import { Body, Btn, Card, Info, INK, Kicker, RED, SUB } from "@/components/party/ui";
 import { WearingGrape } from "@/components/WearingGrape";
 import { type Grape, myGrape } from "@/lib/grape";
 import { PARTY_ECONOMY } from "@/lib/partyEconomy";
@@ -330,7 +330,7 @@ export function Raclette() {
   const hatch = spot(2, 2);
 
   return (
-    <BoothShell booth="cheese" line="Welcome to Vermont Raclette! Time for Raclette Rush. Orders slide in at the top. Grab a base from a crate, add toppings, scrape the raclette, then ring it out at the hatch before the ticket runs out.">
+    <BoothShell booth="cheese" line="Raclette Rush! Fill each order before its ticket runs out. Grab a base from a crate, add toppings, scrape the raclette, then serve it at the hatch.">
       {got && <EarnedSticker slot="cheese" />}
       <Card style={{ padding: 12 }}>
         <View className="flex-row items-center justify-between" style={{ paddingHorizontal: 4 }}>
@@ -342,7 +342,7 @@ export function Raclette() {
               className="font-body text-base font-extrabold"
               style={{ color: flash.interpolate({ inputRange: [0, 1], outputRange: [INK, RED] }) as unknown as string }}
             >
-              ⭐ {(served - wrong) * ORDER_PTS} pts
+              🧀 {(served - wrong) * ORDER_PTS} kitchen pts
             </Animated.Text>
             <Text className="font-body text-xs font-bold" style={{ color: SUB }}>
               {served >= STICKER_ORDERS + wrong ? "Sticker unlocked!" : `${Math.max(0, served - wrong)} of ${STICKER_ORDERS} orders for the sticker`}
@@ -464,7 +464,7 @@ export function Raclette() {
         </View>
 
         <Text className="mt-2 min-h-[20px] text-center font-body text-sm font-extrabold" style={{ color: note ? (note.good ? "#3F6B4C" : RED) : SUB }}>
-          {note?.text ?? (playing ? (ready ? "Ready! Tap the hatch to serve." : Platform.OS === "web" ? "Tap a station, or use the arrow keys and Space." : "Tap a station to work it.") : Platform.OS === "web" ? "Base first, raclette last. On a keyboard: arrows to walk, Space to work a station." : "Base first, raclette last.")}
+          {note?.text ?? (playing ? (ready ? "Ready! Tap the hatch to serve." : Platform.OS === "web" ? "Tap a station, or use the arrow keys and Space." : "Tap a station to work it.") : Platform.OS === "web" ? "Base first, raclette last. Arrows walk, Space works." : "Base first, raclette last.")}
         </Text>
 
         {!playing && (
@@ -483,13 +483,15 @@ export function Raclette() {
               <Text style={{ fontWeight: "800" }}>{DISH[d].name}</Text>: {DISH[d].parts.map((p) => PART[p].label.toLowerCase()).join(", ")}
             </Body>
           ))}
-          <Body style={{ marginTop: 8, color: SUB }}>Each order is worth {ORDER_PTS} points. Serve a wrong or unfinished plate and you lose {WRONG_PTS}. Serve {STICKER_ORDERS} orders in one run (100 points) to earn the sticker. You also earn {PARTY_ECONOMY.raclettePerOrder} market points an order, up to {PARTY_ECONOMY.racletteRunCap} a run. Meat and jam go on the flatbread in either order. The wheel has to melt again after each scrape. Scrape too soon and the cheese is raw: bin that plate, because serving it costs 10 points. Made a mistake? Tap the bin.</Body>
+          <Info label="Tips" style={{ marginTop: 10 }}>
+            {`Each order scores ${ORDER_PTS} kitchen points; a wrong or unfinished plate takes ${WRONG_PTS} off. Serve ${STICKER_ORDERS} orders in one run for the sticker. Meat and jam go on in either order. Wait for the cheese to melt: scrape too soon and it's raw, so bin that plate.`}
+          </Info>
         </Card>
       )}
 
       {over && (
         <ResultCard
-          title={`${Math.max(0, over.n - over.wrong) * ORDER_PTS} points`}
+          title={`🧀 ${Math.max(0, over.n - over.wrong) * ORDER_PTS} kitchen points`}
           sub={[
             `${over.n} served${over.wrong ? `, ${over.wrong} wrong (−${over.wrong * WRONG_PTS})` : ""}${over.missed ? `, ${over.missed} ran out of time` : ""}.`,
             over.n - over.wrong >= STICKER_ORDERS ? "That's 10 orders: the raclette sticker is yours!" : `Serve ${STICKER_ORDERS} orders in one run (100 points) to earn the sticker.`,

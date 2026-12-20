@@ -3,7 +3,7 @@ import { Platform, Pressable, Text, useWindowDimensions, View } from "react-nati
 
 import { BoothShell, EarnedSticker, useEarn } from "@/components/party/BoothShell";
 import { PlayFee, usePoints } from "@/components/party/PlayFee";
-import { Body, Btn, Card, GOLD, INK, Kicker, NAVY, RED, SUB } from "@/components/party/ui";
+import { Body, Btn, Card, GOLD, Info, INK, Kicker, NAVY, RED, SUB } from "@/components/party/ui";
 import { WearingGrape } from "@/components/WearingGrape";
 import { PARTY_ECONOMY } from "@/lib/partyEconomy";
 import { loadParty, startGame, startTrivia, type Game, leaderboard, type LeaderRow, submitScore } from "@/lib/party";
@@ -68,7 +68,7 @@ export function ResultCard({ title, sub, pointsEarned, onAgain }: { title: strin
       {!!sub && <Body center style={{ marginTop: 4 }}>{sub}</Body>}
       {pointsEarned !== null && (
         <Text className="mt-2 font-body text-base font-extrabold" style={{ color: "#3F6B4C" }}>
-          +{pointsEarned} points
+          ⭐ +{pointsEarned} points earned
         </Text>
       )}
       <View style={{ marginTop: 12, alignSelf: "stretch" }}>
@@ -472,7 +472,7 @@ export function RinkRun() {
     document.addEventListener("keydown", onKeyDown);
     return () => document.removeEventListener("keydown", onKeyDown);
   }, [move, playing, start]);
-  const tips = useMemo(() => `Dodge kids, cones, instructors, couples, ballerinas, costumes and twirling dogs. Grab pretzels and curly fries for +25! Score points at 1 per 25 rink score, up to ${PARTY_ECONOMY.rinkRunCap} per run.`, []);
+  const tips = useMemo(() => "Dodge everyone on the ice. Grab 🥨 and 🍟 for +25.", []);
   return (
     <BoothShell booth="rink" line="Wheee! Help me skate past everyone. Score 300 for the Skate Star!">
       {got && <EarnedSticker slot="rink" />}
@@ -502,9 +502,6 @@ export function RinkRun() {
             </View>
           )}
         </View>
-        <Text className="mt-2 text-center font-body text-xs font-bold" style={{ color: SUB }}>
-          1 point per 25 score · up to {PARTY_ECONOMY.rinkRunCap} points per run
-        </Text>
         {playing ? (
           <View className="mt-3 flex-row" style={{ gap: 10 }}>
             <View style={{ flex: 1 }}>
@@ -520,9 +517,11 @@ export function RinkRun() {
             <PlayFee points={points} />
           </View>
         )}
-        <Text className="mt-2 text-center font-body text-xs font-bold" style={{ color: SUB }}>
-          Keyboard: ← / A to move left · → / D to move right · Enter or Space to start
-        </Text>
+        {Platform.OS === "web" && (
+          <Info label="Keyboard" style={{ marginTop: 8, alignSelf: "center" }}>
+            ← or A moves left, → or D moves right. Enter or Space starts.
+          </Info>
+        )}
       </Card>
       {over && <ResultCard title={`You scored ${over.score}!`} pointsEarned={over.pts} onAgain={() => void start()} />}
       <Leaderboard game="rink" unit={(n) => `${n}`} refreshKey={key} />
