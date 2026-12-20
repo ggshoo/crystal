@@ -47,3 +47,11 @@ Seeds and R&R days are called **streak savers** in the app.
 - Earning one shows a home card ("You earned a streak saver!") with "See my savers".
 - A one-time "Meet your streak savers" card shows after the first check-in (AsyncStorage `crystal.saversIntro.<user>`).
 - The streak panel's old 7-day strip is gone. Each saver has a card (`components/StreakSavers.tsx`) with a picture of how to earn it (seven joined dots for a seed, seven loose dots for an R&R day), what it does, how many are saved, and dots that fill in toward the next one.
+
+## Streak celebration after the journal (2026-12-20)
+After a check-in and its journal (or Skip), the done screen shows the streak going up (`components/StreakCelebration.tsx`).
+- Yesterday's number rolls up and out, today's rolls in, in today's feeling color.
+- A thin ring breathes out once and six small dots drift off. One success haptic on the phone. No sound or confetti.
+- One short line: "Checked in and journaled. That's N days in a row." ("Checked in." when the journal was skipped, "Day one. A good place to start." on day one.)
+- A second check-in the same day shows the number with no animation or line.
+- Reduced motion shows the end state with no movement.
