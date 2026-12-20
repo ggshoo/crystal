@@ -56,7 +56,7 @@ The Mayor's answers are stored in Supabase for admins only, never in PostHog. Pa
 - Raclette Rush shows your plate big at the top, above the orders (2026-12-19): what is on it, what to add next, and "Ready! Tap to serve." Tapping it serves, like the hatch.
 - On the web, arrow keys walk your grape one station at a time (the station it stands on gets a gold outline) and Space or Enter works that station (2026-12-19). Clicking still works.
 - Raclette Rush scoring (2026-12-19): each order is 10 points; serving a wrong or unfinished plate costs 10 points, flashes the kitchen red and shows "−10". The plate shows only at the top; the hatch takes two cells of the bottom row. The sticker needs 10 net orders in one run (100 points), checked on the server by migration 031 (`best >= 10`). The server still pays 3 market points a net order, up to 60.
-- Raclette Rush look (2026-12-19): the raclette station is a yellow tile with a cheese wedge, labeled "Raclette cheese" ("Melting…" while it melts). The grape waits on the right of the Serve hatch, so the bell stays in view and the grape is not mistaken for a plate.
+- Raclette Rush look (2026-12-19): the raclette station is a cut half wheel under the heater with a scraper. Melting: pale cheese, grey scraper, bar filling, "Melting…". Ready: gold bubbling cheese, the scraper glows and wiggles, "Scrape now!". A tap sweeps the scraper. Scraping too soon still works but puts raw cheese on the plate; serving a raw plate is a wrong order (−10), so bin it. The grape waits on the right of the Serve hatch so the bell stays in view.
 
 ## Market point economy (2026-12-17)
 

@@ -33,7 +33,9 @@ import { useAuthStore } from "@/store/useAuthStore";
  * net orders in one run, which is 100 points.
  */
 
-type Part = "potatoes" | "baguette" | "flatbread" | "meat" | "jam" | "raclette";
+// "raw" (2026-12-19): cheese scraped before it melted. No dish uses it, so a
+// plate with raw cheese is wrong if served (−10); bin it instead.
+type Part = "potatoes" | "baguette" | "flatbread" | "meat" | "jam" | "raclette" | "raw";
 type Dish = "potatoes" | "baguette" | "flamm";
 
 const DISH: Record<Dish, { name: string; parts: Part[] }> = {
@@ -48,6 +50,7 @@ const PART: Record<Part, { label: string; icon: string }> = {
   meat: { label: "Cured meat", icon: "🥓" },
   jam: { label: "Apple jam", icon: "🍎" },
   raclette: { label: "Raclette", icon: "🧀" },
+  raw: { label: "Raw cheese", icon: "🧊" },
 };
 const BASES: Part[] = ["potatoes", "baguette", "flatbread"];
 const SECONDS = 60;
@@ -245,7 +248,10 @@ export function Raclette() {
         Animated.timing(plus, { toValue: 1, duration: 900, useNativeDriver: true }).start();
         flash.setValue(1);
         Animated.timing(flash, { toValue: 0, duration: 700, easing: Easing.out(Easing.quad), useNativeDriver: false }).start();
-        return say(finished ? `−${WRONG_PTS} pts: nobody ordered that` : `−${WRONG_PTS} pts: that plate wasn't finished`, false);
+        return say(
+          plate.includes("raw") ? `−${WRONG_PTS} pts: raw cheese! Bin plates like that.` : finished ? `−${WRONG_PTS} pts: nobody ordered that` : `−${WRONG_PTS} pts: that plate wasn't finished`,
+          false
+        );
       }
       setTickets((ts) => ts.filter((k) => k.id !== match.id));
       servedRef.current += 1;
@@ -264,14 +270,19 @@ export function Raclette() {
     if (!plate.length) return say("Start with a base", false);
     if (p === "meat" || p === "jam") {
       if (plate[0] !== "flatbread") return say("Meat and jam go on flatbread", false);
-      if (plate.includes(p) || plate.includes("raclette")) return say("That's already on", false);
+      if (plate.includes(p) || plate.includes("raclette") || plate.includes("raw")) return say("That's already on", false);
       return setPlate([...plate, p]);
     }
     // Raclette
-    if (plate.includes("raclette")) return say("Already has raclette", false);
+    if (plate.includes("raclette") || plate.includes("raw")) return say("Already has cheese", false);
     if (plate[0] === "flatbread" && !(plate.includes("meat") && plate.includes("jam"))) return say("Meat and jam first", false);
-    if (!melted) return say("Still melting…", false);
     remelt();
+    // Too soon (2026-12-19): it still scrapes, but the cheese is raw. No points
+    // lost yet; serving it would cost 10, so the bin is the way out.
+    if (!melted) {
+      setPlate([...plate, "raw"]);
+      return say("Raw cheese! It wasn't melted. Bin this plate.", false);
+    }
     setPlate([...plate, "raclette"]);
   };
 
@@ -365,14 +376,16 @@ export function Raclette() {
             <Text className="font-body text-sm font-extrabold" style={{ color: INK }}>
               {plate.length ? plate.map((p) => `${PART[p].icon} ${PART[p].label}`).join("  ") : "Empty"}
             </Text>
-            <Text className="mt-0.5 font-body text-xs font-bold" style={{ color: ready ? "#3F6B4C" : SUB }}>
+            <Text className="mt-0.5 font-body text-xs font-bold" style={{ color: ready ? "#3F6B4C" : plate.includes("raw") ? RED : SUB }}>
               {ready
                 ? `${DISH[plateDish()!].name}. Ready! Serve it at the hatch.`
                 : !plate.length
                   ? "Grab a base from a crate."
                   : plate[0] === "flatbread" && !(plate.includes("meat") && plate.includes("jam"))
                     ? "Add meat and jam, then raclette."
-                    : "Scrape the raclette on top."}
+                    : plate.includes("raw")
+                      ? "Raw cheese! Put this plate in the bin."
+                      : "Scrape the raclette on top."}
             </Text>
           </View>
         </View>
@@ -470,7 +483,7 @@ export function Raclette() {
               <Text style={{ fontWeight: "800" }}>{DISH[d].name}</Text>: {DISH[d].parts.map((p) => PART[p].label.toLowerCase()).join(", ")}
             </Body>
           ))}
-          <Body style={{ marginTop: 8, color: SUB }}>Each order is worth {ORDER_PTS} points. Serve a wrong or unfinished plate and you lose {WRONG_PTS}. Serve {STICKER_ORDERS} orders in one run (100 points) to earn the sticker. You also earn {PARTY_ECONOMY.raclettePerOrder} market points an order, up to {PARTY_ECONOMY.racletteRunCap} a run. Meat and jam go on the flatbread in either order. The wheel has to melt again after each scrape. Made a mistake? Tap the bin.</Body>
+          <Body style={{ marginTop: 8, color: SUB }}>Each order is worth {ORDER_PTS} points. Serve a wrong or unfinished plate and you lose {WRONG_PTS}. Serve {STICKER_ORDERS} orders in one run (100 points) to earn the sticker. You also earn {PARTY_ECONOMY.raclettePerOrder} market points an order, up to {PARTY_ECONOMY.racletteRunCap} a run. Meat and jam go on the flatbread in either order. The wheel has to melt again after each scrape. Scrape too soon and the cheese is raw: bin that plate, because serving it costs 10 points. Made a mistake? Tap the bin.</Body>
         </Card>
       )}
 
@@ -557,7 +570,15 @@ function StationTile({
   melted: boolean;
 }) {
   const bump = useRef(new Animated.Value(0)).current;
+  const sweep = useRef(new Animated.Value(0)).current;
   const press = () => {
+    if (s === "raclette" && !disabled) {
+      sweep.setValue(0);
+      Animated.sequence([
+        Animated.timing(sweep, { toValue: 1, duration: 220, easing: Easing.out(Easing.quad), useNativeDriver: true }),
+        Animated.timing(sweep, { toValue: 0, duration: 260, useNativeDriver: true }),
+      ]).start();
+    }
     bump.setValue(0);
     Animated.sequence([
       Animated.timing(bump, { toValue: 1, duration: 70, useNativeDriver: true }),
@@ -566,8 +587,8 @@ function StationTile({
     onPress();
   };
   const crate = s !== "bin" && s !== "serve" && s !== "raclette";
-  const fill = s === "serve" ? (ready ? "#7FB77E" : "#4E7E5C") : s === "bin" ? "#5E5A66" : s === "raclette" ? "#E0A82E" : "#B07A4A";
-  const label = s === "serve" ? "Serve here" : s === "bin" ? "Bin" : s === "raclette" ? (melted ? "Raclette cheese" : "Melting…") : PART[s as Part].label;
+  const fill = s === "serve" ? (ready ? "#7FB77E" : "#4E7E5C") : s === "bin" ? "#5E5A66" : s === "raclette" ? "#B07A4A" : "#B07A4A";
+  const label = s === "serve" ? "Serve here" : s === "bin" ? "Bin" : s === "raclette" ? (melted ? "Scrape now!" : "Melting…") : PART[s as Part].label;
   return (
     <Animated.View style={{ position: "absolute", left: x, top: y, width: wide ?? size, height: size, transform: [{ scale: bump.interpolate({ inputRange: [0, 1], outputRange: [1, 0.9] }) }] }}>
       <Pressable
@@ -585,13 +606,7 @@ function StationTile({
           </>
         )}
         {s === "raclette" ? (
-          // A plain cheese wedge (2026-12-19): the old heater drawing didn't read as cheese.
-          <View style={{ alignItems: "center", marginTop: -size * 0.12 }}>
-            <Text style={{ fontSize: size * 0.4, opacity: melted ? 1 : 0.55 }}>🧀</Text>
-            <View style={{ width: size * 0.62, height: 7, borderRadius: 4, backgroundColor: "rgba(255,247,236,0.6)", overflow: "hidden", marginTop: 2 }}>
-              <Animated.View style={{ height: "100%", width: melt.interpolate({ inputRange: [0, 1], outputRange: ["0%", "100%"] }), backgroundColor: melted ? "#7FB77E" : "#FFC23D" }} />
-            </View>
-          </View>
+          <RacletteStation size={size} melt={melt} melted={melted} sweep={sweep} />
         ) : (
           <Text style={{ fontSize: size * 0.36, ...(s === "serve" ? { position: "absolute", left: size * 0.22, top: size * 0.2 } : {}) }}>{s === "serve" ? "🛎️" : s === "bin" ? "🗑️" : PART[s as Part].icon}</Text>
         )}
@@ -647,8 +662,78 @@ function Plate({ parts }: { parts: Part[] }) {
         )}
         {has("raclette") && <Path d="M38 50 q10 -10 24 -4 q12 -10 26 -4 q14 -8 26 -2 q12 -2 18 8 v4 q-4 10 -9 2 q-5 10 -10 1 q-6 12 -12 1 q-6 10 -12 0 q-5 9 -11 0 q-5 9 -10 0 q-5 8 -10 -2 z" fill="#FFC23D" />}
       </G>
+      {has("raw") && (
+        <G stroke={INK} strokeWidth={2} strokeLinejoin="round">
+          <Path d="M58 52 l16 -16 h30 l-10 18 z" fill="#F3E3B5" />
+          <Path d="M74 36 h30" stroke="#D9B66A" strokeWidth={4} />
+        </G>
+      )}
       {has("raclette") && <Path d="M64 34 q-4 -6 0 -12 M86 30 q-4 -6 0 -12 M108 34 q-4 -6 0 -12" fill="none" stroke="#B8B0C4" strokeWidth={2} strokeLinecap="round" />}
     </Svg>
   );
 }
 
+
+/** The raclette station (2026-12-19): a cut half wheel under the heater, with
+ *  the scraper. Melting: pale cheese, still grey scraper, bar filling. Ready:
+ *  gold bubbling cheese, and the scraper glows and wiggles. A tap sweeps it. */
+function RacletteStation({ size, melt, melted, sweep }: { size: number; melt: Animated.Value; melted: boolean; sweep: Animated.Value }) {
+  const wiggle = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (!melted) {
+      wiggle.stopAnimation();
+      wiggle.setValue(0);
+      return;
+    }
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(wiggle, { toValue: 1, duration: 260, useNativeDriver: true }),
+        Animated.timing(wiggle, { toValue: -1, duration: 260, useNativeDriver: true }),
+        Animated.timing(wiggle, { toValue: 0, duration: 200, useNativeDriver: true }),
+        Animated.delay(400),
+      ])
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [melted, wiggle]);
+  const turn = Animated.add(
+    wiggle.interpolate({ inputRange: [-1, 1], outputRange: [-8, 8] }),
+    sweep.interpolate({ inputRange: [0, 1], outputRange: [28, -40] })
+  ).interpolate({ inputRange: [-180, 180], outputRange: ["-180deg", "180deg"] });
+  const S = size;
+  return (
+    <View style={{ position: "absolute", left: 0, top: 0, width: S, height: S }} pointerEvents="none">
+      <Svg width={S} height={S} viewBox="0 0 200 200">
+        <G stroke={INK} strokeWidth={3} strokeLinejoin="round">
+          <Rect x={22} y={18} width={156} height={22} rx={6} fill={melted ? "#C8352E" : "#8A3A33"} />
+          <Path d="M30 44 h140" stroke={melted ? "#FFB547" : "#E0A82E"} strokeWidth={3} strokeDasharray={melted ? undefined : "6 8"} />
+          <Path d="M30 124 A70 70 0 0 1 170 124 Z" fill="#F3E3B5" />
+          <Path d="M37 124 A63 63 0 0 1 163 124" fill="none" stroke="#D9B66A" strokeWidth={9} />
+          {melted && (
+            <>
+              <Path d="M42 124 A58 58 0 0 1 158 124 q-8 14 -16 2 q-10 16 -20 2 q-10 14 -18 0 q-10 16 -20 0 q-10 12 -18 0 q-8 12 -16 2 Z" fill="#FFC23D" strokeWidth={2} />
+              <Circle cx={72} cy={98} r={5} fill="#FFE29A" strokeWidth={1.5} />
+              <Circle cx={100} cy={82} r={6} fill="#FFE29A" strokeWidth={1.5} />
+              <Circle cx={128} cy={100} r={4.5} fill="#FFE29A" strokeWidth={1.5} />
+            </>
+          )}
+        </G>
+      </Svg>
+      {/* The scraper, top right. It glows and wiggles once the cheese is ready. */}
+      <Animated.View style={{ position: "absolute", left: S * 0.42, top: S * 0.3, width: S * 0.5, height: S * 0.16, transform: [{ rotate: turn }] }}>
+        {melted && <View style={{ position: "absolute", left: -3, top: -3, right: -3, bottom: -3, borderRadius: 10, borderWidth: 3, borderColor: "#FFE29A" }} />}
+        <Svg width={S * 0.5} height={S * 0.16} viewBox="0 0 100 32">
+          <G stroke={INK} strokeWidth={3} strokeLinejoin="round">
+            <Path d="M2 8 h56 v16 h-56 z" fill={melted ? "#DDE3EA" : "#9AA0A6"} />
+            <Path d="M4 22 h52" stroke={melted ? "#FFFFFF" : "#B9B9B9"} strokeWidth={2} />
+            <Rect x={56} y={4} width={40} height={24} rx={6} fill={melted ? "#8A6446" : "#5E5A66"} />
+          </G>
+        </Svg>
+      </Animated.View>
+      {/* How melted it is. */}
+      <View style={{ position: "absolute", left: S * 0.14, right: S * 0.14, top: S * 0.74, height: 6, borderRadius: 4, backgroundColor: "rgba(255,247,236,0.7)", overflow: "hidden" }}>
+        <Animated.View style={{ height: "100%", width: melt.interpolate({ inputRange: [0, 1], outputRange: ["0%", "100%"] }), backgroundColor: melted ? "#7FB77E" : "#FFC23D" }} />
+      </View>
+    </View>
+  );
+}
