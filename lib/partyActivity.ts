@@ -69,6 +69,7 @@ export async function myActivity(me: string): Promise<ActivityDay[]> {
       continue;
     }
     if (r.reason.startsWith("donation:sticker")) lines.push({ at: r.created_at, icon: "🍲", text: "Gave a sticker at the Soup Kitchen. $1 went to the warming center", delta: r.delta });
+    else if (r.reason.startsWith("donation:refill")) lines.push({ at: r.created_at, icon: "🍲", text: "Gave two stickers at the Soup Kitchen for more points", delta: r.delta });
     else if (r.reason.startsWith("donation:warming-center")) lines.push({ at: r.created_at, icon: "🍲", text: "Gave points at the Soup Kitchen. $1 went to the warming center", delta: r.delta });
     else if (r.reason.startsWith("trade:")) {
       const name = PARTY_STICKER[`cabin-${r.reason.slice(6)}`]?.name ?? "a sticker";
