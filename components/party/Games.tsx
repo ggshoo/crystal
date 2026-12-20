@@ -190,7 +190,7 @@ export function OrnamentMatch() {
         </View>
         {!playing && (
           <View style={{ marginTop: 14, alignSelf: "stretch" }}>
-            <Btn label={`${result ? "Play again" : "Start"} · ${PARTY_ECONOMY.gameEntry} points`} onPress={() => void start()} />
+            <Btn label={result ? "Play again" : "Play"} onPress={() => void start()} />
             <PlayFee points={points} />
           </View>
         )}
@@ -320,11 +320,11 @@ export function TriviaTent() {
         <Card>
           <Kicker color={RED}>Pick a level</Kicker>
           <View style={{ marginTop: 10, gap: 10 }}>
-            <Btn label={`Easy · ${PARTY_ECONOMY.triviaEntry} point entry · 20 seconds`} color="#4E7E5C" onPress={() => begin("easy")} />
-            <Btn label={`Hard · ${PARTY_ECONOMY.triviaEntry} point entry · 12 seconds`} color={RED} onPress={() => begin("hard")} />
+            <Btn label="Easy" color="#4E7E5C" onPress={() => begin("easy")} />
+            <Btn label="Hard" color={RED} onPress={() => begin("hard")} />
           </View>
           <PlayFee points={points} />
-          <Body style={{ marginTop: 8, fontSize: 13, color: SUB }}>{TRIVIA_PER_GAME} questions a game. No repeats until you've seen all 50.</Body>
+          <Body style={{ marginTop: 8, fontSize: 13, color: SUB }}>{TRIVIA_PER_GAME} questions a game. Easy gives 20 seconds a question, Hard 12.</Body>
         </Card>
       )}
       {!level && (
@@ -502,7 +502,7 @@ export function RinkRun() {
           </View>
         ) : (
           <View style={{ marginTop: 12 }}>
-            <Btn label={`${over ? "Skate again" : "Start skating"} · ${PARTY_ECONOMY.gameEntry} points`} onPress={() => void start()} />
+            <Btn label={over ? "Play again" : "Play"} onPress={() => void start()} />
             <PlayFee points={points} />
           </View>
         )}

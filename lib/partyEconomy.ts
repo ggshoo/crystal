@@ -18,8 +18,9 @@ export const PARTY_ECONOMY = {
    *  match pays matchFinish, plus 1 point for every 2 seconds left (20 to 49). */
   matchSeconds: 60,
   matchFinish: 20,
-  raclettePerOrder: 3,
-  racletteRunCap: 60,
+  /** Raclette Rush (migration 040, 2026-12-20): 2 a net order, up to 30 a run. Was 3 and 60. */
+  raclettePerOrder: 2,
+  racletteRunCap: 30,
 } as const;
 
 export const COCOA_SHOP: { item: string; cost: number }[] = [

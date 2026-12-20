@@ -273,7 +273,7 @@ export function GluhweinGame() {
           </View>
           <View style={{ marginTop: 12 }}>
             <Btn
-              label={Object.keys(picks).length < GLUH_AMOUNTS.length ? `Pick an amount for each (${Object.keys(picks).length}/${GLUH_AMOUNTS.length})` : "Taste it! 🍷"}
+              label={Object.keys(picks).length < GLUH_AMOUNTS.length ? `Taste (${Object.keys(picks).length}/${GLUH_AMOUNTS.length})` : "Taste 🍷"}
               disabled={Object.keys(picks).length < GLUH_AMOUNTS.length}
               onPress={() => void taste()}
             />
@@ -313,7 +313,7 @@ export function GluhweinGame() {
             })}
           </View>
           <View style={{ marginTop: 12 }}>
-            <Btn label={pot.length ? "Taste it! 🍷" : "Put something in the pot"} disabled={!pot.length} onPress={() => void taste()} />
+            <Btn label="Taste 🍷" disabled={!pot.length} onPress={() => void taste()} />
           </View>
         </>
       )}
@@ -327,7 +327,7 @@ export function GluhweinGame() {
           ) : passed === null ? null : (
             <>
               <Btn
-                label={`${phase === "said" && !result?.ok ? "Try again" : level === "advanced" ? "Start Advanced (1 minute)" : "Start (1 minute)"} · ${GLUHWEIN_COST} points`}
+                label={phase === "said" && !result?.ok ? "Try again" : "Play"}
                 onPress={() => void start()}
               />
               <PlayFee points={points} cost={GLUHWEIN_COST} />
