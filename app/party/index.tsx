@@ -22,11 +22,15 @@ import {
   loadParty,
   markGuideSeen,
   myCard,
+  myGifts,
   myPoints,
+  soupState,
   type PartyState,
   PLAZAS,
 } from "@/lib/party";
 import { PARTY_ICON, PARTY_ICON_GREY } from "@/lib/partyArt";
+import { PARTY_ECONOMY } from "@/lib/partyEconomy";
+import { GLUHWEIN_COST, gluhweinPassed } from "@/lib/gluhwein";
 import { isSoundOn, setQuiet, setSoundOn, startPartySound } from "@/lib/partySound";
 import { useAuthStore } from "@/store/useAuthStore";
 
@@ -50,6 +54,7 @@ export default function PartyHome() {
   const [plaza, setPlaza] = useState(0);
   const [card, setCard] = useState<Set<string>>(new Set());
   const [points, setPoints] = useState(0);
+  const [facts, setFacts] = useState<TipFacts | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [sound, setSound] = useState(isSoundOn());
   // Walking between the squares, and your own grape for the walk.
@@ -75,6 +80,7 @@ export default function PartyHome() {
     setCheckedIn(entries.some((e) => new Date(e.occurred_at).toDateString() === t.toDateString()));
     setCard(c);
     setPoints(pts);
+    void loadTipFacts().then(setFacts);
     void Promise.all([myGrape(user.id), getMarketLook(user.id)]).then(([grape, look]) => {
       setMe(grape ? { ...grape, marketOutfit: look?.outfit, marketExpressionPrimary: look?.expressionPrimary, marketPlutchikEmotion: look?.plutchikEmotion } : null);
     }).catch(() => {});
@@ -230,7 +236,7 @@ export default function PartyHome() {
       <View style={{ marginHorizontal: wideMap ? 0 : -12 }}>
         <ZoomIn>
           {/* Keep the plaza scene mounted while StreetWalk crossfades between squares. */}
-          <PlazaMap plaza={plaza} party={st} onBooth={openBooth} reveal me={myLook} tips={mayorTips(st, card)} fillH={winH - insets.top - insets.bottom - 70}>
+          <PlazaMap plaza={plaza} party={st} onBooth={openBooth} reveal me={myLook} tips={mayorTips(st, card, points, facts)} fillH={winH - insets.top - insets.bottom - 70}>
             <View className="flex-row justify-center" style={{ gap: 8 }}>
               {PLAZAS.map((p, i) => (
                 <Pressable key={p.name} onPress={() => i !== plaza && !walking && setWalking({ to: i, dir: i > plaza ? 1 : -1 })} className="rounded-full px-4 py-2" style={{ backgroundColor: plaza === i ? GOLD : "rgba(43,42,94,0.82)" }}>
@@ -270,21 +276,38 @@ export default function PartyHome() {
 
 /**
  * What Mayor Vienka suggests on the map (2026-12-20): an open booth whose
- * card slot you haven't filled yet, in one short line.
+ * card slot you haven't filled yet, in one short line. Only things you can
+ * really do right now: a Secret Santa gift that's there and unopened, a
+ * sticker you haven't given today, a game you have the points for.
  */
-const TIP: Record<string, string> = {
-  gifts: "Grab your gift at the Gift Tree!",
-  santa: "Open your gift at Secret Santa!",
-  wish: "Light a candle at the Christmas Wish Cathedral!",
-  soup: "Get 50 points at the Varwick Soup Kitchen!",
-  rink: "Earn points at the Skating Pond!",
-  gluhwein: "Grab a sticker at the Glühwein Station!",
-  cheese: "Earn points at Vermont Raclette!",
-  match: "Earn points at the Toy Workshop!",
-  booth: "Grab a sticker strip at the Sticker Booth!",
-};
-function mayorTips(st: PartyState, card: Set<string>): string[] {
-  return CARD_SLOTS.filter((s) => !card.has(s.slot) && boothOpen(st.party, s.booth, st.day) && TIP[s.slot]).map((s) => TIP[s.slot]);
+export type TipFacts = { giftWaiting: boolean; soup: { givenToday: boolean; bowlToday: boolean; givenAny: boolean } | null; gluhDone: boolean };
+function mayorTips(st: PartyState, card: Set<string>, points: number, f: TipFacts | null): string[] {
+  if (!f) return [];
+  const play = points >= PARTY_ECONOMY.gameEntry;
+  const can: Record<string, string | null> = {
+    gifts: "Grab your gift at the Gift Tree!",
+    santa: f.giftWaiting ? "A gift is waiting for you at Secret Santa!" : null,
+    wish: "Light a candle at the Christmas Wish Cathedral!",
+    soup: !f.soup ? null : !f.soup.givenToday ? "Give a sticker at the Soup Kitchen for 50 points!" : f.soup.givenAny && !f.soup.bowlToday ? "Make a soup bowl sticker at the Soup Kitchen!" : null,
+    rink: play ? "Earn points at the Skating Pond!" : null,
+    gluhwein: !f.gluhDone && points >= GLUHWEIN_COST ? "Earn points at the Glühwein Station!" : null,
+    cheese: play ? "Earn points at Vermont Raclette!" : null,
+    match: play ? "Earn points at the Toy Workshop!" : null,
+    booth: "Grab a sticker strip at the Sticker Booth!",
+  };
+  const tips = CARD_SLOTS.filter((s) => (s.slot === "gluhwein" || !card.has(s.slot)) && boothOpen(st.party, s.booth, st.day) && can[s.slot]).map((s) => can[s.slot]!);
+  // Out of points with games left to play: point them to the Soup Kitchen.
+  if (!play && can.soup && !tips.includes(can.soup)) tips.push(can.soup);
+  return tips;
+}
+
+async function loadTipFacts(): Promise<TipFacts> {
+  const [gifts, soup, gluh] = await Promise.all([myGifts().catch(() => []), soupState().catch(() => null), gluhweinPassed().catch(() => [])]);
+  return {
+    giftWaiting: gifts.some((g) => !g.opened_at),
+    soup: soup ? { givenToday: soup.stickerDonatedToday, bowlToday: soup.craftedToday, givenAny: soup.donatedAny } : null,
+    gluhDone: gluh.length >= 2,
+  };
 }
 
 function Closed({ text, action, actionLabel }: { text: string; action?: () => void; actionLabel?: string }) {
