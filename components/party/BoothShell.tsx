@@ -13,7 +13,6 @@ import {
   PartyScreen,
   RED,
   GlassCards,
-  Info,
 } from "@/components/party/ui";
 import { PointsRule } from "@/components/party/PlayFee";
 import { CraftTableArt } from "@/components/party/CraftTableArt";
@@ -47,9 +46,13 @@ export function BoothShell({
   // Phones get a little bigger too, and keep room for the bubble.
   const web = Platform.OS === "web" && width >= 600;
   const hostSize = web ? 216 : 96;
-  // Fewer words on screen (2026-12-20): the bubble shows the first sentence;
-  // the rest is behind an (i).
-  const [first, rest] = splitLine(line);
+  // The host talks you through the booth (2026-12-20): the bubble shows one
+  // sentence at a time, then how to play. Tap the bubble for the next line.
+  const talk = [...sentences(line), ...(HOW_TO[booth] ?? [])];
+  const [at, setAt] = useState(0);
+  const say = talk[Math.min(at, talk.length - 1)];
+  const last = at >= talk.length - 1;
+  const tapWord = Platform.OS === "web" ? "Click" : "Tap";
   // The booth is the background (2026-12-17): big, centered behind the whole
   // page, and it stays put while you scroll. Cards are a little see-through.
   const artH = Math.min(height * 0.62, (Math.min(width, 900) * 1.15 * 150) / 180);
@@ -105,8 +108,21 @@ export function BoothShell({
           <Host booth={booth} size={hostSize} />
         </View>
         <View style={{ flex: 1, marginLeft: web ? -10 : -2, marginBottom: web ? hostSize * 0.45 : 18 }}>
-          <Bubble>{first}</Bubble>
-          {!!rest && <Info light style={{ marginTop: 6, marginLeft: 6 }}>{rest}</Info>}
+          <Pressable
+            onPress={() => setAt((v) => (v >= talk.length - 1 ? 0 : v + 1))}
+            disabled={talk.length < 2}
+            accessibilityRole="button"
+            accessibilityHint={last ? "Start again" : "Next tip"}
+          >
+            <Bubble>{say}</Bubble>
+            {talk.length > 1 && (
+              <View style={{ alignSelf: "flex-start", marginTop: 5, marginLeft: 10, backgroundColor: "rgba(20,18,50,0.85)", borderRadius: 99, paddingHorizontal: 9, paddingVertical: 3 }}>
+                <Text className="font-body text-xs font-bold" style={{ color: "#FFD86B" }}>
+                  {last ? `↺ ${tapWord} to hear it again` : `${tapWord} for more ▸  ${at + 1}/${talk.length}`}
+                </Text>
+              </View>
+            )}
+          </Pressable>
         </View>
       </View>
       <GlassCards.Provider value>
@@ -118,6 +134,56 @@ export function BoothShell({
     </PartyScreen>
   );
 }
+
+/** A host's line, one sentence at a time. */
+export function sentences(line: string): string[] {
+  return line.match(/[^.!?]+[.!?]+["”]?|[^.!?]+$/g)?.map((x) => x.trim()).filter(Boolean) ?? [line];
+}
+
+/** How to play each booth, in the host's words (2026-12-20). Short lines. */
+const HOW_TO: Partial<Record<Booth, string[]>> = {
+  gluhwein: [
+    "Tap an ingredient to throw it in the pot. Tap it again to take it out.",
+    `${Platform.OS === "web" ? "Hover over" : "Press and hold"} an ingredient to see what it is.`,
+    "You have 1 minute. Then I taste it!",
+    "Each try costs 5 points. The right recipe gets 30.",
+    "Get Easy right, then try Advanced: the right amount of each.",
+  ],
+  cheese: [
+    "Tap a crate to grab a base: potatoes, baguette or flatbread.",
+    "Flatbread needs cured meat and apple jam before the cheese.",
+    "When the cheese glows gold, tap the heater to scrape it on.",
+    "Tap the hatch to serve. A wrong plate costs 10, so bin it.",
+    "Serve 10 orders in one run for the sticker.",
+  ],
+  rink: [
+    `Tap Left and Right to switch lanes${Platform.OS === "web" ? ", or use the arrow keys" : ""}.`,
+    "Dodge everyone on the ice. Grab 🥨 and 🍟 for +25.",
+    "Each run costs 10 points. You earn 1 point for every 25 you score.",
+  ],
+  match: [
+    "Tap two cards to flip them over.",
+    "Same grape color? They stay. Match them all before the clock runs out.",
+    "Each match costs 10 points. The faster you finish, the more you earn.",
+  ],
+  trivia: [
+    "Pick Easy or Hard. Each game costs 10 points.",
+    "Answer 10 questions. Right answers earn 5 points on Easy, 10 on Hard.",
+  ],
+  gifts: ["Pick an ornament and hang it on the tree.", "Then open your gift!"],
+  santa: ["Tap Open to see your gift and the note.", "Then say thank you to your Secret Santa."],
+  soup: [
+    "Pick one of your daily stickers and give it.",
+    "You get 50 points, and Crystal gives $1 to the Varwick Warming Center.",
+    "After you give, make a soup bowl sticker for your card.",
+  ],
+  wish: ["Type your prayer or wish.", "Tap Place your candle, then tap an empty cup.", "Tap a lit candle to read someone's wish."],
+  fondue: ["Pick up to 3 treats, top to bottom.", "Pick a dip, then tap Dip it!", "Your stick becomes a sticker. One a day."],
+  booth: ["Pick props and a face for each of your 4 photos.", "Your friends join at the end.", "Your strip becomes a sticker for your card."],
+  craft: ["Pick a base sticker.", "Draw on it with the pens. Tap Undo if you slip.", "Print it. You can make one a day."],
+  cabin: ["Tap Trade to swap your points for a sticker.", "Rarer stickers cost more."],
+  center: ["Games cost 10 points. Give a sticker at the Soup Kitchen to get 50.", "Fill all 9 spots on your party card for the prize."],
+};
 
 /** A host's line, cut to its first sentence when it's long. */
 export function splitLine(line: string): [string, string] {
