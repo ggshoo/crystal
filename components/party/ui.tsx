@@ -6,6 +6,7 @@ import { SvgXml } from "react-native-svg";
 
 import { ElfBand } from "@/components/party/ElfBand";
 import { PARTY_HOST, PARTY_ICON } from "@/lib/partyArt";
+import { CRAFT_HOST } from "@/lib/craftHost";
 
 /** Crystal — shared look for the Sticker Party screens (2026-12-16). */
 
@@ -201,8 +202,10 @@ export function Btn({
 }
 
 /** A grape host or booth picture from the mockups. */
-export const Host = ({ booth, size = 120 }: { booth: string; size?: number }) =>
-  PARTY_HOST[booth] ? <SvgXml xml={PARTY_HOST[booth]} width={size} height={size * (128 / 120)} /> : null;
+export const Host = ({ booth, size = 120 }: { booth: string; size?: number }) => {
+  const xml = PARTY_HOST[booth] ?? (booth === "craft" ? CRAFT_HOST : undefined);
+  return xml ? <SvgXml xml={xml} width={size} height={size * (128 / 120)} /> : null;
+};
 
 export const Icon = ({ booth, size = 120 }: { booth: string; size?: number }) =>
   PARTY_ICON[booth] ? <SvgXml xml={PARTY_ICON[booth]} width={size} height={size * (150 / 180)} /> : null;
