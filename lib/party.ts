@@ -312,6 +312,12 @@ export async function myPoints(): Promise<number> {
   const { data } = await supabase.from("party_points").select("delta").eq("party_id", PARTY_ID);
   return ((data as { delta: number }[]) ?? []).reduce((a, r) => a + r.delta, 0);
 }
+/** Pay 10 points to play a game (2026-12-19, migration 032). Returns the new
+ *  balance, or the server's error text ("not enough points"). */
+export async function startGame(game: "rink" | "match" | "cheese"): Promise<number | string> {
+  const { data, error } = await supabase.rpc("party_start_game", { p_party: PARTY_ID, p_game: game });
+  return error ? error.message : Number(data);
+}
 export async function startTrivia(level: "easy" | "hard"): Promise<number | string> {
   const { data, error } = await supabase.rpc("party_start_trivia", { p_party: PARTY_ID, p_level: level });
   return error ? error.message : Number(data);

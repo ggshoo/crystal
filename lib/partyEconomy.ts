@@ -5,6 +5,10 @@
  */
 export const PARTY_ECONOMY = {
   dailyGameCap: 120,
+  /** Every game costs this to play (migration 032). */
+  gameEntry: 10,
+  /** A sticker donation at the Soup Kitchen gives this many points, plus $1 from Crystal. */
+  stickerDonationPoints: 50,
   triviaEntry: 10,
   triviaEasyPerAnswer: 5,
   triviaHardPerAnswer: 10,

@@ -315,7 +315,8 @@ export function SoupKitchen() {
       setOwned((v) => v.filter((x) => x !== id));
       setSelected(null);
       setCommunity(r.totalCents);
-      setMsg({ text: "Your sticker added $1 from Crystal to the Varwick Warming Center.", good: true });
+      setPoints((v) => (v === null ? v : v + 50));
+      setMsg({ text: "+50 points for you, and Crystal added $1 to the Varwick Warming Center. Now go play!", good: true });
     } else setMsg({ text: r.message, good: false });
     await reload();
     setBusy(null);
@@ -347,7 +348,7 @@ export function SoupKitchen() {
       {got && <EarnedSticker slot="soup" />}
       <Card>
         <Kicker color={RED}>Today at the kitchen</Kicker>
-        <Body style={{ marginTop: 6 }}>Give 50 points and Crystal puts $1 toward the Varwick Warming Center, once per guest. Give one sticker a day and Crystal puts in another $1. You never pay anything: you only give points and stickers.</Body>
+        <Body style={{ marginTop: 6 }}>Give one sticker a day: you get 50 points to play games with, and Crystal gives $1 to the Varwick Warming Center. You can also give 50 points once, and Crystal adds another $1. You never pay anything.</Body>
         {loadError && <Body style={{ marginTop: 8, color: RED }}>{donationError("schema cache")}</Body>}
       </Card>
       <Card>
@@ -359,7 +360,7 @@ export function SoupKitchen() {
         </View>
       </Card>
       <Card>
-        <Kicker color={RED}>Give a sticker → Crystal adds $1</Kicker>
+        <Kicker color={RED}>Give a sticker → +50 points for you, $1 from Crystal</Kicker>
         <Body style={{ marginTop: 6, color: SUB }}>Donate one earned daily sticker per day. It leaves your collection when donated.</Body>
         {stickerDonatedToday ? (
           <Body style={{ marginTop: 8, color: SUB }}>You already donated a sticker today. Come back tomorrow to donate another.</Body>
@@ -998,6 +999,16 @@ export function CommunityCenter() {
     );
   return (
     <BoothShell booth="center" line={n === null ? "Ahoj! Welcome back!" : n >= 9 ? "You filled your card! Come get your prize." : `You've filled ${n} of 9. Keep going, friend!`}>
+      {/* Start here (2026-12-19): games cost 10 points, and the Soup Kitchen gives the first 50. */}
+      <Card style={{ borderWidth: 3, borderColor: GOLD }}>
+        <Kicker color={RED}>Start here</Kicker>
+        <Body style={{ marginTop: 6 }}>
+          Every game costs 10 points to play. Head to the Varwick Soup Kitchen and give a sticker: you get 50 points, and Crystal gives $1 to the Varwick Warming Center.
+        </Body>
+        <View style={{ marginTop: 10 }}>
+          <Btn label="Go to the Soup Kitchen 🍲" onPress={() => router.push("/party/b/soup")} />
+        </View>
+      </Card>
       <Btn label="🎟 Your party card" color={GOLD} text={INK} onPress={() => router.push("/party/card")} />
       <Btn label="Mayor Vienka's guide" color="#fff" text={INK} onPress={() => setGuide(true)} />
       <Card>
@@ -1005,7 +1016,8 @@ export function CommunityCenter() {
         {[
           "Check in each day to walk in.",
           "Every booth has a sticker for your party card. Fill all 9 for the prize.",
-          "Games earn points. Trade them at the Cocoa Cabin.",
+          "Games cost 10 points to play and earn more. Give a sticker at the Soup Kitchen for 50 points.",
+          "Trade points for stickers at the Cocoa Cabin.",
           "Party score: 1 per sticker, plus 10, 6 or 3 for 1st, 2nd or 3rd in a game.",
         ].map((t) => (
           <Body key={t} style={{ marginTop: 6 }}>

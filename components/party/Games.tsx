@@ -2,10 +2,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Platform, Pressable, Text, useWindowDimensions, View } from "react-native";
 
 import { BoothShell, EarnedSticker, useEarn } from "@/components/party/BoothShell";
+import { PlayFee, usePoints } from "@/components/party/PlayFee";
 import { Body, Btn, Card, GOLD, INK, Kicker, NAVY, RED, SUB } from "@/components/party/ui";
 import { WearingGrape } from "@/components/WearingGrape";
 import { PARTY_ECONOMY } from "@/lib/partyEconomy";
-import { loadParty, startTrivia, type Game, leaderboard, type LeaderRow, submitScore } from "@/lib/party";
+import { loadParty, startGame, startTrivia, type Game, leaderboard, type LeaderRow, submitScore } from "@/lib/party";
 import { TRIVIA_BANK, type TriviaQuestion } from "@/lib/partyTriviaBank";
 
 /** Crystal — the party games and their leaderboards (2026-12-16). */
@@ -109,6 +110,8 @@ export function OrnamentMatch() {
   const [result, setResult] = useState<{ win: boolean; secs: number; pts: number | null } | null>(null);
   const [key, setKey] = useState(0);
   const started = useRef(0);
+  const { points, setPoints, refresh } = usePoints();
+  const paying = useRef(false);
   const { width } = useWindowDimensions();
   const size = Math.min(78, (Math.min(width, 560) - 36 - 36 - 30) / 4);
 
@@ -116,7 +119,14 @@ export function OrnamentMatch() {
     void loadParty().then((state) => setPartyDay(state?.day ?? 1));
   }, []);
 
-  const start = () => {
+  const start = async () => {
+    // 10 points to play (2026-12-19).
+    if (paying.current) return;
+    paying.current = true;
+    const paid = await startGame("match");
+    paying.current = false;
+    if (typeof paid === "string") return refresh();
+    setPoints(paid);
     const deck = [...config.pairs, ...config.pairs]
       .map((color) => ({ color, r: Math.random(), done: false }))
       .sort((a, b) => a.r - b.r);
@@ -134,6 +144,7 @@ export function OrnamentMatch() {
       if (win) {
         const r = await submitScore("match", "", secs);
         setResult({ win, secs, pts: r?.points_earned ?? null });
+        if (r) setPoints(r.points_total);
         await claim("match");
       } else setResult({ win, secs, pts: null });
       setKey((k) => k + 1);
@@ -188,11 +199,12 @@ export function OrnamentMatch() {
         </View>
         {!playing && (
           <View style={{ marginTop: 14, alignSelf: "stretch" }}>
-            <Btn label={result ? "Play again" : "Start"} onPress={start} />
+            <Btn label={`${result ? "Play again" : "Start"} · ${PARTY_ECONOMY.gameEntry} points`} onPress={() => void start()} />
+            <PlayFee points={points} />
           </View>
         )}
       </Card>
-      {result && <ResultCard title={result.win ? `Done in ${result.secs} seconds!` : "Time's up!"} sub={result.win ? undefined : "So close. Try again!"} pointsEarned={result.pts} onAgain={start} />}
+      {result && <ResultCard title={result.win ? `Done in ${result.secs} seconds!` : "Time's up!"} sub={result.win ? undefined : "So close. Try again!"} pointsEarned={result.pts} onAgain={() => void start()} />}
       <Leaderboard game="match" unit={(n) => `${n}s`} refreshKey={key} />
     </BoothShell>
   );
@@ -210,17 +222,19 @@ export function TriviaTent() {
   const [key, setKey] = useState(0);
   const [board, setBoard] = useState<"easy" | "hard">("easy");
   const [qs, setQs] = useState<TriviaQuestion[]>([]);
+  const { points, setPoints, refresh } = usePoints();
   const secs = level === "hard" ? 12 : 20;
 
   const finish = useCallback(
     async (n: number, lv: "easy" | "hard") => {
       const r = await submitScore("trivia", lv, n);
       setDone({ right: n, pts: r?.points_earned ?? null });
+      if (r) setPoints(r.points_total);
       if (n >= 5) await claim("trivia");
       setBoard(lv);
       setKey((k) => k + 1);
     },
-    [claim]
+    [claim, setPoints]
   );
   const next = useCallback(
     (wasRight: boolean) => {
@@ -254,8 +268,10 @@ export function TriviaTent() {
     void startTrivia(lv).then((r) => {
       if (typeof r === "string") {
         setDone({ right: -1, pts: null });
+        refresh();
         return;
       }
+      setPoints(r);
       const shuffled = [...TRIVIA_BANK[lv]].sort(() => Math.random() - 0.5);
       setQs(shuffled);
       setLevel(lv);
@@ -313,6 +329,7 @@ export function TriviaTent() {
             <Btn label={`Easy · ${PARTY_ECONOMY.triviaEntry} point entry · 20 seconds`} color="#4E7E5C" onPress={() => begin("easy")} />
             <Btn label={`Hard · ${PARTY_ECONOMY.triviaEntry} point entry · 12 seconds`} color={RED} onPress={() => begin("hard")} />
           </View>
+          <PlayFee points={points} />
           <Body style={{ marginTop: 8, fontSize: 13, color: SUB }}>Each level has 30 questions. Get 5 right at either level for the Trivia Star sticker. All market games share a {PARTY_ECONOMY.dailyGameCap}-point rolling 24-hour cap.</Body>
         </Card>
       )}
@@ -354,6 +371,8 @@ const SNACKS = ["🥨", "🍟"];
 type Thing = { id: number; lane: number; y: number; e: string; snack: boolean };
 export function RinkRun() {
   const { got, claim } = useEarn();
+  const { points, setPoints, refresh } = usePoints();
+  const paying = useRef(false);
   const { width } = useWindowDimensions();
   const W = Math.min(width - 36, 524) - 36;
   const H = 360;
@@ -371,10 +390,11 @@ export function RinkRun() {
       setPlaying(false);
       const r = await submitScore("rink", "", s);
       setOver({ score: s, pts: r?.points_earned ?? null });
+      if (r) setPoints(r.points_total);
       if (s >= 300) await claim("rink");
       setKey((k) => k + 1);
     },
-    [claim]
+    [claim, setPoints]
   );
 
   useEffect(() => {
@@ -409,14 +429,21 @@ export function RinkRun() {
     return () => clearInterval(tick);
   }, [playing, end, H]);
 
-  const start = useCallback(() => {
+  const start = useCallback(async () => {
+    // 10 points to play (2026-12-19).
+    if (paying.current) return;
+    paying.current = true;
+    const paid = await startGame("rink");
+    paying.current = false;
+    if (typeof paid === "string") return refresh();
+    setPoints(paid);
     st.current = { lane: 1, things: [], score: 0, id: 0, speed: 2.4, t: 0 };
     setLane(1);
     setThings([]);
     setScore(0);
     setOver(null);
     setPlaying(true);
-  }, []);
+  }, [refresh, setPoints]);
   const move = useCallback((d: number) => {
     const l = Math.max(0, Math.min(2, st.current.lane + d));
     st.current.lane = l;
@@ -434,7 +461,7 @@ export function RinkRun() {
         if (playing) move(1);
       } else if ((key === "enter" || key === " " || key === "spacebar") && !playing) {
         event.preventDefault();
-        start();
+        void start();
       }
     };
     document.addEventListener("keydown", onKeyDown);
@@ -484,14 +511,15 @@ export function RinkRun() {
           </View>
         ) : (
           <View style={{ marginTop: 12 }}>
-            <Btn label={over ? "Skate again" : "Start skating"} onPress={start} />
+            <Btn label={`${over ? "Skate again" : "Start skating"} · ${PARTY_ECONOMY.gameEntry} points`} onPress={() => void start()} />
+            <PlayFee points={points} />
           </View>
         )}
         <Text className="mt-2 text-center font-body text-xs font-bold" style={{ color: SUB }}>
           Keyboard: ← / A to move left · → / D to move right · Enter or Space to start
         </Text>
       </Card>
-      {over && <ResultCard title={`You scored ${over.score}!`} pointsEarned={over.pts} onAgain={start} />}
+      {over && <ResultCard title={`You scored ${over.score}!`} pointsEarned={over.pts} onAgain={() => void start()} />}
       <Leaderboard game="rink" unit={(n) => `${n}`} refreshKey={key} />
     </BoothShell>
   );

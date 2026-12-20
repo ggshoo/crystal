@@ -31,6 +31,20 @@ export function MayorGuide({ at, setAt, onDone, day, replay, party }: { at: numb
         ["center", "Top scorers 👑"],
       ],
     },
+    {
+      // Pay to play (2026-12-19): every game costs 10 points, so the first stop is the Soup Kitchen.
+      title: "Start at the Soup Kitchen",
+      text: (
+        <>
+          Every game costs <B>10 points to play</B>. To get your first points, head to the <B>Varwick Soup Kitchen</B> and give a sticker. You get <B>50 points</B>, and Crystal gives <B>$1 to the Varwick Warming Center</B>. Then go play and win more!
+        </>
+      ),
+      pics: [
+        ["soup", "Soup Kitchen"],
+        ["cheese", "Raclette Rush"],
+        ["rink", "Skating pond"],
+      ],
+    },
     { title: "Give a little", text: "Open your Secret Santa gift, serve soup to a friend, raise a mug, and light a candle for someone you love." },
     {
       title: "And here's your map!",
