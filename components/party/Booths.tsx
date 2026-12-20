@@ -1,6 +1,6 @@
 import { useRouter } from "expo-router";
 import { useEffect, useRef, useState } from "react";
-import { PanResponder, Pressable, Text, TextInput, View } from "react-native";
+import { Animated, PanResponder, Platform, Pressable, Text, TextInput, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
 import { SvgXml } from "react-native-svg";
 
@@ -663,6 +663,12 @@ export function StickerBooth() {
   const [allFriends, setAllFriends] = useState<Grape[]>([]);
   const [joining, setJoining] = useState<Grape[]>([]);
   const shooting = useRef(false);
+  // A camera flash over the booth each time a photo is taken (2026-12-20).
+  const flash = useRef(new Animated.Value(0)).current;
+  const fireFlash = () => {
+    flash.setValue(1);
+    Animated.timing(flash, { toValue: 0, duration: 450, useNativeDriver: Platform.OS !== "web" }).start();
+  };
   const propsRef = useRef<PhotoPropId[]>([]);
   const expressionRef = useRef<PhotoExpressionId>(PHOTO_EXPRESSIONS[0].id);
 
@@ -779,6 +785,7 @@ export function StickerBooth() {
         color: profile?.color, sticker: profile?.sticker, x: profile?.x, y: profile?.y,
         props: [...propsRef.current], expression: expressionRef.current, friends: [],
       });
+      fireFlash();
       setPhotos([...mine]);
     }
     shooting.current = false;
@@ -881,6 +888,7 @@ export function StickerBooth() {
           </View>
         )}
         {keepLook !== null && <Body center style={{ marginTop: 10, fontSize: 12, color: SUB }}>{keepLook ? "Your look is set for today." : "Your look stays in the strip."}</Body>}
+        <Animated.View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0, borderRadius: 26, backgroundColor: "#FFFFFF", opacity: flash }} />
       </Card>
     </BoothShell>
   );
