@@ -121,7 +121,7 @@ Points are a shared market currency, not a separate jackpot for each game. New g
 
 
 ## Sticker Booth photo strip (2026-12-20)
-- Tap Start once and the 4 photos take themselves, each after its own 5-second countdown. Change props (up to 2) and face during a countdown to pose for that photo.
+- Tap Start once and the 4 photos take themselves, each after its own 5-second countdown, with a white camera flash over the booth as each one is taken. Change props (up to 2) and face during a countdown to pose for that photo.
 - Props show as the prop alone (`PropArt` in `WearingGrape.tsx`), not on a grape. Props: Santa hat, white beard (sits below the blush), Merry Christmas sign (held tilted on the right, inside the grape's own space so it never covers a friend), round glasses, reindeer headband, red nose. Tapping a third prop swaps out the one put on first. The gold chain is retired (`old: true`) but still shows in older strips.
 - Faces are mostly happy: Happy, Excited, Cheeky (tongue out), Flirty (wink), Sweet, Surprised, Nervous, Grumpy. Friends only get the happy ones. Pensive and Silly are retired but still show in older strips.
 - The strip fills in beside your grape as you go. After photo 4, two friends jump into every photo with random props and faces, then the strip is saved and the Snapshot sticker is earned. Friends at the party go first, then any other friend, then the party guest grapes Holly and Jingle so there are always two. The booth says who jumped in, and the strip is stamped "with Ana & Ben" (names are saved in the strip).
