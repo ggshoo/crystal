@@ -15,6 +15,7 @@ import { earnedDaily, stickerById, stickerDayOf } from "@/lib/book";
 import { giftsFromMe } from "@/lib/social";
 import { fetchAllEntries } from "@/lib/history";
 import { addEvent, donatePoints, donateSticker, donationError, events, fondueToday, getMarketLook, hangOrnament, hasCustomStickerToday, loadParty, makeCustomSticker, makeFondue, makeSoupSticker, myCard, myGifts, myPoints, mySanta, myTrades, openGift, setMarketLook, soupState, treeOrnaments, type PartyEvent, type SantaGift, thankSanta, trade } from "@/lib/party";
+import { CRAFT_BASES } from "@/lib/craftBases";
 import { FONDUE_DIPS, FONDUE_ITEMS, FONDUE_MAX, type FondueDip, type FondueItem, fondueSvg } from "@/lib/fondue";
 import { expressionIntensity, PHOTO_EXPRESSIONS, PHOTO_PROPS, type PhotoExpressionId, type PhotoFrame, type PhotoPropId } from "@/lib/photoStrip";
 import { PARTY_STICKER } from "@/lib/partyArt";
@@ -839,27 +840,6 @@ export function StickerBooth() {
 }
 
 // ─── Christmas Sticker Craft: a daily blank canvas ─────────────────────────
-type CraftBase = { id: string; label: string; emoji?: string; profile?: boolean };
-const CRAFT_BASES_BY_DAY: Record<number, CraftBase[]> = {
-  1: [
-    { id: "star", label: "Star", emoji: "⭐" },
-    { id: "cocoa", label: "Cocoa", emoji: "☕" },
-    { id: "gift", label: "Gift", emoji: "🎁" },
-    { id: "candy", label: "Candy", emoji: "🍭" },
-  ],
-  2: [
-    { id: "your-grape", label: "Your grape", profile: true },
-    { id: "snowglobe", label: "Snow globe", emoji: "🔮" },
-    { id: "mitten", label: "Mitten", emoji: "🧤" },
-    { id: "candle", label: "Candle", emoji: "🕯️" },
-  ],
-  3: [
-    { id: "tree", label: "Tree", emoji: "🎄" },
-    { id: "snowman", label: "Snowman", emoji: "☃️" },
-    { id: "reindeer", label: "Reindeer", emoji: "🦌" },
-    { id: "fondue", label: "Fondue", emoji: "🫕" },
-  ],
-};
 const CRAFT_PENS = ["#2B2A5E", "#B5443A", "#4E7E5C", "#D69B2D", "#8E5CB8", "#2C8EA3"];
 const CANVAS_SIZE = 292;
 type CraftPoint = { x: number; y: number };
@@ -868,29 +848,34 @@ const pathFor = (points: CraftPoint[]) => points.map((p, i) => `${i ? "L" : "M"}
 
 export function StickerCraft() {
   const me = useMe();
-  const [profile, setProfile] = useState<Grape | null>(null);
-  const [partyDay, setPartyDay] = useState(1);
   const [selectedBase, setSelectedBase] = useState<string | null>(null);
   const [pen, setPen] = useState(CRAFT_PENS[0]);
   const [tool, setTool] = useState<"pen" | "eraser">("pen");
   const [strokes, setStrokes] = useState<CraftStroke[]>([]);
+  // Undo: each change (a stroke, a base, Clear) saves the canvas before it.
+  const [history, setHistory] = useState<{ base: string | null; strokes: CraftStroke[] }[]>([]);
+  const remember = () => setHistory((h) => [...h.slice(-40), { base: selectedBase, strokes }]);
+  const undo = () => {
+    const last = history[history.length - 1];
+    if (!last) return;
+    setHistory((h) => h.slice(0, -1));
+    setSelectedBase(last.base);
+    setStrokes(last.strokes);
+  };
   const [made, setMade] = useState<boolean | null>(null);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
 
   useEffect(() => {
     if (!me) return;
-    void Promise.all([loadParty(), myGrape(me.id), hasCustomStickerToday()]).then(([party, grape, hasCraft]) => {
-      setPartyDay(Math.max(1, Math.min(3, party?.day ?? 1)));
-      setProfile(grape);
+    void hasCustomStickerToday().then((hasCraft) => {
       setMade(hasCraft);
     }).catch(() => {
       setMade(false);
     });
   }, [me]);
 
-  const bases = CRAFT_BASES_BY_DAY[partyDay] ?? CRAFT_BASES_BY_DAY[1];
-  const base = bases.find((item) => item.id === selectedBase) ?? null;
+  const base = CRAFT_BASES.find((item) => item.id === selectedBase) ?? null;
   const pointFromEvent = (event: { nativeEvent: { locationX: number; locationY: number } }): CraftPoint => ({
     x: Math.max(0, Math.min(CANVAS_SIZE, event.nativeEvent.locationX)),
     y: Math.max(0, Math.min(CANVAS_SIZE, event.nativeEvent.locationY)),
@@ -898,6 +883,7 @@ export function StickerCraft() {
   const beginStroke = (event: { nativeEvent: { locationX: number; locationY: number } }) => {
     if (made || saving) return;
     const id = `${Date.now()}-${Math.random()}`;
+    remember();
     setStrokes((current) => [...current, { id, color: tool === "eraser" ? "#FFFDF6" : pen, width: tool === "eraser" ? 18 : 5, points: [pointFromEvent(event)] }]);
     activeStroke.current = id;
   };
@@ -933,7 +919,7 @@ export function StickerCraft() {
       setMessage("Today's sticker is earned and saved in your Christmas market keepsakes.");
     } else if (result === false) {
       setMade(true);
-      setMessage("You already made today's sticker. Come back tomorrow for new base options.");
+      setMessage("You already made today's sticker. Come back tomorrow!");
     } else {
       setMessage("We couldn't save the sticker yet. Please try again.");
     }
@@ -942,38 +928,31 @@ export function StickerCraft() {
   if (!me || made === null) return null;
 
   return (
-    <BoothShell booth="craft" line="Start with a blank sticker canvas. Pick one of today's four bases, draw with colored pens, erase, and print one earned sticker for today.">
-      <Card>
-        <Kicker color={RED}>Christmas Sticker Craft</Kicker>
-        <Body style={{ marginTop: 6 }}>You can make one sticker per market day. Today's four base images change each day, and one day includes your own grape profile. Drawing is always available.</Body>
-        <Body style={{ marginTop: 5, fontSize: 12, color: SUB }}>Day {partyDay} base options · Tap a base to place it on the canvas, then draw over it or leave it as a simple sticker.</Body>
-      </Card>
+    <BoothShell booth="craft" line="Pick a sticker, draw on it, and make one a day!">
       <Card style={{ alignItems: "center" }}>
         <Kicker color={RED}>{made ? "Today's sticker is already earned" : "Your blank canvas"}</Kicker>
         <View className="mt-3 items-center justify-center" style={{ width: CANVAS_SIZE, height: CANVAS_SIZE, maxWidth: "100%", backgroundColor: "#FFFDF6", borderWidth: 3, borderColor: "#D9CDB8", borderRadius: 22, overflow: "hidden" }} {...drawingResponder.panHandlers}>
           {base && <View pointerEvents="none" style={{ position: "absolute", left: 0, top: 0, right: 0, bottom: 0, alignItems: "center", justifyContent: "center" }}>
-            {base.profile && profile ? <WearingGrape color={profile.color} sticker={profile.sticker} x={profile.x} y={profile.y} size={126} /> : <Text style={{ fontSize: 116 }}>{base.emoji}</Text>}
+            <SvgXml xml={base.svg} width={200} height={200} />
           </View>}
           <Svg width={CANVAS_SIZE} height={CANVAS_SIZE} style={{ position: "absolute", left: 0, top: 0 }} pointerEvents="none">
             {strokes.map((stroke) => <Path key={stroke.id} d={pathFor(stroke.points)} stroke={stroke.color} strokeWidth={stroke.width} strokeLinecap="round" strokeLinejoin="round" fill="none" />)}
           </Svg>
-          {!base && !strokes.length && <Text pointerEvents="none" className="font-body text-sm font-semibold" style={{ color: "#9B8B75" }}>Blank canvas — choose a base or draw</Text>}
+          {!base && !strokes.length && <Text pointerEvents="none" className="font-body text-sm font-semibold" style={{ color: "#9B8B75" }}>Pick a sticker below or draw</Text>}
         </View>
         {!made && <>
-          <Text className="mt-4 font-body text-xs font-bold" style={{ color: SUB }}>Today's four base options</Text>
-          <View className="mt-2 flex-row flex-wrap justify-center" style={{ gap: 8 }}>
-            {bases.map((item) => <Pressable key={item.id} onPress={() => setSelectedBase(item.id)} className="items-center justify-center rounded-xl px-1" style={{ width: 68, minHeight: 68, backgroundColor: selectedBase === item.id ? "#FFF3DD" : "#fff", borderWidth: 2, borderColor: selectedBase === item.id ? GOLD : "#EFE6D6" }}>
-              {item.profile && profile ? <WearingGrape color={profile.color} sticker={profile.sticker} x={profile.x} y={profile.y} size={36} /> : <Text style={{ fontSize: 34 }}>{item.emoji}</Text>}
+          <View className="mt-4 flex-row flex-wrap justify-center" style={{ gap: 8 }}>
+            {CRAFT_BASES.map((item) => <Pressable key={item.id} accessibilityLabel={item.label} onPress={() => { if (item.id !== selectedBase) { remember(); setSelectedBase(item.id); } }} className="items-center justify-center rounded-xl px-1" style={{ width: 68, minHeight: 68, backgroundColor: selectedBase === item.id ? "#FFF3DD" : "#fff", borderWidth: 2, borderColor: selectedBase === item.id ? GOLD : "#EFE6D6" }}>
+              <SvgXml xml={item.svg} width={46} height={46} />
               <Text className="mt-1 text-center font-body text-[9px] font-bold" style={{ color: INK }} numberOfLines={2}>{item.label}</Text>
             </Pressable>)}
           </View>
-          <Text className="mt-4 font-body text-xs font-bold" style={{ color: SUB }}>Drawing tools</Text>
-          <View className="mt-2 flex-row items-center" style={{ gap: 7 }}>
+          <View className="mt-4 flex-row flex-wrap items-center justify-center" style={{ gap: 7 }}>
             {CRAFT_PENS.map((color) => <Pressable key={color} accessibilityLabel={`Use ${color} pen`} onPress={() => { setPen(color); setTool("pen"); }} style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: color, borderWidth: tool === "pen" && pen === color ? 3 : 1, borderColor: tool === "pen" && pen === color ? INK : "#EFE6D6" }} />)}
             <Pressable onPress={() => setTool("eraser")} className="items-center justify-center rounded-lg" style={{ width: 46, height: 30, backgroundColor: tool === "eraser" ? "#FFF3DD" : "#fff", borderWidth: 2, borderColor: tool === "eraser" ? GOLD : "#EFE6D6" }}><Text style={{ fontSize: 16 }}>⌫</Text></Pressable>
-            <Pressable onPress={() => setStrokes([])} className="items-center justify-center rounded-lg px-2" style={{ height: 30, backgroundColor: "#fff", borderWidth: 2, borderColor: "#EFE6D6" }}><Text className="font-body text-[10px] font-bold" style={{ color: INK }}>Clear</Text></Pressable>
+            <Pressable accessibilityLabel="Undo" onPress={undo} disabled={!history.length} className="items-center justify-center rounded-lg px-2" style={{ height: 30, backgroundColor: "#fff", borderWidth: 2, borderColor: "#EFE6D6", opacity: history.length ? 1 : 0.4 }}><Text className="font-body text-[11px] font-bold" style={{ color: INK }}>↶ Undo</Text></Pressable>
+            <Pressable onPress={() => { if (strokes.length || selectedBase) { remember(); setStrokes([]); setSelectedBase(null); } }} className="items-center justify-center rounded-lg px-2" style={{ height: 30, backgroundColor: "#fff", borderWidth: 2, borderColor: "#EFE6D6" }}><Text className="font-body text-[11px] font-bold" style={{ color: INK }}>Clear</Text></Pressable>
           </View>
-          <Text className="mt-2 text-center font-body text-[11px]" style={{ color: SUB }}>{tool === "eraser" ? "Eraser selected — draw over a mark to remove it." : "Pen selected — draw anywhere on the canvas."}</Text>
           <View className="mt-4 self-stretch"><Btn label={saving ? "Saving your sticker…" : "Earn today's sticker ✨"} onPress={() => void make()} disabled={saving} /></View>
         </>}
         {message && <Body center style={{ marginTop: 12, color: made ? "#3F6B4C" : RED }}>{message}</Body>}
