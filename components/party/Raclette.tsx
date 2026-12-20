@@ -117,7 +117,8 @@ export function Raclette() {
   const cell = (W - gap * 2) / 3;
   // The hatch spans the bottom row's last two cells.
   const spot = (r: number, c: number) =>
-    r === 2 && c >= 1 ? { x: cell + gap + (cell * 2 + gap) / 2, y: r * (cell + gap) + cell / 2 } : { x: c * (cell + gap) + cell / 2, y: r * (cell + gap) + cell / 2 };
+    // The grape stands on the right of the hatch so the bell on the left stays in view (2026-12-19).
+    r === 2 && c >= 1 ? { x: cell + gap + (cell * 2 + gap) * 0.74, y: r * (cell + gap) + cell / 2 } : { x: c * (cell + gap) + cell / 2, y: r * (cell + gap) + cell / 2 };
   const chefSize = cell * 0.42;
 
   // Before a round, the chef waits by the plate.
@@ -565,8 +566,8 @@ function StationTile({
     onPress();
   };
   const crate = s !== "bin" && s !== "serve" && s !== "raclette";
-  const fill = s === "serve" ? (ready ? "#7FB77E" : "#4E7E5C") : s === "bin" ? "#5E5A66" : s === "raclette" ? "#B5443A" : "#B07A4A";
-  const label = s === "serve" ? "Serve" : s === "bin" ? "Bin" : s === "raclette" ? (melted ? "Scrape" : "Melting") : PART[s as Part].label;
+  const fill = s === "serve" ? (ready ? "#7FB77E" : "#4E7E5C") : s === "bin" ? "#5E5A66" : s === "raclette" ? "#E0A82E" : "#B07A4A";
+  const label = s === "serve" ? "Serve here" : s === "bin" ? "Bin" : s === "raclette" ? (melted ? "Raclette cheese" : "Melting…") : PART[s as Part].label;
   return (
     <Animated.View style={{ position: "absolute", left: x, top: y, width: wide ?? size, height: size, transform: [{ scale: bump.interpolate({ inputRange: [0, 1], outputRange: [1, 0.9] }) }] }}>
       <Pressable
@@ -584,13 +585,17 @@ function StationTile({
           </>
         )}
         {s === "raclette" ? (
-          <View style={{ transform: [{ scale: size / 110 }] }}>
-            <Wheel melt={melt} melted={melted} />
+          // A plain cheese wedge (2026-12-19): the old heater drawing didn't read as cheese.
+          <View style={{ alignItems: "center", marginTop: -size * 0.12 }}>
+            <Text style={{ fontSize: size * 0.4, opacity: melted ? 1 : 0.55 }}>🧀</Text>
+            <View style={{ width: size * 0.62, height: 7, borderRadius: 4, backgroundColor: "rgba(255,247,236,0.6)", overflow: "hidden", marginTop: 2 }}>
+              <Animated.View style={{ height: "100%", width: melt.interpolate({ inputRange: [0, 1], outputRange: ["0%", "100%"] }), backgroundColor: melted ? "#7FB77E" : "#FFC23D" }} />
+            </View>
           </View>
         ) : (
-          <Text style={{ fontSize: size * 0.36 }}>{s === "serve" ? "🛎️" : s === "bin" ? "🗑️" : PART[s as Part].icon}</Text>
+          <Text style={{ fontSize: size * 0.36, ...(s === "serve" ? { position: "absolute", left: size * 0.22, top: size * 0.2 } : {}) }}>{s === "serve" ? "🛎️" : s === "bin" ? "🗑️" : PART[s as Part].icon}</Text>
         )}
-        <View style={{ position: "absolute", bottom: 4, borderRadius: 6, backgroundColor: "rgba(255,247,236,0.92)", paddingHorizontal: 6, paddingVertical: 1 }}>
+        <View style={{ position: "absolute", bottom: 4, ...(s === "serve" ? { left: size * 0.18 } : {}), borderRadius: 6, backgroundColor: "rgba(255,247,236,0.92)", paddingHorizontal: 6, paddingVertical: 1 }}>
           <Text className="font-body text-[10px] font-extrabold" style={{ color: INK }}>
             {label}
           </Text>
@@ -647,24 +652,3 @@ function Plate({ parts }: { parts: Part[] }) {
   );
 }
 
-/** The half wheel under the heater, with a melt meter. */
-function Wheel({ melt, melted }: { melt: Animated.Value; melted: boolean }) {
-  return (
-    <View style={{ width: 96, alignItems: "center" }}>
-      <Svg width={96} height={70} viewBox="0 0 96 70">
-        <G stroke={INK} strokeWidth={2} strokeLinejoin="round">
-          <Rect x={8} y={4} width={80} height={12} rx={3} fill="#C8352E" />
-          <Path d="M12 17 h72" stroke="#FFB547" strokeWidth={2.5} />
-          <Path d="M14 24 h60 v30 h-60 z" fill="#FFD86B" />
-          <Path d="M14 24 h60" stroke="#E0A82E" strokeWidth={4} />
-          <Path d="M14 54 h60" stroke="#E0A82E" strokeWidth={4} />
-          {melted && <Path d="M16 26 h56 v5 q-4 9 -8 2 q-4 10 -9 1 q-5 8 -9 0 q-4 7 -10 0 q-4 6 -8 0 q-4 6 -8 -1 z" fill="#FFC23D" strokeWidth={1.6} />}
-          <Path d="M74 20 h10 v40" fill="none" strokeWidth={2.4} />
-        </G>
-      </Svg>
-      <View style={{ width: 80, height: 8, borderRadius: 4, backgroundColor: "#EFE6D6", overflow: "hidden", borderWidth: 1, borderColor: "#D8CBB9" }}>
-        <Animated.View style={{ height: "100%", width: melt.interpolate({ inputRange: [0, 1], outputRange: ["0%", "100%"] }), backgroundColor: melted ? "#4E7E5C" : "#E8A33A" }} />
-      </View>
-    </View>
-  );
-}
