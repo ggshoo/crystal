@@ -22,13 +22,13 @@ export function usePoints() {
   return { points, setPoints, refresh };
 }
 
-export function PlayFee({ points, short }: { points: number | null; short?: boolean }) {
+export function PlayFee({ points, short, cost = PARTY_ECONOMY.gameEntry }: { points: number | null; short?: boolean; cost?: number }) {
   const router = useRouter();
-  const low = points !== null && points < PARTY_ECONOMY.gameEntry;
+  const low = points !== null && points < cost;
   return (
     <View style={{ marginTop: 8, gap: 8 }}>
       <Body center style={{ color: low ? RED : SUB, fontWeight: "700" }}>
-        {low ? `You need ${PARTY_ECONOMY.gameEntry} points. You have ${points}.` : points === null ? "" : `You have ${points} points.`}
+        {low ? `You need ${cost} points. You have ${points}.` : points === null ? "" : `You have ${points} points.`}
       </Body>
       {low && !short && <Btn label={`Get ${PARTY_ECONOMY.stickerDonationPoints} points at the Soup Kitchen 🍲`} color="#fff" text="#2A1E30" onPress={() => router.push("/party/b/soup")} />}
     </View>
@@ -58,6 +58,10 @@ export const POINTS_RULE: Partial<Record<Booth, { earn: string; more: string }>>
     earn: `${E.triviaEasyPerAnswer} points a right answer on Easy, ${E.triviaHardPerAnswer} on Hard`,
     more: `Costs ${E.triviaEntry} points to play. 10 questions a game. Get 8 right for the sticker.`,
   },
+  gluhwein: {
+    earn: "30 points for the right Glühwein recipe, once",
+    more: "Costs 5 points to try. You get 1 minute to fill the pot, then the manager tastes it. The 30 points don't count toward the daily game limit.",
+  },
   soup: {
     earn: `Give a sticker: +${E.stickerDonationPoints} points, once a day`,
     more: `Crystal gives $1 of real money to the Varwick Warming Center in New Haven, CT for every sticker. You never pay anything.`,
@@ -73,7 +77,7 @@ export function PointsRule({ booth }: { booth: Booth }) {
         ⭐ {r.earn}
       </Text>
       <Info label="More" style={{ marginTop: 4 }}>
-        {booth === "soup" ? r.more : `${r.more} Games pay up to ${E.dailyGameCap} points a day in all.`}
+        {booth === "soup" || booth === "gluhwein" ? r.more : `${r.more} Games pay up to ${E.dailyGameCap} points a day in all.`}
       </Info>
     </View>
   );

@@ -8,6 +8,7 @@ import { ArtSticker } from "@/components/ArtSticker";
 import { CandleStand, PER_STAND, StandPager, standOf } from "@/components/party/CandleStand";
 import { BoothShell, EarnedSticker, FriendPicker, useEarn, useFriendsHere } from "@/components/party/BoothShell";
 import { PhotoStrip } from "@/components/party/PhotoStrip";
+import { GluhweinGame } from "@/components/party/Gluhwein";
 import { WearingGrape, type Outfit } from "@/components/WearingGrape";
 import { MayorGuide } from "@/components/party/MayorGuide";
 import { Body, Btn, Card, GOLD, Info, INK, Kicker, NAVY, RED, SUB } from "@/components/party/ui";
@@ -168,6 +169,7 @@ function ForAFriend({
   extra,
   quiet,
   bg,
+  top,
 }: {
   booth: "soup" | "wish" | "gluhwein";
   line: string;
@@ -178,6 +180,7 @@ function ForAFriend({
   extra?: (v: string, set: (v: string) => void) => React.ReactNode;
   quiet?: boolean;
   bg?: string;
+  top?: React.ReactNode;
 }) {
   const me = useMe();
   const friends = useFriendsHere(me?.id) ?? [];
@@ -207,6 +210,7 @@ function ForAFriend({
   return (
     <BoothShell booth={booth} line={line} bg={bg ?? (quiet ? "#1A1830" : undefined)}>
       {got && <EarnedSticker slot={slot} />}
+      {top}
       <Card>
         <Kicker color={RED}>{verb}</Kicker>
         <View style={{ marginTop: 10 }}>
@@ -488,8 +492,19 @@ export function ChristmasWish() {
   );
 }
 
+// The recipe game comes first (2026-12-20); clinking mugs with a friend still
+// fills the card's Prost Mug slot.
 export const Gluhwein = () => (
-  <ForAFriend booth="gluhwein" bg="#3B2358" line="Welcome to the purple Glühwein hall. Choose a friend, clink your mugs, and share a warm moment." kind="toast" slot="gluhwein" verb="Clink purple mugs" done={(n) => `Prost! You raised a purple mug to ${n} 🍷`} />
+  <ForAFriend
+    booth="gluhwein"
+    bg="#3B2358"
+    line="I need an apprentice! Show me you can make a cup of classic German Glühwein. Throw ingredients in the pot and I will taste it."
+    top={<GluhweinGame />}
+    kind="toast"
+    slot="gluhwein"
+    verb="Clink mugs with a friend"
+    done={(n) => `Prost! You raised a purple mug to ${n} 🍷`}
+  />
 );
 
 // ─── Chocolate Fondue: build a stick, dip it, it becomes a sticker ─────────
