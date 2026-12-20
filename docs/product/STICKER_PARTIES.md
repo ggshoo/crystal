@@ -84,3 +84,7 @@ Points are a shared market currency, not a separate jackpot for each game. New g
 - Giving a sticker at the Varwick Soup Kitchen gives the guest 50 points, and Crystal gives $1 to the Varwick Warming Center. Still one sticker a day. Giving 50 points once still adds another $1.
 - First visit: after Mayor Vienka's guide, everyone lands at the Community Center. Its "Start here" card points to the Soup Kitchen. The guide has a "Start at the Soup Kitchen" page.
 - Each game's start button says "· 10 points" and shows your points. With fewer than 10, it says how many you need and links to the Soup Kitchen.
+
+## Chocolate Fondue (2026-12-19, migration 033)
+- Build a stick like the craft table: pick up to 3 treats (marshmallow, strawberry, cheesecake cube, pretzel, banana, brownie bite, pineapple, gingerbread), in order from the top, then a dip (milk chocolate, strawberry or white chocolate). One stick per guest per market day, enforced by `party_make_fondue` and the `party_fondue_day_once` index.
+- Each stick is its own sticker. The sticker id carries the recipe: `party:christmas-2026:fondue-stick:<item>.<item>~<dip>~<day>`, drawn by `lib/fondue.ts`. The first stick also fills the party card's fondue slot.

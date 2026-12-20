@@ -14,7 +14,8 @@ import { Body, Btn, Card, GOLD, INK, Kicker, NAVY, RED, SUB } from "@/components
 import { earnedDaily, stickerById, stickerDayOf } from "@/lib/book";
 import { giftsFromMe } from "@/lib/social";
 import { fetchAllEntries } from "@/lib/history";
-import { addEvent, donatePoints, donateSticker, donationError, events, getMarketLook, hangOrnament, hasCustomStickerToday, loadParty, makeCustomSticker, makeSoupSticker, myCard, myGifts, myPoints, mySanta, myTrades, openGift, setMarketLook, soupState, treeOrnaments, type PartyEvent, type SantaGift, thankSanta, trade } from "@/lib/party";
+import { addEvent, donatePoints, donateSticker, donationError, events, fondueToday, getMarketLook, hangOrnament, hasCustomStickerToday, loadParty, makeCustomSticker, makeFondue, makeSoupSticker, myCard, myGifts, myPoints, mySanta, myTrades, openGift, setMarketLook, soupState, treeOrnaments, type PartyEvent, type SantaGift, thankSanta, trade } from "@/lib/party";
+import { FONDUE_DIPS, FONDUE_ITEMS, FONDUE_MAX, type FondueDip, type FondueItem, fondueSvg } from "@/lib/fondue";
 import { expressionIntensity, PHOTO_EXPRESSIONS, PHOTO_PROPS, type PhotoExpressionId, type PhotoFrame, type PhotoPropId } from "@/lib/photoStrip";
 import { PARTY_STICKER } from "@/lib/partyArt";
 import { COCOA_SHOP } from "@/lib/partyEconomy";
@@ -494,47 +495,115 @@ export const Gluhwein = () => (
   <ForAFriend booth="gluhwein" bg="#3B2358" line="Welcome to the purple Glühwein hall. Choose a friend, clink your mugs, and share a warm moment." kind="toast" slot="gluhwein" verb="Clink purple mugs" done={(n) => `Prost! You raised a purple mug to ${n} 🍷`} />
 );
 
-// ─── Chocolate Fondue: dip a stick, it becomes a sticker ────────────────────
-const DIPS = [
-  { k: "strawberry", label: "Strawberry", c: "#E0603C" },
-  { k: "banana", label: "Banana", c: "#F4D06B" },
-  { k: "marshmallow", label: "Marshmallow", c: "#FFF3DD" },
-  { k: "pretzel", label: "Pretzel", c: "#B07A46" },
-];
+// ─── Chocolate Fondue: build a stick, dip it, it becomes a sticker ─────────
+// (2026-12-19) Like the craft table: one stick a market day, up to 3 things
+// on it, then milk chocolate, strawberry or white chocolate. Migration 033.
 export function Fondue() {
   const me = useMe();
   const { got, claim } = useEarn();
   const { list, reload } = useBoothEvents("fondue_stick");
-  const [pick, setPick] = useState(DIPS[0].k);
-  if (!me) return null;
-  const mine = list.some((e) => e.user_id === me.id);
-  const dip = async () => {
-    if (await addEvent(me.id, "fondue_stick", "fondue", null, { dip: pick })) {
-      await claim("fondue");
-      await reload();
-    }
+  const [items, setItems] = useState<FondueItem[]>([]);
+  const [dip, setDip] = useState<FondueDip>("milk");
+  const [today, setToday] = useState<{ items: FondueItem[]; dip: FondueDip } | null | undefined>(undefined);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
+  useEffect(() => {
+    void fondueToday().then((t) => setToday(t ? { items: t.items, dip: t.dip } : null));
+  }, []);
+  if (!me || today === undefined) return null;
+  const toggle = (k: FondueItem) => {
+    setMsg(null);
+    setItems((cur) => (cur.includes(k) ? cur.filter((x) => x !== k) : cur.length >= FONDUE_MAX ? cur : [...cur, k]));
   };
+  const make = async () => {
+    if (busy || !items.length) return;
+    setBusy(true);
+    const r = await makeFondue(items, dip);
+    setBusy(false);
+    if (r === "already") {
+      setMsg("You already made today's stick. Come back tomorrow for another.");
+      setToday({ items, dip });
+      return;
+    }
+    if ("message" in r) return setMsg(r.message);
+    setToday({ items, dip });
+    setMsg("Your fondue stick is in your sticker book!");
+    await claim("fondue");
+    await reload();
+  };
+  const shown = today ?? { items: items.length ? items : (["marshmallow"] as FondueItem[]), dip };
   return (
-    <BoothShell booth="fondue" line="Oops, I fell in a little. Grab a stick and dip it in the big pot!">
-      {(got || mine) && <EarnedSticker slot="fondue" />}
-      {!mine && (
-        <Card>
-          <Kicker color={RED}>Pick something to dip</Kicker>
-          <View className="mt-3 flex-row flex-wrap" style={{ gap: 8 }}>
-            {DIPS.map((d) => (
-              <Pressable key={d.k} onPress={() => setPick(d.k)} className="flex-row items-center rounded-full px-3 py-2" style={{ gap: 6, backgroundColor: pick === d.k ? "#2B2A5E" : "#fff", borderWidth: 1, borderColor: "#E2D7C4" }}>
-                <View style={{ width: 14, height: 14, borderRadius: 7, backgroundColor: d.c, borderWidth: 1, borderColor: INK }} />
-                <Text className="font-body text-sm font-bold" style={{ color: pick === d.k ? "#fff" : INK }}>
-                  {d.label}
-                </Text>
-              </Pressable>
-            ))}
-          </View>
-          <View style={{ marginTop: 12 }}>
-            <Btn label="Dip it! 🍫" onPress={() => void dip()} />
-          </View>
-        </Card>
+    <BoothShell booth="fondue" line="Oops, I fell in a little. Build a stick with up to 3 treats, then dip it in the pot!">
+      {got && <EarnedSticker slot="fondue" />}
+      <Card style={{ alignItems: "center" }}>
+        <Kicker color={RED}>{today ? "Today's fondue stick" : "Your fondue stick"}</Kicker>
+        <View style={{ marginTop: 6, opacity: today || items.length ? 1 : 0.35 }}>
+          <SvgXml xml={fondueSvg(shown.items, shown.dip)} width={170} height={170} />
+        </View>
+        {today ? (
+          <Body center style={{ marginTop: 4, color: SUB }}>
+            It's in your sticker book. You can make one stick a day, so come back tomorrow for another.
+          </Body>
+        ) : (
+          <Body center style={{ marginTop: 4, color: SUB }}>
+            {items.length ? `${items.length} of ${FONDUE_MAX} on the stick` : "Pick up to 3 treats for your stick."}
+          </Body>
+        )}
+      </Card>
+      {!today && (
+        <>
+          <Card>
+            <Kicker color={RED}>1. Pick up to 3 treats</Kicker>
+            <View className="mt-3 flex-row flex-wrap" style={{ gap: 8 }}>
+              {FONDUE_ITEMS.map((t) => {
+                const on = items.includes(t.k);
+                const full = !on && items.length >= FONDUE_MAX;
+                return (
+                  <Pressable
+                    key={t.k}
+                    onPress={() => toggle(t.k)}
+                    disabled={full}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: on, disabled: full }}
+                    className="flex-row items-center rounded-full px-3 py-2"
+                    style={{ gap: 6, backgroundColor: on ? "#2B2A5E" : "#fff", borderWidth: 1, borderColor: "#E2D7C4", opacity: full ? 0.45 : 1 }}
+                  >
+                    <SvgXml xml={fondueSvg([t.k], "white").replace("rotate(-24 28 30)", "translate(0 18)")} width={22} height={22} />
+                    <Text className="font-body text-sm font-bold" style={{ color: on ? "#fff" : INK }}>
+                      {on ? `${items.indexOf(t.k) + 1}. ` : ""}
+                      {t.label}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          </Card>
+          <Card>
+            <Kicker color={RED}>2. Pick a dip</Kicker>
+            <View className="mt-3 flex-row flex-wrap" style={{ gap: 8 }}>
+              {FONDUE_DIPS.map((d) => (
+                <Pressable
+                  key={d.k}
+                  onPress={() => setDip(d.k)}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: dip === d.k }}
+                  className="flex-row items-center rounded-full px-3 py-2"
+                  style={{ gap: 6, backgroundColor: dip === d.k ? "#2B2A5E" : "#fff", borderWidth: 1, borderColor: "#E2D7C4" }}
+                >
+                  <View style={{ width: 16, height: 16, borderRadius: 8, backgroundColor: d.c, borderWidth: 1.5, borderColor: INK }} />
+                  <Text className="font-body text-sm font-bold" style={{ color: dip === d.k ? "#fff" : INK }}>
+                    {d.label}
+                  </Text>
+                </Pressable>
+              ))}
+            </View>
+            <View style={{ marginTop: 14 }}>
+              <Btn label={busy ? "Dipping…" : items.length ? "Dip it! 🍫" : "Pick a treat first"} onPress={() => void make()} disabled={busy || !items.length} />
+            </View>
+          </Card>
+        </>
       )}
+      {!!msg && <Body center style={{ color: msg.startsWith("Your") ? "#3F6B4C" : RED, fontWeight: "700" }}>{msg}</Body>}
       <Card>
         <Kicker color={RED}>In the pot</Kicker>
         <Body style={{ marginTop: 6 }}>{list.length ? `${list.length} stick${list.length === 1 ? "" : "s"} dipped by you and your friends.` : "Be the first to dip!"}</Body>
