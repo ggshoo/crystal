@@ -524,10 +524,11 @@ async function mySnapshotId(): Promise<string> {
   const me = (await supabase.auth.getUser()).data.user?.id;
   if (!me) return partyStickerId("snapshot");
   const { data } = await supabase.from("party_events")
-    .select("id").eq("party_id", PARTY_ID).eq("user_id", me).eq("kind", "booth_strip")
-    .not("data->frames", "is", null)
-    .order("created_at", { ascending: false }).limit(1).maybeSingle();
-  return data?.id ? `${partyStickerId("snapshot")}:${data.id}` : partyStickerId("snapshot");
+    .select("id, data").eq("party_id", PARTY_ID).eq("user_id", me).eq("kind", "booth_strip")
+    .order("created_at", { ascending: false }).limit(10);
+  // Old strips saved whole frames, new ones save shots (2026-12-20).
+  const strip = (data ?? []).find((row) => row.data && (row.data.frames || row.data.shots));
+  return strip?.id ? `${partyStickerId("snapshot")}:${strip.id}` : partyStickerId("snapshot");
 }
 
 // ─── Fondue sticks (2026-12-19, migration 033) ──────────────────────────────

@@ -32,7 +32,48 @@ export type PhotoPose = Partial<Pick<Grape, "color" | "sticker" | "x" | "y">> & 
 
 export type PhotoFrame = PhotoPose & { friends: PhotoPose[] };
 
-export function readPhotoStrip(data: Record<string, unknown>) {
+/**
+ * A saved strip has to stay under the 2,000-byte limit on party_events.data,
+ * so each grape's look is stored once and every photo keeps only its props
+ * and face (2026-12-20). Older strips stored whole frames; both still read.
+ */
+type Look = Partial<Pick<Grape, "color" | "sticker" | "x" | "y">> & { name?: string };
+type Shot = { p: PhotoPropId[]; e: PhotoExpressionId; f: { p: PhotoPropId[]; e: PhotoExpressionId }[] };
+const lookOf = ({ color, sticker, x, y, name }: PhotoPose): Look => ({
+  ...(color ? { color } : {}),
+  ...(sticker ? { sticker } : {}),
+  ...(x == null ? {} : { x: Math.round(x * 100) / 100 }),
+  ...(y == null ? {} : { y: Math.round(y * 100) / 100 }),
+  ...(name ? { name: name.slice(0, 24) } : {}),
+});
+export function packPhotoStrip(back: string, frames: PhotoFrame[], friendIds: string[]) {
+  const first = frames[0];
+  return {
+    v: 2,
+    back,
+    me: first ? lookOf(first) : {},
+    pals: (first?.friends ?? []).map(lookOf),
+    shots: frames.map((frame): Shot => ({ p: frame.props, e: frame.expression, f: frame.friends.map((f) => ({ p: f.props, e: f.expression })) })),
+    friends: friendIds,
+    photos: frames.length,
+  };
+}
+
+function unpack(data: Record<string, unknown>): Record<string, unknown> {
+  if (data.v !== 2 || !Array.isArray(data.shots)) return data;
+  const me = (data.me ?? {}) as Look;
+  const pals = (Array.isArray(data.pals) ? data.pals : []) as Look[];
+  const frames = (data.shots as Shot[]).map((shot) => ({
+    ...me,
+    props: shot?.p,
+    expression: shot?.e,
+    friends: (Array.isArray(shot?.f) ? shot.f : []).map((f, i) => ({ ...(pals[i] ?? {}), props: f?.p, expression: f?.e })),
+  }));
+  return { back: data.back, frames };
+}
+
+export function readPhotoStrip(raw: Record<string, unknown>) {
+  const data = unpack(raw);
   const { back, frames } = data;
   if (typeof back !== "string" || !/^#[a-f0-9]{6}$/i.test(back) || !Array.isArray(frames) || frames.length !== 4) return null;
   const isPose = (value: unknown): value is PhotoPose => {

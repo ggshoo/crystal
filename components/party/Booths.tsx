@@ -18,7 +18,7 @@ import { fetchAllEntries } from "@/lib/history";
 import { addEvent, donatePoints, donateSticker, donationError, events, fondueToday, getMarketLook, hangOrnament, hasCustomStickerToday, loadParty, makeCustomSticker, makeFondue, makeSoupSticker, myCard, myGifts, myPoints, mySanta, myTrades, openGift, setMarketLook, soupState, treeOrnaments, type PartyEvent, type SantaGift, thankSanta, trade } from "@/lib/party";
 import { CRAFT_BASES } from "@/lib/craftBases";
 import { FONDUE_DIPS, FONDUE_ITEMS, FONDUE_MAX, type FondueDip, type FondueItem, fondueSvg } from "@/lib/fondue";
-import { expressionIntensity, PHOTO_EXPRESSIONS, PHOTO_PROPS, type PhotoExpressionId, type PhotoFrame, type PhotoPropId } from "@/lib/photoStrip";
+import { expressionIntensity, packPhotoStrip, PHOTO_EXPRESSIONS, PHOTO_PROPS, type PhotoExpressionId, type PhotoFrame, type PhotoPropId } from "@/lib/photoStrip";
 import { PARTY_STICKER } from "@/lib/partyArt";
 import { COCOA_SHOP } from "@/lib/partyEconomy";
 import { setQuiet } from "@/lib/partySound";
@@ -710,7 +710,7 @@ export function StickerBooth() {
     setSaveError(false);
     try {
       if (saveStage === "capture") {
-        const saved = await addEvent(me.id, "booth_strip", "booth", null, { back, frames, friends: friendIds, photos: frames.length });
+        const saved = await addEvent(me.id, "booth_strip", "booth", null, packPhotoStrip(back, frames, friendIds));
         if (!saved) {
           setSaveError(true);
           return;
