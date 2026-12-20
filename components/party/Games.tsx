@@ -278,7 +278,7 @@ export function TriviaTent() {
   };
   const cur = qs[q];
   return (
-    <BoothShell booth="trivia" line={`Get ${TRIVIA_STICKER_AT} of ${TRIVIA_PER_GAME} right for the Trivia Star!`}>
+    <BoothShell booth="trivia" line="Welcome to the Trivia Tent!">
       {got && <EarnedSticker slot="trivia" />}
       {level && cur ? (
         <Card>
@@ -324,23 +324,7 @@ export function TriviaTent() {
             <Btn label="Hard" color={RED} onPress={() => begin("hard")} />
           </View>
           <PlayFee points={points} />
-          <Body style={{ marginTop: 8, fontSize: 13, color: SUB }}>{TRIVIA_PER_GAME} questions a game. Easy gives 20 seconds a question, Hard 12.</Body>
-        </Card>
-      )}
-      {!level && (
-        <Card>
-          <Kicker color={RED}>What you can earn</Kicker>
-          <View className="mt-3 flex-row" style={{ gap: 8 }}>
-            <View className="flex-1 rounded-2xl px-3 py-3" style={{ backgroundColor: "#E5F0E6" }}>
-              <Text className="font-body text-sm font-extrabold" style={{ color: "#3F6B4C" }}>Easy</Text>
-              <Text className="mt-1 font-body text-xs font-bold" style={{ color: INK }}>+{PARTY_ECONOMY.triviaEasyPerAnswer} points per correct answer</Text>
-            </View>
-            <View className="flex-1 rounded-2xl px-3 py-3" style={{ backgroundColor: "#F8E1DE" }}>
-              <Text className="font-body text-sm font-extrabold" style={{ color: RED }}>Hard</Text>
-              <Text className="mt-1 font-body text-xs font-bold" style={{ color: INK }}>+{PARTY_ECONOMY.triviaHardPerAnswer} points per correct answer</Text>
-            </View>
-          </View>
-          <Body style={{ marginTop: 10, fontSize: 13, color: SUB }}>⭐ Sticker: {TRIVIA_STICKER_AT} of {TRIVIA_PER_GAME} right, either level.</Body>
+          <Body center style={{ marginTop: 4, fontSize: 13, color: SUB }}>⭐ Sticker: {TRIVIA_STICKER_AT} of {TRIVIA_PER_GAME} right · ⏱ Easy 20s, Hard 12s</Body>
         </Card>
       )}
       {done && <ResultCard title={done.right < 0 ? `You need ${PARTY_ECONOMY.triviaEntry} points to play` : done.right >= TRIVIA_STICKER_AT ? `${done.right} of ${qs.length} right!` : `${done.right} of ${qs.length} right. Get ${TRIVIA_STICKER_AT} for the sticker!`} pointsEarned={done.pts} onAgain={() => setDone(null)} />}

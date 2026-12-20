@@ -168,10 +168,7 @@ const HOW_TO: Partial<Record<Booth, string[]>> = {
     "Same grape color? They stay. Match them all before the clock runs out.",
     "Each match costs 10 points. The faster you finish, the more you earn.",
   ],
-  trivia: [
-    "Pick Easy or Hard. Each game costs 10 points.",
-    "Answer 10 questions. Right answers earn 5 points on Easy, 10 on Hard.",
-  ],
+  trivia: ["Pick Easy or Hard.", "Get 8 of 10 right for the Trivia Star!"],
   gifts: ["Pick an ornament and hang it on the tree.", "Then open your gift!"],
   santa: ["Tap Open to see your gift and the note.", "Then say thank you to your Secret Santa."],
   soup: [
