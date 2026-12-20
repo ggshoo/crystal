@@ -57,7 +57,7 @@ export default function WrapScreen() {
     return (
       <PartyScreen>
         <Card>
-          <Body>You'll draw a friend for Secret Santa once 3 friends say yes.</Body>
+          <Body>Secret Santa names are drawn on Wed, Dec 23, once 2 friends say yes.</Body>
         </Card>
       </PartyScreen>
     );

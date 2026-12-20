@@ -16,6 +16,8 @@ import {
   boothDay,
   boothOpen,
   CARD_SLOTS,
+  fmtDay,
+  FRIENDS_NEEDED,
   getMarketLook,
   guests,
   type Guest,
@@ -32,12 +34,13 @@ import { PARTY_ICON, PARTY_ICON_GREY } from "@/lib/partyArt";
 import { PARTY_ECONOMY } from "@/lib/partyEconomy";
 import { GLUHWEIN_COST, gluhweinPassed } from "@/lib/gluhwein";
 import { isSoundOn, setQuiet, setSoundOn, startPartySound } from "@/lib/partySound";
+import { shareInvite } from "@/lib/share";
 import { useAuthStore } from "@/store/useAuthStore";
 
 const dayName = (n: number) => (n === 2 ? "Sunday" : n === 3 ? "Monday" : `day ${n}`);
 
 /**
- * Crystal — the party (2026-12-16). Doors: you said yes, 3 friends said yes,
+ * Crystal — the party (2026-12-16). Doors: you said yes, 2 friends said yes (3 of you, 2026-12-20),
  * and you checked in today. First visit: a short movie, then the Mayor gives
  * you your party card and your map. Then the map: two plazas you flip between.
  */
@@ -118,17 +121,20 @@ export default function PartyHome() {
     if (st.phase === "after") return <Closed text="The party's over. See who won!" action={() => router.replace("/party/finale")} actionLabel="Watch the finale" />;
     return <Closed text={st.phase === "invite" ? "The doors aren't open yet. See you Saturday, Dec 26!" : "This party has ended."} />;
   }
-  if (friends < 3 && !admin) {
+  if (friends < FRIENDS_NEEDED && !admin) {
     return (
       <PartyScreen backLabel="← Home" back={() => router.replace("/")}>
         <Card style={{ marginTop: 20 }}>
           <Kicker color={RED}>Almost there</Kicker>
-          <Body style={{ marginTop: 6 }}>The party opens for you once 3 friends say yes.</Body>
+          <Body style={{ marginTop: 6 }}>The party opens for you once 2 friends say yes. Remind friends who haven't, or send your link to someone new.</Body>
           <View style={{ marginTop: 12 }}>
             <FriendBar have={friends} />
           </View>
           <View style={{ marginTop: 14 }}>
-            <Btn label="Invite friends" onPress={() => router.push("/party/forward")} />
+            <Btn label="Invite or remind friends" onPress={() => router.push("/party/forward")} />
+          </View>
+          <View style={{ marginTop: 10 }}>
+            <Btn label="Share a link 🔗" color="#fff" text={INK} onPress={() => void shareInvite(user.id, { name: st.party.name, dates: `${fmtDay(st.party.starts_on)} to ${fmtDay(st.party.ends_on)}` })} />
           </View>
         </Card>
       </PartyScreen>

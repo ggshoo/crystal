@@ -6,6 +6,7 @@ import { GlassCard } from "@/components/Glass";
 import { Scene } from "@/components/Scene";
 import { Sticker } from "@/components/Sticker";
 import { currentScene } from "@/lib/scene";
+import { loadParty } from "@/lib/party";
 import { inviteName, sendFriendRequest } from "@/lib/social";
 import { useAuthStore } from "@/store/useAuthStore";
 
@@ -17,11 +18,17 @@ export default function Invite() {
   const scene = currentScene();
   const [name, setName] = useState<string | null | undefined>(undefined);
   const [result, setResult] = useState<string | null>(null);
+  const [party, setParty] = useState(false);
 
   useEffect(() => {
     if (!id) return;
     inviteName(id).then(setName);
   }, [id]);
+  // A party is on: after becoming friends, point them to the invitation (2026-12-20).
+  useEffect(() => {
+    if (!user || !user.email) return;
+    void loadParty().then((s) => setParty(!!s && (s.phase === "invite" || s.phase === "open")));
+  }, [user]);
 
   const self = user?.id === id;
   const isGuest = !!user && !user.email;
@@ -59,13 +66,20 @@ export default function Invite() {
                   </Pressable>
                 </>
               ) : result ? (
-                <Text className="mb-4 text-center font-body text-base font-bold" style={{ color: scene.ink }}>
-                  {result === "accepted" || result === "already_friends"
-                    ? "You're friends now!"
-                    : result === "requested"
-                      ? "Friend request sent!"
-                      : "That didn't work. Please try again."}
-                </Text>
+                <>
+                  <Text className="mb-4 text-center font-body text-base font-bold" style={{ color: scene.ink }}>
+                    {result === "accepted" || result === "already_friends"
+                      ? "You're friends now!"
+                      : result === "requested"
+                        ? "Friend request sent!"
+                        : "That didn't work. Please try again."}
+                  </Text>
+                  {party && result !== "error" && (
+                    <Pressable onPress={() => router.replace("/party/invite")} className="mb-2 rounded-full px-7 py-3 hover:scale-105" style={{ backgroundColor: "#B5443A" }}>
+                      <Text className="font-body text-base font-bold text-white">See the party invitation 🎄</Text>
+                    </Pressable>
+                  )}
+                </>
               ) : (
                 <Pressable onPress={add} className="rounded-full px-7 py-3 hover:scale-105" style={{ backgroundColor: "#8E5CB8" }}>
                   <Text className="font-body text-base font-bold text-white">Add as friend</Text>

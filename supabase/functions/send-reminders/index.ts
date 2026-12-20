@@ -213,7 +213,10 @@ function pick(s: ReturnType<typeof streakOf>) {
 // ─── Sticker Party emails (2026-12-16) ──────────────────────────────────────
 // A party email takes the place of that day's 3 PM reminder, so it's still one
 // email a day at most. Nothing goes out for the party on Dec 24 or 25.
-type Party = { id: string; name: string; invite_on: string; wrap_by: string; starts_on: string; ends_on: string; launched_at: string | null };
+type Party = { id: string; name: string; invite_on: string; wrap_by: string; santa_on?: string | null; starts_on: string; ends_on: string; launched_at: string | null };
+/** Friends who must say yes before you get in: 3 people with you (2026-12-20). */
+const FRIENDS_NEEDED = 2;
+const fmtDate = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" });
 type PartyMail = { subject: string; extra: string; button: string; path: string; kind: string };
 
 function partyEmail(name: string | null, m: PartyMail, unsub: string | null) {
@@ -232,7 +235,7 @@ function partyEmail(name: string | null, m: PartyMail, unsub: string | null) {
 }
 
 async function currentParty(): Promise<Party | null> {
-  const { data } = await SB.from("parties").select("id, name, invite_on, wrap_by, starts_on, ends_on, launched_at").not("launched_at", "is", null).order("starts_on", { ascending: false }).limit(1);
+  const { data } = await SB.from("parties").select("*").not("launched_at", "is", null).order("starts_on", { ascending: false }).limit(1);
   return ((data ?? [])[0] as Party) ?? null;
 }
 
@@ -242,7 +245,7 @@ async function friendIds(userId: string): Promise<string[]> {
 }
 
 /** The party email for this person today, or null. */
-async function partyMailFor(party: Party, userId: string, today: string, checkedInToday: boolean): Promise<{ mail: PartyMail; santa?: boolean } | null> {
+async function partyMailFor(party: Party, userId: string, today: string, checkedInToday: boolean): Promise<{ mail: PartyMail; santa?: boolean; invites?: string[] } | null> {
   if (today.endsWith("-12-24") || today.endsWith("-12-25")) return null;
   if (today < party.invite_on || today > party.ends_on) return null;
   const { data: g } = await SB.from("party_guests").select("user_id, santa_emailed_at").eq("party_id", party.id);
@@ -260,12 +263,53 @@ async function partyMailFor(party: Party, userId: string, today: string, checked
     const n = await names(going);
     return { mail: { subject: "You're invited to The Christmas Sticker Party", extra: `${dates}. Games, giggles, gifts, and glühwein. Come and see.${n.length ? `<br>${joinNames(n)} ${n.length === 1 ? "is" : "are"} already going.` : ""}`, button: "Open invitation", path: "/party/invite", kind: "party_invite" } };
   }
+  // A friend invited or reminded me in the app (2026-12-20): one email per
+  // invite or reminder, from the last day and a half.
+  if (!me && today < party.ends_on) {
+    const since = new Date(Date.now() - 36 * 3600_000).toISOString();
+    const { data: inv } = await SB.from("party_invites").select("id, from_user, message, created_at, reminded_at, emailed_at").eq("party_id", party.id).eq("to_user", userId);
+    const fresh = ((inv ?? []) as { id: string; from_user: string; message: string | null; created_at: string; reminded_at: string | null; emailed_at: string | null }[])
+      .filter((i) => {
+        const at = i.reminded_at && i.reminded_at > i.created_at ? i.reminded_at : i.created_at;
+        return at >= since && (!i.emailed_at || i.emailed_at < at);
+      })
+      .sort((a, b) => (b.reminded_at ?? b.created_at).localeCompare(a.reminded_at ?? a.created_at));
+    if (fresh.length) {
+      const n = await names([...new Set(fresh.map((i) => i.from_user))]);
+      const top = fresh[0];
+      const said = top.message ? ` ${n[0] ?? "A friend"} says: "${esc(top.message)}"` : "";
+      return {
+        mail: { subject: `${joinNames(n)} ${n.length === 1 ? "wants" : "want"} you at the party`, extra: `${joinNames(n)} invited you to the Christmas Sticker Party in Crystal, ${dates}.${said} It takes 3 friends together to get in, so your yes helps.`, button: "See the invitation", path: "/party/invite", kind: "party_invited" },
+        invites: fresh.map((i) => i.id),
+      };
+    }
+  }
   if (today === addDay(party.invite_on, 2) && !me && going.length) {
     const n = await names(going);
-    return { mail: { subject: `${joinNames(n)} ${n.length === 1 ? "is" : "are"} going. Are you?`, extra: `The Christmas Sticker Party opens ${dates}. It needs 3 friends to say yes.`, button: "Open invitation", path: "/party/invite", kind: "party_nudge" } };
+    return { mail: { subject: `${joinNames(n)} ${n.length === 1 ? "is" : "are"} going. Are you?`, extra: `They said yes to the Christmas Sticker Party in Crystal, ${dates}. It takes 3 friends together to get in, so I hope you'll come too.`, button: "See the invitation", path: "/party/invite", kind: "party_nudge" } };
   }
-  if (me && !me.santa_emailed_at && going.length >= 3 && today < party.starts_on) {
-    return { mail: { subject: "You drew a friend for Secret Santa", extra: `3 friends are going, so the swap is on. Wrap a sticker and add a note by Wed, Dec 23.`, button: "Wrap a gift", path: "/party/wrap", kind: "party_santa" }, santa: true };
+  // Secret Santa is drawn on santa_on (Dec 23), not before (2026-12-20).
+  const santaOn = party.santa_on ?? party.wrap_by;
+  if (me && !me.santa_emailed_at && going.length >= FRIENDS_NEEDED && today >= santaOn && today < party.starts_on) {
+    return { mail: { subject: "Secret Santa names are drawn", extra: `Enough friends said yes, so the Secret Santa swap is on. See who you drew, then pick a sticker to wrap for them and add a short note by ${fmtDate(party.wrap_by)}.`, button: "See who you drew", path: "/party/wrap", kind: "party_santa" }, santa: true };
+  }
+  // Said yes but not enough friends going yet (2026-12-20): a nudge to invite
+  // or remind friends, a few times before and during the party.
+  const shortDays = [addDay(party.invite_on, 2), addDay(party.invite_on, 4), party.starts_on, addDay(party.starts_on, 1)];
+  if (me && going.length < FRIENDS_NEEDED && shortDays.includes(today)) {
+    const need = FRIENDS_NEEDED - going.length;
+    const n = await names(going);
+    const have = n.length ? ` ${joinNames(n)} said yes, so you're close.` : "";
+    const open = today >= party.starts_on;
+    return {
+      mail: {
+        subject: need === 1 ? "One more friend and you're in" : "Two more friends and you're in",
+        extra: `${open ? "The Christmas Sticker Party is open" : `You said yes to the Christmas Sticker Party, ${dates}`}. You get in once 2 friends say yes.${have} Remind friends who haven't said yes, or send your Crystal link to someone new.`,
+        button: "Invite friends",
+        path: "/party/forward",
+        kind: "party_short",
+      },
+    };
   }
   if (me && today === party.starts_on && !checkedInToday) {
     return { mail: { subject: "The party's open. Check in to walk in.", extra: "Your friends are at The Christmas Sticker Party. Check in today, then walk right in.", button: "Check in", path: "/", kind: "party_open" } };
@@ -278,11 +322,13 @@ async function partyMailFor(party: Party, userId: string, today: string, checked
 }
 
 const PARTY_SAMPLES: PartyMail[] = [
-  { subject: "You're invited to The Christmas Sticker Party", extra: "Sat, Dec 26 to Mon, Dec 28. Games, giggles, gifts, and glühwein. Come and see.<br>Ana and Sam are already going.", button: "Open invitation", path: "/party/invite", kind: "party_invite" },
-  { subject: "Ana and Sam are going. Are you?", extra: "The Christmas Sticker Party opens Sat, Dec 26 to Mon, Dec 28. It needs 3 friends to say yes.", button: "Open invitation", path: "/party/invite", kind: "party_nudge" },
-  { subject: "You drew a friend for Secret Santa", extra: "3 friends are going, so the swap is on. Wrap a sticker and add a note by Wed, Dec 23.", button: "Wrap a gift", path: "/party/wrap", kind: "party_santa" },
-  { subject: "The party's open. Check in to walk in.", extra: "Your friends are at The Christmas Sticker Party. Check in today, then walk right in.", button: "Check in", path: "/", kind: "party_open" },
-  { subject: "Last day: your party card is 7 of 9", extra: "2 more booths just opened. Points and the card close at midnight, your time.", button: "Back to the party", path: "/party", kind: "party_last" },
+  { subject: "Come to my Christmas sticker party?", extra: "I'm hosting a Christmas Sticker Party in Crystal, Sat, Dec 26 to Mon, Dec 28. There are games, gifts and a Secret Santa swap. Ana and Sam are already going.", button: "See the invitation", path: "/party/invite", kind: "party_invite" },
+  { subject: "Ana wants you at the party", extra: 'Ana invited you to the Christmas Sticker Party in Crystal, Sat, Dec 26 to Mon, Dec 28. Ana says: "Come join me at The Christmas Sticker Party! I\'ll be there!" It takes 3 friends together to get in, so your yes helps.', button: "See the invitation", path: "/party/invite", kind: "party_invited" },
+  { subject: "Ana and Sam are going. Are you?", extra: "They said yes to the Christmas Sticker Party in Crystal, Sat, Dec 26 to Mon, Dec 28. It takes 3 friends together to get in, so I hope you'll come too.", button: "See the invitation", path: "/party/invite", kind: "party_nudge" },
+  { subject: "One more friend and you're in", extra: "You said yes to the Christmas Sticker Party, Sat, Dec 26 to Mon, Dec 28. You get in once 2 friends say yes. Ana said yes, so you're close. Remind friends who haven't said yes, or send your Crystal link to someone new.", button: "Invite friends", path: "/party/forward", kind: "party_short" },
+  { subject: "Secret Santa names are drawn", extra: "Enough friends said yes, so the Secret Santa swap is on. See who you drew, then pick a sticker to wrap for them and add a short note by Sat, Dec 26.", button: "See who you drew", path: "/party/wrap", kind: "party_santa" },
+  { subject: "The party's open", extra: "The Christmas Sticker Party is open today. Check in first, then walk right in. Your friends are already there.", button: "Check in", path: "/", kind: "party_open" },
+  { subject: "Last day of the party", extra: "Today is the last day. Your party card is 7 of 9. Fondue just opened, and points and the card close at midnight, your time.", button: "Back to the party", path: "/party", kind: "party_last" },
 ];
 
 Deno.serve(async (req) => {
@@ -390,6 +436,7 @@ Deno.serve(async (req) => {
         sent++;
         await SB.from("profiles").update({ reminder_sent_on: today }).eq("id", p.id);
         if (pm.santa) await SB.from("party_guests").update({ santa_emailed_at: new Date().toISOString() }).eq("party_id", party!.id).eq("user_id", p.id);
+        if (pm.invites?.length) await SB.from("party_invites").update({ emailed_at: new Date().toISOString() }).in("id", pm.invites);
       }
       continue;
     }

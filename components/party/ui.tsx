@@ -219,8 +219,8 @@ export const Bubble = ({ children }: { children: ReactNode }) => (
   </View>
 );
 
-/** Progress toward the 3 friends a party needs. */
-export function FriendBar({ have, need = 3 }: { have: number; need?: number }) {
+/** Progress toward the friends a party needs (2, so 3 people with you). */
+export function FriendBar({ have, need = 2 }: { have: number; need?: number }) {
   return (
     <View>
       <View className="flex-row" style={{ gap: 6 }}>
@@ -229,7 +229,7 @@ export function FriendBar({ have, need = 3 }: { have: number; need?: number }) {
         ))}
       </View>
       <Text className="mt-2 font-body text-[13px] font-bold" style={{ color: have >= need ? "#3F6B4C" : SUB }}>
-        {have >= need ? `${have} friends are going. The party is on!` : `${have} of ${need} friends are going.`}
+        {have >= need ? `${have} friend${have === 1 ? " is" : "s are"} going. You're in!` : `${have} of ${need} friends going.`}
       </Text>
     </View>
   );
