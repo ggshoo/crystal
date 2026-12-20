@@ -28,9 +28,9 @@ export function PlayFee({ points, short, cost = PARTY_ECONOMY.gameEntry }: { poi
   return (
     <View style={{ marginTop: 8, gap: 8 }}>
       <Body center style={{ color: low ? RED : SUB, fontWeight: "700" }}>
-        {low ? `You need ${cost} points. You have ${points}.` : points === null ? "" : `You have ${points} points.`}
+        {low ? `Costs ${cost} points. You have ${points}.` : points === null ? `Costs ${cost} points.` : `Costs ${cost} points. You have ${points}.`}
       </Body>
-      {low && !short && <Btn label={`Get ${PARTY_ECONOMY.stickerDonationPoints} points at the Soup Kitchen 🍲`} color="#fff" text="#2A1E30" onPress={() => router.push("/party/b/soup")} />}
+      {low && !short && <Btn label={`Get ${PARTY_ECONOMY.stickerDonationPoints} points 🍲`} color="#fff" text="#2A1E30" onPress={() => router.push("/party/b/soup")} />}
     </View>
   );
 }
@@ -48,7 +48,7 @@ export const POINTS_RULE: Partial<Record<Booth, { earn: string; more: string }>>
   },
   cheese: {
     earn: `${E.raclettePerOrder} points for every order you serve, up to ${E.racletteRunCap} a run`,
-    more: `Costs ${E.gameEntry} points to play. In the kitchen, each order scores 10 and a wrong plate takes 10 off. Serve 10 orders in one run for the sticker.`,
+    more: `Costs ${E.gameEntry} points to play. A wrong plate takes one order off. Serve 10 orders in one run for the sticker.`,
   },
   match: {
     earn: `${E.matchFinish} points for finishing, +1 for every 2 seconds left`,

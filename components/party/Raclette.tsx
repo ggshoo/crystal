@@ -5,7 +5,7 @@ import Svg, { Circle, Ellipse, G, Path, Rect } from "react-native-svg";
 import { BoothShell, EarnedSticker, useEarn } from "@/components/party/BoothShell";
 import { Leaderboard, ResultCard } from "@/components/party/Games";
 import { PlayFee, usePoints } from "@/components/party/PlayFee";
-import { Body, Btn, Card, Info, INK, Kicker, RED, SUB } from "@/components/party/ui";
+import { Body, Btn, Card, INK, Kicker, RED, SUB } from "@/components/party/ui";
 import { WearingGrape } from "@/components/WearingGrape";
 import { type Grape, myGrape } from "@/lib/grape";
 import { PARTY_ECONOMY } from "@/lib/partyEconomy";
@@ -25,12 +25,13 @@ import { useAuthStore } from "@/store/useAuthStore";
  *                          then raclette
  * The base goes first and the raclette goes last. The wheel melts under the
  * heater, and you can only scrape it once it has melted again.
- * Scores go to the server as the "cheese" game (3 points an order, up to 60).
+ * Scores go to the server as the "cheese" game.
  *
- * Scoring (2026-12-19): each order served is worth 10 points; serving a plate
- * nobody ordered, or one that isn't finished, costs 10 points and flashes red.
- * The server gets the net orders (served minus wrong). The sticker needs 10
- * net orders in one run, which is 100 points.
+ * Scoring (2026-12-20): the game only counts orders. Each order served is +1;
+ * serving a plate nobody ordered, or one that isn't finished, is −1 and
+ * flashes red. The server gets the net orders and pays 2 ⭐ points each, up
+ * to 30 a run (migration 040). The sticker needs 10 net orders in one run.
+ * The old "kitchen pts" (10 an order) are gone: they looked like real points.
  */
 
 // "raw" (2026-12-19): cheese scraped before it melted. No dish uses it, so a
@@ -54,7 +55,10 @@ const PART: Record<Part, { label: string; icon: string }> = {
 };
 const BASES: Part[] = ["potatoes", "baguette", "flatbread"];
 const SECONDS = 60;
-const MELT_MS = 1300;
+// Melt while you prep (2026-12-20): after each scrape the wheel takes 4 s to
+// melt again, so you build the next plate meanwhile. It was 1.3 s, which felt
+// instant. Tapping early just says "Still melting"; no more raw cheese.
+const MELT_MS = 4000;
 
 const pick = (): Dish => {
   const r = Math.random();
@@ -71,8 +75,8 @@ const GRID: Station[][] = [
   // The plate shows only at the top now (2026-12-19), so the hatch takes two cells.
   ["bin", "serve", "serve"],
 ];
-const ORDER_PTS = 10;
-const WRONG_PTS = 10;
+const PER = PARTY_ECONOMY.raclettePerOrder;
+const CAP = PARTY_ECONOMY.racletteRunCap;
 const STICKER_ORDERS = 10;
 const LIFE: Record<Dish, number> = { potatoes: 22000, baguette: 22000, flamm: 32000 };
 const SPAWN_MS = 6500;
@@ -92,7 +96,7 @@ export function Raclette() {
   const [wrong, setWrong] = useState(0);
   const wrongRef = useRef(0);
   const flash = useRef(new Animated.Value(0)).current;
-  const [pop, setPop] = useState<{ text: string; good: boolean }>({ text: "+10", good: true });
+  const [pop, setPop] = useState<{ text: string; good: boolean }>({ text: "+1", good: true });
   const [tickets, setTickets] = useState<Ticket[]>([]);
   const [now, setNow] = useState(Date.now());
   const [plate, setPlate] = useState<Part[]>([]);
@@ -243,13 +247,13 @@ export function Raclette() {
         wrongRef.current += 1;
         setWrong(wrongRef.current);
         setPlate([]);
-        setPop({ text: `−${WRONG_PTS}`, good: false });
+        setPop({ text: "−1", good: false });
         plus.setValue(0);
         Animated.timing(plus, { toValue: 1, duration: 900, useNativeDriver: true }).start();
         flash.setValue(1);
         Animated.timing(flash, { toValue: 0, duration: 700, easing: Easing.out(Easing.quad), useNativeDriver: false }).start();
         return say(
-          plate.includes("raw") ? `−${WRONG_PTS} pts: raw cheese! Bin plates like that.` : finished ? `−${WRONG_PTS} pts: nobody ordered that` : `−${WRONG_PTS} pts: that plate wasn't finished`,
+          plate.includes("raw") ? "−1 order: raw cheese! Bin plates like that." : finished ? "−1 order: nobody ordered that" : "−1 order: that plate wasn't finished",
           false
         );
       }
@@ -257,10 +261,10 @@ export function Raclette() {
       servedRef.current += 1;
       setServed(servedRef.current);
       setPlate([]);
-      setPop({ text: `+${ORDER_PTS}`, good: true });
+      setPop({ text: "+1", good: true });
       plus.setValue(0);
       Animated.timing(plus, { toValue: 1, duration: 700, useNativeDriver: true }).start();
-      return say(`+${ORDER_PTS} pts: ${DISH[d!].name}`, true);
+      return say(`Served: ${DISH[d!].name}`, true);
     }
     const p = s as Part;
     if (BASES.includes(p)) {
@@ -276,13 +280,8 @@ export function Raclette() {
     // Raclette
     if (plate.includes("raclette") || plate.includes("raw")) return say("Already has cheese", false);
     if (plate[0] === "flatbread" && !(plate.includes("meat") && plate.includes("jam"))) return say("Meat and jam first", false);
+    if (!melted) return say("Still melting… prep the next base meanwhile", false);
     remelt();
-    // Too soon (2026-12-19): it still scrapes, but the cheese is raw. No points
-    // lost yet; serving it would cost 10, so the bin is the way out.
-    if (!melted) {
-      setPlate([...plate, "raw"]);
-      return say("Raw cheese! It wasn't melted. Bin this plate.", false);
-    }
     setPlate([...plate, "raclette"]);
   };
 
@@ -330,7 +329,7 @@ export function Raclette() {
   const hatch = spot(2, 2);
 
   return (
-    <BoothShell booth="cheese" line="Raclette Rush! Fill each order before its ticket runs out. Grab a base from a crate, add toppings, scrape the raclette, then serve it at the hatch.">
+    <BoothShell booth="cheese" line="Welcome to Raclette Rush! You're the chef for one minute.">
       {got && <EarnedSticker slot="cheese" />}
       <Card style={{ padding: 12 }}>
         <View className="flex-row items-center justify-between" style={{ paddingHorizontal: 4 }}>
@@ -342,10 +341,10 @@ export function Raclette() {
               className="font-body text-base font-extrabold"
               style={{ color: flash.interpolate({ inputRange: [0, 1], outputRange: [INK, RED] }) as unknown as string }}
             >
-              🧀 {(served - wrong) * ORDER_PTS} kitchen pts
+              🧀 {Math.max(0, served - wrong)} served  ·  ⭐ {Math.min(CAP, Math.max(0, served - wrong) * PER)}
             </Animated.Text>
             <Text className="font-body text-xs font-bold" style={{ color: SUB }}>
-              {served >= STICKER_ORDERS + wrong ? "Sticker unlocked!" : `${Math.max(0, served - wrong)} of ${STICKER_ORDERS} orders for the sticker`}
+              {served >= STICKER_ORDERS + wrong ? "Sticker unlocked!" : `${STICKER_ORDERS} for the sticker`}
               {wrong ? `  ·  ✗ ${wrong} wrong` : ""}
               {missed ? `  ·  ${missed} missed` : ""}
             </Text>
@@ -385,7 +384,7 @@ export function Raclette() {
                     ? "Add meat and jam, then raclette."
                     : plate.includes("raw")
                       ? "Raw cheese! Put this plate in the bin."
-                      : "Scrape the raclette on top."}
+                      : melted ? "Scrape the cheese on top." : "Cheese is melting. Almost!"}
             </Text>
           </View>
         </View>
@@ -464,12 +463,12 @@ export function Raclette() {
         </View>
 
         <Text className="mt-2 min-h-[20px] text-center font-body text-sm font-extrabold" style={{ color: note ? (note.good ? "#3F6B4C" : RED) : SUB }}>
-          {note?.text ?? (playing ? (ready ? "Ready! Tap the hatch to serve." : Platform.OS === "web" ? "Tap a station, or use the arrow keys and Space." : "Tap a station to work it.") : Platform.OS === "web" ? "Base first, raclette last. Arrows walk, Space works." : "Base first, raclette last.")}
+          {note?.text ?? (playing ? (ready ? "Ready! Tap the hatch to serve." : Platform.OS === "web" ? "Tap a station, or use the arrow keys and Space." : "Tap a station to work it.") : Platform.OS === "web" ? "Base first, cheese last. Arrows walk, Space works." : "Base first, cheese last.")}
         </Text>
 
         {!playing && (
           <View style={{ marginTop: 10 }}>
-            <Btn label={`${over ? "Play Raclette Rush again" : "Start Raclette Rush (1 minute)"} · ${PARTY_ECONOMY.gameEntry} points`} onPress={() => void start()} />
+            {!over && <Btn label="Play" onPress={() => void start()} />}
             <PlayFee points={points} />
           </View>
         )}
@@ -483,24 +482,21 @@ export function Raclette() {
               <Text style={{ fontWeight: "800" }}>{DISH[d].name}</Text>: {DISH[d].parts.map((p) => PART[p].label.toLowerCase()).join(", ")}
             </Body>
           ))}
-          <Info label="Tips" style={{ marginTop: 10 }}>
-            {`Each order scores ${ORDER_PTS} kitchen points; a wrong or unfinished plate takes ${WRONG_PTS} off. Serve ${STICKER_ORDERS} orders in one run for the sticker. Meat and jam go on in either order. Wait for the cheese to melt: scrape too soon and it's raw, so bin that plate.`}
-          </Info>
         </Card>
       )}
 
       {over && (
         <ResultCard
-          title={`🧀 ${Math.max(0, over.n - over.wrong) * ORDER_PTS} kitchen points`}
+          title={`🧀 ${Math.max(0, over.n - over.wrong)} orders served`}
           sub={[
-            `${over.n} served${over.wrong ? `, ${over.wrong} wrong (−${over.wrong * WRONG_PTS})` : ""}${over.missed ? `, ${over.missed} ran out of time` : ""}.`,
-            over.n - over.wrong >= STICKER_ORDERS ? "That's 10 orders: the raclette sticker is yours!" : `Serve ${STICKER_ORDERS} orders in one run (100 points) to earn the sticker.`,
+            `${over.n} served${over.wrong ? `, ${over.wrong} wrong (−${over.wrong})` : ""}${over.missed ? `, ${over.missed} ran out of time` : ""}.`,
+            over.n - over.wrong >= STICKER_ORDERS ? "That's 10 orders: the raclette sticker is yours!" : `Serve ${STICKER_ORDERS} orders in one run for the sticker.`,
           ].join(" ")}
           pointsEarned={over.pts}
           onAgain={() => void start()}
         />
       )}
-      <Leaderboard game="cheese" unit={(n) => `${n * ORDER_PTS} pts`} refreshKey={key} />
+      <Leaderboard game="cheese" unit={(n) => `${n} orders`} refreshKey={key} />
     </BoothShell>
   );
 }
@@ -522,14 +518,16 @@ function TicketCard({ t, now, width }: { t: Ticket; now: number; width: number }
         backgroundColor: "#FFFDF7",
         borderWidth: 2.5,
         borderColor: urgent ? RED : INK,
-        padding: 5,
+        padding: width < 90 ? 3 : 5,
         transform: [{ translateX: slide.interpolate({ inputRange: [0, 1], outputRange: [120, 0] }) }, { rotate: urgent ? `${Math.sin(now / 60) * 3}deg` : "0deg" }],
       }}
     >
       <View style={{ height: 6, borderRadius: 3, backgroundColor: "#EFE6D6", overflow: "hidden" }}>
         <View style={{ height: "100%", width: `${leftFrac * 100}%`, backgroundColor: color }} />
       </View>
-      <Text className="mt-1 text-center font-body text-[10px] font-extrabold" style={{ color: INK }} numberOfLines={1}>
+      {/* "Flammkuchen" was cut off on phones (2026-12-20): smaller type on
+          narrow tickets, and it shrinks to fit on iOS and Android. */}
+      <Text className="mt-1 text-center font-body font-extrabold" style={{ color: INK, fontSize: width < 90 ? 9 : 10 }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
         {SHORT[t.dish]}
       </Text>
       <View className="mt-0.5 flex-row flex-wrap justify-center">
@@ -590,7 +588,7 @@ function StationTile({
   };
   const crate = s !== "bin" && s !== "serve" && s !== "raclette";
   const fill = s === "serve" ? (ready ? "#7FB77E" : "#4E7E5C") : s === "bin" ? "#5E5A66" : s === "raclette" ? "#B07A4A" : "#B07A4A";
-  const label = s === "serve" ? "Serve here" : s === "bin" ? "Bin" : s === "raclette" ? (melted ? "Scrape now!" : "Melting…") : PART[s as Part].label;
+  const label = s === "serve" ? "Serve" : s === "bin" ? "Bin" : s === "raclette" ? (melted ? "Scrape!" : "Melting…") : PART[s as Part].label;
   return (
     <Animated.View style={{ position: "absolute", left: x, top: y, width: wide ?? size, height: size, transform: [{ scale: bump.interpolate({ inputRange: [0, 1], outputRange: [1, 0.9] }) }] }}>
       <Pressable

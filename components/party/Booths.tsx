@@ -72,7 +72,7 @@ export function GiftTree() {
             <View className="mt-3 flex-row flex-wrap" style={{ gap: 8 }}>
               {ORNAMENTS.map(([id, icon]) => <Pressable key={id} onPress={() => setSelected(id)} className="items-center justify-center rounded-2xl" style={{ width: 58, height: 58, backgroundColor: selected === id ? "#FFF3DD" : "#fff", borderWidth: 2, borderColor: selected === id ? GOLD : "#EFE6D6" }}><Text style={{ fontSize: 28 }}>{icon}</Text></Pressable>)}
             </View>
-            <View style={{ marginTop: 12 }}><Btn label={selected ? "Hang my ornament" : "Choose an ornament"} onPress={() => void hang()} disabled={!selected} /></View>
+            <View style={{ marginTop: 12 }}><Btn label="Hang it" onPress={() => void hang()} disabled={!selected} /></View>
           </Card>
           <Card>
             <Kicker color={RED}>The community tree</Kicker>
@@ -165,6 +165,7 @@ function ForAFriend({
   kind,
   slot,
   verb,
+  btn,
   done,
   extra,
   quiet,
@@ -176,6 +177,8 @@ function ForAFriend({
   kind: string;
   slot: string;
   verb: string;
+  /** A short button label (2026-12-20). Defaults to verb. */
+  btn?: string;
   done: (name: string) => string;
   extra?: (v: string, set: (v: string) => void) => React.ReactNode;
   quiet?: boolean;
@@ -218,7 +221,7 @@ function ForAFriend({
         </View>
         {extra?.(text, setText)}
         <View style={{ marginTop: 12 }}>
-          <Btn label={pick ? `${verb} for ${name(pick)}` : "Pick a friend"} onPress={() => void go()} disabled={!pick} />
+          <Btn label={btn ?? verb} onPress={() => void go()} disabled={!pick} />
         </View>
         {!!msg && <Body center style={{ marginTop: 8, color: "#3F6B4C", fontWeight: "700" }}>{msg}</Body>}
       </Card>
@@ -341,7 +344,7 @@ export function SoupKitchen() {
     setBusy(null);
   };
 
-  const pointsLabel = busy === "points" ? "Donating…" : pointsDonated ? "You've already donated" : `Give 50 points → Crystal adds $1 (you have ${points ?? "…"})`;
+  const pointsLabel = busy === "points" ? "Donating…" : pointsDonated ? "You've already donated" : "Give 50 points";
   return (
     <BoothShell booth="soup" line={donatedAny ? "Did you know? Boxing Day is December 26, the day after Christmas." : "Give a sticker, get 50 points to play with."}>
       <View className="items-center rounded-3xl px-5 py-6" style={{ backgroundColor: RED }}>
@@ -375,11 +378,11 @@ export function SoupKitchen() {
                 return <Pressable key={id} disabled={!!busy} onPress={() => setSelected(id)} className="items-center rounded-2xl px-2 py-2" style={{ width: 68, backgroundColor: selected === id ? "#EFE7F8" : "#fff", borderWidth: 2, borderColor: selected === id ? "#8E5CB8" : "#EFE6D6" }}>{a && <SvgXml xml={a.svg} width={42} height={42} />}<Text numberOfLines={1} className="mt-1 font-body text-[10px] font-bold" style={{ color: INK }}>{a?.name ?? "Sticker"}</Text></Pressable>;
               })}
             </View>
-            <View style={{ marginTop: 12 }}><Btn label={busy === "sticker" ? "Donating…" : selected ? "Donate selected sticker" : "Choose a sticker"} onPress={() => void giveSticker()} disabled={!selected || !!busy || loadError} /></View>
+            <View style={{ marginTop: 12 }}><Btn label={busy === "sticker" ? "Giving…" : "Give sticker"} onPress={() => void giveSticker()} disabled={!selected || !!busy || loadError} /></View>
           </>
         )}
       </Card>
-      {donatedAny && <Card><Kicker color={RED}>Make a customer soup bowl</Kicker><Info style={{ marginTop: 6 }}>After you give, make one soup bowl sticker each market day.</Info><View style={{ marginTop: 12 }}><Btn label={busy === "craft" ? "Making…" : crafted ? "Today's soup sticker made ✓" : "Make today's soup bowl sticker 🍲"} onPress={() => void craft()} disabled={crafted || !!busy} /></View></Card>}
+      {donatedAny && <Card><Kicker color={RED}>Make a customer soup bowl</Kicker><Info style={{ marginTop: 6 }}>After you give, make one soup bowl sticker each market day.</Info><View style={{ marginTop: 12 }}><Btn label={busy === "craft" ? "Making…" : crafted ? "Made ✓" : "Make 🍲"} onPress={() => void craft()} disabled={crafted || !!busy} /></View></Card>}
       {!!msg && <Body center style={{ color: msg.good ? "#3F6B4C" : RED, fontWeight: "700" }}>{msg.text}</Body>}
     </BoothShell>
   );
@@ -503,6 +506,7 @@ export const Gluhwein = () => (
     kind="toast"
     slot="gluhwein"
     verb="Clink mugs with a friend"
+    btn="Prost! 🍷"
     done={(n) => `Prost! You raised a purple mug to ${n} 🍷`}
   />
 );
@@ -610,7 +614,7 @@ export function Fondue() {
               ))}
             </View>
             <View style={{ marginTop: 14 }}>
-              <Btn label={busy ? "Dipping…" : items.length ? "Dip it! 🍫" : "Pick a treat first"} onPress={() => void make()} disabled={busy || !items.length} />
+              <Btn label={busy ? "Dipping…" : "Dip it! 🍫"} onPress={() => void make()} disabled={busy || !items.length} />
             </View>
           </Card>
         </>
@@ -843,7 +847,7 @@ export function StickerBooth() {
               ))}
             </View>
             <View className="flex-row justify-center" style={{ marginTop: 14, gap: 8 }}>
-              <Btn label={!friends ? "Loading…" : countdown !== null ? `Photo ${photos.length + 1} of 4 in ${countdown}…` : "Start the photos 📸"} onPress={() => void shoot()} disabled={!friends || countdown !== null} />
+              <Btn label={!friends ? "Loading…" : countdown !== null ? `Photo ${photos.length + 1} in ${countdown}…` : "Start 📸"} onPress={() => void shoot()} disabled={!friends || countdown !== null} />
             </View>
           </>
         )}

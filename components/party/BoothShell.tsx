@@ -150,11 +150,13 @@ const HOW_TO: Partial<Record<Booth, string[]>> = {
     "Get Easy right, then try Advanced: the right amount of each.",
   ],
   cheese: [
-    "Tap a crate to grab a base: potatoes, baguette or flatbread.",
-    "Flatbread needs cured meat and apple jam before the cheese.",
-    "When the cheese glows gold, tap the heater to scrape it on.",
-    "Tap the hatch to serve. A wrong plate costs 10, so bin it.",
-    "Serve 10 orders in one run for the sticker.",
+    "Orders pop up at the top. Each one shows what goes on the plate.",
+    "1. Tap a crate for the base: potatoes, baguette or flatbread.",
+    "2. Flammkuchen only: add cured meat and apple jam.",
+    "3. Tap the cheese to scrape it on. Every dish gets cheese last.",
+    "The cheese takes 4 seconds to melt again. Start the next plate while you wait.",
+    "4. Tap Serve. Made a mistake? Tap the bin to start over.",
+    "Fill an order before its timer runs out. 10 orders gets the sticker.",
   ],
   rink: [
     `Tap Left and Right to switch lanes${Platform.OS === "web" ? ", or use the arrow keys" : ""}.`,
