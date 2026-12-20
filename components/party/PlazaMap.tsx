@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "react";
-import { Animated, Easing, Pressable, Text, useWindowDimensions, View } from "react-native";
+import { Animated, Easing, Platform, Pressable, Text, useWindowDimensions, View } from "react-native";
 import { SvgXml } from "react-native-svg";
 
 import { CREAM, INK } from "@/components/party/ui";
 import { CraftTableArt } from "@/components/party/CraftTableArt";
+import { ElfBand } from "@/components/party/ElfBand";
 import { type Outfit, WearingGrape } from "@/components/WearingGrape";
 import { BOOTH_NAME, type Booth, boothDay, boothOpen, type PartyState, PLAZAS } from "@/lib/party";
 import { PARTY_HOST, PARTY_ICON, PARTY_ICON_GREY } from "@/lib/partyArt";
@@ -30,12 +31,16 @@ export function PlazaMap({ plaza, party, onBooth, still, reveal, me, tips }: { p
   // Opening scene: booths pop in one by one, from the middle of the lane outward.
   const pops = useRef(Array.from({ length: 8 }, () => new Animated.Value(reveal ? 0 : 1))).current;
   const { width } = useWindowDimensions();
-  const W = Math.min(width - 36, 524) * (still ? 0.86 : 1);
+  // On a wide web screen the square spreads out (2026-12-20): up to 1040
+  // wide and shorter, so it fills the room. U is the size things are drawn at.
+  const wide = Platform.OS === "web" && width >= 900 && !still;
+  const W = wide ? Math.min(width - 80, 1040) : Math.min(width - 36, 524) * (still ? 0.86 : 1);
   const P = PLAZAS[plaza];
   const n = P.ring.length + 1;
-  const H = W * 1.42;
+  const H = wide ? W * 0.7 : W * 1.42;
+  const U = wide ? H / 1.42 : W;
   const cx = W / 2;
-  const icon = W * 0.27;
+  const icon = U * (wide ? 0.32 : 0.27);
 
   // A round market square, a little uneven like a real one, around a big
   // center (the Gift Tree, or the Skating Pond).
@@ -103,16 +108,16 @@ export function PlazaMap({ plaza, party, onBooth, still, reveal, me, tips }: { p
   }, [reveal, plaza]);
   const bg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}">
 <defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#141433"/><stop offset="1" stop-color="#4A3F78"/></linearGradient></defs>
-<rect x="0" y="0" width="${W}" height="${H}" rx="${W * 0.07}" fill="#EEEAF6"/>
-<path d="M0 ${W * 0.07} Q0 0 ${W * 0.07} 0 H${W - W * 0.07} Q${W} 0 ${W} ${W * 0.07} V${H * 0.17} Q${W * 0.75} ${H * 0.2} ${W * 0.5} ${H * 0.175} T0 ${H * 0.18} Z" fill="url(#sky)"/>
+<rect x="0" y="0" width="${W}" height="${H}" rx="${U * 0.07}" fill="#EEEAF6"/>
+<path d="M0 ${U * 0.07} Q0 0 ${U * 0.07} 0 H${W - U * 0.07} Q${W} 0 ${W} ${U * 0.07} V${H * 0.17} Q${W * 0.75} ${H * 0.2} ${W * 0.5} ${H * 0.175} T0 ${H * 0.18} Z" fill="url(#sky)"/>
 <circle cx="${W * 0.86}" cy="${H * 0.075}" r="${W * 0.04}" fill="#FBEFC0"/>
 <circle cx="${W * 0.12}" cy="${H * 0.05}" r="1.6" fill="#fff"/><circle cx="${W * 0.34}" cy="${H * 0.1}" r="1.2" fill="#fff"/><circle cx="${W * 0.62}" cy="${H * 0.04}" r="1.6" fill="#fff"/>
 <ellipse cx="${cx}" cy="${CY}" rx="${R * 1.24}" ry="${RY * 1.2}" fill="#E3DCF0"/>
-<path d="${ringPath}" fill="none" stroke="#D2C7B4" stroke-width="${W * 0.05}" stroke-linejoin="round"/>
+<path d="${ringPath}" fill="none" stroke="#D2C7B4" stroke-width="${U * 0.05}" stroke-linejoin="round"/>
 <path d="${ringPath}" fill="none" stroke="#fff" stroke-width="2.5" stroke-dasharray="1 9" stroke-linecap="round"/>
-<path d="${curl}" fill="none" stroke="#D2C7B4" stroke-width="${W * 0.03}" stroke-linecap="round"/>
+<path d="${curl}" fill="none" stroke="#D2C7B4" stroke-width="${U * 0.03}" stroke-linecap="round"/>
 <path d="${curl}" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="1 8" stroke-linecap="round"/>
-${tree(W * 0.07, H * 0.25, 0.8)}${tree(W * 0.93, H * 0.27, 0.75)}${tree(W * 0.06, H * 0.94, 0.85)}${tree(W * 0.94, H * 0.95, 0.8)}
+${still ? tree(W * 0.07, H * 0.25, 0.8) : ""}${tree(W * 0.93, H * 0.27, 0.75)}${tree(W * 0.06, H * 0.94, 0.85)}${tree(W * 0.94, H * 0.95, 0.8)}
 ${swags}
 ${lamps.join("")}
 </svg>`;
@@ -120,7 +125,7 @@ ${lamps.join("")}
   return (
     <View style={{ width: W, height: H, alignSelf: "center", marginTop: 8 }} pointerEvents={still ? "none" : "auto"}>
       <SvgXml xml={bg} width={W} height={H} style={{ position: "absolute" }} />
-      <Walkers lane={lane} W={W} />
+      <Walkers lane={lane} W={U} />
       {spots.map(({ b, x, y, size }, i) => {
         const open = party ? boothOpen(party.party, b, party.day) : true;
         const pop = pops[i] ?? pops[0];
@@ -150,10 +155,16 @@ ${lamps.join("")}
           </Pressable>
         );
       })}
-      {!still && <MayorStroll lane={lane} W={W} tips={tips} />}
+      {!still && (
+        // The elf band plays in the square, top left (2026-12-20).
+        <View pointerEvents="none" style={{ position: "absolute", left: W * 0.03, top: H * 0.185, transform: [{ scale: wide ? 1.5 : 0.85 }], transformOrigin: "left top" }}>
+          <ElfBand />
+        </View>
+      )}
+      {!still && <MayorStroll lane={lane} W={W} U={U} tips={tips} />}
       {go && (() => {
         const from = lane(0.5);
-        const size = W * 0.1;
+        const size = U * 0.1;
         return (
           <Animated.View
             pointerEvents="none"
@@ -172,7 +183,7 @@ ${lamps.join("")}
           </Animated.View>
         );
       })()}
-      <Sky W={W} H={H} />
+      <Sky W={W} H={H} U={U} />
     </View>
   );
 }
@@ -183,7 +194,7 @@ ${lamps.join("")}
  * Most visits (7 in 10, 2026-12-20) she suggests an open booth you haven't
  * filled on your card yet; otherwise, or when your card is full, "Ahoj!".
  */
-function MayorStroll({ lane, W, tips }: { lane: (t: number) => { x: number; y: number }; W: number; tips?: string[] }) {
+function MayorStroll({ lane, W, U, tips }: { lane: (t: number) => { x: number; y: number }; W: number; U: number; tips?: string[] }) {
   const t = useRef(new Animated.Value(0)).current;
   const step = useRef(new Animated.Value(0)).current;
   const say = useRef(new Animated.Value(0)).current;
@@ -227,7 +238,7 @@ function MayorStroll({ lane, W, tips }: { lane: (t: number) => { x: number; y: n
       b.stop();
     };
   }, [t, step, say]);
-  const size = W * 0.15;
+  const size = U * 0.15;
   const h = size * (128 / 120);
   const N = 16;
   const ins = Array.from({ length: N + 1 }, (_, i) => i / N);
@@ -254,9 +265,9 @@ function MayorStroll({ lane, W, tips }: { lane: (t: number) => { x: number; y: n
         style={{
           position: "absolute",
           // A tip is wider, so it sits above her, centered on the square.
-          left: long ? size / 2 - W * 0.26 : size * 0.55,
+          left: long ? size / 2 - Math.min(W * 0.26, 170) : size * 0.55,
           top: long ? -size * 0.75 : -size * 0.3,
-          width: long ? W * 0.52 : undefined,
+          width: long ? Math.min(W * 0.52, 340) : undefined,
           opacity: say,
           backgroundColor: CREAM,
           borderRadius: 12,
@@ -434,7 +445,7 @@ function Walker({ lane, size, color, dur, delay, sticker, reverse, outfit }: { l
 }
 
 /** A sleigh flying over now and then, and snow drifting down. */
-function Sky({ W, H }: { W: number; H: number }) {
+function Sky({ W, H, U }: { W: number; H: number; U: number }) {
   const sleigh = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     const a = Animated.loop(Animated.sequence([Animated.delay(3500), Animated.timing(sleigh, { toValue: 1, duration: 7000, easing: Easing.inOut(Easing.quad), useNativeDriver: true }), Animated.timing(sleigh, { toValue: 0, duration: 0, useNativeDriver: true }), Animated.delay(9000)]));
@@ -443,7 +454,7 @@ function Sky({ W, H }: { W: number; H: number }) {
   }, [sleigh]);
   const flakes = Array.from({ length: 10 }, (_, i) => i);
   return (
-    <View pointerEvents="none" style={{ position: "absolute", left: 0, top: 0, width: W, height: H, overflow: "hidden", borderRadius: W * 0.08 }}>
+    <View pointerEvents="none" style={{ position: "absolute", left: 0, top: 0, width: W, height: H, overflow: "hidden", borderRadius: U * 0.08 }}>
       {flakes.map((i) => (
         <Flake key={i} x={((i * 41) % 100) / 100 * W} H={H} delay={i * 900} dur={9000 + (i % 3) * 2500} />
       ))}
@@ -459,7 +470,7 @@ function Sky({ W, H }: { W: number; H: number }) {
           ],
         }}
       >
-        {PARTY_ICON.santa ? <SvgXml xml={PARTY_ICON.santa} width={W * 0.3} height={W * 0.25} /> : null}
+        {PARTY_ICON.santa ? <SvgXml xml={PARTY_ICON.santa} width={U * 0.3} height={U * 0.25} /> : null}
       </Animated.View>
     </View>
   );
