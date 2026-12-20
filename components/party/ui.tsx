@@ -24,6 +24,11 @@ const SNOW = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 390 300" pres
   return `<circle cx="${x}" cy="${y}" r="${r}" fill="#fff" opacity="${0.25 + (i % 4) * 0.12}"/>`;
 }).join("")}</svg>`;
 
+/** Lets a drawing area stop the page from scrolling while a finger is down
+ * (Sticker Craft on phones, 2026-12-20). Call with false on touch, true on lift. */
+const ScrollLock = createContext<(on: boolean) => void>(() => {});
+export const usePageScroll = () => useContext(ScrollLock);
+
 export function PartyScreen({
   children,
   back,
@@ -51,6 +56,7 @@ export function PartyScreen({
 }) {
   const router = useRouter();
   const { width } = useWindowDimensions();
+  const [scrollOn, setScrollOn] = useState(true);
   // Wide screens: the band sits in the window's own top left corner. Phones:
   // at the top left of the page, above the back button.
   const wide = width >= 900;
@@ -79,7 +85,9 @@ export function PartyScreen({
       </View>
       {backdrop}
       <SafeAreaView style={{ flex: 1 }} edges={["top", "bottom"]}>
-        {scroll ? <ScrollView contentContainerStyle={{ flexGrow: 1 }}>{inner}</ScrollView> : inner}
+        <ScrollLock.Provider value={setScrollOn}>
+          {scroll ? <ScrollView scrollEnabled={scrollOn} contentContainerStyle={{ flexGrow: 1 }}>{inner}</ScrollView> : inner}
+        </ScrollLock.Provider>
         {band && wide && (
           <View pointerEvents="none" style={{ position: "absolute", left: 20, top: 14 }}>
             <ElfBand />

@@ -11,7 +11,7 @@ import { PhotoStrip } from "@/components/party/PhotoStrip";
 import { GluhweinGame } from "@/components/party/Gluhwein";
 import { PropArt, WearingGrape, type Outfit } from "@/components/WearingGrape";
 import { MayorGuide } from "@/components/party/MayorGuide";
-import { Body, Btn, Card, GOLD, Info, INK, Kicker, NAVY, RED, SUB } from "@/components/party/ui";
+import { Body, Btn, Card, GOLD, Info, INK, Kicker, NAVY, RED, SUB, usePageScroll } from "@/components/party/ui";
 import { earnedDaily, stickerById, stickerDayOf } from "@/lib/book";
 import { giftsFromMe } from "@/lib/social";
 import { fetchAllEntries } from "@/lib/history";
@@ -928,12 +928,21 @@ export function StickerCraft() {
     const point = pointFromEvent(event);
     setStrokes((current) => current.map((stroke) => stroke.id === activeStroke.current ? { ...stroke, points: [...stroke.points, point] } : stroke));
   };
-  const endStroke = () => { activeStroke.current = null; };
+  // On phones the page scrolled instead of drawing (2026-12-20): the canvas
+  // now claims the touch first, won't hand it to the scroll view, and turns
+  // page scrolling off until the finger lifts.
+  const setPageScroll = usePageScroll();
+  const endStroke = () => { activeStroke.current = null; setPageScroll(true); };
   const activeStroke = useRef<string | null>(null);
+  const canDraw = () => !made && !saving;
   const drawingResponder = PanResponder.create({
-    onStartShouldSetPanResponder: () => !made && !saving,
-    onMoveShouldSetPanResponder: () => !made && !saving,
-    onPanResponderGrant: beginStroke,
+    onStartShouldSetPanResponder: canDraw,
+    onStartShouldSetPanResponderCapture: canDraw,
+    onMoveShouldSetPanResponder: canDraw,
+    onMoveShouldSetPanResponderCapture: canDraw,
+    onPanResponderTerminationRequest: () => false,
+    onShouldBlockNativeResponder: () => true,
+    onPanResponderGrant: (event) => { setPageScroll(false); beginStroke(event); },
     onPanResponderMove: extendStroke,
     onPanResponderRelease: endStroke,
     onPanResponderTerminate: endStroke,
@@ -989,7 +998,7 @@ export function StickerCraft() {
             <Pressable accessibilityLabel="Undo" onPress={undo} disabled={!history.length} className="items-center justify-center rounded-lg px-2" style={{ height: 30, backgroundColor: "#fff", borderWidth: 2, borderColor: "#EFE6D6", opacity: history.length ? 1 : 0.4 }}><Text className="font-body text-[11px] font-bold" style={{ color: INK }}>↶ Undo</Text></Pressable>
             <Pressable onPress={() => { if (strokes.length || selectedBase) { remember(); setStrokes([]); setSelectedBase(null); } }} className="items-center justify-center rounded-lg px-2" style={{ height: 30, backgroundColor: "#fff", borderWidth: 2, borderColor: "#EFE6D6" }}><Text className="font-body text-[11px] font-bold" style={{ color: INK }}>Clear</Text></Pressable>
           </View>
-          <View className="mt-4 self-stretch"><Btn label={saving ? "Saving your sticker…" : "Earn today's sticker ✨"} onPress={() => void make()} disabled={saving} /></View>
+          <View className="mt-4 self-stretch"><Btn label={saving ? "Saving your sticker…" : "Save sticker craft ✨"} onPress={() => void make()} disabled={saving} /></View>
         </>}
         {message && <Body center style={{ marginTop: 12, color: made ? "#3F6B4C" : RED }}>{message}</Body>}
       </Card>
