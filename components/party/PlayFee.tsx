@@ -64,7 +64,7 @@ export const POINTS_RULE: Partial<Record<Booth, { earn: string; more: string }>>
   },
   soup: {
     earn: `Give a sticker: +${E.stickerDonationPoints} points, once a day`,
-    more: `Crystal gives $1 of real money to the Varwick Warming Center in New Haven, CT for every sticker. You never pay anything.`,
+    more: `Crystal gives $1 of real money to the Varwick Warming Center in New Haven, CT for every sticker. You never pay anything. Out of points (under 10)? Once a day you can also give 2 stickers for ${E.stickerDonationPoints} more points. That one adds no money.`,
   },
 };
 

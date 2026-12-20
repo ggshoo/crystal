@@ -83,6 +83,7 @@ Points are a shared market currency, not a separate jackpot for each game. New g
 ## Pay to play (2026-12-19, migration 032)
 - Every game costs 10 points to play: Skating, Ornament Match, Raclette Rush and Trivia. The server records each paid play (`party_plays`); a score only counts against an unused paid play of the same game from the last 2 hours, used once.
 - Giving a sticker at the Varwick Soup Kitchen gives the guest 50 points, and Crystal gives $1 to the Varwick Warming Center. Still one sticker a day. Giving 50 points once still adds another $1.
+- Out-of-points refill (2026-12-20, migration 042): with fewer than 10 points, a guest can give 2 daily stickers at the Soup Kitchen for 50 points, once a market day, on top of the one-sticker daily gift. Points only: the rows are `sticker` donations with `refill = true` and `amount_cents = 0`, so the Varwick total and Gigi's cost don't change. The card shows only after today's daily gift is used. Server function `party_refill_points`; ledger reason `donation:refill:<day>,<day>`.
 - First visit: after Mayor Vienka's guide, everyone lands at the Community Center. Its "Start here" card points to the Soup Kitchen. The guide has a "Start at the Soup Kitchen" page.
 - Each game's start button says "· 10 points" and shows your points. With fewer than 10, it says how many you need and links to the Soup Kitchen.
 

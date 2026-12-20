@@ -15,7 +15,7 @@ import { Body, Btn, Card, GOLD, Info, INK, Kicker, NAVY, RED, SUB, usePageScroll
 import { earnedDaily, stickerById, stickerDayOf } from "@/lib/book";
 import { giftsFromMe } from "@/lib/social";
 import { fetchAllEntries } from "@/lib/history";
-import { addEvent, donatePoints, donateSticker, donationError, events, fondueToday, getMarketLook, hangOrnament, hasCustomStickerToday, loadParty, makeCustomSticker, makeFondue, makeSoupSticker, myCard, myGifts, myPoints, mySanta, myTrades, openGift, setMarketLook, soupState, treeOrnaments, type PartyEvent, type SantaGift, thankSanta, trade } from "@/lib/party";
+import { addEvent, donatePoints, donateSticker, donationError, refillPoints, events, fondueToday, getMarketLook, hangOrnament, hasCustomStickerToday, loadParty, makeCustomSticker, makeFondue, makeSoupSticker, myCard, myGifts, myPoints, mySanta, myTrades, openGift, setMarketLook, soupState, treeOrnaments, type PartyEvent, type SantaGift, thankSanta, trade } from "@/lib/party";
 import { CRAFT_ACCESSORIES, CRAFT_BASES } from "@/lib/craftBases";
 import { FONDUE_DIPS, FONDUE_ITEMS, FONDUE_MAX, type FondueDip, type FondueItem, fondueSvg } from "@/lib/fondue";
 import { BOOTH_EXPRESSIONS, BOOTH_PROPS, expressionIntensity, packPhotoStrip, PHOTO_EXPRESSIONS, PHOTO_PROPS, type PhotoExpressionId, type PhotoFrame, type PhotoPropId } from "@/lib/photoStrip";
@@ -248,13 +248,15 @@ export function SoupKitchen() {
   const [community, setCommunity] = useState(0);
   const [stickerDonatedToday, setStickerDonatedToday] = useState(false);
   const [pointsDonated, setPointsDonated] = useState(false);
+  const [refilledToday, setRefilledToday] = useState(false);
+  const [refillPicks, setRefillPicks] = useState<string[]>([]);
   const [donatedAny, setDonatedAny] = useState(false);
   const [crafted, setCrafted] = useState(false);
   const [owned, setOwned] = useState<string[]>([]);
   const [selected, setSelected] = useState<string | null>(null);
   const [msg, setMsg] = useState<{ text: string; good: boolean } | null>(null);
   // One action at a time, so a double tap can't send two donations.
-  const [busy, setBusy] = useState<null | "points" | "sticker" | "craft">(null);
+  const [busy, setBusy] = useState<null | "points" | "sticker" | "refill" | "craft">(null);
   const [loadError, setLoadError] = useState(false);
 
   // Everything comes from the server (2026-12-17): points, donations, the
@@ -277,6 +279,7 @@ export function SoupKitchen() {
     setCommunity(state.communityCents);
     setPointsDonated(state.pointsDonated);
     setStickerDonatedToday(state.stickerDonatedToday);
+    setRefilledToday(state.refilledToday);
     setDonatedAny(state.donatedAny);
     setCrafted(state.craftedToday);
     const goneDays = new Set(state.donatedDays);
@@ -294,6 +297,7 @@ export function SoupKitchen() {
       });
     setOwned(usable);
     setSelected((cur) => (cur && usable.includes(cur) ? cur : null));
+    setRefillPicks((cur) => cur.filter((x) => usable.includes(x)));
   };
   useEffect(() => {
     void reload();
@@ -326,6 +330,25 @@ export function SoupKitchen() {
       setCommunity(r.totalCents);
       setPoints((v) => (v === null ? v : v + 50));
       setMsg({ text: "+50 points for you, and Crystal added $1 to the Varwick Warming Center in New Haven. Come back tomorrow to give again. Now go play!", good: true });
+    } else setMsg({ text: r.message, good: false });
+    await reload();
+    setBusy(null);
+  };
+  // Out of points (2026-12-20): two stickers for 50 more points, once a day. No money.
+  const toggleRefill = (id: string) =>
+    setRefillPicks((v) => (v.includes(id) ? v.filter((x) => x !== id) : v.length < 2 ? [...v, id] : [v[1], id]));
+  const giveRefill = async () => {
+    if (busy || refillPicks.length !== 2) return;
+    setBusy("refill");
+    setMsg(null);
+    const [a, b] = refillPicks;
+    const r = await refillPoints(a, b);
+    if (r.ok) {
+      setRefilledToday(true);
+      setOwned((v) => v.filter((x) => x !== a && x !== b));
+      setRefillPicks([]);
+      setPoints((v) => (v === null ? v : v + 50));
+      setMsg({ text: "+50 points for you. Thank you for the stickers! Now go play.", good: true });
     } else setMsg({ text: r.message, good: false });
     await reload();
     setBusy(null);
@@ -382,6 +405,27 @@ export function SoupKitchen() {
           </>
         )}
       </Card>
+      {stickerDonatedToday && !refilledToday && points !== null && points < 10 && (
+        <Card>
+          <Kicker color={RED}>Out of points? Give 2 stickers → +50 points</Kicker>
+          <Info style={{ marginTop: 6 }}>Only when you have fewer than 10 points, once a day. Both stickers leave your sticker book. This one is for points only, so no money is added.</Info>
+          {owned.length < 2 ? (
+            <Body style={{ marginTop: 8, color: SUB }}>You need 2 daily stickers for this. Check in to earn more.</Body>
+          ) : (
+            <>
+              <Body style={{ marginTop: 8, color: SUB }}>Pick 2 stickers ({refillPicks.length}/2).</Body>
+              <View className="mt-3 flex-row flex-wrap" style={{ gap: 8 }}>
+                {owned.slice(0, 12).map((id) => {
+                  const a = stickerById(id);
+                  const on = refillPicks.includes(id);
+                  return <Pressable key={id} disabled={!!busy} onPress={() => toggleRefill(id)} className="items-center rounded-2xl px-2 py-2" style={{ width: 68, backgroundColor: on ? "#EFE7F8" : "#fff", borderWidth: 2, borderColor: on ? "#8E5CB8" : "#EFE6D6" }}>{a && <SvgXml xml={a.svg} width={42} height={42} />}<Text numberOfLines={1} className="mt-1 font-body text-[10px] font-bold" style={{ color: INK }}>{a?.name ?? "Sticker"}</Text></Pressable>;
+                })}
+              </View>
+              <View style={{ marginTop: 12 }}><Btn label={busy === "refill" ? "Giving…" : "Give 2 stickers"} onPress={() => void giveRefill()} disabled={refillPicks.length !== 2 || !!busy || loadError} /></View>
+            </>
+          )}
+        </Card>
+      )}
       {donatedAny && <Card><Kicker color={RED}>Make a customer soup bowl</Kicker><Info style={{ marginTop: 6 }}>After you give, make one soup bowl sticker each market day.</Info><View style={{ marginTop: 12 }}><Btn label={busy === "craft" ? "Making…" : crafted ? "Made ✓" : "Make 🍲"} onPress={() => void craft()} disabled={crafted || !!busy} /></View></Card>}
       {!!msg && <Body center style={{ color: msg.good ? "#3F6B4C" : RED, fontWeight: "700" }}>{msg.text}</Body>}
     </BoothShell>
