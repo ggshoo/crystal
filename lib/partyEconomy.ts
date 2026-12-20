@@ -14,8 +14,10 @@ export const PARTY_ECONOMY = {
   triviaHardPerAnswer: 10,
   rinkPointsPer25Score: 1,
   rinkRunCap: 60,
-  matchMinimum: 5,
-  matchMaximum: 24,
+  /** Toy Workshop (migration 034): every day has a 60-second clock. A finished
+   *  match pays matchFinish, plus 1 point for every 2 seconds left (20 to 49). */
+  matchSeconds: 60,
+  matchFinish: 20,
   raclettePerOrder: 3,
   racletteRunCap: 60,
 } as const;

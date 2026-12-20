@@ -81,25 +81,20 @@ export function ResultCard({ title, sub, pointsEarned, onAgain }: { title: strin
 // Vermont Raclette lives in Raclette.tsx (2026-12-17); it replaced the cheese melt.
 
 // ─── Toy Workshop: daily grape-color matching ────────────────────────────────
-// Each party day has a different deck. The final day deliberately has the most
-// pairs and the shortest clock, so it feels like the workshop's finale.
+// Each party day adds pairs: 8, then 10, then 12 on the final day. Every day
+// has the same 60-second clock (2026-12-20).
+// All 12 colors are clearly different from each other (each pair at least 30
+// apart in CIE Lab). The old final-day deck had two dark blues only 6 apart,
+// so four grapes looked the same but only matched in their own pairs.
+const MATCH_COLORS = ["#D7263D", "#F28C28", "#F7D038", "#2E8B57", "#7EC8F0", "#2B3A8C", "#8E44C9", "#F8B4CC", "#8B5A2B", "#E040A0", "#20B2AA", "#9ACD32"] as const;
+const MATCH_SECONDS = PARTY_ECONOMY.matchSeconds;
 const MATCH_DAYS = [
-  {
-    day: 1,
-    pairs: ["#CDB6EA", "#F28FA6", "#FFD86B", "#8FC1E3", "#A8CC8C", "#F4A261", "#D98BA7", "#86C5B4"],
-    seconds: 60,
-  },
-  {
-    day: 2,
-    pairs: ["#8E5CB8", "#E8894A", "#F4C542", "#6FA8DC", "#6B9B62", "#E76F51", "#B879A6", "#5EA8A0", "#D9A15E", "#A9C7EA"],
-    seconds: 52,
-  },
-  {
-    day: 3,
-    pairs: ["#7B4BA3", "#C8352E", "#E0A82E", "#3F7CAC", "#4E7E5C", "#B5443A", "#9A4D83", "#3E8C84", "#B76E3A", "#5679A8", "#8A6446", "#D45D79"],
-    seconds: 45,
-  },
+  { day: 1, pairs: MATCH_COLORS.slice(0, 8), seconds: MATCH_SECONDS },
+  { day: 2, pairs: MATCH_COLORS.slice(0, 10), seconds: MATCH_SECONDS },
+  { day: 3, pairs: MATCH_COLORS.slice(0, 12), seconds: MATCH_SECONDS },
 ] as const;
+/** Points for a finished match (migration 034): 20, plus 1 for every 2 seconds left. */
+export const matchPoints = (secs: number) => PARTY_ECONOMY.matchFinish + Math.floor(Math.max(0, MATCH_SECONDS - secs) / 2);
 
 export function OrnamentMatch() {
   const { got, claim } = useEarn();
@@ -184,10 +179,7 @@ export function OrnamentMatch() {
       <Card style={{ alignItems: "center" }}>
         <Kicker color={RED}>{playing ? `${left} seconds left` : `Day ${config.day} · ${config.pairs.length} pairs · ${config.seconds} seconds`}</Kicker>
         <Body center style={{ marginTop: 4, color: SUB }}>
-          {config.day === 3 ? "Final day · hardest deck" : `Same grape, new colors · ${config.day === 1 ? "warm-up" : "getting trickier"}`}
-        </Body>
-        <Body center style={{ marginTop: 4, color: SUB }}>
-          A completed match earns {PARTY_ECONOMY.matchMinimum}–{PARTY_ECONOMY.matchMaximum} points based on speed.
+          Finish: {PARTY_ECONOMY.matchFinish} points, +1 for every 2 seconds left.
         </Body>
         <View className="mt-3 flex-row flex-wrap justify-center" style={{ gap: 8, width: size * 4 + 30 }}>
           {(cards.length ? cards : Array.from({ length: config.pairs.length * 2 }, () => ({ color: "", done: false }))).map((c, i) => {
@@ -206,7 +198,7 @@ export function OrnamentMatch() {
           </View>
         )}
       </Card>
-      {result && <ResultCard title={result.win ? `Done in ${result.secs} seconds!` : "Time's up!"} sub={result.win ? undefined : "So close. Try again!"} pointsEarned={result.pts} onAgain={() => void start()} />}
+      {result && <ResultCard title={result.win ? `Done in ${result.secs} seconds!` : "Time's up!"} sub={!result.win ? "No points this time. Try again!" : result.pts !== null && result.pts < matchPoints(result.secs) ? `You reached today's ${PARTY_ECONOMY.dailyGameCap}-point game limit.` : `${PARTY_ECONOMY.matchFinish} for finishing + ${matchPoints(result.secs) - PARTY_ECONOMY.matchFinish} for ${Math.max(0, MATCH_SECONDS - result.secs)} seconds left`} pointsEarned={result.pts} onAgain={() => void start()} />}
       <Leaderboard game="match" unit={(n) => `${n}s`} refreshKey={key} />
     </BoothShell>
   );
