@@ -16,6 +16,7 @@ import {
 } from "@/lib/emotions";
 import { Envelope } from "@/components/Envelope";
 import { Sticker } from "@/components/Sticker";
+import { StreakCelebration } from "@/components/StreakCelebration";
 import { type Celebration, setCelebration, takeCelebration } from "@/lib/celebration";
 import { computeStreak, fetchAllEntries, fetchTodaysEntry } from "@/lib/history";
 import { ArtSticker } from "@/components/ArtSticker";
@@ -54,7 +55,7 @@ export default function Done() {
   const [streakFrom, setStreakFrom] = useState<number | null>(null);
   const [streakTo, setStreakTo] = useState<number | null>(null);
   // ?celebrate=1: shown after the journal; don't save again.
-  const { celebrate } = useLocalSearchParams<{ celebrate?: string }>();
+  const { celebrate, journaled } = useLocalSearchParams<{ celebrate?: string; journaled?: string }>();
   const celebrating = celebrate === "1";
   const celebrationRef = useRef<{ from: number; to: number; earned: Celebration["earned"] }>({
     from: 0,
@@ -65,7 +66,8 @@ export default function Done() {
     if (!celebrating) return;
     const c = takeCelebration();
     if (c) {
-      haptic.win();
+      // The streak celebration gives the haptic when the number ticks up.
+      if (c.streakTo === c.streakFrom) haptic.win();
       trackCelebrationSeen({ new_milestones: c.earned?.specials.length ?? 0, pack_unlocked: false });
       setStreakFrom(c.streakFrom);
       setStreakTo(c.streakTo);
@@ -81,7 +83,6 @@ export default function Done() {
     /** This check-in completed 7 days in a row: a letter is on its way. */
     mail: boolean;
   } | null>(null);
-  const [streakShown, setStreakShown] = useState<number | null>(null);
 
   const router = useRouter();
   const draft = useReflectionStore((s) => s.draft);
@@ -355,15 +356,6 @@ export default function Done() {
     submittedRef.current = false;
   };
 
-  // Show yesterday's number, then tick up to today's.
-  useEffect(() => {
-    if (state !== "saved" || streakFrom === null || streakTo === null) return;
-    setStreakShown(streakFrom);
-    if (streakTo === streakFrom) return;
-    const t = setTimeout(() => setStreakShown(streakTo), 900);
-    return () => clearTimeout(t);
-  }, [state, streakFrom, streakTo]);
-
   return (
     <Scene edges={["top", "bottom"]}>
       <View className="flex-1 items-center justify-center px-8">
@@ -402,40 +394,17 @@ export default function Done() {
               </FadeIn>
             )}
 
-            {/* Streak ticks up: yesterday's number, then today's */}
-            {streakShown !== null && (
+            {/* Streak ticks up with a small, quiet congrats (2026-12-20) */}
+            {streakFrom !== null && streakTo !== null && (
               <FadeIn delay={200} duration={500}>
-                <View
-                  className="mb-6 items-center"
-                  accessible
-                  accessibilityLabel={`${streakTo} day streak`}
-                >
-                  <Animated.Text
-                    key={streakShown}
-                    entering={
-                      streakShown === streakTo && streakTo !== streakFrom
-                        ? ZoomIn.duration(420).easing(Easing.out(Easing.cubic))
-                        : undefined
-                    }
-                    className="font-display font-extrabold"
-                    style={{
-                      color:
-                        streakShown === streakTo && streakTo !== streakFrom
-                          ? primary?.color ?? scene.ink
-                          : scene.ink,
-                      fontSize: 64,
-                      lineHeight: 70,
-                    }}
-                  >
-                    {streakShown}
-                  </Animated.Text>
-                  <Text
-                    className="font-body text-xs font-semibold uppercase tracking-widest"
-                    style={{ color: scene.subInk }}
-                  >
-                    day streak
-                  </Text>
-                </View>
+                <StreakCelebration
+                  from={streakFrom}
+                  to={streakTo}
+                  color={primary?.color ?? scene.ink}
+                  ink={scene.ink}
+                  subInk={scene.subInk}
+                  journaled={journaled === "1"}
+                />
               </FadeIn>
             )}
 

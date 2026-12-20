@@ -248,7 +248,7 @@ export default function JournalScreen() {
       return;
     }
     // Fresh check-in: the streak + sticker celebration comes now.
-    if (hasCelebration()) router.replace("/done?celebrate=1");
+    if (hasCelebration()) router.replace(`/done?celebrate=1&journaled=${filledFieldCount > 0 ? 1 : 0}`);
     else setState("saved");
   };
 
