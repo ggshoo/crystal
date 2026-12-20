@@ -3,7 +3,7 @@ import { Platform, Pressable, Text, useWindowDimensions, View } from "react-nati
 
 import { BoothShell, EarnedSticker, useEarn } from "@/components/party/BoothShell";
 import { PlayFee, usePoints } from "@/components/party/PlayFee";
-import { Body, Btn, Card, GOLD, Info, INK, Kicker, NAVY, RED, SUB } from "@/components/party/ui";
+import { Body, Btn, Card, GOLD, Info, INK, Kicker, NAVY, PartyScreen, RED, SUB } from "@/components/party/ui";
 import { WearingGrape } from "@/components/WearingGrape";
 import { PARTY_ECONOMY } from "@/lib/partyEconomy";
 import { loadParty, startGame, startTrivia, type Game, leaderboard, type LeaderRow, submitScore } from "@/lib/party";
@@ -277,10 +277,12 @@ export function TriviaTent() {
     });
   };
   const cur = qs[q];
-  return (
-    <BoothShell booth="trivia" line="Welcome to the Trivia Tent!">
-      {got && <EarnedSticker slot="trivia" />}
-      {level && cur ? (
+  // While a game is on, the questions get the whole screen (2026-12-20).
+  // Quit ends the game early and counts the right answers so far.
+  if (level && cur) {
+    return (
+      <PartyScreen backLabel="✕ Quit" back={() => { const lv = level; setLevel(null); void finish(right, lv); }}>
+        <View style={{ flex: 1, justifyContent: "center", paddingTop: 12 }}>
         <Card>
           <View className="flex-row items-center justify-between">
             <Kicker color={RED}>
@@ -316,18 +318,23 @@ export function TriviaTent() {
             })}
           </View>
         </Card>
-      ) : (
-        <Card>
-          <Kicker color={RED}>Pick a level</Kicker>
-          <View style={{ marginTop: 10, gap: 10 }}>
-            <Btn label="Easy" color="#4E7E5C" onPress={() => begin("easy")} />
-            <Btn label="Hard" color={RED} onPress={() => begin("hard")} />
-          </View>
-          <PlayFee points={points} />
-          <Body center style={{ marginTop: 4, fontSize: 13, color: SUB }}>⭐ Sticker: {TRIVIA_STICKER_AT} of {TRIVIA_PER_GAME} right · ⏱ Easy 20s, Hard 12s</Body>
-        </Card>
-      )}
+        </View>
+      </PartyScreen>
+    );
+  }
+  return (
+    <BoothShell booth="trivia" line="Welcome to the Trivia Tent!">
+      {got && <EarnedSticker slot="trivia" />}
       {done && <ResultCard title={done.right < 0 ? `You need ${PARTY_ECONOMY.triviaEntry} points to play` : done.right >= TRIVIA_STICKER_AT ? `${done.right} of ${qs.length} right!` : `${done.right} of ${qs.length} right. Get ${TRIVIA_STICKER_AT} for the sticker!`} pointsEarned={done.pts} onAgain={() => setDone(null)} />}
+      <Card>
+        <Kicker color={RED}>Pick a level</Kicker>
+        <View style={{ marginTop: 10, gap: 10 }}>
+          <Btn label="Easy" color="#4E7E5C" onPress={() => begin("easy")} />
+          <Btn label="Hard" color={RED} onPress={() => begin("hard")} />
+        </View>
+        <PlayFee points={points} />
+        <Body center style={{ marginTop: 4, fontSize: 13, color: SUB }}>⭐ Sticker: {TRIVIA_STICKER_AT} of {TRIVIA_PER_GAME} right · ⏱ Easy 20s, Hard 12s</Body>
+      </Card>
       <View className="flex-row justify-center" style={{ gap: 8 }}>
         {(["easy", "hard"] as const).map((l) => (
           <Pressable key={l} onPress={() => setBoard(l)} className="rounded-full px-4 py-1.5" style={{ backgroundColor: board === l ? GOLD : "rgba(255,255,255,0.14)" }}>
