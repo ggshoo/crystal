@@ -626,7 +626,7 @@ export function Fondue() {
 
 // ─── Sticker Booth: pose 4 photos, then your friends jump in (2026-12-20) ───
 const BACKS = ["#B5443A", "#4E7E5C", "#2B2A5E", "#F2D27A"];
-const SNAP_SECONDS = 3;
+const SNAP_SECONDS = 5;
 export function StickerBooth() {
   const me = useMe();
   const { got, claim } = useEarn();
@@ -730,33 +730,32 @@ export function StickerBooth() {
     await saveStrip(full, friendIds);
   };
 
-  // One photo: a short countdown (you can still change the pose), then click.
-  const snap = async () => {
-    if (!friends || shooting.current || photos.length >= 4) return;
+  // Tap Start once: each of the 4 photos gets a 5-second countdown on its own.
+  // Change props or face during a countdown to pose for that photo.
+  const shoot = async () => {
+    if (!friends || shooting.current) return;
     shooting.current = true;
     setKeepLook(null);
-    await new Promise<void>((resolve) => {
-      let left = SNAP_SECONDS;
-      setCountdown(left);
-      const timer = setInterval(() => {
-        left -= 1;
-        setCountdown(left > 0 ? left : null);
-        if (left <= 0) { clearInterval(timer); resolve(); }
-      }, 1000);
-    });
-    const photo: PhotoFrame = {
-      color: profile?.color, sticker: profile?.sticker, x: profile?.x, y: profile?.y,
-      props: [...propsRef.current], expression: expressionRef.current, friends: [],
-    };
-    const mine = [...photos, photo];
-    setPhotos(mine);
+    const mine: PhotoFrame[] = [];
+    setPhotos([]);
+    for (let i = 0; i < 4; i += 1) {
+      await new Promise<void>((resolve) => {
+        let left = SNAP_SECONDS;
+        setCountdown(left);
+        const timer = setInterval(() => {
+          left -= 1;
+          setCountdown(left > 0 ? left : null);
+          if (left <= 0) { clearInterval(timer); resolve(); }
+        }, 1000);
+      });
+      mine.push({
+        color: profile?.color, sticker: profile?.sticker, x: profile?.x, y: profile?.y,
+        props: [...propsRef.current], expression: expressionRef.current, friends: [],
+      });
+      setPhotos([...mine]);
+    }
     shooting.current = false;
-    if (mine.length === 4) await addFriends(mine);
-  };
-
-  const retake = () => {
-    if (shooting.current || !photos.length || phase !== "posing") return;
-    setPhotos((current) => current.slice(0, -1));
+    await addFriends(mine);
   };
 
   const selectedExpression = PHOTO_EXPRESSIONS.find((item) => item.id === expression) ?? PHOTO_EXPRESSIONS[0];
@@ -772,7 +771,7 @@ export function StickerBooth() {
           </Kicker>
         </View>
         <Info label="How it works" style={{ marginTop: 6 }}>
-          Pick up to 2 props and a face, then snap. Do it 4 times. Party friends jump into your strip at the end. One strip a day.
+          Tap Start. Each of the 4 photos has a 5-second countdown, so change props and face in between. Party friends jump into your strip at the end. One strip a day.
         </Info>
 
         <View className="mt-3 flex-row items-start justify-center" style={{ gap: 14 }}>
@@ -828,8 +827,7 @@ export function StickerBooth() {
               ))}
             </View>
             <View className="flex-row justify-center" style={{ marginTop: 14, gap: 8 }}>
-              {photos.length > 0 && <Btn label="Retake last" color={NAVY} onPress={retake} disabled={countdown !== null} />}
-              <Btn label={!friends ? "Loading…" : `Snap photo ${photos.length + 1} 📸`} onPress={() => void snap()} disabled={!friends || countdown !== null} />
+              <Btn label={!friends ? "Loading…" : countdown !== null ? `Photo ${photos.length + 1} of 4 in ${countdown}…` : "Start the photos 📸"} onPress={() => void shoot()} disabled={!friends || countdown !== null} />
             </View>
           </>
         )}
