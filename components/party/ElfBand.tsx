@@ -101,9 +101,25 @@ function Note({ x, delay, on }: { x: number; delay: number; on: boolean }) {
   );
 }
 
-export function ElfBand() {
+/** blink: the bubble shows for 6 seconds, then hides for 14, so it doesn't
+ *  sit on top of a booth for long (phones, 2026-12-20). */
+export function ElfBand({ blink }: { blink?: boolean } = {}) {
   const [music, setMusic] = useState<"song" | "jingle" | null>(null);
   useEffect(() => onMusic(setMusic), []);
+  const [shown, setShown] = useState(true);
+  useEffect(() => {
+    if (!blink || !music) return;
+    setShown(true);
+    let on = true;
+    let t: ReturnType<typeof setTimeout>;
+    const flip = () => {
+      on = !on;
+      setShown(on);
+      t = setTimeout(flip, on ? 6000 : 14000);
+    };
+    t = setTimeout(flip, 6000);
+    return () => clearTimeout(t);
+  }, [blink, music]);
   const on = !!music;
   const beat = useBeat(520, on);
   const slow = useBeat(1040, on);
@@ -192,7 +208,7 @@ export function ElfBand() {
         <Note x={92} delay={1200} on={on} />
       </View>
 
-      {music && (
+      {music && shown && (
         <View style={{ marginLeft: 2, marginTop: 4 }}>
           {/* the bubble's tail points back at the band */}
           <View style={{ position: "absolute", left: -5, top: 12, width: 10, height: 10, backgroundColor: CREAM, borderLeftWidth: 1.5, borderBottomWidth: 1.5, borderColor: INK, transform: [{ rotate: "45deg" }] }} />
