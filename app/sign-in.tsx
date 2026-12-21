@@ -1,11 +1,13 @@
 import * as AppleAuthentication from "expo-apple-authentication";
 import { isAdmin } from "@/lib/party";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import {
   KeyboardAvoidingView,
   Platform,
   Pressable,
+  ScrollView,
   Text,
   TextInput,
   View,
@@ -21,7 +23,7 @@ import { TAGLINE } from "@/lib/copy";
 import { currentScene } from "@/lib/scene";
 import { appleSignInAvailable, signInWithApple, signInWithGoogle, takeGoogleLinkFailure } from "@/lib/socialAuth";
 import { supabase } from "@/lib/supabase";
-import { isSignedIn, useAuthStore } from "@/store/useAuthStore";
+import { isSignedIn, SIGNED_IN_BEFORE, useAuthStore } from "@/store/useAuthStore";
 
 /**
  * Sign-in screen. Crystal requires an account, so the root layout sends
@@ -137,10 +139,15 @@ export default function SignIn() {
   const [codeKind, setCodeKind] = useState<CodeKind>("email");
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
-  // Guests are here to save their account, so start on "Create account".
-  const [mode, setMode] = useState<Mode>(() =>
-    useAuthStore.getState().user?.is_anonymous ? "signup" : "signin"
-  );
+  // New people and guests start on making an account.
+  const [mode, setMode] = useState<Mode>("signup");
+  // Someone who has signed in on this device before starts on "Sign in" (2026-12-21).
+  useEffect(() => {
+    if (useAuthStore.getState().user?.is_anonymous) return;
+    void AsyncStorage.getItem(SIGNED_IN_BEFORE)
+      .then((v) => v && setMode("signin"))
+      .catch(() => undefined);
+  }, []);
   const [password, setPassword] = useState("");
   const [appleOk, setAppleOk] = useState(false);
   useEffect(() => {
@@ -446,7 +453,12 @@ export default function SignIn() {
           </View>
         )}
 
-        <View className="flex-1 items-center justify-center px-8">
+        {/* Scrolls on small phones, where everything doesn't fit (2026-12-21). */}
+        <ScrollView
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={{ flexGrow: 1, alignItems: "center", justifyContent: "center", paddingHorizontal: 32, paddingVertical: 12 }}
+        >
           {signedIn ? (
             <>
               <FadeIn delay={0} duration={650}>
@@ -669,7 +681,7 @@ export default function SignIn() {
               </FadeIn>
               <FadeIn delay={250} duration={650}>
                 <Text
-                  className="mb-10 max-w-xs text-center font-body text-base font-semibold leading-relaxed"
+                  className="mb-5 max-w-xs text-center font-body text-base font-semibold leading-relaxed"
                   style={{ color: scene.subInk }}
                 >
                   {TAGLINE}
@@ -682,8 +694,31 @@ export default function SignIn() {
                 >
                   {isGuest
                     ? "Your check-ins are only on this device right now. Save an account to keep them. Everything you've done so far comes with you, and you can sign in to the Crystal phone app with it."
-                    : "Sign in to save your reflections."}
+                    : mode === "signup"
+                      ? "Make a free account to keep your check-ins and stickers."
+                      : "Welcome back."}
                 </Text>
+              </FadeIn>
+
+              {/* New or back again? Both easy to see (2026-12-21). */}
+              <FadeIn delay={450} duration={500}>
+                <View className="mb-4 w-72 flex-row rounded-full p-1" style={{ backgroundColor: "rgba(255,246,227,0.72)" }}>
+                  {(["signup", "signin"] as const).map((m) => (
+                    <Pressable
+                      key={m}
+                      onPress={() => { setMode(m); setError(null); }}
+                      disabled={busy}
+                      accessibilityRole="tab"
+                      accessibilityState={{ selected: mode === m }}
+                      className="flex-1 items-center rounded-full py-2.5"
+                      style={{ backgroundColor: mode === m ? "#FFFDF6" : "transparent" }}
+                    >
+                      <Text className="font-body text-sm font-bold" style={{ color: mode === m ? "#2E2416" : "#5A4A38" }}>
+                        {m === "signup" ? "I'm new" : "I have an account"}
+                      </Text>
+                    </Pressable>
+                  ))}
+                </View>
               </FadeIn>
 
               {/* Apple and Google. A guest who uses these keeps their entries (linkIdentity). */}
@@ -765,15 +800,6 @@ export default function SignIn() {
 
               <FadeIn delay={800} duration={500}>
                 <View className="mt-5 items-center" style={{ gap: 6 }}>
-                  <Pressable
-                    onPress={() => { setMode(mode === "signup" ? "signin" : "signup"); setError(null); }}
-                    disabled={busy}
-                    className="px-2 py-1"
-                  >
-                    <Text className="font-body text-sm font-bold underline" style={{ color: scene.subInk }}>
-                      {mode === "signup" ? "Have an account? Sign in" : "New here? Create an account"}
-                    </Text>
-                  </Pressable>
                   {!codeInstead && (
                     <Pressable onPress={sendCode} disabled={!validEmail || busy} className="px-2 py-1">
                       <Text
@@ -796,11 +822,11 @@ export default function SignIn() {
                   <Pressable
                     onPress={tryAsGuest}
                     disabled={busy}
-                    className="mt-10 px-2 py-2 web:transition-all web:duration-300 hover:opacity-70"
+                    className="mt-4 px-2 py-2 web:transition-all web:duration-300 hover:opacity-70"
                   >
                     <Text
                       className="font-body text-xs font-semibold underline"
-                      style={{ color: scene.subInk, opacity: 0.75 }}
+                      style={{ color: scene.ink }}
                     >
                       or try it without an account
                     </Text>
@@ -811,7 +837,7 @@ export default function SignIn() {
               {privacyLink}
             </>
           )}
-        </View>
+        </ScrollView>
       </KeyboardAvoidingView>
 
       {deleting && (

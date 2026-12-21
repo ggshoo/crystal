@@ -34,6 +34,9 @@ export function isSignedIn(user: User | null): boolean {
   return !!user && !!user.email && !user.is_anonymous;
 }
 
+/** Set on this device once someone signs in, so sign-in opens on the right tab. */
+export const SIGNED_IN_BEFORE = "crystal.signedInBefore";
+
 let subscribed = false;
 
 export const useAuthStore = create<AuthState>((set) => ({

@@ -2,6 +2,7 @@ import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import { Pressable, Text, TextInput, View } from "react-native";
 
+import { AddPeople } from "@/components/party/AddPeople";
 import { Body, Btn, Card, Info, INK, Kicker, Loading, PartyScreen, RED, SUB, Title } from "@/components/party/ui";
 import { WearingGrape } from "@/components/WearingGrape";
 import { friendGrapes, type Grape } from "@/lib/grape";
@@ -99,7 +100,7 @@ export default function ForwardScreen() {
 
       <Card style={{ marginTop: 14 }}>
         <Kicker color={RED}>Friends</Kicker>
-        {friends.length === 0 && <Body style={{ marginTop: 8, color: SUB }}>Add friends first, from the Friends page.</Body>}
+        {friends.length === 0 && <Body style={{ marginTop: 8, color: SUB }}>No friends on Crystal yet. Share a link, or add someone below.</Body>}
         {friends.map((f) => {
           const isGoing = going.has(f.id);
           const wasSent = sent.has(f.id);
@@ -124,6 +125,8 @@ export default function ForwardScreen() {
           );
         })}
       </Card>
+
+      <AddPeople me={user.id} />
 
       <View style={{ marginTop: 16 }}>
         <Btn label={busy ? "Sending…" : pick.size ? `Send to ${pick.size} friend${pick.size === 1 ? "" : "s"}` : "Pick friends to invite or remind"} onPress={() => void send()} disabled={busy || pick.size === 0} />

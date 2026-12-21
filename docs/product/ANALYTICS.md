@@ -39,7 +39,7 @@ Added 2026-12-16:
 - `sticker_placed` {kind: decor, from: tap, decor_type: letter / digit / shape}. Never which letter.
 - `pages_arranged` {moves}, sent when the Arrange pages sheet closes
 - `streak_saved` {by: seed / rain}, `seed_earned`, `rr_day_earned`, `streak_care_opened` {from: header / slot}. Worked out on the device by comparing with the last visit; the first visit only sets a starting point.
-- `home_slot_seen` / `home_slot_tapped` {kind: rr_day, keep_streak, mail_goal, gift, sticker_gift}
+- `home_slot_seen` / `home_slot_tapped` {kind: rr_day, keep_streak, mail_goal, gift, sticker_gift, daily_sticker, saver_earned, sticker_won, getting_started}
 - `leaderboard_tab` {tab}
 - `patterns_shown` {count}: how many pattern lines showed, never what they say
 - `reminder_toggle` {channel: email / push, on}

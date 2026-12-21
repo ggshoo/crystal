@@ -21,6 +21,7 @@ import { ArtSticker } from "@/components/ArtSticker";
 import { dailyChoices, dailyFor, dailyRewardMode, earnedMilestones, stickerById } from "@/lib/book";
 import { Popup, PopupText } from "@/components/StickerPopup";
 import { GrapeNewsCard } from "@/components/GrapeNewsCard";
+import { GettingStarted } from "@/components/GettingStarted";
 import { SaveAccountCard } from "@/components/SaveAccountCard";
 import { PartyHomeCard } from "@/components/party/PartyHomeCard";
 import { WearingGrape } from "@/components/WearingGrape";
@@ -56,7 +57,7 @@ import {
 import { GRAPE_UNLOCK_STREAK } from "@/lib/inventory";
 import { useEquippedSlugs, useInventoryStore } from "@/store/useInventoryStore";
 import { supabase } from "@/lib/supabase";
-import { TAGLINE, timeOfDay } from "@/lib/copy";
+import { timeOfDay } from "@/lib/copy";
 import { useReflectionStore } from "@/store/useReflectionStore";
 import { useAuthStore } from "@/store/useAuthStore";
 
@@ -398,7 +399,7 @@ function Home() {
     setField("another", true);
     router.push("/check-in/mind");
   };
-  const primaryLabel = unfinishedQuick ? "Finish today's check-in" : "Begin";
+  const primaryLabel = unfinishedQuick ? "Finish today's check-in" : isReturning ? "Begin" : "Start my first check-in";
   const primaryOnPress = startCheckIn;
 
   const winWidth = Dimensions.get("window").width;
@@ -610,7 +611,8 @@ function Home() {
             {/* Guests: save an account so check-ins follow them (2026-12-21). */}
             {user && !loading && (
               <FadeIn delay={70} duration={500} className="w-full items-center">
-                <SaveAccountCard where="home" isGuest={isAnonymous} />
+                {/* After the first check-in, when there is something to save. */}
+                {isReturning && <SaveAccountCard where="home" isGuest={isAnonymous} />}
               </FadeIn>
             )}
 
@@ -709,7 +711,7 @@ function Home() {
                     className="mt-3 max-w-xs text-center font-body text-sm font-semibold leading-relaxed"
                     style={{ color: scene.subInk }}
                   >
-                    {TAGLINE}
+                    Tap how your mind, body and heart feel, then name the feeling. You get a sticker at the end.
                   </Text>
                 )}
                 {doneToday ? (
@@ -747,6 +749,8 @@ function Home() {
                       />
                     )}
                     {saverSlot}
+                    {/* First week: what to do next (2026-12-21). */}
+                    {user && entries && <GettingStarted userId={user.id} isGuest={isAnonymous} entries={entries} days={totalDays} refresh={refreshTick} />}
                     <Pressable
                       accessibilityRole="button"
                       accessibilityLabel={resume ? resumeLabel : "Check in again today"}

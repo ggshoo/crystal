@@ -172,3 +172,9 @@ Becky asked for less wording, no pills, bigger type and more of the screen used.
 - Everything on the ice in Rink Run is drawn in the sticker style (`lib/rinkArt.ts`), not emojis: a kid, a couple, a dancer, a clown and a dog, a barrier, a lost skate, and pretzels and fries to grab.
 - The rink is drawn taller on tall phones, but the game underneath is the same, so scores stay fair.
 - The "?" feedback button is hidden on the squares and in the booths, where it covered buttons.
+
+## Easier to get in (2026-12-21)
+- With fewer than 2 friends going, the door explains the rule and offers "Text a friend the link", "Invite or remind friends" and a list of people on Crystal to add (`components/party/AddPeople.tsx`). The invite page has the same list. Someone has to accept before you can invite them.
+- Guests can't go to the party, so their home card says "Save an account to come to the party" while a party is on (not Dec 24 or 25).
+- The Soup Kitchen picks your sticker for you when you have only one to give.
+- The Mayor's guide mentions the Secret Santa gift only on days that booth is open.

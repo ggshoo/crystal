@@ -19,6 +19,7 @@ import { Sticker } from "@/components/Sticker";
 import { StickerWonCard } from "@/components/StickerWonCard";
 import { StreakCelebration } from "@/components/StreakCelebration";
 import { type Celebration, setCelebration, takeCelebration } from "@/lib/celebration";
+import { clearResume } from "@/lib/checkinResume";
 import { finishChallenges } from "@/lib/challenges";
 import { computeStreak, fetchAllEntries, fetchTodaysEntry } from "@/lib/history";
 import { ArtSticker } from "@/components/ArtSticker";
@@ -57,8 +58,8 @@ export default function Done() {
   // Streak before and after this save, for the count-up (2026-11-29).
   const [streakFrom, setStreakFrom] = useState<number | null>(null);
   const [streakTo, setStreakTo] = useState<number | null>(null);
-  // ?celebrate=1: shown after the journal; don't save again.
-  const { celebrate, journaled } = useLocalSearchParams<{ celebrate?: string; journaled?: string }>();
+  // ?celebrate=1: the check-in is saved; show the celebration, don't save again.
+  const { celebrate } = useLocalSearchParams<{ celebrate?: string }>();
   const celebrating = celebrate === "1";
   const celebrationRef = useRef<{ from: number; to: number; earned: Celebration["earned"] }>({
     from: 0,
@@ -332,14 +333,16 @@ export default function Done() {
           // Streak is a nice-to-have here; the save already worked.
         }
 
-        // Straight to journaling (2026-12-03); the celebration waits for
-        // after the journal. Read the values from the setters' latest call.
+        // Saved: nothing left to pick up, unless they go on to write.
+        await clearResume();
+        // The sticker and streak come right away; writing is optional from
+        // there (2026-12-21; before, the journal came first).
         setCelebration({
           streakFrom: celebrationRef.current.from,
           streakTo: celebrationRef.current.to,
           earned: celebrationRef.current.earned,
         });
-        router.replace("/journal");
+        router.replace("/done?celebrate=1");
       } catch (e) {
         setState("error");
         setErrorMsg(e instanceof Error ? e.message : String(e));
@@ -361,6 +364,11 @@ export default function Done() {
     if (router.canDismiss()) router.dismissAll();
     router.replace("/");
     setTimeout(reset, 400);
+  };
+  // Leave the check-in for good, with home underneath.
+  const leaveTo = (path: "/stickers") => {
+    handleReturnHome();
+    setTimeout(() => router.push(path), 60);
   };
 
   const handleRetry = () => {
@@ -398,8 +406,8 @@ export default function Done() {
 
             {primary && !earned?.won && (
               <FadeIn delay={0} duration={650}>
-                <View className="mb-10 items-center">
-                  <View className="mb-6">
+                <View className="mb-5 items-center">
+                  <View className="mb-3">
                     <GrapeCompanion
                       emotionPrimary={primary.slug}
                       plutchikEmotion={draft.plutchik_emotion ?? undefined}
@@ -426,7 +434,7 @@ export default function Done() {
                   color={primary?.color ?? scene.ink}
                   ink={scene.ink}
                   subInk={scene.subInk}
-                  journaled={journaled === "1"}
+                  journaled={false}
                 />
               </FadeIn>
             )}
@@ -468,7 +476,7 @@ export default function Done() {
             {/* Sticker reveal: peels onto the page after the streak ticks */}
             {earned && !picking && (
               <Pressable
-                onPress={() => router.push("/stickers")}
+                onPress={() => leaveTo("/stickers")}
                 accessibilityRole="button"
                 accessibilityLabel="Open sticker book"
                 className="mb-8 items-center"
@@ -507,34 +515,42 @@ export default function Done() {
               </Pressable>
             )}
 
+            {/* What next (2026-12-21): the sticker book first, writing if they
+                like, or done. Hidden while picking a sticker, so nobody leaves
+                without choosing. */}
+            {!picking && (
+              <FadeIn delay={650} duration={500}>
+                <View className="mb-6 items-center" style={{ gap: 12 }}>
+                  {earned && (
+                    <ChunkyButton label="Put it in my sticker book" variant="primary" onPress={() => leaveTo("/stickers")} />
+                  )}
+                  <Pressable
+                    accessibilityRole="button"
+                    onPress={() => router.push("/journal")}
+                    className="rounded-full px-6 py-3 hover:opacity-80"
+                    style={{ backgroundColor: "#FFF6E3", borderWidth: 1.5, borderColor: "#E4D6BC" }}
+                  >
+                    <Text className="font-body text-base font-bold" style={{ color: "#2E2416" }}>
+                      Write about it (optional)
+                    </Text>
+                  </Pressable>
+                  <Pressable
+                    accessibilityRole="button"
+                    onPress={handleReturnHome}
+                    className="rounded-full px-5 py-2 hover:opacity-80"
+                    style={{ backgroundColor: "rgba(255,246,227,0.85)" }}
+                  >
+                    <Text className="font-body text-sm font-bold" style={{ color: "#6B5B44" }}>
+                      Done for today
+                    </Text>
+                  </Pressable>
+                </View>
+              </FadeIn>
+            )}
+
             {/* Guests: keep this check-in by saving an account (2026-12-21) */}
-            <FadeIn delay={500} duration={500} className="w-full items-center">
+            <FadeIn delay={800} duration={500} className="w-full items-center">
               <SaveAccountCard where="done" isGuest={isGuest} />
-            </FadeIn>
-
-            <FadeIn delay={650} duration={500}>
-              <View className="mb-4" style={celebrating ? { display: "none" } : undefined}>
-                <ChunkyButton
-                  label="Continue to journal"
-                  variant="primary"
-                  onPress={() => router.push("/journal")}
-                />
-              </View>
-            </FadeIn>
-
-            <FadeIn delay={800} duration={500}>
-              <Pressable
-                accessibilityRole="button"
-                className="px-4 py-2 web:transition-all web:duration-300 hover:opacity-70"
-                onPress={handleReturnHome}
-              >
-                <Text
-                  className="font-body text-sm font-bold underline"
-                  style={{ color: scene.subInk }}
-                >
-                  Return home
-                </Text>
-              </Pressable>
             </FadeIn>
           </>
         )}

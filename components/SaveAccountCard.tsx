@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Platform, Pressable, Text, View } from "react-native";
 
 import { GrapeCompanion } from "@/components/GrapeCompanion";
+import { fmtShort, loadParty } from "@/lib/party";
 import { trackGuestNudge } from "@/lib/analytics";
 
 /**
@@ -34,6 +35,19 @@ export function SaveAccountCard({ where, isGuest }: { where: "home" | "done"; is
       .catch(() => setHidden(false));
   }, [where]);
 
+  // While a party is on, say why an account matters now: guests can't go
+  // (2026-12-21). Not on Dec 24 or 25, like the party card.
+  const [party, setParty] = useState<string | null>(null);
+  useEffect(() => {
+    if (!isGuest || where !== "home") return;
+    void loadParty()
+      .then((s) => {
+        if (!s || (s.phase !== "invite" && s.phase !== "open") || /-12-2[45]$/.test(s.today)) return;
+        setParty(`${s.party.name} is ${fmtShort(s.party.starts_on)} to ${fmtShort(s.party.ends_on)}.`);
+      })
+      .catch(() => undefined);
+  }, [isGuest, where]);
+
   const visible = isGuest && hidden === false;
   useEffect(() => {
     if (visible) trackGuestNudge({ where, action: "shown" });
@@ -62,10 +76,10 @@ export function SaveAccountCard({ where, isGuest }: { where: "home" | "done"; is
       <GrapeCompanion size={40} still />
       <View style={{ flex: 1 }}>
         <Text className="font-display text-[17px]" style={{ color: "#2E2416", lineHeight: 21 }}>
-          {where === "done" ? "Keep today's check-in" : "Save your check-ins"}
+          {party ? "Save an account to come to the party" : where === "done" ? "Keep today's check-in" : "Save your check-ins"}
         </Text>
         <Text className="mt-0.5 font-body text-xs font-semibold" style={{ color: "#6B5B44" }}>
-          {`Right now they're only on ${here}. Save an account and your streak and stickers come with you, on the website and the Crystal phone app.`}
+          {party ? `${party} Your check-ins, streak and stickers come with you.` : `Right now they're only on ${here}. Save an account and your streak and stickers come with you, on the website and the Crystal phone app.`}
         </Text>
         <Text className="mt-1.5 font-body text-xs font-bold underline" style={{ color: "#B9502E" }}>
           Save my account
