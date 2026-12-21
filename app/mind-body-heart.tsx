@@ -38,7 +38,7 @@ export default function MindBodyHeartPage() {
           Mind, Body, Heart
         </Text>
         <Text className="mb-4 mt-1 font-body text-sm" style={{ color: scene.subInk }}>
-          What the last {WINDOW_DAYS} days have been like. Tap a line to see where it comes from.
+          Your last {WINDOW_DAYS} days
         </Text>
         {entries === null ? <ActivityIndicator color="#E97451" /> : <MindBodyHeart entries={entries} scene={scene} />}
         {/* Where the framework came from, as Gigi asked (2026-12-21). */}
