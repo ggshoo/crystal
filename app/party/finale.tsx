@@ -7,6 +7,8 @@ import { RecapMovie } from "@/components/party/Recap";
 import { WearingGrape } from "@/components/WearingGrape";
 import { answerMayor, BOOTH_NAME, loadParty, type PartyState, type Standing, standings } from "@/lib/party";
 import { AWARD_NAME, loadRecap, type Recap } from "@/lib/partyRecap";
+import { shareInvite } from "@/lib/share";
+import { setRecapMusic, startPartySound, stopPartySound } from "@/lib/partySound";
 import { useAuthStore } from "@/store/useAuthStore";
 
 const THEMES = ["Valentine's", "Lunar New Year", "Spring garden", "Summer beach"];
@@ -20,9 +22,10 @@ const FACES = [
 const BOOTHS = Object.values(BOOTH_NAME).filter((b) => b !== "Community Center");
 
 /**
- * Crystal — after the party (2026-12-16): the recap movie (2026-12-20: doors,
- * the market, your party, wishes, notes), then the top 3 by party score with
- * awards and your own place, then the Mayor's questions and a thank-you.
+ * Crystal — after the party (2026-12-16): the party recap (2026-12-20, booth
+ * managers present each scene, with music, 2026-12-21), then the top 3 by
+ * party score with awards and your own place, then the Mayor's questions and
+ * a thank-you.
  */
 export default function FinaleScreen() {
   const router = useRouter();
@@ -30,6 +33,7 @@ export default function FinaleScreen() {
   const [st, setSt] = useState<PartyState | null | undefined>(undefined);
   const [rows, setRows] = useState<Standing[] | null>(null);
   const [recap, setRecap] = useState<Recap | null>(null);
+  const [shared, setShared] = useState(false);
   const [step, setStep] = useState<"recap" | "movie" | "ask" | "thanks">("recap");
   useEffect(() => {
     void Promise.all([loadParty(), standings()]).then(([s, r]) => {
@@ -37,24 +41,40 @@ export default function FinaleScreen() {
       setRows(r);
     });
   }, []);
+  // Music the whole way through the recap and the leaderboard (2026-12-21).
+  // The tap that opened this page lets it play on the web.
+  useEffect(() => {
+    setRecapMusic(true);
+    void startPartySound();
+    return () => {
+      setRecapMusic(false);
+      stopPartySound();
+    };
+  }, []);
   useEffect(() => {
     if (user) void loadRecap(user.id).then(setRecap).catch(() => setStep((s) => (s === "recap" ? "movie" : s)));
   }, [user]);
   if (!user || st === undefined || rows === null || (step === "recap" && !recap)) return <Loading />;
   if (step === "recap" && recap) return <RecapMovie recap={recap} onDone={() => setStep("movie")} />;
   if (step === "movie") return <Movie rows={rows} awards={recap?.totals?.awards ?? {}} onDone={() => setStep("ask")} />;
+  const share = async () => {
+    if ((await shareInvite(user.id)) !== "copied") return;
+    setShared(true);
+    setTimeout(() => setShared(false), 2500);
+  };
   if (step === "ask") return <MayorAsk me={user.id} onDone={(sent) => setStep(sent ? "thanks" : "thanks")} />;
   return (
     <PartyScreen backLabel="← Home" back={() => router.replace("/")}>
       <View className="items-center" style={{ marginTop: 30 }}>
         <Host booth="mayor" size={170} />
-        <Title center>Thanks for the feedback.</Title>
+        <Title center>Thank you!</Title>
         <Body color="#E8DDF5" center style={{ marginTop: 8 }}>
-          I'll read every idea. And, always remember, your voice matters. Watch your mailbox for the next party invite.
+          See you at the next party.
         </Body>
         <View style={{ marginTop: 20, alignSelf: "stretch", gap: 10 }}>
-          <Btn label="See my stickers" onPress={() => router.replace("/stickers")} />
-          <Btn label="Watch the movie again" color="#fff" text={INK} onPress={() => setStep("recap")} />
+          <Btn label={shared ? "Copied! Paste it to a friend" : "Share Crystal with friends"} onPress={() => void share()} />
+          <Btn label="See my stickers" color="#fff" text={INK} onPress={() => router.replace("/stickers")} />
+          <Btn label="Replay the party recap" color="#fff" text={INK} onPress={() => setStep("recap")} />
         </View>
       </View>
     </PartyScreen>
@@ -169,16 +189,15 @@ function MayorAsk({ me, onDone }: { me: string; onDone: (sent: boolean) => void 
   };
   return (
     <PartyScreen backLabel="Skip" back={() => onDone(false)}>
-      <Kicker center>A word from Mayor Vienka</Kicker>
-      <View className="mt-2 flex-row items-end" style={{ gap: 8 }}>
+            <View className="mt-2 flex-row items-end" style={{ gap: 8 }}>
         <Host booth="mayor" size={100} />
         <View style={{ flex: 1, marginBottom: 22 }}>
-          <Bubble>Ahoj! Thank you for coming! Before you go, may I ask you a few quick things?</Bubble>
+          <Bubble>Ahoj! A few quick taps before you go?</Bubble>
         </View>
       </View>
       <Card style={{ marginTop: 6 }}>
         <Text className="font-body text-sm font-bold" style={{ color: INK }}>
-          <Text style={{ color: RED }}>1.</Text> How was the party?
+          How was it?
         </Text>
         <View className="mt-2 flex-row justify-between">
           {FACES.map(([e, l], i) => (
@@ -193,34 +212,34 @@ function MayorAsk({ me, onDone }: { me: string; onDone: (sent: boolean) => void 
           ))}
         </View>
         <Text className="mt-4 font-body text-sm font-bold" style={{ color: INK }}>
-          <Text style={{ color: RED }}>2.</Text> Your favorite booth?
+          Favorite booth?
         </Text>
         <View className="mt-2 flex-row flex-wrap" style={{ gap: 6 }}>
           {BOOTHS.map((b) => chip(b, booth === b, () => setBooth(b)))}
         </View>
         <Text className="mt-4 font-body text-sm font-bold" style={{ color: INK }}>
-          <Text style={{ color: RED }}>3.</Text> What should the next party be?
+          Next party?
         </Text>
         <View className="mt-2 flex-row flex-wrap" style={{ gap: 6 }}>
           {THEMES.map((t) => chip(t, theme === t, () => setTheme(t)))}
         </View>
         <Text className="mt-4 font-body text-sm font-bold" style={{ color: INK }}>
-          <Text style={{ color: RED }}>4.</Text> Any ideas for the next party?
+          Any ideas?
         </Text>
         <TextInput
           value={idea}
           onChangeText={setIdea}
           maxLength={200}
           multiline
-          placeholder="A booth, a game, a snack, anything!"
+          placeholder="Optional"
           className="mt-2 rounded-2xl px-3 py-2.5 font-body text-[15px]"
           style={{ backgroundColor: "#fff", borderWidth: 1.5, borderColor: "#E2D7C4", color: INK, minHeight: 64, textAlignVertical: "top" }}
         />
         <View style={{ marginTop: 14 }}>
-          <Btn label={busy ? "Sending…" : "Send to Mayor Vienka"} onPress={() => void send()} disabled={busy} />
+          <Btn label={busy ? "Sending…" : "Send"} onPress={() => void send()} disabled={busy} />
         </View>
         <Text className="mt-2 text-center font-body text-[11px]" style={{ color: SUB }}>
-          Only the Crystal team sees your answers.
+          Only the Crystal team sees this.
         </Text>
       </Card>
     </PartyScreen>

@@ -16,7 +16,7 @@ The Christmas Sticker Party: invites Sat Dec 19, wrap by Wed Dec 23, party Sat D
 - `app/party/invite.tsx` (who's going, 2-friend rule, RSVP, wish, Secret Santa, share a link), `forward.tsx` (invite or remind friends, share a link), `wrap.tsx`.
 - `app/party/index.tsx`: doors (said yes, 2 friends, checked in today), entry movie, the Mayor's guide (gives card and map), the two plazas. Each plaza is a winding market lane (`components/party/PlazaMap.tsx`) with a booth at every bend, trees, lamps and string lights.
 - `app/party/b/[booth].tsx` → `components/party/Booths.tsx` and `Games.tsx`.
-- `card.tsx`, `prize.tsx`, `finale.tsx` (recap movie, top 3 with awards, then the Mayor's 4 questions), `promo.tsx`.
+- `card.tsx`, `prize.tsx`, `finale.tsx` (party recap, top 3 with awards, then the Mayor's 4 questions and a share button), `promo.tsx`.
 - Your grape: `app/profile.tsx`, `components/WearingGrape.tsx`, `lib/grape.ts`. A "Dress up your grape" home card (`components/GrapeNewsCard.tsx`) shows Dec 16 and 17, 2026 to people who haven't set a grape; closing it hides it on that device.
 
 ## Data (migrations 021–028)
@@ -179,3 +179,10 @@ Becky asked for less wording, no pills, bigger type and more of the screen used.
 - Guests can't go to the party, so their home card says "Save an account to come to the party" while a party is on (not Dec 24 or 25).
 - The Soup Kitchen picks your sticker for you when you have only one to give.
 - The Mayor's guide mentions the Secret Santa gift only on days that booth is open.
+
+## Party recap, redone (2026-12-21)
+- Never called a movie. The home card after the party says "Relive the Christmas Sticker Party", "Walk down memory lane, then see who won." and "Replay the party". The closed market says "Relive the party". The thank-you page says "Replay the party recap".
+- Each scene is presented by a booth manager with a speech bubble: Mayor Vienka opens, the Community Center (guests, games, card stickers), Soup Kitchen (dollars and gifts, plus yours), Vermont Raclette, Skating Pond, Trivia Tent and Toy Workshop (the champ and your best), Sticker Booth (strips and yours), Fondue Fountain (sticks and yours), Gift Tree (your days and stickers), St. Christmas Cathedral (candles and wishes), Santa (notes to you), then Mayor Vienka leads into the leaderboard. Up to 13 scenes, 8 seconds each; scenes with nothing to show are skipped.
+- Music: the finale plays the Christmas song the whole way through (`setRecapMusic` in `lib/partySound.ts`, not by the clock), with a faint crowd. The cathedral scene goes quiet. A 🔊 button turns it off. Leaving the finale stops it.
+- Tap the left third to go back a scene (on the first scene it starts over), anywhere else to go on.
+- The Mayor's questions are shorter: "How was it?", "Favorite booth?", "Next party?", "Any ideas?" (optional), and one Send button. The thank-you page is "Thank you! See you at the next party." with "Share Crystal with friends" (the same invite as the Friends page) first.

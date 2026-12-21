@@ -123,7 +123,7 @@ export default function PartyHome() {
     );
   }
   if (st.phase !== "open") {
-    if (st.phase === "after") return <Closed text="The party's over. See who won!" action={() => router.replace("/party/finale")} actionLabel="Watch the finale" />;
+    if (st.phase === "after") return <Closed text="The party's over. Walk down memory lane, then see who won!" action={() => router.replace("/party/finale")} actionLabel="Relive the party" />;
     return <Closed text={st.phase === "invite" ? "The doors aren't open yet. See you Saturday, Dec 26!" : "This party has ended."} />;
   }
   if (friends < FRIENDS_NEEDED && !admin) {

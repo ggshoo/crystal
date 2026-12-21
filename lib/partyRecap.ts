@@ -31,6 +31,9 @@ export type Recap = {
     gave: number;
     donatedCents: number;
     best: { game: string; best: number } | null;
+    scores: Record<string, number>;
+    strip: string | null;
+    sticks: string[];
   };
   wishes: { text: string; mine: boolean }[];
   notes: RecapNote[];
@@ -103,6 +106,9 @@ export async function loadRecap(me: string): Promise<Recap> {
       gave: dons.filter((d) => d.method === "sticker").length,
       donatedCents: dons.reduce((s, d) => s + d.amount_cents, 0),
       best,
+      scores: Object.fromEntries(sc.map((s) => [s.game, s.best])),
+      strip: stickers.find((id) => id.split(":")[2] === "snapshot") ?? null,
+      sticks: stickers.filter((id) => id.includes(":fondue-stick:")),
     },
     wishes,
     notes: list.slice(0, 4),
