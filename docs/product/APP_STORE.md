@@ -53,7 +53,8 @@ Started 2026-12-11. Things to have in place when Crystal moves from Expo Go test
 - App Privacy: 7 data types filled in, none used for tracking. Gigi publishes them (it's an attestation).
 - Safety for App Review (2026-12-21): a friend's page has Unfriend, Block and Report. Block (`044_blocks`) ends the friendship and hides both people from each other's search, requests and notes. Report emails Gigi through `send-feedback`. Incoming requests also have Block.
 - Updates use `runtimeVersion: fingerprint`, so an update only reaches builds with the same native code. Build 5 can't get updates made after Sign in with Apple was added.
-- Left for Gigi: review contact (name, phone, email), publish App Privacy, then Add for Review.
+- Submitted for review 2026-12-20 9:13 PM CST with build 7 (Report, Block, password sign-in). China mainland removed from availability (needs a security assessment and AIGC filing). Declared not a regulated medical device.
+- Demo account for App Review: `review@crystal.gigihsu.com` (display name "Apple Review", hidden from search), friends with Gigi and Becky, password set by Gigi and stored in App Store Connect only. Leave it out of retention numbers.
 
 ## Store listing (in `store.config.json`; send with `eas metadata:push`)
 - **Name:** Crystal: Stick With Yourself ("Crystal" alone was taken; Gigi picked this 2026-12-21)
