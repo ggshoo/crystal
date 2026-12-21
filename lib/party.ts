@@ -265,7 +265,10 @@ export type Santa = { receiver: string; receiver_name: string | null; receiver_w
 export const santaOn = (p: Party) => p.santa_on ?? "2026-12-23";
 
 /** My pairing (drawn from santa_on, once 2 of my friends have said yes). Null until then. */
-export async function mySanta(): Promise<Santa | null> {
+export async function mySanta(st?: PartyState | null): Promise<Santa | null> {
+  // Hidden before the draw day, for admins too unless they pretend it's that day
+  // (the server lets admins draw any time, so ask only from the draw day).
+  if (st && st.today < santaOn(st.party)) return null;
   const { data, error } = await supabase.rpc("party_my_santa", { p_party: PARTY_ID });
   if (error || !data) return null;
   return (data as Santa[])[0] ?? null;
