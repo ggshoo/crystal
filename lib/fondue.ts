@@ -1,5 +1,5 @@
 /**
- * Crystal — fondue sticks (2026-12-19). At the Chocolate Fondue booth a guest
+ * Crystal — fondue sticks (2026-12-19). At the Fondue Fountain a guest
  * builds one stick a market day: up to 3 things on a skewer, then one dip.
  * The stick becomes its own sticker. Its id carries the recipe, so it draws
  * anywhere without a lookup:

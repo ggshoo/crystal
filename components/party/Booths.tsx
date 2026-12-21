@@ -551,7 +551,7 @@ export function Gluhwein() {
   );
 }
 
-// ─── Chocolate Fondue: build a stick, dip it, it becomes a sticker ─────────
+// ─── Fondue Fountain: build a stick, dip it, it becomes a sticker ─────────
 // (2026-12-19) Like the craft table: one stick a market day, up to 3 things
 // on it, then milk chocolate, strawberry or white chocolate. Migration 033.
 export function Fondue() {

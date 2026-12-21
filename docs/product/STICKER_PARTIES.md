@@ -3,7 +3,7 @@
 Built 2026-12-16. Full design notes: "crystal/STICKER_PARTIES.md" in the Build project.
 
 ## The first party
-The Christmas Sticker Party: invites Sat Dec 19, wrap by Wed Dec 23, party Sat Dec 26 to Mon Dec 28, finale Tue Dec 29. Surprise booths: Sticker Booth and Secret Santa open day 2 (Sunday), Chocolate Fondue day 3 (Monday). Every other booth, Trivia Tent included, is open all 3 days (`parties.booth_days`, migration 023).
+The Christmas Sticker Party: invites Sat Dec 19, wrap by Wed Dec 23, party Sat Dec 26 to Mon Dec 28, finale Tue Dec 29. Surprise booths: Sticker Booth and Secret Santa open day 2 (Sunday), Fondue Fountain day 3 (Monday). Every other booth, Trivia Tent included, is open all 3 days (`parties.booth_days`, migration 023).
 
 ## Admin
 - `profiles.is_admin` (set by hand in SQL). Admins see the Admin button on the account page (`app/admin.tsx`).
@@ -87,7 +87,7 @@ Points are a shared market currency, not a separate jackpot for each game. New g
 - First visit: after Mayor Vienka's guide, everyone lands at the Community Center. Its "Start here" card points to the Soup Kitchen. The guide has a "Start at the Soup Kitchen" page.
 - Each game's start button says "· 10 points" and shows your points. With fewer than 10, it says how many you need and links to the Soup Kitchen.
 
-## Chocolate Fondue (2026-12-19, migration 033)
+## Fondue Fountain (2026-12-19, migration 033; called Chocolate Fondue until 2026-12-21)
 - Build a stick like the craft table: pick up to 3 treats (marshmallow, strawberry, cheesecake cube, pretzel, banana, brownie bite, pineapple, gingerbread), in order from the top, then a dip (milk chocolate, strawberry or white chocolate). One stick per guest per market day, enforced by `party_make_fondue` and the `party_fondue_day_once` index.
 - Each stick is its own sticker. The sticker id carries the recipe: `party:christmas-2026:fondue-stick:<item>.<item>~<dip>~<day>`, drawn by `lib/fondue.ts`. The first stick also fills the party card's fondue slot.
 - Wording (2026-12-19): the booth, Community Center card, game fee note and Mayor guide say you can give a sticker every day and that Crystal gives $1 of real money to the Varwick Warming Center in New Haven, CT.

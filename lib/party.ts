@@ -54,7 +54,7 @@ export const BOOTH_NAME: Record<Booth, string> = {
   santa: "Secret Santa",
   soup: "Varwick Soup Kitchen",
   gluhwein: "Glühwein Station",
-  fondue: "Chocolate Fondue",
+  fondue: "Fondue Fountain",
   cheese: "Vermont Raclette",
   cabin: "Cocoa Cabin",
   match: "Toy Workshop",
@@ -72,7 +72,6 @@ export const BOOTH_SHORT: Record<Booth, string> = {
   ...BOOTH_NAME,
   soup: "Soup Kitchen",
   gluhwein: "Glühwein",
-  fondue: "Fondue",
   cheese: "Raclette",
   wish: "Cathedral",
   craft: "Sticker Craft",
@@ -580,7 +579,7 @@ export async function fondueToday(): Promise<{ items: FondueItem[]; dip: FondueD
 /** Make today's stick. Returns its sticker id, "already" if one was made today, or an error message. */
 export async function makeFondue(items: FondueItem[], dip: FondueDip): Promise<{ id: string } | "already" | { message: string }> {
   const { data, error } = await supabase.rpc("party_make_fondue", { p_party: PARTY_ID, p_items: items, p_dip: dip });
-  if (error) return { message: "The fondue pot is busy. Try again." };
+  if (error) return { message: "The fountain is busy. Try again." };
   if (!data) return "already";
   return { id: `${partyStickerId("fondue-stick")}:${fondueTail(items, dip, String(data))}` };
 }

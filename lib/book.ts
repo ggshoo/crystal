@@ -390,7 +390,7 @@ export function stickerById(id: string): ArtSticker | null {
     // A fondue stick you built (2026-12-19): the recipe is in the id.
     if (slug === "fondue-stick" && id.split(":")[3]) {
       const f = readFondue(id.split(":").slice(3).join(":"));
-      if (f) return { id, name: fondueName(f.items, f.dip), svg: fondueSvg(f.items, f.dip), how: "Made at the Chocolate Fondue booth" };
+      if (f) return { id, name: fondueName(f.items, f.dip), svg: fondueSvg(f.items, f.dip), how: "Made at the Fondue Fountain" };
     }
     const a = PARTY_STICKER[slug];
     return a ? { id, name: a.name, svg: a.svg, how: "From The Christmas Sticker Party" } : null;
