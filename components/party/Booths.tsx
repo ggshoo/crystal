@@ -15,11 +15,11 @@ import { Body, Btn, Card, GOLD, INK, Kicker, LinkBtn, NAVY, PartyScreen, RED, SU
 import { earnedDaily, stickerById, stickerDayOf } from "@/lib/book";
 import { giftsFromMe } from "@/lib/social";
 import { fetchAllEntries } from "@/lib/history";
-import { addEvent, donatePoints, donateSticker, donationError, refillPoints, events, fondueToday, getMarketLook, hangOrnament, hasCustomStickerToday, loadParty, makeCustomSticker, makeFondue, makeSoupSticker, myCard, myGifts, myPoints, mySanta, myTrades, openGift, setMarketLook, soupState, treeOrnaments, type PartyEvent, type SantaGift, thankSanta, trade } from "@/lib/party";
+import { addEvent, donatePoints, donateSticker, donationError, refillPoints, events, fondueToday, getMarketLook, hangOrnament, hasCustomStickerToday, loadParty, makeCustomSticker, makeFondue, makeSoupSticker, myCard, myGifts, myPoints, mySanta, myCabinColors, myTrades, openGift, setMarketLook, soupState, treeOrnaments, type PartyEvent, type SantaGift, thankSanta, trade } from "@/lib/party";
 import { CRAFT_ACCESSORIES, CRAFT_BASES } from "@/lib/craftBases";
 import { FONDUE_DIPS, FONDUE_ITEMS, FONDUE_MAX, type FondueDip, type FondueItem, fondueSvg } from "@/lib/fondue";
 import { BOOTH_EXPRESSIONS, BOOTH_PROPS, expressionIntensity, packPhotoStrip, PHOTO_EXPRESSIONS, PHOTO_PROPS, type PhotoExpressionId, type PhotoFrame, type PhotoPropId } from "@/lib/photoStrip";
-import { CABIN_STICKER } from "@/lib/cabinArt";
+import { CABIN_COLORS, cabinSticker, type CabinColor, swatchSvg } from "@/lib/cabinArt";
 import { CABIN_SHOP } from "@/lib/partyEconomy";
 import { setQuiet } from "@/lib/partySound";
 import { friendGrapes, myGrape, type Grape } from "@/lib/grape";
@@ -38,7 +38,7 @@ function useBoothEvents(kind: string) {
 }
 
 // ─── Gift Tree: place an ornament, then open the community gift ──────────────
-const ORNAMENTS = [
+const sizeS = [
   ["star", "⭐"], ["bell", "🔔"], ["heart", "❤️"], ["snowflake", "❄️"], ["candy", "🍭"], ["moon", "🌙"],
 ] as const;
 export function GiftTree() {
@@ -67,7 +67,7 @@ export function GiftTree() {
       {got || had ? <EarnedSticker slot="gifts" /> : mine ? <Btn label="Open my gift" onPress={() => void claim("gifts")} /> : had === null ? null : (
         <Card>
           <View className="flex-row flex-wrap justify-center" style={{ gap: 12 }}>
-            {ORNAMENTS.map(([id, icon]) => (
+            {sizeS.map(([id, icon]) => (
               <Pressable key={id} onPress={() => setSelected(id)} accessibilityRole="button" accessibilityLabel={id} accessibilityState={{ selected: selected === id }} className="items-center justify-center" style={{ width: 92, height: 88, borderRadius: 24, borderWidth: 4, borderColor: selected === id ? GOLD : "transparent" }}>
                 <Text style={{ fontSize: 52, lineHeight: 64 }}>{icon}</Text>
               </Pressable>
@@ -82,7 +82,7 @@ export function GiftTree() {
           <View className="mt-2 flex-row flex-wrap justify-center" style={{ gap: 4 }}>
             {tree.map((o) => (
               <Pressable key={o.id} onPress={() => setRevealed(revealed === o.id ? null : o.id)} accessibilityRole="button" accessibilityLabel={`${o.first_name}'s ornament`} className="items-center" style={{ minWidth: 60, paddingVertical: 6 }}>
-                <Text style={{ fontSize: 34, lineHeight: 42 }}>{ORNAMENTS.find(([id]) => id === o.ornament)?.[1] ?? "✨"}</Text>
+                <Text style={{ fontSize: 34, lineHeight: 42 }}>{sizeS.find(([id]) => id === o.ornament)?.[1] ?? "✨"}</Text>
                 {revealed === o.id && <Text className="font-body font-bold" style={{ color: INK, fontSize: 16 }}>{o.first_name}</Text>}
               </Pressable>
             ))}
@@ -1122,9 +1122,8 @@ export function StickerCraft() {
 }
 
 // ─── Collectors' Cabin: trade points for ornaments ───────────────────────────────
-const ORNAMENT = 166;
 /** One ornament. A glint of light slides across the ones you have. */
-function Ornament({ xml, shine }: { xml: string; shine: boolean }) {
+function Ornament({ xml, shine, size = 166 }: { xml: string; shine: boolean; size?: number }) {
   const glint = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     if (!shine) return;
@@ -1133,10 +1132,10 @@ function Ornament({ xml, shine }: { xml: string; shine: boolean }) {
     return () => loop.stop();
   }, [glint, shine]);
   // The ball inside the drawing: center (87, 102) of 174, radius 64.
-  const u = ORNAMENT / 174;
+  const u = size / 174;
   return (
-    <View style={{ width: ORNAMENT, height: ORNAMENT }}>
-      <SvgXml xml={xml} width={ORNAMENT} height={ORNAMENT} />
+    <View style={{ width: size, height: size }}>
+      <SvgXml xml={xml} width={size} height={size} />
       {shine && (
         <View pointerEvents="none" style={{ position: "absolute", left: 23 * u, top: 38 * u, width: 128 * u, height: 128 * u, borderRadius: 64 * u, overflow: "hidden" }}>
           <Animated.View style={{ position: "absolute", top: -20 * u, width: 22 * u, height: 170 * u, backgroundColor: "#FFFFFF", opacity: 0.38, transform: [{ translateX: glint.interpolate({ inputRange: [0, 1], outputRange: [-70 * u, 190 * u] }) }, { rotate: "22deg" }] }} />
@@ -1147,48 +1146,86 @@ function Ornament({ xml, shine }: { xml: string; shine: boolean }) {
 }
 
 export function CollectorsCabin() {
+  const me = useMe();
   const [pts, setPts] = useState<number | null>(null);
   const [owned, setOwned] = useState<Set<string>>(new Set());
+  const [colors, setColors] = useState<Record<string, CabinColor>>({});
+  // The character you tapped, and the color you're trying on it.
+  const [pick, setPick] = useState<{ item: string; cost: number; color: CabinColor } | null>(null);
+  const [buying, setBuying] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const reload = async () => {
-    const [p, t] = await Promise.all([myPoints(), myTrades()]);
+    const [p, t, c] = await Promise.all([myPoints(), myTrades(), myCabinColors()]);
     setPts(p);
     setOwned(new Set(t));
+    setColors(c);
   };
   useEffect(() => {
     void reload();
   }, []);
-  const buy = async (item: string, cost: number) => {
-    const r = await trade(item, cost);
-    if (typeof r === "number") {
-      setMsg(`It's yours! ${r} points left.`);
-      await reload();
-    } else setMsg(r.includes("enough") ? "Not enough points yet. Play a game!" : r.includes("already") ? "You already have that sticker." : r.includes("unknown item") ? "That price has changed. Pull down to refresh and try again." : "That didn't work. Try again.");
+  const buy = async () => {
+    if (!pick || buying || !me) return;
+    setBuying(true);
+    setMsg(null);
+    // The color goes first: if it can't be saved, no points are spent.
+    if (!(await addEvent(me.id, "cabin_color", "cabin", null, { item: pick.item, color: pick.color }))) setMsg("That didn't work. Try again.");
+    else {
+      const r = await trade(pick.item, pick.cost);
+      if (typeof r === "number") {
+        setMsg(`${cabinSticker(pick.item)?.name} is yours! It's in your sticker book.`);
+        await reload();
+        setPick(null);
+      } else setMsg(r.includes("enough") ? "Not enough points yet. Play a game!" : r.includes("already") ? "You already have that sticker." : r.includes("unknown item") ? "That price has changed. Close the app, open it and try again." : "That didn't work. Try again.");
+    }
+    setBuying(false);
   };
+
+  if (pick) {
+    const a = cabinSticker(pick.item, pick.color)!;
+    const short = pick.cost - (pts ?? 0);
+    return (
+      <BoothShell booth="cabin" line="Pick a color.">
+        <View className="items-center">
+          <View accessible accessibilityRole="image" accessibilityLabel={`${a.name}, ${CABIN_COLORS.find((c) => c.k === pick.color)?.label}`}>
+            <Ornament xml={a.svg} shine size={250} />
+          </View>
+          <View className="flex-row flex-wrap justify-center" style={{ marginTop: 16, gap: 6 }}>
+            {CABIN_COLORS.map((c) => {
+              const on = c.k === pick.color;
+              return (
+                <Pressable key={c.k} onPress={() => setPick({ ...pick, color: c.k })} accessibilityRole="button" accessibilityLabel={c.label} accessibilityState={{ selected: on }} className="items-center justify-center" style={{ width: 98, paddingVertical: 8, borderRadius: 20, borderWidth: 4, borderColor: on ? GOLD : "transparent" }}>
+                  <SvgXml xml={swatchSvg(c.k)} width={48} height={54} />
+                  <Text className="mt-1 font-body text-[17px] font-bold" style={{ color: INK }}>{c.label}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        </View>
+        {!!msg && <Body center style={{ fontWeight: "700" }}>{msg}</Body>}
+        <View style={{ gap: 8 }}>
+          <Btn label={buying ? "Trading…" : `Get it for ${pick.cost} points`} disabled={buying || pts === null || short > 0} onPress={() => void buy()} />
+          {pts !== null && short > 0 && <Body center style={{ color: SUB }}>You need {short} more points.</Body>}
+          <LinkBtn label="Pick someone else" disabled={buying} onPress={() => { setMsg(null); setPick(null); }} />
+        </View>
+      </BoothShell>
+    );
+  }
+
   return (
     <BoothShell booth="cabin" line={pts === null ? " " : `${CABIN_SHOP.filter((x) => owned.has(x.item)).length} of ${CABIN_SHOP.length} collected. You have ${pts} points.`}>
-      {!!msg && <Body style={{ fontWeight: "700" }}>{msg}</Body>}
+      {!!msg && <Body center style={{ fontWeight: "700", color: "#3F6B4C" }}>{msg}</Body>}
       <View className="flex-row flex-wrap justify-center" style={{ rowGap: 20, marginHorizontal: -12 }}>
         {CABIN_SHOP.map(({ item, cost }) => {
-          const a = CABIN_STICKER[`cabin-${item}`];
+          const a = cabinSticker(item, colors[item])!;
           const have = owned.has(item);
-          const can = (pts ?? 0) >= cost;
           return (
-            <View key={item} className="items-center" style={{ width: "50%", paddingHorizontal: 4 }}>
-              {/* The name is on the ribbon. You see who it is once it's yours. */}
-              <View accessible accessibilityRole="image" accessibilityLabel={have ? a.name : `${a.name}, not collected yet`}>
-                <Ornament xml={have ? a.svg : a.mystery} shine={have} />
-              </View>
-              {have ? (
-                <Text className="font-body text-[18px] font-bold" style={{ color: "#3F6B4C", lineHeight: 46 }}>Yours</Text>
-              ) : (
-                <Pressable disabled={!can} onPress={() => void buy(item, cost)} accessibilityRole="button" accessibilityLabel={`Trade ${cost} points for ${a.name}`} className="mt-1.5 items-center justify-center" style={{ height: 46, alignSelf: "stretch", marginHorizontal: 12, borderRadius: 16, backgroundColor: can ? RED : "transparent" }}>
-                  <Text className="font-body text-[18px] font-bold" style={{ color: can ? "#fff" : SUB }}>
-                    {cost} points
-                  </Text>
-                </Pressable>
-              )}
-            </View>
+            <Pressable key={item} disabled={have || pts === null} onPress={() => { setMsg(null); setPick({ item, cost, color: a.color }); }} accessibilityRole="button" accessibilityLabel={have ? `${a.name}, yours` : `${a.name}, ${cost} points. Pick a color.`} className="items-center" style={{ width: "50%", paddingHorizontal: 4 }}>
+              {/* The name is on the ribbon. */}
+              <Ornament xml={a.svg} shine={have} />
+              <Text className="mt-1 font-body text-[19px] font-bold" style={{ color: have ? "#3F6B4C" : (pts ?? 0) >= cost ? RED : SUB, lineHeight: 28 }}>
+                {have ? "Yours" : `${cost} points`}
+              </Text>
+            </Pressable>
           );
         })}
       </View>

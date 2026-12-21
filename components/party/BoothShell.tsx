@@ -124,7 +124,7 @@ const HOW_TO: Partial<Record<Booth, string[]>> = {
   fondue: ["Pick up to 3 treats, top to bottom.", "Pick a dip, then tap Dip it!", "Your stick becomes a sticker. One a day."],
   booth: ["Tap Start. Each of the 4 photos has a 5-second countdown, so change props and face in between.", "Your friends join at the end. One strip a day.", "Your strip becomes a sticker for your card."],
   craft: ["Pick a sticker, add extras, then tap Draw.", "Tap Save when you're done. One a day!"],
-  cabin: ["Collect all 6 ornament characters. Tap the points to trade for one.", "The rarer ones cost more.", "They go in your sticker book."],
+  cabin: ["Collect all 6 ornament characters. Tap one, pick a color, then trade your points for it.", "The rarer ones cost more.", "It goes in your sticker book. You can't change the color later."],
   center: [
     "Check in each day to walk in.",
     "Every booth has a sticker for your party card. Fill all 9 for the prize.",
