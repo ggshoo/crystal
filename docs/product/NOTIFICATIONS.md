@@ -22,6 +22,9 @@ Decided by Gigi 2026-12-21: for the App Store launch, phone users get reminders 
 ## Tapping a notification
 Opens the screen it is about: `/` to check in, `/friends` for notes, the party page for party news (`listenForPushTaps`, `app/_layout.tsx`). PostHog gets `opened_from_push {kind}`; saving a phone after the prompt sends `push_enabled {from}`.
 
+## Status (2026-12-21)
+Done: 045 run, send-reminders deployed, `eas init` done (project id in app.json), and the iOS Push key (9YTZ38BBB9) is on expo.dev. The phone code reaches iPhones with the next iOS `eas update`. Android needs a Firebase project first (ANDROID.md), so Android people keep getting emails.
+
 ## Setup (Gigi, once)
 1. Run `supabase/migrations/045_push_tokens.sql` in the SQL Editor.
 2. Deploy `send-reminders` (`supabase functions deploy send-reminders --no-verify-jwt --project-ref mtnallsztrulbrmbvbpf`).
