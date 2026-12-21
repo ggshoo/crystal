@@ -8,7 +8,7 @@ import { useEffect, useRef, useState } from "react";
 import { Animated, Easing, Pressable, View } from "react-native";
 import { SvgXml } from "react-native-svg";
 
-import { onMusic, setSoundOn, SONG_TITLE } from "@/lib/partySound";
+import { onMusic, onSound, SONG_TITLE, toggleSound } from "@/lib/partySound";
 import { ELVIS_ELVES, stageSvg } from "@/lib/partyScene";
 
 function useBeat(ms: number, on: boolean) {
@@ -33,19 +33,9 @@ function useBeat(ms: number, on: boolean) {
 
 export function ElfBand({ count, size }: { count: number; size: number }) {
   const [music, setMusic] = useState<"song" | "jingle" | null>(null);
-  // The first tap anywhere on the square starts the music. If that tap was on
-  // the band, it shouldn't turn it straight off again.
-  const startedAt = useRef(0);
-  useEffect(
-    () =>
-      onMusic((m) => {
-        setMusic((was) => {
-          if (m && !was) startedAt.current = Date.now();
-          return m;
-        });
-      }),
-    []
-  );
+  const [sound, setSound] = useState(false);
+  useEffect(() => onMusic(setMusic), []);
+  useEffect(() => onSound(setSound), []);
   const on = !!music;
   const beat = useBeat(520, on);
   const sway = useBeat(1040, on);
@@ -54,16 +44,12 @@ export function ElfBand({ count, size }: { count: number; size: number }) {
   const gap = 35 * k;
   const stageW = elves.length * 35 + 12;
   const tall = size * (88 / 64);
-  const tap = () => {
-    if (on && Date.now() - startedAt.current < 900) return;
-    void setSoundOn(!on);
-  };
   return (
     <Pressable
-      onPress={tap}
+      onPress={() => void toggleSound()}
       hitSlop={8}
       accessibilityRole="button"
-      accessibilityLabel={music ? `The elf band is playing ${SONG_TITLE[music]}. Turn the music off.` : "The elf band is resting. Turn the music on."}
+      accessibilityLabel={music ? `The elf band is playing ${SONG_TITLE[music]}. Turn the music off.` : sound ? "The elf band is resting. Turn the market sound off." : "The elf band is resting. Turn the music on."}
       style={{ width: (stageW + 4) * k, height: tall + 14 * k }}
     >
       <View style={{ position: "absolute", left: 0, top: tall - 7 * k }}>

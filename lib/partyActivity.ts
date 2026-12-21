@@ -23,7 +23,7 @@ const SLOT_NAME: Record<string, string> = {
   santa: "Santa's Note",
   wish: "Candle",
   soup: "Soup Bowl",
-  rink: "Skate Star",
+  rink: "Ice Skates",
   gluhwein: "Prost Mug",
   cheese: "Raclette",
   match: "Nutcracker",

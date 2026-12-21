@@ -1,6 +1,7 @@
-import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
+import { memo, type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { Platform, Pressable, Text, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { SvgXml } from "react-native-svg";
 
 import { BoothShell, EarnedSticker, useEarn } from "@/components/party/BoothShell";
 import { PlayFee, playLabel, usePoints } from "@/components/party/PlayFee";
@@ -8,6 +9,7 @@ import { Body, Btn, Card, INK, LinkBtn, NAVY, PartyScreen, RED, SUB } from "@/co
 import { WearingGrape } from "@/components/WearingGrape";
 import { PARTY_ECONOMY } from "@/lib/partyEconomy";
 import { loadParty, startGame, startTrivia, type Game, leaderboard, type LeaderRow, submitScore } from "@/lib/party";
+import { RINK_OBSTACLES, RINK_SNACKS } from "@/lib/rinkArt";
 import { type TriviaQuestion } from "@/lib/partyTriviaBank";
 import { dealTrivia, TRIVIA_PER_GAME, TRIVIA_STICKER_AT } from "@/lib/triviaDeck";
 import { useAuthStore } from "@/store/useAuthStore";
@@ -397,9 +399,12 @@ export function TriviaTent() {
 
 // ─── Skating Pond: Rink Run ─────────────────────────────────────────────────
 // The grape skates up the rink. Tap left or right to switch lanes and dodge.
-const OBST = ["🧒", "🚧", "⛸", "💑", "🩰", "🤡", "🐕"];
-const SNACKS = ["🥨", "🍟"];
-type Thing = { id: number; lane: number; y: number; e: string; snack: boolean };
+type Thing = { id: number; lane: number; y: number; art: string; snack: boolean };
+const RINK_ART = 54;
+/** One drawing on the ice. Kept in memory so only its place changes each frame. */
+const RinkArt = memo(function RinkArt({ xml }: { xml: string }) {
+  return <SvgXml xml={xml} width={RINK_ART} height={RINK_ART} />;
+});
 export function RinkRun() {
   const { got, claim } = useEarn();
   const { points, setPoints, refresh } = usePoints();
@@ -442,7 +447,7 @@ export function RinkRun() {
       s.score += 1;
       if (s.t % Math.max(16, 42 - Math.floor(s.t / 120)) === 0) {
         const snack = Math.random() < 0.18;
-        s.things.push({ id: s.id++, lane: Math.floor(Math.random() * 3), y: -40, e: snack ? SNACKS[s.id % 2] : OBST[s.id % OBST.length], snack });
+        s.things.push({ id: s.id++, lane: Math.floor(Math.random() * 3), y: -40, art: snack ? RINK_SNACKS[s.id % RINK_SNACKS.length] : RINK_OBSTACLES[s.id % RINK_OBSTACLES.length], snack });
       }
       const next: Thing[] = [];
       for (const th of s.things) {
@@ -516,13 +521,12 @@ export function RinkRun() {
               <View key={i} style={{ position: "absolute", left: (W / 3) * i - 1, top: 0, bottom: 0, width: 2, backgroundColor: "rgba(255,255,255,0.8)" }} />
             ))}
             {things.map((t) => (
-              <Text key={t.id} style={{ position: "absolute", left: laneX(t.lane) - 24, top: t.y * f, fontSize: 42 }}>
-                {t.e}
-              </Text>
+              <View key={t.id} style={{ position: "absolute", left: laneX(t.lane) - RINK_ART / 2, top: t.y * f }}>
+                <RinkArt xml={t.art} />
+              </View>
             ))}
             <View style={{ position: "absolute", left: laneX(lane) - 28, top: (H - 92) * f }}>
-              <WearingGrape size={56} />
-              <Text style={{ position: "absolute", bottom: -6, left: 11, fontSize: 23 }}>⛸</Text>
+              <WearingGrape size={56} outfit={["skates"]} />
             </View>
           </View>
           <View className="mt-3 flex-row" style={{ gap: 12 }}>

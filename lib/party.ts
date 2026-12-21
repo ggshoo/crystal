@@ -89,7 +89,7 @@ export const CARD_SLOTS: { slot: string; name: string; booth: Booth; how: string
   { slot: "santa", name: "Santa's Note", booth: "santa", how: "Read your note" },
   { slot: "wish", name: "Candle", booth: "wish", how: "Light a candle for a friend" },
   { slot: "soup", name: "Soup Bowl", booth: "soup", how: "Serve a bowl to a friend" },
-  { slot: "rink", name: "Skate Star", booth: "rink", how: "Score 300 in Rink Run" },
+  { slot: "rink", name: "Ice Skates", booth: "rink", how: "Score 300 in Rink Run" },
   { slot: "gluhwein", name: "Prost Mug", booth: "gluhwein", how: "Clink mugs with a friend" },
   { slot: "cheese", name: "Raclette", booth: "cheese", how: "Serve 10 raclette orders in one run" },
   { slot: "match", name: "Nutcracker", booth: "match", how: "Win Ornament Match" },
