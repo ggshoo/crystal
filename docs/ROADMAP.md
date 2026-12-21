@@ -23,7 +23,7 @@ Last updated 2026-12-21 (evening). This is the one page that says where Crystal 
 | Feedback button | Live (038) |
 | Physical sticker tracker | Live on web and phone (039, 046) |
 | Christmas Sticker Party | Invites out Dec 19. Secret Santa drawn Dec 23. Opens Dec 26 to 28, finale Dec 29 |
-| Analytics (PostHog) | Website sends events. Phone: check after the TestFlight update ([#8](https://github.com/ggshoo/crystal/issues/8)) |
+| Analytics (PostHog) | Website and phone both send events (TestFlight build 7 checked Dec 21) |
 | App Store | Build 7 in App Review since Dec 20, 9:13 PM. TestFlight is live |
 | Database | Applied live through 046 |
 | Website vs phone | Match, except phone-only pieces (notifications, Android, App Store settings) |
@@ -34,7 +34,7 @@ Goal: a party that works on every booth, on web and phone.
 | # | What | Who | State |
 |---|---|---|---|
 | [#6](https://github.com/ggshoo/crystal/issues/6) | Full party dry run on phone and web | Claude + Gigi | To do before Dec 26 |
-| [#8](https://github.com/ggshoo/crystal/issues/8) | Confirm phone events reach PostHog | Gigi + Claude | After the TestFlight update |
+| [#8](https://github.com/ggshoo/crystal/issues/8) | Confirm phone events reach PostHog | Claude | Done Dec 21 |
 | [#9](https://github.com/ggshoo/crystal/issues/9) | Is the "are you going" email in Gmail Primary? | Gigi | Gigi's own Crystal emails land in Updates. Ask a friend who got the Dec 21 email |
 | Done | Migrations 034 to 046, feedback (#7), physical sticker tracker (#5, #27), party publishes (#4) | | Done Dec 19 to 21 |
 
