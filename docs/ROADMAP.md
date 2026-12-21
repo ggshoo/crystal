@@ -49,7 +49,7 @@ Goal: Crystal 1.0.0 in review. Claude's parts are done; these are what's left.
 | [#11](https://github.com/ggshoo/crystal/issues/11) | Add the four EXPO_PUBLIC_ values on expo.dev | Gigi | To do |
 | [#10](https://github.com/ggshoo/crystal/issues/10) | Apple Developer account, eas build, eas submit | Gigi | To do |
 | [#12](https://github.com/ggshoo/crystal/issues/12) | Screenshots | Gigi | To do |
-| [#28](https://github.com/ggshoo/crystal/issues/28) | Phone notifications instead of emails: run 045, deploy, eas init | Gigi | Built on sdk58 |
+| [#28](https://github.com/ggshoo/crystal/issues/28) | Phone notifications instead of emails | Gigi | 045 run and function deployed Dec 21. Left: eas init, Push key on first build |
 | [#13](https://github.com/ggshoo/crystal/issues/13) | Clean install test on a real iPhone | Gigi + Claude | After the build |
 
 ## 3. Understand retention (January)
