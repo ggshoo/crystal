@@ -1673,11 +1673,12 @@ function StickerBook() {
             setSide(0);
             setSheet(null);
           }, `${pageCount} of ${MAX_PAGES}`)}
-        {item("⤢", "Full screen", () => {
-          setSheet(null);
-          setSelected(null);
-          setFull(true);
-        })}
+        {!IS_PHONE &&
+          item("⤢", "Full screen", () => {
+            setSheet(null);
+            setSelected(null);
+            setFull(true);
+          })}
         {item("✦", "All stickers & packs", () => setSheet({ type: "all" }))}
         {item("⇄", "Arrange pages", () => setSheet({ type: "arrange" }), "Move a page; its stickers come too")}
         {placed.some((p) => Math.floor(p.page / 2) === spread) &&
@@ -1998,7 +1999,7 @@ function StickerBook() {
               {/* Small icons instead of a row of big buttons (2026-12-11). */}
               <View className="flex-row items-center" style={{ gap: 6 }}>
                 <SmallIcon label="Background" onPress={() => setSheet({ type: "bg" })}>🎨</SmallIcon>
-                <SmallIcon label="Full screen" onPress={() => { setSelected(null); setFull(true); }}>⤢</SmallIcon>
+                {/* No Full screen on phones (2026-12-21): the page already fills the width, so it changed almost nothing. */}
                 <SmallIcon label="More: add pages, all stickers, reset" onPress={() => setSheet({ type: "menu" })}>⋯</SmallIcon>
                 <MailboxButton count={unread} onPress={() => {
                   trackMailboxOpened({ unread });
