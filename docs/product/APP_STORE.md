@@ -8,6 +8,20 @@ Started 2026-12-11. Things to have in place when Crystal moves from Expo Go test
 - **Phone number.** People can sign in or sign up with a phone number and a texted code.
 - Today the web app uses email sign-in through Supabase. Supabase supports both Apple and phone (SMS) sign-in, so these are additions, not a rebuild.
 
+## Sign-in as built (2026-12-21, on sdk58)
+- The sign-in screen offers Sign in with Apple (iPhone only), Continue with Google, email and password, and "Email me a code" (also the forgot-password path). Code is in `app/sign-in.tsx` and `lib/socialAuth.ts`.
+- Accounts made with a code, Apple or Google have no password. Signed in, the person can tap "Set a password" on the account screen.
+- Google is another company's login, so Sign in with Apple must stay on the iPhone screen (Apple rule 4.8).
+- This adds native code (`expo-apple-authentication`, `usesAppleSignIn` in `app.json`), so it needs a new `eas build`. An EAS Update alone won't add it.
+- A guest who uses Apple or Google starts a new account; the guest's entries stay behind. A guest who creates an email and password account keeps them.
+- Phone number sign-in is not built yet (needs a paid SMS service).
+- Setup in Supabase (Authentication → Sign In / Providers):
+  - Email: password sign-in is on by default. "Confirm email" on means a new password account gets a code first.
+  - Apple: turn on, and put `com.gigihsu.crystal,host.exp.Exponent` in Client IDs (the second is for Expo Go). No secret key is needed for the iPhone sign-in.
+  - Google: turn on with a Web client ID and secret from Google Cloud (APIs & Services → Credentials, "Web application", redirect URI `https://mtnallsztrulbrmbvbpf.supabase.co/auth/v1/callback`).
+  - URL Configuration → Redirect URLs: add `exp://**` to test Google in Expo Go. `crystal://auth-callback` and the website are already there.
+- Hide My Email: Apple relay addresses only receive mail from domains registered in the Apple Developer account (Certificates, IDs & Profiles → Services → Sign in with Apple for Email Communication). Register `crystal.gigihsu.com` with `hello@crystal.gigihsu.com` so reminder emails reach them.
+
 ## To check before building
 - Apple's rule: an app that offers another third-party sign-in (like Google) must also offer Sign in with Apple.
 - Phone codes need an SMS provider set up in Supabase (for example Twilio), which costs per text.
@@ -60,7 +74,7 @@ Crystal is not a medical app and doesn't give medical advice.
 ## Review notes (paste into "Notes" for App Review)
 You can use the whole app without an account. On the first screen, tap "or try it without an account" at the bottom.
 
-Sign-in is by email: we send a one-time code, with no password. If you'd like a signed-in account, we can set one up for you.
+You can sign in with Apple, Google, or an email and password. To make a test account, tap "New here? Create an account", enter any email you can read and a password, then type the code we email you.
 
 The Christmas Sticker Party is a seasonal event. It is closed until December 26, so its screen says "The doors aren't open yet." The Soup Kitchen booth uses in-game points and stickers only. Users never pay or donate money in the app.
 

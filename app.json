@@ -16,7 +16,8 @@
       },
       "runtimeVersion": {
         "policy": "appVersion"
-      }
+      },
+      "usesAppleSignIn": true
     },
     "android": {
       "package": "com.gigihsu.crystal",
@@ -54,7 +55,9 @@
           "color": "#E97451"
         }
       ],
-      "expo-localization"
+      "expo-localization",
+      "expo-web-browser",
+      "expo-apple-authentication"
     ],
     "extra": {
       "eas": {
