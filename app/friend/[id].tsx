@@ -14,7 +14,7 @@ import { pagesForFriend, setPagesForFriend, visiblePages } from "@/lib/social";
 import { backgroundArt } from "@/lib/book";
 import { Popup, PopupText } from "@/components/StickerPopup";
 import { currentScene } from "@/lib/scene";
-import { fetchFriendBook, friendStats, myFriends, removeFriend, sendNote, type Stats, tag } from "@/lib/social";
+import { blockUser, fetchFriendBook, friendStats, myFriends, removeFriend, reportUser, sendNote, type Stats, tag } from "@/lib/social";
 import { PAGE_RATIO, type Placed, STICKER_FRAC } from "@/lib/stickerBook";
 import { useAuthStore } from "@/store/useAuthStore";
 import { lengthBucket, trackNoteSent } from "@/lib/analytics";
@@ -67,6 +67,24 @@ export default function FriendPage() {
   const [sent, setSent] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [unfriending, setUnfriending] = useState(false);
+  const [blocking, setBlocking] = useState(false);
+  const [reporting, setReporting] = useState(false);
+  const [reason, setReason] = useState("");
+  const [reported, setReported] = useState(false);
+  const block = async () => {
+    if (!id) return;
+    if (await blockUser(id)) router.replace("/friends");
+    else setError("That didn't work. Please try again.");
+  };
+  const report = async () => {
+    if (!id) return;
+    setError(null);
+    if (await reportUser(id, name, code, reason)) {
+      setReporting(false);
+      setReason("");
+      setReported(true);
+    } else setError("That didn't send. Please try again.");
+  };
   const unfriend = async () => {
     if (!user || !id) return;
     if (await removeFriend(user.id, id)) router.replace("/friends");
@@ -312,11 +330,24 @@ export default function FriendPage() {
               </View>
             )}
 
-            <Pressable onPress={() => setUnfriending(true)} accessibilityRole="button" className="mt-8 self-center px-3 py-2 hover:opacity-70">
-              <Text className="font-body text-xs font-bold" style={{ color: scene.subInk, textDecorationLine: "underline" }}>
-                Unfriend
+            <View className="mt-8 flex-row justify-center" style={{ gap: 18 }}>
+              {([
+                ["Unfriend", () => setUnfriending(true)],
+                ["Block", () => setBlocking(true)],
+                ["Report", () => setReporting(true)],
+              ] as const).map(([label, onPress]) => (
+                <Pressable key={label} onPress={onPress} accessibilityRole="button" className="px-3 py-2 hover:opacity-70">
+                  <Text className="font-body text-xs font-bold" style={{ color: scene.subInk, textDecorationLine: "underline" }}>
+                    {label}
+                  </Text>
+                </Pressable>
+              ))}
+            </View>
+            {reported && (
+              <Text className="mt-2 text-center font-body text-xs font-semibold" style={{ color: scene.subInk }}>
+                Thanks. Your report was sent to Crystal. You can also block them.
               </Text>
-            </Pressable>
+            )}
           </>
         )}
       </ScrollView>
@@ -332,6 +363,48 @@ export default function FriendPage() {
             setError(null);
           }}
         >
+          {error && <PopupText>{error}</PopupText>}
+        </Popup>
+      )}
+
+      {blocking && (
+        <Popup
+          title={`Block ${name ?? "this person"}?`}
+          action="Block"
+          onAction={() => void block()}
+          secondary="Cancel"
+          onSecondary={() => {
+            setBlocking(false);
+            setError(null);
+          }}
+        >
+          <PopupText>You'll stop being friends. They won't be able to find you, add you, or send you notes or stickers. They won't be told.</PopupText>
+          {error && <PopupText>{error}</PopupText>}
+        </Popup>
+      )}
+
+      {reporting && (
+        <Popup
+          title={`Report ${name ?? "this person"}`}
+          action="Send report"
+          onAction={() => void report()}
+          secondary="Cancel"
+          onSecondary={() => {
+            setReporting(false);
+            setError(null);
+          }}
+        >
+          <PopupText>Tell us what happened. Crystal reads every report within a day.</PopupText>
+          <TextInput
+            value={reason}
+            onChangeText={setReason}
+            placeholder="What did they send or do?"
+            placeholderTextColor="#9A8B76"
+            multiline
+            maxLength={1000}
+            className="w-full rounded-xl px-3 py-2 font-body text-base"
+            style={[glassSurface, { minHeight: 90, minWidth: 280, backgroundColor: "#FFFFFF", color: "#2E2416", textAlignVertical: "top" }]}
+          />
           {error && <PopupText>{error}</PopupText>}
         </Popup>
       )}

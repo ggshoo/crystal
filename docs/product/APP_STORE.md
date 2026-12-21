@@ -51,6 +51,8 @@ Started 2026-12-11. Things to have in place when Crystal moves from Expo Go test
 - Age rating came out 13+ (alcohol references from the Glühwein Station and Vineyard pack, contests from the party). Not sold in Afghanistan or Morocco because of the alcohol answer.
 - Content rights: yes, third-party content with rights (Pixabay party audio, see `assets/audio/party/CREDITS.md`).
 - App Privacy: 7 data types filled in, none used for tracking. Gigi publishes them (it's an attestation).
+- Safety for App Review (2026-12-21): a friend's page has Unfriend, Block and Report. Block (`044_blocks`) ends the friendship and hides both people from each other's search, requests and notes. Report emails Gigi through `send-feedback`. Incoming requests also have Block.
+- Updates use `runtimeVersion: fingerprint`, so an update only reaches builds with the same native code. Build 5 can't get updates made after Sign in with Apple was added.
 - Left for Gigi: review contact (name, phone, email), publish App Privacy, then Add for Review.
 
 ## Store listing (in `store.config.json`; send with `eas metadata:push`)

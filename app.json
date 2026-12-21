@@ -15,7 +15,7 @@
         "usesNonExemptEncryption": false
       },
       "runtimeVersion": {
-        "policy": "appVersion"
+        "policy": "fingerprint"
       },
       "usesAppleSignIn": true
     },

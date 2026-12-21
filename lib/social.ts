@@ -81,6 +81,20 @@ export async function acceptFriend(me: string, other: string): Promise<boolean> 
   return !error;
 }
 
+/** Block someone: ends the friendship and hides each of you from the other (044). */
+export async function blockUser(target: string): Promise<boolean> {
+  const { data, error } = await supabase.rpc("block_user", { target });
+  return !error && data === "blocked";
+}
+
+/** Report someone to Gigi. Goes through the feedback function, so it emails her. */
+export async function reportUser(target: string, name: string | null, code: string | null, reason: string): Promise<boolean> {
+  const { submitFeedback } = await import("@/lib/feedback");
+  const who = `${name ?? "Someone"}${code ? ` #${code}` : ""} (user ${target})`;
+  const r = await submitFeedback("feedback", `REPORT about ${who}:\n\n${reason.trim() || "(no reason given)"}`);
+  return r.ok;
+}
+
 /** Decline a request, cancel yours, or remove a friend. */
 export async function removeFriend(me: string, other: string): Promise<boolean> {
   const { error } = await supabase
