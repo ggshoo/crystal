@@ -44,6 +44,7 @@ Added 2026-12-16:
 - `patterns_shown` {count}: how many pattern lines showed, never what they say
 - `reminder_toggle` {channel: email / push, on}
 - `account_linked`: a guest signed up
+- `guest_nudge` {where: home / done, action: shown / tapped / closed}: the "Save your check-ins" card guests see
 - `opened_from_reminder` {kind: streak, milestone, notes, mail_sent, gift_recipient}: from the `?ref=reminder&kind=` tag on email links. The tag is removed from the address right away.
 
 ## Addresses are cleaned

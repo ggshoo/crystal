@@ -21,6 +21,7 @@ import { ArtSticker } from "@/components/ArtSticker";
 import { dailyFor, dailyRewardMode, earnedMilestones, stickerById } from "@/lib/book";
 import { Popup, PopupText } from "@/components/StickerPopup";
 import { GrapeNewsCard } from "@/components/GrapeNewsCard";
+import { SaveAccountCard } from "@/components/SaveAccountCard";
 import { PartyHomeCard } from "@/components/party/PartyHomeCard";
 import { WearingGrape } from "@/components/WearingGrape";
 import { GrapeCompanion } from "@/components/GrapeCompanion";
@@ -609,6 +610,13 @@ function Home() {
                     />
                   )}
                 </Pressable>
+              </FadeIn>
+            )}
+
+            {/* Guests: save an account so check-ins follow them (2026-12-21). */}
+            {user && !loading && (
+              <FadeIn delay={70} duration={500} className="w-full items-center">
+                <SaveAccountCard where="home" isGuest={isAnonymous} />
               </FadeIn>
             )}
 

@@ -19,7 +19,7 @@ import { trackReminderToggle } from "@/lib/analytics";
 import { emailRedirectUrl } from "@/lib/authLinking";
 import { TAGLINE } from "@/lib/copy";
 import { currentScene } from "@/lib/scene";
-import { appleSignInAvailable, signInWithApple, signInWithGoogle } from "@/lib/socialAuth";
+import { appleSignInAvailable, signInWithApple, signInWithGoogle, takeGoogleLinkFailure } from "@/lib/socialAuth";
 import { supabase } from "@/lib/supabase";
 import { isSignedIn, useAuthStore } from "@/store/useAuthStore";
 
@@ -31,6 +31,11 @@ import { isSignedIn, useAuthStore } from "@/store/useAuthStore";
  * password, or an emailed code. Accounts made with a code have no password;
  * once signed in, the person can set one on this screen. "Email me a code"
  * also works as "forgot password". See lib/socialAuth.ts for Apple and Google.
+ *
+ * Guests (2026-12-21): the screen starts on "Save my account". Email,
+ * Apple and Google all keep the guest's entries on the same user_id.
+ * components/SaveAccountCard.tsx sends guests here from home and the done
+ * screen.
  *
  * New account with a password: signUp. With "Confirm email" on in Supabase,
  * that emails a code (the "Confirm signup" template shows {{ .Token }}) and
@@ -132,7 +137,10 @@ export default function SignIn() {
   const [codeKind, setCodeKind] = useState<CodeKind>("email");
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
-  const [mode, setMode] = useState<Mode>("signin");
+  // Guests are here to save their account, so start on "Create account".
+  const [mode, setMode] = useState<Mode>(() =>
+    useAuthStore.getState().user?.is_anonymous ? "signup" : "signin"
+  );
   const [password, setPassword] = useState("");
   const [appleOk, setAppleOk] = useState(false);
   useEffect(() => {
@@ -242,11 +250,24 @@ export default function SignIn() {
     setStep("code");
   };
 
+  // Web: back from a guest's Google link that didn't work (lib/socialAuth.ts).
+  // If that Google account already has a Crystal account, the next tap opens it.
+  const [googleSignInInstead, setGoogleSignInInstead] = useState(false);
+  useEffect(() => {
+    const failure = takeGoogleLinkFailure();
+    if (!failure) return;
+    setError(failure.note);
+    setGoogleSignInInstead(failure.taken);
+  }, []);
+
   const social = async (which: "apple" | "google") => {
     if (busy) return;
     setBusy(true);
     setError(null);
-    const err = which === "apple" ? await signInWithApple() : await signInWithGoogle();
+    const err =
+      which === "apple"
+        ? await signInWithApple()
+        : await signInWithGoogle({ forceSignIn: googleSignInInstead });
     setBusy(false);
     if (err) setError(err);
   };
@@ -636,12 +657,12 @@ export default function SignIn() {
                   style={{ color: scene.subInk }}
                 >
                   {isGuest
-                    ? "You're trying crystal without an account, so your reflections are only on this device. Make an account to keep them."
+                    ? "Your check-ins are only on this device right now. Save an account to keep them. Everything you've done so far comes with you, and you can sign in to the Crystal phone app with it."
                     : "Sign in to save your reflections."}
                 </Text>
               </FadeIn>
 
-              {/* Apple and Google. A guest who uses these starts a new account. */}
+              {/* Apple and Google. A guest who uses these keeps their entries (linkIdentity). */}
               <FadeIn delay={500} duration={500}>
                 <View className="items-center" style={{ gap: 10 }}>
                   {appleOk && (
@@ -709,7 +730,7 @@ export default function SignIn() {
               <FadeIn delay={700} duration={500}>
                 <View className="mt-5">
                   <ChunkyButton
-                    label={busy ? "One moment…" : mode === "signup" ? "Create account" : "Sign in"}
+                    label={busy ? "One moment…" : mode === "signup" ? (isGuest ? "Save my account" : "Create account") : "Sign in"}
                     variant="primary"
                     disabled={!validEmail || !validPassword || busy}
                     loading={busy}

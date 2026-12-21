@@ -13,7 +13,7 @@ Started 2026-12-11. Things to have in place when Crystal moves from Expo Go test
 - Accounts made with a code, Apple or Google have no password. Signed in, the person can tap "Set a password" on the account screen.
 - Google is another company's login, so Sign in with Apple must stay on the iPhone screen (Apple rule 4.8).
 - This adds native code (`expo-apple-authentication`, `usesAppleSignIn` in `app.json`), so it needs a new `eas build`. An EAS Update alone won't add it.
-- A guest who uses Apple or Google starts a new account; the guest's entries stay behind. A guest who creates an email and password account keeps them.
+- A guest keeps their entries with every way in (2026-12-21): email adds the email to the guest account, and Apple or Google are linked to it (`linkIdentity`). If that email, Apple or Google account already has a Crystal account, the person signs into that one and the guest's entries stay behind. Apple and Google linking needs "Allow manual linking" on in Supabase (Authentication → Sign In / Providers). While it's off, Apple and Google start a new account for guests, as before.
 - Phone number sign-in is not built yet (needs a paid SMS service).
 - Setup in Supabase (Authentication → Sign In / Providers):
   - Email: password sign-in is on by default. "Confirm email" on means a new password account gets a code first.

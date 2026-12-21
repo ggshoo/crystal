@@ -110,6 +110,6 @@ Small numbers, so read these as leads, not proof. Gigi's own account is in them.
 **Best guess:** the leak is the first visit. A guest checks in once, has no account, gets no email and has no friends, so nothing brings them back. People who sign up and add a friend stay.
 
 **What to try first:**
-1. After the first check-in, ask guests to save their account with an email, so they get the next-day reminder.
+1. After the first check-in, ask guests to save their account with an email, so they get the next-day reminder. **Built 2026-12-21:** guests see a "Keep today's check-in" card on the done screen after every check-in, and a "Save your check-ins" card at the top of home (closing it hides it for 3 days). Both open the sign-in screen, which starts on "Save my account" for guests. Code: `components/SaveAccountCard.tsx`. Event: `guest_nudge`.
 2. Make "add a friend" part of week 1 (an invite link to share right after signing up).
 3. Check why `reminder_ignored` is always 0 before using it to judge emails.
