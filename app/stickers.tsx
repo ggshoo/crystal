@@ -1673,6 +1673,12 @@ function StickerBook() {
             setSide(0);
             setSheet(null);
           }, `${pageCount} of ${MAX_PAGES}`)}
+        {IS_PHONE &&
+          (() => {
+            const n = spread * 2 + side;
+            const priv = isPrivate(n);
+            return item(priv ? "👀" : "🔒", priv ? "Make this page public" : "Make this page private", () => togglePrivate(n), priv ? "Only you can see this page" : "Friends can see this page");
+          })()}
         {!IS_PHONE &&
           item("⤢", "Full screen", () => {
             setSheet(null);
@@ -2206,16 +2212,9 @@ function StickerBook() {
                 );
                 return (
                   <View className="mt-2 flex-row items-center justify-between px-1">
-                    <Pressable
-                      onPress={() => togglePrivate(n)}
-                      hitSlop={6}
-                      accessibilityRole="button"
-                      accessibilityLabel={priv ? `Page ${n + 1} is private. Make it public` : `Page ${n + 1} is public. Make it private`}
-                      className="flex-row items-center rounded-full px-3"
-                      style={{ height: 34, gap: 5, backgroundColor: priv ? "rgba(74,52,72,0.85)" : "rgba(255,255,255,0.75)" }}
-                    >
-                      <Text style={{ fontSize: 14 }}>{priv ? "🔒" : "👀"}</Text>
-                    </Pressable>
+                    {/* Private or public lives in the ⋯ menu on phones (2026-12-21);
+                        a small lock shows here only when the page is private. */}
+                    <View style={{ width: 44 }}>{priv && <Text accessibilityLabel={`Page ${n + 1} is private`} style={{ fontSize: 16 }}>🔒</Text>}</View>
                     <View className="flex-row items-center" style={{ gap: 10 }}>
                       {small("left", n > 0, () => turn(-1))}
                       <Text className="font-body text-sm font-bold" style={{ color: scene.ink, minWidth: 64, textAlign: "center" }}>
@@ -2751,6 +2750,10 @@ function RotateHandle({
  * alike) with touch-action off, so a phone browser drags the sticker
  * instead of scrolling the page. In the native app it uses PanResponder.
  */
+/** Phones: a finger must rest this long on a sticker before moving it drags
+ *  the sticker; a quicker move scrolls the book instead (2026-12-21). */
+const HOLD_MS = 160;
+
 /** Set by the screen: stops its scroll view from moving while a sticker is held. */
 let lockScroll: (on: boolean) => void = () => {};
 
@@ -2781,6 +2784,8 @@ function Draggable({
   const cb = useRef({ onStart, onMove, onEnd, onTap, onPinch, drag });
   cb.current = { onStart, onMove, onEnd, onTap, onPinch, drag };
   const pinch = useRef<{ d0: number; a0: number; last: number; deg: number } | null>(null);
+  const scrolling = useRef(false);
+  const downAt = useRef(0);
   const ref = useRef<any>(null);
 
   useEffect(() => {
@@ -2848,11 +2853,17 @@ function Draggable({
         onStartShouldSetPanResponderCapture: () => true,
         onPanResponderGrant: () => {
           moved.current = false;
-          // Hold the page still while a sticker is held (2026-12-09).
-          lockScroll(true);
+          scrolling.current = false;
+          downAt.current = Date.now();
+          // Phones (2026-12-21): don't lock the page on touch. A quick swipe
+          // over a sticker scrolls the book; resting the finger a moment first
+          // picks the sticker up. Locking right away made the sticker book
+          // impossible to scroll when the page was full of stickers.
         },
         onPanResponderMove: (e, g) => {
           const t = e.nativeEvent.touches;
+          if (t && t.length >= 2) lockScroll(true);
+          if (scrolling.current) return;
           if (cb.current.onPinch && t && t.length >= 2) {
             // A second finger: put down any drag first, so the sticker you see
             // is the one that grows and turns (2026-12-19).
@@ -2869,7 +2880,13 @@ function Draggable({
           }
           if (pinch.current) return;
           if (!moved.current && Math.hypot(g.dx, g.dy) > 4) {
+            if (Date.now() - downAt.current < HOLD_MS) {
+              scrolling.current = true;
+              return;
+            }
             moved.current = true;
+            // Hold the page still while a sticker is dragged (2026-12-09).
+            lockScroll(true);
             cb.current.onStart(cb.current.drag, g.moveX, g.moveY);
           }
           if (moved.current) cb.current.onMove(g.moveX, g.moveY);
@@ -2882,7 +2899,7 @@ function Draggable({
             return;
           }
           if (moved.current) cb.current.onEnd(cb.current.drag, g.moveX, g.moveY);
-          else cb.current.onTap?.();
+          else if (!scrolling.current) cb.current.onTap?.();
         },
         onPanResponderTerminate: (_e, g) => {
           lockScroll(false);
@@ -3062,12 +3079,13 @@ function PinchPad({ onPinch, onTap }: { onPinch: (ratio: number, done: boolean, 
         onPanResponderGrant: () => {
           moved.current = false;
           st.current = null;
-          lockScroll(true);
         },
         onPanResponderMove: (e, g) => {
           const t = e.nativeEvent.touches;
           if (Math.hypot(g.dx, g.dy) > 6) moved.current = true;
+          // One finger scrolls the book; only two fingers hold it still (2026-12-21).
           if (!t || t.length < 2) return;
+          lockScroll(true);
           const m = twoTouch(t);
           if (!st.current) st.current = { d0: m.d, a0: m.a, last: 1, deg: 0 };
           st.current.last = m.d / st.current.d0;

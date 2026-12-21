@@ -11,17 +11,17 @@ Decided with Gigi on 2026-12-07, updated 2026-12-18. Live at crystal.gigihsu.com
 - Changing a background never moves placed stickers.
 - Selecting a sticker: on computers, purple ⟳ turns it and orange ⤡ resizes it, plus − + ↺ ↻ buttons; arrow keys nudge it (Shift for bigger steps); clicking anywhere else or Escape puts it down; hovering shows its name. On phones (2026-12-19), two rows of big buttons: Smaller, Bigger, Turn left, Turn right, Take off (plus Give or Copy), then Up, Down, Left, Right and Done. With a sticker picked, two fingers anywhere on the page pinch to resize it and twist to turn it; a second finger during a drag puts the sticker down and starts the pinch. Tapping the empty page puts it down.
 - Stickers can shrink to a fifth of their size and grow to two and a half times (2026-12-15).
-- Each page has Public / Private (🔒 / 👀). Friends see private pages as locked.
+- Each page has Public / Private (🔒 / 👀). Friends see private pages as locked. On phones (2026-12-21) the switch is in the ⋯ menu ("Make this page private / public"), and a small 🔒 under the page shows when it's private.
 - Per-friend pages (2026-12-10): on a friend's page, "Your pages {name} can see" sets pages just for that friend, overriding Public / Private.
 - Arrange pages (2026-12-15): small copies of every page with ‹ › arrows. Stickers, privacy and per-friend sharing move with the page; backgrounds stay with each pair of pages.
 - "Reset pages" sends every sticker on those pages back to the collection (tap twice to confirm).
 - "✦ Place all" is per section (2026-12-16): each pack, Daily, Milestones and Notes has its own button. There's no button that places everything at once.
-- Tap (phone) or click (computer) a sticker to put it on the open page; dragging still works.
+- Tap (phone) or click (computer) a sticker to put it on the open page; dragging still works. On phones (2026-12-21) a quick swipe over a sticker scrolls the screen; rest the finger on it a moment (about 0.16 s) to drag it.
 - Placed milestones drop their round gold rim (2026-12-15).
 - Title, backgrounds, pages, privacy, per-friend pages, picks, earned packs and finished challenges sync across devices with the layout.
 
 ## Phone layout (phone-first, 2026-12-15)
-- Header: title with ✎, small icons for background, full screen and ⋯ (add pages, all stickers, arrange pages, reset), mailbox with a count.
+- Header: title with ✎, small icons for background, full screen (computers only since 2026-12-21) and ⋯ (add pages, all stickers, arrange pages, reset), mailbox with a count.
 - One big page; a slim row under it with 🔒/👀, "3 of 6" and small arrows; swipe also turns pages.
 - "+ Add stickers" opens the collection as a sheet with tabs (Decor, each pack, Daily, Milestones, Notes). Tap a sticker to drop it on the page on screen.
 
