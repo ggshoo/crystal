@@ -74,7 +74,7 @@ export function PartyHomeCard({ userId, checkedIn, isGuest }: { userId: string; 
       kicker = "You're going";
       title = p.name;
       const need = FRIENDS_NEEDED - friendsGoing;
-      sub = need <= 0 ? `Doors open ${fmtShort(p.starts_on)}.` : `${need === 1 ? "One more friend" : `${need} more friends`} and you're in. Invite or remind a friend.`;
+      sub = need <= 0 ? `Doors open ${fmtShort(p.starts_on)}.` : `${need === 1 ? "One more friend" : `${need} more friends`} and you're in.`;
       cta = need <= 0 ? "See invitation" : "Invite friends";
       go = need <= 0 ? "/party/invite" : "/party/forward";
     }
@@ -88,7 +88,7 @@ export function PartyHomeCard({ userId, checkedIn, isGuest }: { userId: string; 
       const need = FRIENDS_NEEDED - friendsGoing;
       kicker = "Almost there";
       title = `${need === 1 ? "One more friend" : `${need} more friends`} and you're in`;
-      sub = "Remind friends who haven't said yes, or send your link to someone new.";
+      sub = "Invite or remind a friend.";
       cta = "Invite friends";
       go = "/party/forward";
     } else {

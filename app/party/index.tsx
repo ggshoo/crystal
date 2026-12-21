@@ -126,7 +126,6 @@ export default function PartyHome() {
       <PartyScreen backLabel="← Home" back={() => router.replace("/")}>
         <Card style={{ marginTop: 20 }}>
           <Kicker color={RED}>Almost there</Kicker>
-          <Body style={{ marginTop: 6 }}>The party opens for you once 2 friends say yes. Remind friends who haven't, or send your link to someone new.</Body>
           <View style={{ marginTop: 12 }}>
             <FriendBar have={friends} />
           </View>
