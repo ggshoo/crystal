@@ -49,6 +49,7 @@ Goal: Crystal 1.0.0 in review. Claude's parts are done; these are what's left.
 | [#11](https://github.com/ggshoo/crystal/issues/11) | Add the four EXPO_PUBLIC_ values on expo.dev | Gigi | To do |
 | [#10](https://github.com/ggshoo/crystal/issues/10) | Apple Developer account, eas build, eas submit | Gigi | To do |
 | [#12](https://github.com/ggshoo/crystal/issues/12) | Screenshots | Gigi | To do |
+| [#28](https://github.com/ggshoo/crystal/issues/28) | Phone notifications instead of emails: run 045, deploy, eas init | Gigi | Built on sdk58 |
 | [#13](https://github.com/ggshoo/crystal/issues/13) | Clean install test on a real iPhone | Gigi + Claude | After the build |
 
 ## 3. Understand retention (January)
@@ -72,6 +73,7 @@ Goal: know why people stop using Crystal and where they find value, then fix the
 | [#23](https://github.com/ggshoo/crystal/issues/23) | Automated tests for the risky parts |
 | [#24](https://github.com/ggshoo/crystal/issues/24) | Keep track of which migrations ran live |
 | [#25](https://github.com/ggshoo/crystal/issues/25) | Let people download their own check-ins |
+| [#29](https://github.com/ggshoo/crystal/issues/29) | Texts (SMS) for reminders (1.1) |
 | [#1](https://github.com/ggshoo/crystal/issues/1) | Web app on a phone screen is cut off |
 | [#2](https://github.com/ggshoo/crystal/issues/2) | Rename Krystal to Crystal in docs and scripts |
 
@@ -83,6 +85,7 @@ Not planned yet. Write one line each; move the good ones into a stage or an issu
 - Christmas Market gallery: vote on friends' sticker pages.
 
 ## Done recently
+- Dec 21: phone notifications for launch (045, sdk58): nudges, notes and party news go to the phone instead of email.
 - Dec 20 (evening): Glühwein recipe game, Easy and Advanced (035, 037); Sticker Booth takes the 4 photos itself with a 5-second countdown and two named friends jump in; elf band inside the market square and a wider web map; physical sticker tracker (039, sdk58 only); feedback table renumbered to 038.
 - Dec 19-20: every game costs 10 points; Soup Kitchen sticker gives 50 points and $1 to the Varwick Warming Center; Raclette Rush, Chocolate Fondue, Trivia deck (8 of 10 for the sticker), Toy Workshop, elf band, Sticker Craft; emails restyled; phone fixes; App Store listing.
 - Dec 16-18: the Christmas Sticker Party (map, booths, Mayor Vienka, candles, points economy); streak savers; grapes on the leaderboard.
