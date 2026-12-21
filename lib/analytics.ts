@@ -252,5 +252,9 @@ export const trackReminderToggle = (props: { channel: "email" | "push"; on: bool
 /** A guest account became a signed-up account. */
 export const trackAccountLinked = () => send("account_linked");
 
+/** The "Save your check-ins" card for guests (2026-12-21). */
+export const trackGuestNudge = (props: { where: "home" | "done"; action: "shown" | "tapped" | "closed" }) =>
+  send("guest_nudge", props);
+
 /** Opened the app from the Check in link in a reminder email (?ref=reminder). */
 export const trackOpenedFromReminder = (kind: string) => send("opened_from_reminder", { kind });

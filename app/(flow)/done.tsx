@@ -6,6 +6,7 @@ import Animated, { Easing, FadeIn as FadeInView, ZoomIn } from "react-native-rea
 import { ChunkyButton } from "@/components/ChunkyButton";
 import { FadeIn } from "@/components/FadeIn";
 import { GrapeCompanion } from "@/components/GrapeCompanion";
+import { SaveAccountCard } from "@/components/SaveAccountCard";
 import { Scene } from "@/components/Scene";
 import { currentScene } from "@/lib/scene";
 import { trackCelebrationSeen, trackCheckinSaved, trackCheckinStep, trackStickerPicked, trackStickerPickShown } from "@/lib/analytics";
@@ -89,6 +90,8 @@ export default function Done() {
   const reset = useReflectionStore((s) => s.reset);
   const user = useAuthStore((s) => s.user);
   const authInitialized = useAuthStore((s) => s.initialized);
+  // Guests (no email yet) see the "Keep today's check-in" card.
+  const isGuest = !!user && !user.email;
 
   // Most days award today's sticker automatically. A stable 5%/5% roll opens
   // either the ordinary picker or the rarer decor/missed-day picker.
@@ -499,6 +502,11 @@ export default function Done() {
                 </Pressable>
               </Animated.View>
             )}
+
+            {/* Guests: keep this check-in by saving an account (2026-12-21) */}
+            <FadeIn delay={500} duration={500} className="w-full items-center">
+              <SaveAccountCard where="done" isGuest={isGuest} />
+            </FadeIn>
 
             <FadeIn delay={650} duration={500}>
               <View className="mb-4" style={celebrating ? { display: "none" } : undefined}>

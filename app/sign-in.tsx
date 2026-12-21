@@ -446,7 +446,7 @@ export default function SignIn() {
                   style={{ color: scene.subInk }}
                 >
                   {isGuest
-                    ? "You're trying crystal without an account, so your reflections are only on this device. Add your email to keep them."
+                    ? "Your check-ins are only on this device right now. Add your email to keep them. Everything you've done so far comes with you, and you can sign in to the Crystal phone app with it."
                     : "Sign in with your email to save your reflections. We'll send you a code, no password needed."}
                 </Text>
               </FadeIn>
