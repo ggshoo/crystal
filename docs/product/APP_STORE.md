@@ -25,6 +25,7 @@ Started 2026-12-11. Things to have in place when Crystal moves from Expo Go test
 - Expo project: @ggshoo/crystal (https://expo.dev/accounts/ggshoo/projects/crystal). The id is in `app.json` under `extra.eas.projectId`.
 - `eas.json` production builds take the build number from Expo's servers and add 1 each time, so `buildNumber` in `app.json` is ignored.
 - `react-native-worklets` is installed because Reanimated needs it outside Expo Go.
+- **EAS Update (added 2026-12-21):** `expo-updates` is in the app, so JS and asset changes reach the installed app without a new build. After a change is checked in Expo Go, run `eas update --channel production --message "what changed"`. The app picks it up the next time it is closed and opened again. Once Crystal is live on the App Store, this reaches every user, not only TestFlight. A new build (and Apple review for the store) is only needed for a new native package, an `app.json` change, or a new app version. Updates only reach builds with the same `version` (runtime policy `appVersion`). Build 1 (Dec 20) was made before this, so it can't get updates.
 - Steps, from `~/crystal` on `sdk58`:
   1. `eas build --platform ios --profile production`. Sign in to Apple when it asks and let EAS make the certificate and profile. About 20 minutes.
   2. `eas submit --platform ios --latest`. It makes the app in App Store Connect if it isn't there and uploads the build. Apple then processes it for 10 to 30 minutes.
