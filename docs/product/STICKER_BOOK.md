@@ -63,7 +63,7 @@ Decided with Gigi on 2026-12-07, updated 2026-12-18. Live at crystal.gigihsu.com
 - They show in their own card under the book, in the Physical ★ tab of the collection, and in All stickers (2026-12-16).
 
 ### Tracker (2026-12-19, migration 039 applied live, issue #5)
-- Earning one: home shows "You've got mail". It opens the envelope page (`app/mail.tsx`), whose button opens the challenge box in the sticker book.
+- Earning one (2026-12-21): the done screen after that check-in leads with a "You earned a real sticker!" card (`components/StickerWonCard.tsx`), and the same card stays at the top of home until they add an address. The check-in and home both mark finished challenges (`finishChallenges` in `lib/challenges.ts`); before, only opening the sticker book did. The hourly job also sends one phone notification or email (migration 046). The card opens the envelope page (`app/mail.tsx`), whose button opens the challenge box in the sticker book.
 - The challenge box (`components/MailTracker.tsx`, in the "challenge" sheet of `app/stickers.tsx`) asks for the address. After that it shows the tracker: Ordered, Confirmed, Mailed (with the date), On the way, Delivered. Each step shows its date.
 - Once mailed, the box asks "Did it come?": "Yes, it's here" marks it Delivered; "Not yet" marks it `not_arrived` and Gigi sees it in red in Admin. They can still tap "Yes" later. Server function `mail_report_arrival`.
 - The challenge row shows the step in a few words ("Mailed Dec 22").

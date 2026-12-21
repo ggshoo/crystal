@@ -6,6 +6,8 @@ Decided by Gigi 2026-12-21: for the App Store launch, phone users get reminders 
 - **Daily check-in reminder (on the phone itself).** Set on the Reminders screen (`app/reminders.tsx`, `lib/notifications.ts`). The phone schedules it at the time picked. Works with no server.
 - **Server notifications (new, migration 045).** The hourly `send-reminders` job sends the same things it emails: the 3 PM streak or milestone nudge, unread notes from friends, and party news. If the person has a phone saved, they get a phone notification and no email. With no phone saved, they get the email as before.
 
+- **Physical sticker win (migration 046).** One notification, "You earned a real sticker!", in the next hourly run after someone finishes a physical sticker challenge, 9 AM to 9 PM their time. Skipped if they already added an address. No phone saved means an email instead. Tapping it opens `/mail`. It goes out even if reminders are off and doesn't count as the day's one reminder.
+
 ## How a phone gets saved
 - After the first saved check-in, the done screen asks the phone for permission once (`askForPushOnce` in `lib/push.ts`), about 2.5 seconds after the screen shows.
 - Turning on "Remind me daily" also saves the phone.

@@ -22,6 +22,8 @@ At **3 PM in the person's own time zone**, to signed-in accounts with reminders 
 - One-off notices, sent even if reminder emails are off.
 - The "on its way" email goes out when a sticker reaches Mailed or On the way (migration 039), so it still goes if Admin skips a step.
 
+- **You earned a real sticker!** (2026-12-21, migration 046): sent once by `stickerWinNotices` to someone who finished a physical sticker challenge, has no phone saved and hasn't added an address. `challenge_entries.won_notified_at` marks it sent.
+
 ## New address for a physical sticker (to Gigi, 2026-12-19)
 
 - When someone adds an address, the next hourly run emails every admin (`profiles.is_admin`) the name, address, sticker and gift note, with a link to Admin. One email per request (`mail_requests.admin_emailed_at`). Requests made before migration 039 are marked as already sent.

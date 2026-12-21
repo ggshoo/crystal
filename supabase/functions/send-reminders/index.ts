@@ -371,6 +371,28 @@ async function sendPush(tokens: string[], title: string, body: string | null, pa
   }
 }
 
+/** Finished a physical sticker challenge and no address yet (2026-12-21, migration 046):
+ *  one phone notification, or an email if no phone is saved. Before 046 runs the
+ *  function isn't there and this does nothing. */
+async function stickerWinNotices(now: Date) {
+  const { data } = await SB.rpc("sticker_wins_to_notify");
+  let n = 0;
+  for (const w of (data ?? []) as { user_id: string; challenge_id: string; challenge_kind: string; goal: number; reward: string; email: string | null; display_name: string | null; tz: string }[]) {
+    const gift = w.reward === "shareable";
+    const what = w.challenge_kind === "streak" ? `${w.goal}-day streak` : `${w.goal} check-ins`;
+    const title = gift ? "You earned a real sticker to share!" : "You earned a real sticker!";
+    const line = `Physical Sticker Challenge complete: ${what}. ${gift ? "Tell us who to mail it to." : "Tell us where to mail it."}`;
+    const phones = await pushTokens(w.user_id);
+    let ok = phones.length > 0 && await sendPush(phones, title, line, `/mail?c=${w.challenge_id}`, "sticker_won");
+    if (!ok && w.email) ok = (await send(w.email, email(w.display_name, title, line, dayIn(now, w.tz), null, gift ? "Choose who gets it" : "Add my address", "sticker_won"))).ok;
+    if (ok) {
+      await SB.from("challenge_entries").update({ won_notified_at: now.toISOString() }).eq("user_id", w.user_id).eq("challenge_id", w.challenge_id);
+      n++;
+    }
+  }
+  return n;
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type" } });
   const url = new URL(req.url);
@@ -442,6 +464,7 @@ Deno.serve(async (req) => {
   const now = new Date();
   const mailed = await mailNotices(now);
   const addresses = await adminMailNotices();
+  const wins = await stickerWinNotices(now);
   const { data: withEmail, error } = await SB.rpc("reminder_candidates");
   if (error) return new Response(error.message, { status: 500 });
   // Guests with phone notifications on (migration 045). Before 045 runs this errors; skip it then.
@@ -509,5 +532,5 @@ Deno.serve(async (req) => {
       if (notes.ids.length) await SB.from("notes").update({ emailed_at: new Date().toISOString() }).in("id", notes.ids);
     }
   }
-  return new Response(JSON.stringify({ sent, pushed, mailed, addresses }), { headers: { "content-type": "application/json" } });
+  return new Response(JSON.stringify({ sent, pushed, mailed, addresses, wins }), { headers: { "content-type": "application/json" } });
 });

@@ -1,6 +1,6 @@
 import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useRef, useState } from "react";
-import { ActivityIndicator, Pressable, Text, View } from "react-native";
+import { ActivityIndicator, Pressable, ScrollView, Text, View } from "react-native";
 import Animated, { Easing, FadeIn as FadeInView, ZoomIn } from "react-native-reanimated";
 
 import { ChunkyButton } from "@/components/ChunkyButton";
@@ -15,10 +15,11 @@ import {
   findSecondary,
   findTertiary,
 } from "@/lib/emotions";
-import { Envelope } from "@/components/Envelope";
 import { Sticker } from "@/components/Sticker";
+import { StickerWonCard } from "@/components/StickerWonCard";
 import { StreakCelebration } from "@/components/StreakCelebration";
 import { type Celebration, setCelebration, takeCelebration } from "@/lib/celebration";
+import { finishChallenges } from "@/lib/challenges";
 import { computeStreak, fetchAllEntries, fetchTodaysEntry } from "@/lib/history";
 import { ArtSticker } from "@/components/ArtSticker";
 import {
@@ -78,13 +79,7 @@ export default function Done() {
     setState("saved");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [celebrating]);
-  const [earned, setEarned] = useState<{
-    feeling: string;
-    isNew: boolean;
-    specials: string[];
-    /** This check-in completed 7 days in a row: a letter is on its way. */
-    mail: boolean;
-  } | null>(null);
+  const [earned, setEarned] = useState<Celebration["earned"]>(null);
 
   const router = useRouter();
   const draft = useReflectionStore((s) => s.draft);
@@ -328,9 +323,11 @@ export default function Done() {
             feeling: dailyFor(new Date()).id,
             isNew: !existingTodaysEntry,
             specials,
-            // Physical stickers come from challenges now; claims show on home.
-            mail: false,
+            won: null,
           };
+          // Did this check-in finish a physical sticker challenge? (2026-12-21)
+          const { won } = await finishChallenges(user!.id, all);
+          celebrationRef.current.earned.won = won.find((c) => c.reward !== "digital") ?? null;
         } catch {
           // Streak is a nice-to-have here; the save already worked.
         }
@@ -374,7 +371,10 @@ export default function Done() {
 
   return (
     <Scene edges={["top", "bottom"]}>
-      <View className="flex-1 items-center justify-center px-8">
+      <ScrollView
+        contentContainerStyle={{ flexGrow: 1, alignItems: "center", justifyContent: "center", paddingHorizontal: 32, paddingVertical: 24 }}
+        showsVerticalScrollIndicator={false}
+      >
         {state === "saving" && (
           <>
             <ActivityIndicator size="large" color={primary?.color ?? "#E97451"} />
@@ -389,7 +389,14 @@ export default function Done() {
 
         {state === "saved" && (
           <>
-            {primary && (
+            {/* A physical sticker win is the headline (2026-12-21). */}
+            {earned?.won && (
+              <Animated.View entering={ZoomIn.delay(200).duration(420).easing(Easing.out(Easing.cubic))} style={{ width: "100%", alignItems: "center" }}>
+                <StickerWonCard challenge={earned.won} onPress={() => router.push(`/mail?c=${earned.won?.id ?? ""}`)} />
+              </Animated.View>
+            )}
+
+            {primary && !earned?.won && (
               <FadeIn delay={0} duration={650}>
                 <View className="mb-10 items-center">
                   <View className="mb-6">
@@ -500,22 +507,6 @@ export default function Done() {
               </Pressable>
             )}
 
-            {earned?.mail && (
-              <Animated.View entering={FadeInView.delay(2600)} className="mb-8">
-                <Pressable
-                  onPress={() => router.push("/mail")}
-                  accessibilityRole="button"
-                  className="flex-row items-center gap-3 rounded-full px-4 py-2 hover:scale-105"
-                  style={{ backgroundColor: "rgba(255,255,255,0.55)" }}
-                >
-                  <Envelope size={34} />
-                  <Text className="font-body text-sm font-bold" style={{ color: "#2E2416" }}>
-                    7 days in a row. You've got mail!
-                  </Text>
-                </Pressable>
-              </Animated.View>
-            )}
-
             {/* Guests: keep this check-in by saving an account (2026-12-21) */}
             <FadeIn delay={500} duration={500} className="w-full items-center">
               <SaveAccountCard where="done" isGuest={isGuest} />
@@ -579,7 +570,7 @@ export default function Done() {
             </Pressable>
           </>
         )}
-      </View>
+      </ScrollView>
     </Scene>
   );
 }
