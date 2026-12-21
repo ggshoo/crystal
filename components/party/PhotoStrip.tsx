@@ -3,7 +3,7 @@ import { Text, View } from "react-native";
 import { WearingGrape } from "@/components/WearingGrape";
 import { expressionIntensity, PHOTO_EXPRESSIONS, PHOTO_PROPS, type PhotoFrame, type PhotoPose } from "@/lib/photoStrip";
 
-function Portrait({ pose, size }: { pose: PhotoPose; size: number }) {
+function Portrait({ pose, size, signSide }: { pose: PhotoPose; size: number; signSide?: "left" | "right" }) {
   const expression = PHOTO_EXPRESSIONS.find(({ id }) => id === pose.expression) ?? PHOTO_EXPRESSIONS[0];
   const outfit = pose.props.flatMap((prop) => PHOTO_PROPS.find(({ id }) => id === prop)?.outfit ?? []);
   return (
@@ -14,6 +14,7 @@ function Portrait({ pose, size }: { pose: PhotoPose; size: number }) {
       y={pose.y}
       size={size}
       outfit={outfit}
+      signSide={signSide}
       emotionPrimary={expression.primary}
       plutchikEmotion={expressionIntensity(expression)}
     />
@@ -40,7 +41,7 @@ export function PhotoStrip({ frames, back, width }: { frames: PhotoFrame[]; back
           >
             {frame && (
               <>
-                {frame.friends[0] && <Portrait pose={frame.friends[0]} size={width * 0.24} />}
+                {frame.friends[0] && <Portrait pose={frame.friends[0]} size={width * 0.24} signSide="left" />}
                 <Portrait pose={frame} size={width * 0.32} />
                 {frame.friends[1] && <Portrait pose={frame.friends[1]} size={width * 0.24} />}
               </>

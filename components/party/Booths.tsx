@@ -502,7 +502,7 @@ export function ChristmasWish() {
   const read = candles.find((c) => c.id === selected);
 
   return (
-    <BoothShell booth="wish" sky={["#14122A", "#1F1A3A"]} line="Write a wish. No one sees your name.">
+    <BoothShell booth="wish" sky={["#14122A", "#1F1A3A"]} line="Write a prayer or wish. All are anonymous.">
       {got && <EarnedSticker slot="wish" />}
       <Card>
         <TextInput value={message} onChangeText={setMessage} maxLength={240} multiline placeholder={wishExample} placeholderTextColor="#A89A8C" className="rounded-2xl px-4 py-3 font-body text-[19px]" style={{ minHeight: 110, lineHeight: 26, backgroundColor: "#fff", borderWidth: 1.5, borderColor: "#E2D7C4", color: INK, textAlignVertical: "top" }} />
@@ -829,7 +829,7 @@ export function StickerBooth() {
                   plutchikEmotion={expressionIntensity(selectedExpression)}
                 />
                 {countdown !== null && (
-                  <Text pointerEvents="none" className="font-display font-bold" style={{ position: "absolute", top: 0, right: 0, color: GOLD, fontSize: 48, lineHeight: 52 }}>{countdown}</Text>
+                  <Text pointerEvents="none" className="font-display font-bold" style={{ position: "absolute", top: 0, left: 0, color: GOLD, fontSize: 48, lineHeight: 52 }}>{countdown}</Text>
                 )}
               </View>
               <Text className="font-display text-[20px] font-bold" style={{ color: countdown ? "#FFF3DD" : INK }}>{profile?.name ?? "Your grape"}</Text>
@@ -875,7 +875,7 @@ export function StickerBooth() {
           <Body center style={{ marginTop: 10, fontWeight: "700" }}>{joinNames(joining)} jumped into your strip!</Body>
         )}
         {phase === "done" && got && (
-          <Body center style={{ marginTop: 10, fontWeight: "700", color: "#3F6B4C" }}>You got the Snapshot sticker!</Body>
+          <Body center style={{ marginTop: 10, fontWeight: "700", color: "#3F6B4C" }}>You got the Sticker Booth sticker!</Body>
         )}
         {saveError && (
           <View className="mt-3 items-center" style={{ gap: 8 }}>
@@ -887,12 +887,12 @@ export function StickerBooth() {
           <View className="mt-4" style={{ gap: 8 }}>
             <Body center>Keep your last look on your grape today?</Body>
             <View style={{ gap: 10 }}>
-              <Btn label="Keep the look" onPress={() => { setKeepLook(true); void setMarketLook(me.id, { outfit: selectedOutfit, expressionPrimary: selectedExpression.primary, plutchikEmotion: expressionIntensity(selectedExpression) }); }} />
-              <Btn label="Just the strip" color="#fff" text={INK} onPress={() => { setKeepLook(false); void setMarketLook(me.id, null); }} />
+              <Btn label="Keep the look and Photo" onPress={() => { setKeepLook(true); void setMarketLook(me.id, { outfit: selectedOutfit, expressionPrimary: selectedExpression.primary, plutchikEmotion: expressionIntensity(selectedExpression) }); }} />
+              <Btn label="Just the Photo" color="#fff" text={INK} onPress={() => { setKeepLook(false); void setMarketLook(me.id, null); }} />
             </View>
           </View>
         )}
-        {keepLook !== null && <Body center style={{ marginTop: 10, color: SUB }}>{keepLook ? "Your look is set for today." : "Your look stays in the strip."}</Body>}
+        {keepLook !== null && <Body center style={{ marginTop: 10, color: SUB }}>{keepLook ? "Your look is set for today." : "Your look stays in the photo."}</Body>}
         <Animated.View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0, borderRadius: 26, backgroundColor: "#FFFFFF", opacity: flash }} />
       </Card>
     </BoothShell>
