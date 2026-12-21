@@ -18,7 +18,7 @@ import { RAIN_EVERY, RAIN_MAX, SEED_EVERY, SEED_MAX, streakCare } from "@/lib/st
 import { loadSeen, saveSeen } from "@/lib/stickerBook";
 import { stickerStats } from "@/lib/stickers";
 import { ArtSticker } from "@/components/ArtSticker";
-import { dailyFor, dailyRewardMode, earnedMilestones, stickerById } from "@/lib/book";
+import { dailyChoices, dailyFor, dailyRewardMode, earnedMilestones, stickerById } from "@/lib/book";
 import { Popup, PopupText } from "@/components/StickerPopup";
 import { GrapeNewsCard } from "@/components/GrapeNewsCard";
 import { SaveAccountCard } from "@/components/SaveAccountCard";
@@ -519,14 +519,14 @@ function Home() {
                   </Text>
                 </View>
                 {!!care && care.seeds + care.rains > 0 && (
-                  <Text className="font-body font-bold uppercase tracking-widest" style={{ color: scene.subInk, fontSize: 9, marginTop: 1 }}>
+                  <Text className="font-body font-bold uppercase tracking-widest" style={{ color: scene.subInk, fontSize: onPhone ? 11 : 9, marginTop: 1 }}>
                     {care.seeds + care.rains} streak {care.seeds + care.rains === 1 ? "saver" : "savers"}
                   </Text>
                 )}
                 <Text
                   accessibilityLabel={`${totalDays} days total`}
                   className="mt-1 font-body font-semibold uppercase tracking-widest"
-                  style={{ color: scene.subInk, fontSize: 9, opacity: 0.8 }}
+                  style={{ color: scene.subInk, fontSize: onPhone ? 11 : 9, opacity: 0.8 }}
                 >
                   {totalDays} total
                 </Text>
@@ -770,15 +770,28 @@ function Home() {
                     {!hasCheckinToday && (
                       <HomeSlot
                         kind="daily_sticker"
-                        icon={<ArtSticker id={dailyPreview.id} size={34} bare plain />}
-                        title={dailyMode === "special" ? "Today's reward" : `Today's sticker: ${dailyPreview.name}`}
+                        icon={
+                          dailyMode === "choice" ? (
+                            // Choice day (2026-12-21): the three stickers to pick from, small.
+                            <View className="flex-row">
+                              {dailyChoices(new Date()).map((pick, i) => (
+                                <View key={pick} style={{ marginLeft: i ? -13 : 0 }}>
+                                  <ArtSticker id={dailyFor(new Date(), pick).id} size={22} bare plain />
+                                </View>
+                              ))}
+                            </View>
+                          ) : (
+                            <ArtSticker id={dailyPreview.id} size={34} bare plain />
+                          )
+                        }
+                        title={dailyMode === "special" ? "Today's reward" : dailyMode === "choice" ? "Choice day: pick 1 of 3 stickers" : `Today's sticker: ${dailyPreview.name}`}
                         sub={
                           resume
                             ? "Finish your check-in to receive today's reward."
                             : dailyMode === "special"
                               ? "A rare choice: decor or a sticker from a missed day."
                               : dailyMode === "choice"
-                                ? "A rare choice day: pick one of three stickers."
+                                ? `${dailyChoices(new Date()).map((p) => dailyFor(new Date(), p).name).join(", ")}. Check in to choose.`
                                 : "Check in today to earn it automatically."
                         }
                         tint="#8E5CB8"
