@@ -6,6 +6,7 @@ Screen: `app/history.tsx`. Cards: `components/Analytics.tsx` and `components/Pat
 - Looks at the last 60 days, so it stays the same when you switch between Week and Month.
 - Tap the "Patterns" heading to hide the section, and again to show it. It stays hidden until the app is closed or the page is reloaded.
 - Tap a line or a word to see where it came from: how it was worked out, the numbers, and the check-ins behind it. Journal words show the sentence they came from. One opens at a time.
+- Keep words few. No "tap to see" line; the arrow on each row says it (2026-12-21).
 - Voice: the way a licensed clinical social worker would say it to a client. Warm, plain, noticing, never a verdict. No scores in the lines; numbers go in the evidence. Key words are bold.
 
 | Line | Shows when |

@@ -148,11 +148,11 @@ export function Feelings({
                 className="flex-row items-center hover:opacity-70"
                 style={{ paddingVertical: 4 }}
               >
-                <Tally n={then} color={p.color} scene={scene} side="left" />
+                <Tally n={then} color={p.color} side="left" />
                 <Text className="text-center font-body text-sm font-semibold" style={{ color: scene.ink, width: 88 }}>
                   {p.name}
                 </Text>
-                <Tally n={now} color={p.color} scene={scene} side="right" />
+                <Tally n={now} color={p.color} side="right" />
               </Pressable>
             );
           })}
@@ -193,17 +193,13 @@ export function Feelings({
   );
 }
 
-/** One dot per check-in, growing out from the feeling's name in the middle. */
-function Tally({ n, color, scene, side }: { n: number; color: string; scene: Scene; side: "left" | "right" }) {
+/** One dot per check-in, growing out from the feeling's name in the middle. Blank for none. */
+function Tally({ n, color, side }: { n: number; color: string; side: "left" | "right" }) {
   return (
     <View className="flex-1 items-center" style={{ flexDirection: side === "left" ? "row-reverse" : "row", gap: 3 }}>
-      {n ? (
-        Array.from({ length: n }, (_, i) => <View key={i} style={{ width: 11, height: 11, borderRadius: 6, backgroundColor: color, borderWidth: 1, borderColor: "rgba(255,253,246,0.8)" }} />)
-      ) : (
-        <Text className="font-body text-xs" style={{ color: scene.subInk }}>
-          none
-        </Text>
-      )}
+      {Array.from({ length: n }, (_, i) => (
+        <View key={i} style={{ width: 11, height: 11, borderRadius: 6, backgroundColor: color, borderWidth: 1, borderColor: "rgba(255,253,246,0.8)" }} />
+      ))}
     </View>
   );
 }

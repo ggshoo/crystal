@@ -370,9 +370,11 @@ export function Patterns({ entries, scene }: { entries: HistoryEntry[]; scene: S
       </Pressable>
       {!hidden && (
         <View className="mt-1">
-          <Text className="mb-1 font-body text-xs" style={{ color: scene.subInk }}>
-            {shown ? `From your last ${WINDOW_DAYS} days. Tap one to see where it comes from.` : "Check in a few more times to see patterns here."}
-          </Text>
+          {!shown && (
+            <Text className="mb-1 font-body text-xs" style={{ color: scene.subInk }}>
+              Check in a few more times to see patterns here.
+            </Text>
+          )}
           {facts.map(line)}
           {wordGroup("Gave you life", helped, "#E4F0D8")}
           {wordGroup("Weighed on you", weighed, "#F6E0D8")}
