@@ -1,8 +1,7 @@
 import { useMemo, useState } from "react";
 import { Text, View } from "react-native";
-import Svg, { Circle, Line, Path } from "react-native-svg";
 
-import { Card, DIMS, Heading, coreOf, one } from "@/components/Analytics";
+import { CalmLine, Card, DIMS, Heading, coreOf, one } from "@/components/Analytics";
 import { DAY, Fact, FactLine, Pick, WINDOW_DAYS, avg, quoteFor, repeatedWords, times } from "@/components/Patterns";
 import type { HistoryEntry } from "@/lib/history";
 import type { Scene } from "@/lib/scene";
@@ -53,7 +52,7 @@ function dimFacts(scored: HistoryEntry[], d: Dim): Fact[] {
         ? diff > 0
           ? `Your ${v.name} has been feeling *${v.up}* this past month.`
           : `Your ${v.name} has been feeling *${v.down}* this past month. Go gently.`
-        : `Your ${v.name} has been *fairly steady* these two months.`,
+        : `Your ${v.name} has been *fairly steady* lately.`,
       evidence: {
         how: `We compared your average ${label} score, out of 10, for the last 30 days with the 30 days before.`,
         bars: [bar("Last 30 days", now, color), bar("30 before", before)],
@@ -196,54 +195,27 @@ function togetherFacts(all: HistoryEntry[]): Fact[] {
   return facts;
 }
 
-/** A dot for each check-in and a line through the weekly averages. */
+/** The last 60 days as one line through the average of each week checked in. */
 function DimChart({ scored, d, scene }: { scored: HistoryEntry[]; d: Dim; scene: Scene }) {
-  const [W, setW] = useState(0);
-  const H = 92;
-  const start = new Date();
-  start.setHours(0, 0, 0, 0);
-  start.setDate(start.getDate() - (WINDOW_DAYS - 1));
-  const day = (e: HistoryEntry) => Math.max(0, (new Date(e.occurred_at).getTime() - start.getTime()) / DAY_MS);
-  const x = (n: number) => 6 + (n / WINDOW_DAYS) * (W - 12);
-  const y = (v: number) => H - 8 - ((v - 1) / 9) * (H - 16);
   const weeks = new Map<number, HistoryEntry[]>();
   for (const e of scored) {
-    const w = Math.floor(day(e) / 7);
+    const w = Math.floor(ageDays(e) / 7);
     weeks.set(w, [...(weeks.get(w) ?? []), e]);
   }
-  const line = [...weeks.values()]
-    .map((es) => ({ x: x(avg(es.map(day))), y: y(mean(es, d.key)) }))
-    .sort((a, b) => a.x - b.x);
-  const label = (t: string) => (
-    <Text className="font-body text-[10.5px]" style={{ color: scene.subInk }}>
-      {t}
-    </Text>
-  );
-  const typical = mean(scored, d.key);
+  // The line fills the width, from the first check-in to the latest.
+  const oldest = Math.max(...scored.map(ageDays));
+  const byAge = [...weeks.entries()].sort((a, b) => b[0] - a[0]);
+  const points = byAge.map(([, es], i) => ({ at: byAge.length > 1 ? i / (byAge.length - 1) : 1, v: mean(es, d.key) }));
+  const from = new Date(Date.now() - oldest * DAY_MS).toLocaleDateString("en-US", { month: "short", day: "numeric" });
   return (
-    <View
-      accessible
-      accessibilityLabel={`${d.label} over the last ${WINDOW_DAYS} days, ${times(scored.length)}, average ${one(typical)} out of 10`}
-      className="mb-1"
-      onLayout={(e) => setW(e.nativeEvent.layout.width)}
-    >
-      {W > 0 && (
-        <Svg width={W} height={H} style={{ backgroundColor: "rgba(255,253,246,0.7)", borderRadius: 12, marginBottom: 4 }}>
-          {[1, 5.5, 10].map((v) => (
-            <Line key={v} x1={0} x2={W} y1={y(v)} y2={y(v)} stroke="rgba(107,91,68,0.16)" strokeWidth={1} />
-          ))}
-          {scored.map((e) => (
-            <Circle key={e.id} cx={x(day(e))} cy={y(e[d.key]!)} r={3} fill={d.color} opacity={0.55} />
-          ))}
-          {line.length > 1 && (
-            <Path d={line.map((p, i) => `${i ? "L" : "M"}${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(" ")} stroke={d.color} strokeWidth={2.6} fill="none" strokeLinejoin="round" strokeLinecap="round" />
-          )}
-        </Svg>
-      )}
+    <View accessible accessibilityLabel={`${d.label} over the last ${WINDOW_DAYS} days, ${times(scored.length)}, average ${one(mean(scored, d.key))} out of 10`} className="mb-2">
+      <CalmLine points={points} color={d.color} height={72} />
       <View className="flex-row justify-between">
-        {label(start.toLocaleDateString("en-US", { month: "short", day: "numeric" }))}
-        {label("dots: check-ins · line: weekly average")}
-        {label("Today")}
+        {[from, "Now"].map((t) => (
+          <Text key={t} className="font-body text-[11px]" style={{ color: scene.subInk }}>
+            {t}
+          </Text>
+        ))}
       </View>
     </View>
   );

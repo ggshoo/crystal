@@ -132,15 +132,6 @@ function HistoryScreen() {
   // day narrows the list to just that day, opened.
   const [rangeStart, rangeEnd] =
     view === "week" ? weekRange(weekOffset) : monthRange(monthOffset);
-  // The period before, for comparison (last week / the month before).
-  const [prevStart, prevEnd] =
-    view === "week"
-      ? [new Date(rangeStart.getTime() - 7 * 86_400_000), rangeStart]
-      : monthRange(monthOffset + 1);
-  const previousShown = (entries ?? []).filter((e) => {
-    const t = new Date(e.occurred_at).getTime();
-    return t >= prevStart.getTime() && t < prevEnd.getTime();
-  });
 
   const shown = (entries ?? []).filter((e) => {
     if (pickedDay) return dayKey(new Date(e.occurred_at)) === pickedDay;
@@ -248,8 +239,6 @@ function HistoryScreen() {
             <DayLines
               days={periodDays(rangeStart, rangeEnd)}
               entries={shown}
-              previous={previousShown}
-              period={view}
               scene={scene}
             />
             <FeelingDonut entries={shown} scene={scene} />
