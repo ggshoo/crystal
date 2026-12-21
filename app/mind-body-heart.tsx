@@ -1,6 +1,6 @@
 import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, Pressable, ScrollView, Text } from "react-native";
+import { ActivityIndicator, Linking, Pressable, ScrollView, Text } from "react-native";
 
 import { MindBodyHeart } from "@/components/MindBodyHeart";
 import { WINDOW_DAYS } from "@/components/Patterns";
@@ -41,6 +41,12 @@ export default function MindBodyHeartPage() {
           What the last {WINDOW_DAYS} days have been like. Tap a line to see where it comes from.
         </Text>
         {entries === null ? <ActivityIndicator color="#E97451" /> : <MindBodyHeart entries={entries} scene={scene} />}
+        {/* Where the framework came from, as Gigi asked (2026-12-21). */}
+        <Pressable accessibilityRole="link" onPress={() => Linking.openURL("https://www.wearehealingtogether.org/our-work")} hitSlop={8} className="mt-1 rounded-2xl px-4 py-3 hover:opacity-80" style={{ backgroundColor: "rgba(255,253,246,0.7)" }}>
+          <Text className="text-center font-body text-xs leading-relaxed" style={{ color: "#6B5B44" }}>
+            We learned to check in with mind, body and heart from <Text className="font-bold underline">Healing Together</Text>, formerly Gratitude Alliance.
+          </Text>
+        </Pressable>
       </ScrollView>
     </Scene>
   );
