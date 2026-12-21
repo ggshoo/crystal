@@ -1,6 +1,6 @@
 import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Pressable, Text, useWindowDimensions, View } from "react-native";
 import { SvgXml } from "react-native-svg";
 
 import { PartyFanfare } from "@/components/party/PartyFanfare";
@@ -14,6 +14,9 @@ import { PARTY_ICON } from "@/lib/partyArt";
  */
 export function PartyHomeCard({ userId, checkedIn, isGuest }: { userId: string; checkedIn: boolean; isGuest: boolean }) {
   const router = useRouter();
+  // Narrow phones (2026-12-21): the button moves under the words so the
+  // party name shows in full instead of "The Christmas St...".
+  const narrow = useWindowDimensions().width < 520;
   const [st, setSt] = useState<PartyState | null>(null);
   const [going, setGoing] = useState(false);
   const [friendsGoing, setFriendsGoing] = useState(0);
@@ -138,7 +141,7 @@ export function PartyHomeCard({ userId, checkedIn, isGuest }: { userId: string; 
         <SvgXml xml={PARTY_ICON[icon] ?? PARTY_ICON.gifts} width={72} height={60} />
       </View>
       <View style={{ flex: 1 }}>
-        <View className="flex-row items-center" style={{ gap: 6 }}>
+        <View className="flex-row flex-wrap items-center" style={{ gap: 6 }}>
           <Text className="font-body text-[10.5px] font-bold uppercase" style={{ color: "#FFD86B", letterSpacing: 1.4 }}>
             {kicker}
           </Text>
@@ -148,16 +151,23 @@ export function PartyHomeCard({ userId, checkedIn, isGuest }: { userId: string; 
             </View>
           )}
         </View>
-        <Text className="font-display text-[17px]" style={{ color: "#FFF7EC", lineHeight: 21 }} numberOfLines={2}>
+        <Text className="font-display text-[17px]" style={{ color: "#FFF7EC", lineHeight: 21 }}>
           {title}
         </Text>
-        <Text className="mt-0.5 font-body text-xs font-semibold" style={{ color: "#D9D0EA" }} numberOfLines={2}>
+        <Text className="mt-0.5 font-body text-xs font-semibold" style={{ color: "#D9D0EA" }}>
           {sub}
         </Text>
+        {narrow && (
+          <View className="mt-2 self-start rounded-full px-3 py-1.5" style={{ backgroundColor: "#B5443A" }}>
+            <Text className="font-body text-xs font-bold text-white">{cta}</Text>
+          </View>
+        )}
       </View>
-      <View className="rounded-full px-3 py-2" style={{ backgroundColor: "#B5443A" }}>
-        <Text className="font-body text-xs font-bold text-white">{cta}</Text>
-      </View>
+      {!narrow && (
+        <View className="rounded-full px-3 py-2" style={{ backgroundColor: "#B5443A" }}>
+          <Text className="font-body text-xs font-bold text-white">{cta}</Text>
+        </View>
+      )}
     </Pressable>
     </>
   );

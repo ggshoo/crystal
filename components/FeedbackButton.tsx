@@ -71,7 +71,8 @@ export function FeedbackButton({ aboveTabBar = false }: Props) {
             haptic.tap();
             setOpen(true);
           }}
-          className="rounded-full px-4 py-2 web:transition-all web:duration-200 hover:scale-105"
+          // Just "?" in a small circle (2026-12-21), to save space.
+          className="h-9 w-9 items-center justify-center rounded-full web:transition-all web:duration-200 hover:scale-105"
           style={{
             backgroundColor: "#FFFDF6",
             borderWidth: 1,
@@ -87,10 +88,10 @@ export function FeedbackButton({ aboveTabBar = false }: Props) {
             style={{
               color: scene.ink,
               ...roboto("700"),
-              fontSize: 12,
+              fontSize: 17,
             }}
           >
-            feedback
+            ?
           </Text>
         </Pressable>
       </View>

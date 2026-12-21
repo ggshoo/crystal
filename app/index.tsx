@@ -4,7 +4,7 @@ import { SeedIcon } from "@/components/SeedIcon";
 import { SaverCard } from "@/components/StreakSavers";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
-import { ActivityIndicator, Dimensions, Platform, Pressable, ScrollView, Text, View } from "react-native";
+import { ActivityIndicator, Dimensions, Platform, Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
 import { usePullRefresh, withPullRefresh } from "@/lib/pullRefresh";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -513,7 +513,8 @@ function Home() {
                       {"🌦️".repeat(care.rains)}
                     </Text>
                   )}
-                  <Text className="font-body text-xs font-semibold" style={{ color: scene.subInk }}>
+                  {/* Bigger on phones, where text-xs read as tiny (2026-12-21). */}
+                  <Text className={onPhone ? "font-body text-base font-bold" : "font-body text-xs font-semibold"} style={{ color: scene.subInk }}>
                     {streak}-day streak
                   </Text>
                 </View>
@@ -971,7 +972,11 @@ function CornerButton({
 
 
 /** The one quiet slot under the greeting (2026-12-15). */
-function HomeSlot({ kind, icon, title, sub, tint, onPress }: { kind: HomeSlotKind; icon: string | React.ReactNode; title: string; sub: string; tint: string; onPress: () => void }) {
+function HomeSlot({ kind, icon, title, sub, tint, onPress, width }: { kind: HomeSlotKind; icon: string | React.ReactNode; title: string; sub: string; tint: string; onPress: () => void; width?: number }) {
+  // Every slot gets the welcome card's exact inside width (2026-12-21), so
+  // none of them spills past the card on phones.
+  const { width: winW } = useWindowDimensions();
+  const w = width ?? Math.min(420, winW - 48) - 48;
   // Seen once each time it appears; tapped on press (2026-12-16).
   useEffect(() => {
     trackHomeSlotSeen(kind);
@@ -983,8 +988,8 @@ function HomeSlot({ kind, icon, title, sub, tint, onPress }: { kind: HomeSlotKin
         onPress();
       }}
       accessibilityRole="button"
-      className="mt-5 w-full max-w-sm flex-row items-center rounded-2xl px-3.5 py-3 hover:scale-[1.02]"
-      style={{ gap: 12, backgroundColor: "rgba(255,255,255,0.85)", borderWidth: 1.5, borderColor: `${tint}40` }}
+      className="mt-5 flex-row items-center rounded-2xl px-3.5 py-3 hover:scale-[1.02]"
+      style={{ gap: 12, backgroundColor: "rgba(255,255,255,0.85)", borderWidth: 1.5, borderColor: `${tint}40`, width: w, maxWidth: w }}
     >
       <View className="items-center justify-center rounded-full" style={{ width: 40, height: 40, backgroundColor: `${tint}22` }}>
         {typeof icon === "string" ? <Text style={{ fontSize: 19, color: tint, fontWeight: "800" }}>{icon}</Text> : icon}
