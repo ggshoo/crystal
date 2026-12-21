@@ -94,7 +94,8 @@ export function PartyScreen({
       {backdrop}
       <SafeAreaView style={{ flex: 1 }} edges={["top", "bottom"]}>
         <ScrollLock.Provider value={lockRef.current}>
-          {scroll ? <ScrollView ref={scrollRef} scrollEnabled={scrollOn} contentContainerStyle={{ flexGrow: 1 }}>{inner}</ScrollView> : inner}
+          {/* The page scrolls up so the keyboard never covers a text box (2026-12-21). */}
+          {scroll ? <ScrollView ref={scrollRef} scrollEnabled={scrollOn} automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexGrow: 1 }}>{inner}</ScrollView> : inner}
         </ScrollLock.Provider>
         {band && wide && (
           <View pointerEvents="none" style={{ position: "absolute", left: 20, top: 14 }}>

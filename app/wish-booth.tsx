@@ -114,6 +114,7 @@ export default function WishBoothScreen() {
       <ScrollView
         contentContainerStyle={{ padding: 22, paddingBottom: 40 }}
         keyboardShouldPersistTaps="handled"
+        automaticallyAdjustKeyboardInsets
       >
         <View className="mx-auto w-full" style={{ maxWidth: 720 }}>
           <Pressable

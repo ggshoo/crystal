@@ -161,7 +161,7 @@ function Friends() {
 
   return (
     <Scene edges={["top", "bottom"]}>
-      <ScrollView refreshControl={pull} contentContainerStyle={{ paddingHorizontal: 24, paddingTop: 24, paddingBottom: 56, width: "100%", maxWidth: 640, alignSelf: "center" }}>
+      <ScrollView refreshControl={pull} automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: 24, paddingTop: 24, paddingBottom: 56, width: "100%", maxWidth: 640, alignSelf: "center" }}>
         <Pressable onPress={() => router.push("/")} className="mb-6 self-start px-2 py-2 hover:opacity-70">
           <Text className="font-body text-sm font-bold" style={{ color: scene.subInk }}>
             ← Home

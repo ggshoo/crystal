@@ -153,7 +153,7 @@ export default function FriendPage() {
 
   return (
     <Scene edges={["top", "bottom"]}>
-      <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 20, paddingBottom: 40, width: "100%", maxWidth: 760, alignSelf: "center" }}>
+      <ScrollView automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 20, paddingBottom: 40, width: "100%", maxWidth: 760, alignSelf: "center" }}>
         <View className="mb-4 flex-row items-center justify-between">
           <Pressable onPress={() => router.push("/friends")} className="px-2 py-2 hover:opacity-70">
             <Text className="font-body text-sm font-bold" style={{ color: scene.subInk }}>
