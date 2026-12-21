@@ -223,10 +223,23 @@ function Home() {
   // and new seeds / R&R days. Worked out from check-ins, so compare with what
   // this device saw last time. The first look only records a starting point.
   const coveredSig = care ? [...care.covered.keys()].join(",") : "";
-  // Streak savers (2026-12-18): a home card when you earn one, and a one-time
-  // intro so everyone knows what they do.
-  const [saverEarned, setSaverEarned] = useState<"seed" | "rain" | null>(null);
-  const [saverIntro, setSaverIntro] = useState(false);
+  // Streak savers (2026-12-21): no popups. When one is earned, a quiet home
+  // notice shows until tapped; tapping opens the streak panel with the pictures.
+  const [saverEarned, setSaverEarnedState] = useState<"seed" | "rain" | null>(null);
+  const saverKey = user ? `crystal.saverNotice.${user.id}` : null;
+  const setSaverEarned = (v: "seed" | "rain" | null) => {
+    setSaverEarnedState(v);
+    if (!saverKey) return;
+    void (v ? AsyncStorage.setItem(saverKey, v) : AsyncStorage.removeItem(saverKey)).catch(() => undefined);
+  };
+  useEffect(() => {
+    if (!saverKey) return;
+    void AsyncStorage.getItem(saverKey)
+      .then((v) => {
+        if (v === "seed" || v === "rain") setSaverEarnedState(v);
+      })
+      .catch(() => undefined);
+  }, [saverKey]);
   useEffect(() => {
     if (!care || !user) return;
     const key = `crystal.analytics.care.${user.id}`;
@@ -243,21 +256,16 @@ function Home() {
     }).catch(() => undefined);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.id, coveredSig, care?.seeds, care?.rains]);
-  // The intro shows once, after the first check-in.
-  const hasEntries = (entries?.length ?? 0) > 0;
-  useEffect(() => {
-    if (!user || !hasEntries) return;
-    const key = `crystal.saversIntro.${user.id}`;
-    void AsyncStorage.getItem(key)
-      .then((v) => {
-        if (!v) setSaverIntro(true);
-      })
-      .catch(() => undefined);
-  }, [user?.id, hasEntries]);
-  const closeSaverIntro = () => {
-    setSaverIntro(false);
-    if (user) void AsyncStorage.setItem(`crystal.saversIntro.${user.id}`, "1").catch(() => undefined);
-  };
+  const saverSlot = saverEarned ? (
+    <HomeSlot
+      kind="saver_earned"
+      icon={saverEarned === "seed" ? <SeedIcon size={22} /> : "🌦️"}
+      title={saverEarned === "seed" ? "You earned a seed" : "You earned an R&R day"}
+      sub="A new streak saver. Tap to see how it works."
+      tint={saverEarned === "seed" ? "#6E9A5F" : "#5E9AC9"}
+      onPress={() => (setSaverEarned(null), trackStreakCareOpened({ from: "slot" }), setCareOpen(true))}
+    />
+  ) : null;
   const journalStreak = entries ? computeJournalStreak(entries) : 0;
   // All-time progress totals — one daily_checkin per day, so entries.length is
   // the number of days checked in. Journaled days is a subset.
@@ -736,6 +744,7 @@ function Home() {
                         onPress={() => router.push(`/stickers?challenge=${mailGoal.id}`)}
                       />
                     )}
+                    {saverSlot}
                     <Pressable
                       accessibilityRole="button"
                       accessibilityLabel={resume ? resumeLabel : "Check in again today"}
@@ -779,6 +788,7 @@ function Home() {
                         onPress={() => setGiftStage("box")}
                       />
                     )}
+                    {saverSlot}
                     {/* One quiet slot (2026-12-15): only when it matters. */}
                     {!resume && care?.rainWaiting && (
                       <HomeSlot kind="rr_day" icon="🌦️" title="R&R day" sub="Check in before noon to cover yesterday." tint="#5E9AC9" onPress={() => (trackStreakCareOpened({ from: "slot" }), setCareOpen(true))} />
@@ -892,36 +902,6 @@ function Home() {
             <PopupText>This seed is saved in your collection and covers one missed check-in.</PopupText>
           </Popup>
         )
-      )}
-
-      {/* Streak savers (2026-12-18): earned one, and the one-time intro. */}
-      {saverEarned && !careOpen && (
-        <Popup
-          art={saverEarned === "seed" ? <SeedIcon size={84} /> : <Text style={{ fontSize: 72 }}>🌦️</Text>}
-          title="You earned a streak saver!"
-          action="Nice"
-          onAction={() => setSaverEarned(null)}
-          secondary="See my savers"
-          onSecondary={() => (setSaverEarned(null), setCareOpen(true))}
-        >
-          <PopupText>
-            {saverEarned === "seed"
-              ? "A seed. If you miss a day, it covers it for you and your streak keeps going."
-              : "An R&R day. If you miss a day, check in before noon the next morning and it still counts."}
-          </PopupText>
-        </Popup>
-      )}
-      {saverIntro && !saverEarned && !careOpen && giftStage === "closed" && freshStickers.length === 0 && freshRequests.length === 0 && (
-        <Popup title="Meet your streak savers" action="Got it" onAction={closeSaverIntro}>
-          <PopupText>They keep your streak going when life gets busy.</PopupText>
-          <View style={{ gap: 8, marginTop: 10, alignSelf: "stretch" }}>
-            <SaverCard kind="seed" max={SEED_MAX} />
-            <SaverCard kind="rain" max={RAIN_MAX} />
-          </View>
-          <View style={{ marginTop: 10 }}>
-            <PopupText>You can hold {SEED_MAX} of each. Tap your streak any time to see yours.</PopupText>
-          </View>
-        </Popup>
       )}
 
       {careOpen && care && (
