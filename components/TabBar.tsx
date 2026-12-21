@@ -60,19 +60,20 @@ export function TabBar() {
           >
             <View
               style={{
-                width: 56,
-                height: 32,
-                borderRadius: 16,
+                width: 64,
+                height: 38,
+                borderRadius: 19,
                 alignItems: "center",
                 justifyContent: "center",
                 backgroundColor: active ? "rgba(142,92,184,0.16)" : "transparent",
                 opacity: active ? 1 : 0.75,
               }}
             >
-              {t.icon}
+              {/* Bigger icons and labels (2026-12-21), easier to see and hit. */}
+              <View style={{ transform: [{ scale: 1.2 }] }}>{t.icon}</View>
               {t.path === "/friends" && <CountBadge n={requests} />}
             </View>
-            <Text style={{ fontFamily: active ? "Roboto_Bold" : "Roboto_Medium", fontSize: 11, color: active ? "#8E5CB8" : "#6B5B44" }}>{t.label}</Text>
+            <Text style={{ fontFamily: active ? "Roboto_Bold" : "Roboto_Medium", fontSize: 13, color: active ? "#8E5CB8" : "#6B5B44" }}>{t.label}</Text>
           </Pressable>
         );
       })}

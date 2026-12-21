@@ -42,6 +42,20 @@ module.exports = {
         "surface-dark": "#2E2740",   // dusk card surface
         "border-dark": "#463C57"     // dusk border
       },
+      // Bigger text on phones only (2026-12-21): the phone app read as tiny,
+      // which is hard for older eyes. NATIVEWIND_OS is set only for iOS and
+      // Android builds, so the website keeps Tailwind's normal sizes.
+      ...(process.env.NATIVEWIND_OS && process.env.NATIVEWIND_OS !== "web"
+        ? {
+            fontSize: {
+              xs: ["14px", { lineHeight: "20px" }],
+              sm: ["16px", { lineHeight: "23px" }],
+              base: ["17px", { lineHeight: "25px" }],
+              lg: ["19px", { lineHeight: "27px" }],
+              xl: ["21px", { lineHeight: "29px" }],
+            },
+          }
+        : {}),
       borderRadius: {
         tile: "22px",
         chunk: "18px",
