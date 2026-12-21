@@ -879,7 +879,7 @@ function StickerBook() {
   const row = (label: string, right: React.ReactNode, children: React.ReactNode) => (
     <View className="mt-3">
       <View className="mb-1.5 flex-row items-center justify-between">
-        <Text className="font-body text-xs font-bold uppercase tracking-widest" style={{ color: scene.subInk }}>
+        <Text className="mr-2 font-body text-xs font-bold uppercase tracking-widest" style={{ color: scene.subInk, flexShrink: 1 }}>
           {label}
         </Text>
         {right}
@@ -1186,7 +1186,7 @@ function StickerBook() {
           <View style={{ width: 50, height: 50, alignItems: "center", justifyContent: "center", borderRadius: 14, borderWidth: ring ? 2 : 0, borderStyle: "dashed", borderColor: PURPLE }}>
             <ArtSticker id={a.id} size={40} plain silhouette={!got} />
           </View>
-          <Text className="mt-0.5 text-center font-body text-xs font-semibold" style={{ color: got ? INK : "#A89A86" }} numberOfLines={1}>
+          <Text className="mt-0.5 text-center font-body text-xs font-semibold" style={{ color: got ? INK : "#A89A86" }} numberOfLines={2}>
             {label}
           </Text>
         </Pressable>
@@ -1519,7 +1519,7 @@ function StickerBook() {
               {daily.map((a) => (
                 <Pressable key={a.id} onPress={() => setSheet({ type: "give", sticker: a.id, friend: sheet.friend })} className="items-center hover:scale-105" style={{ width: 72 }}>
                   <ArtSticker id={a.id} size={52} />
-                  <Text className="mt-1 text-center font-body text-xs font-semibold" style={{ color: INK }} numberOfLines={1}>{a.name}</Text>
+                  <Text className="mt-1 text-center font-body text-xs font-semibold" style={{ color: INK }} numberOfLines={2}>{a.name}</Text>
                 </Pressable>
               ))}
             </View>
@@ -1989,7 +1989,7 @@ function StickerBook() {
                 />
               ) : (
                 <Pressable onPress={() => setEditingTitle(true)} className="mr-2 flex-1 flex-row items-center" style={{ gap: 6 }} accessibilityLabel="Rename your sticker book">
-                  <Text numberOfLines={1} className="shrink font-display text-2xl font-medium" style={{ color: scene.ink }}>
+                  <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} className="shrink font-display text-2xl font-medium" style={{ color: scene.ink }}>
                     {settings.title}
                   </Text>
                   <Text style={{ fontSize: 15, color: scene.subInk }}>✎</Text>

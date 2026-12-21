@@ -178,7 +178,7 @@ export function CheckInStep({
                   </>
                 ) : (
                   <Text className="mt-8 font-body text-base font-semibold" style={{ color: scene.subInk }}>
-                    Tap or slide along the row
+                    Tap a number
                   </Text>
                 )}
               </View>
