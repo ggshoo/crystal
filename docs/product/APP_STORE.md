@@ -20,7 +20,7 @@ Started 2026-12-11. Things to have in place when Crystal moves from Expo Go test
   - Apple: turn on, and put `com.gigihsu.crystal,host.exp.Exponent` in Client IDs (the second is for Expo Go). No secret key is needed for the iPhone sign-in.
   - Google: turn on with a Web client ID and secret from Google Cloud (APIs & Services → Credentials, "Web application", redirect URI `https://mtnallsztrulbrmbvbpf.supabase.co/auth/v1/callback`).
   - URL Configuration → Redirect URLs: add `exp://**` to test Google in Expo Go. `crystal://auth-callback` and the website are already there.
-- Hide My Email: Apple relay addresses only receive mail from domains registered in the Apple Developer account (Certificates, IDs & Profiles → Services → Sign in with Apple for Email Communication). Register `crystal.gigihsu.com` with `hello@crystal.gigihsu.com` so reminder emails reach them.
+- Hide My Email: Apple relay addresses only receive mail from domains registered in the Apple Developer account (Certificates, IDs & Profiles → Services → Sign in with Apple for Email Communication). Done 2026-12-21: `crystal.gigihsu.com`, `send.crystal.gigihsu.com` and `hello@crystal.gigihsu.com` are registered. Only `send.` passes Apple's SPF check (it is Resend's return path). The other two show a red SPF mark because `crystal.gigihsu.com` is a CNAME to Vercel and can't hold an SPF record; mail still carries DKIM for `crystal.gigihsu.com`. Google sign-in (2026-12-21): Google Cloud project "Crystal", web client "Crystal Supabase", published to production.
 
 ## To check before building
 - Apple's rule: an app that offers another third-party sign-in (like Google) must also offer Sign in with Apple.
