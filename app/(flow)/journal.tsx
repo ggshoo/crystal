@@ -1,6 +1,5 @@
 import { Redirect, useRouter } from "expo-router";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { hasCelebration } from "@/lib/celebration";
 import { useEffect, useState, type ReactNode } from "react";
 import {
   KeyboardAvoidingView,
@@ -247,9 +246,7 @@ export default function JournalScreen() {
       setTimeout(reset, 400);
       return;
     }
-    // Fresh check-in: the streak + sticker celebration comes now.
-    if (hasCelebration()) router.replace(`/done?celebrate=1&journaled=${filledFieldCount > 0 ? 1 : 0}`);
-    else setState("saved");
+    setState("saved");
   };
 
   const handleReturnHome = () => {
@@ -462,7 +459,7 @@ export default function JournalScreen() {
                   />
                 ))}
               </View>
-              <Pressable hitSlop={10} onPress={next} accessibilityRole="button" accessibilityLabel="Skip this question">
+              <Pressable hitSlop={10} onPress={next} accessibilityRole="button" accessibilityLabel="Skip this question" style={draft.edit_id ? undefined : { marginRight: 44 }}>
                 <Text className="font-body text-base font-bold" style={{ color: scene.subInk }}>
                   Skip
                 </Text>
@@ -650,7 +647,11 @@ export default function JournalScreen() {
 
             <Pressable
               accessibilityRole="button"
-              onPress={() => (hasCelebration() ? router.replace("/done?celebrate=1") : handleReturnHome())}
+              onPress={() => {
+                // Skipped on purpose, so home doesn't ask to finish it.
+                void clearResume();
+                handleReturnHome();
+              }}
               className="mt-3 items-center px-4 py-2"
             >
               <Text

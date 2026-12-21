@@ -4,10 +4,11 @@ import { Animated, Easing, Pressable, Text, useWindowDimensions, View } from "re
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { SvgXml } from "react-native-svg";
 
+import { AddPeople } from "@/components/party/AddPeople";
 import { MayorGuide } from "@/components/party/MayorGuide";
 import { PlazaMap } from "@/components/party/PlazaMap";
 import { StreetWalk } from "@/components/party/StreetWalk";
-import { BackIcon, Body, Bubble, Btn, Card, FriendBar, GOLD, Host, INK, Kicker, Loading, NIGHT, PartyScreen, RED, SoundIcon, TicketIcon, Title } from "@/components/party/ui";
+import { BackIcon, Body, Bubble, Btn, Card, FriendBar, GOLD, Host, INK, Kicker, Loading, NIGHT, PartyScreen, RED, SoundIcon, SUB, TicketIcon, Title } from "@/components/party/ui";
 import { type Grape, myGrape } from "@/lib/grape";
 import { fetchAllEntries } from "@/lib/history";
 import {
@@ -64,6 +65,12 @@ export default function PartyHome() {
   // Browsers and phones allow sound only after a tap, so the first tap
   // anywhere in the market starts the music.
   const soundStarted = useRef(false);
+  const [shared, setShared] = useState<string | null>(null);
+  const shareLink = async () => {
+    if (!user || !st) return;
+    const r = await shareInvite(user.id, { name: st.party.name, dates: `${fmtDay(st.party.starts_on)} to ${fmtDay(st.party.ends_on)}` });
+    setShared(r === "copied" ? "Link copied. Paste it in a text or email." : r === "failed" ? "That didn't work. Try again." : null);
+  };
   const firstTap = () => {
     if (soundStarted.current) return;
     soundStarted.current = true;
@@ -127,13 +134,16 @@ export default function PartyHome() {
           <View style={{ marginTop: 12 }}>
             <FriendBar have={friends} />
           </View>
+          <Body style={{ marginTop: 12 }}>You get in as soon as 2 friends tap "I'll be there".</Body>
           <View style={{ marginTop: 14 }}>
-            <Btn label="Invite or remind friends" onPress={() => router.push("/party/forward")} />
+            <Btn label="Text a friend the link" onPress={() => void shareLink()} />
           </View>
-          <View style={{ marginTop: 10 }}>
-            <Btn label="Share a link 🔗" color="#fff" text={INK} onPress={() => void shareInvite(user.id, { name: st.party.name, dates: `${fmtDay(st.party.starts_on)} to ${fmtDay(st.party.ends_on)}` })} />
+          <Body style={{ marginTop: 8, color: SUB, fontSize: 14 }}>{shared ?? "You're friends once they sign in from your link."}</Body>
+          <View style={{ marginTop: 6 }}>
+            <Btn label="Invite or remind friends" color="#fff" text={INK} onPress={() => router.push("/party/forward")} />
           </View>
         </Card>
+        <AddPeople me={user.id} />
       </PartyScreen>
     );
   }

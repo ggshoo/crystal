@@ -31,7 +31,7 @@ import { currentScene, refreshScene, sceneIsStale } from "@/lib/scene";
 import { stopPartySound } from "@/lib/partySound";
 import { savePendingInvite } from "@/lib/social";
 import { pendingGoogleLinkFailure } from "@/lib/socialAuth";
-import { useAuthStore } from "@/store/useAuthStore";
+import { isSignedIn, SIGNED_IN_BEFORE, useAuthStore } from "@/store/useAuthStore";
 
 const robotoFaces = [
   [Roboto_400Regular, "400", "normal"],
@@ -103,6 +103,7 @@ export default function RootLayout() {
   useEffect(() => {
     if (!user) return;
     identifyUser(user.id, !user.email);
+    if (isSignedIn(user)) void AsyncStorage.setItem(SIGNED_IN_BEFORE, "1").catch(() => undefined);
     // A guest who signs up keeps the same ID; remember guests so the switch
     // is counted once, on whichever visit first sees the email (2026-12-16).
     const key = `crystal.analytics.wasGuest.${user.id}`;

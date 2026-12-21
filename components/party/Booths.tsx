@@ -289,7 +289,8 @@ export function SoupKitchen() {
         return !!d && !goneDays.has(d);
       });
     setOwned(usable);
-    setSelected((cur) => (cur && usable.includes(cur) ? cur : null));
+    // Only one to give: it's already picked (2026-12-21).
+    setSelected((cur) => (cur && usable.includes(cur) ? cur : usable.length === 1 ? usable[0] : null));
     setRefillPicks((cur) => cur.filter((x) => usable.includes(x)));
   };
   useEffect(() => {

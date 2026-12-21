@@ -5,7 +5,7 @@ import { SvgXml } from "react-native-svg";
 
 import { PlazaMap } from "@/components/party/PlazaMap";
 import { Body, Bubble, Btn, Card, GOLD, Host, Kicker, PartyScreen } from "@/components/party/ui";
-import { type PartyState, PLAZAS, PRIZE_NAME } from "@/lib/party";
+import { boothOpen, type PartyState, PLAZAS, PRIZE_NAME } from "@/lib/party";
 import { PARTY_ICON, PARTY_STICKER } from "@/lib/partyArt";
 
 const MAP_ICON = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 56 56"><path d="M6 14 L20 9 L36 14 L50 9 V42 L36 47 L20 42 L6 47 Z" fill="#FFF3DD" stroke="#2A1E30" stroke-width="2.5" stroke-linejoin="round"/><path d="M20 9 V42 M36 14 V47" stroke="#2A1E30" stroke-width="2"/><path d="M10 34 q8 -10 16 -4 t16 -8" fill="none" stroke="#B5443A" stroke-width="2.4" stroke-dasharray="3 3"/><circle cx="42" cy="21" r="3.5" fill="#4E7E5C" stroke="#2A1E30" stroke-width="1.5"/></svg>`;
@@ -46,7 +46,9 @@ export function MayorGuide({ at, setAt, onDone, day, replay, party }: { at: numb
         ["rink", "Skating pond"],
       ],
     },
-    { title: "Give a little", text: "Open your Secret Santa gift, serve soup to a friend, raise a mug, and light a candle for someone you love." },
+    { title: "Give a little", text: party && !boothOpen(party.party, "santa", day)
+        ? "Serve soup to a friend, raise a mug, and light a candle for someone you love. Secret Santa gifts open on Sunday."
+        : "Open your Secret Santa gift, serve soup to a friend, raise a mug, and light a candle for someone you love." },
     {
       title: "And here's your map!",
       text: `Use it to walk into every booth. Tap the names at the bottom to go between Market Square and Village Green. 2 surprise booths open Sunday and 1 more on Monday. We close Monday night.`,

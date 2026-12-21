@@ -48,10 +48,17 @@ Seeds and R&R days are called **streak savers** in the app.
 - The old one-time "Meet your streak savers" popup is gone.
 - The streak panel's old 7-day strip is gone. Each saver has a card (`components/StreakSavers.tsx`) with a picture of how to earn it (seven joined dots for a seed, seven loose dots for an R&R day), what it does, how many are saved, and dots that fill in toward the next one.
 
-## Streak celebration after the journal (2026-12-20)
-After a check-in and its journal (or Skip), the done screen shows the streak going up (`components/StreakCelebration.tsx`).
+## Streak celebration right after the check-in (2026-12-20, moved before the journal 2026-12-21)
+As soon as a check-in saves, the done screen shows the streak going up (`components/StreakCelebration.tsx`).
 - Yesterday's number rolls up and out, today's rolls in, in today's feeling color.
 - A thin ring breathes out once and six small dots drift off. One success haptic on the phone. No sound or confetti.
 - Under it, one kind note about the practice of checking in, not the streak, in a warm therapist's voice (`lib/checkinNotes.ts`). One note a day from a list of 14, plus 3 more about writing when something was journaled. Day one has its own note.
 - A second check-in the same day shows the number with no animation, and the same note.
 - Reduced motion shows the end state with no movement.
+
+## After a check-in (2026-12-21)
+- The done screen comes straight after "How intense?": feeling, streak, sticker, then three choices: "Put it in my sticker book", "Write about it (optional)" and "Done for today". Before, the intro screens and 5 journal questions came first. The buttons wait while someone is picking a sticker.
+- Saving clears the "pick up where you left off" spot. Opening the journal sets it again, so home offers "Finish your journal" only to people who started writing.
+- On phones, "Skip" in the journal sits left of the ✕ (they overlapped before, so Skip sent people home).
+- Home, first week only: a "Getting started" list after today's check-in (`components/GettingStarted.tsx`): check in, put your sticker in your book, add a friend (not for guests), come back tomorrow. It goes away when all are ticked or after 7 days.
+- Home, before the first check-in: says what a check-in is, and the button says "Start my first check-in".
