@@ -17,6 +17,7 @@ import {
   type Friend,
   friendStats,
   liveStreak,
+  blockUser,
   getDiscoverable,
   inviteLink,
   myFriends,
@@ -198,6 +199,7 @@ function Friends() {
                             void acceptFriend(user.id, f.id).then(load);
                           }} />
                         <Btn quiet label="Decline" onPress={() => removeFriend(user.id, f.id).then(load)} />
+                        <Btn quiet label="Block" onPress={() => blockUser(f.id).then(load)} />
                       </View>
                     }
                   />
