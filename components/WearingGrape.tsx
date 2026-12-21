@@ -23,6 +23,7 @@ export function WearingGrape({
   stickerScale = 1,
   still = true,
   outfit,
+  signSide = "right",
   equipped,
   emotionPrimary,
   plutchikEmotion,
@@ -36,6 +37,8 @@ export function WearingGrape({
   stickerScale?: number;
   still?: boolean;
   outfit?: Outfit[];
+  /** Which way a held sign leans, so it points away from whoever is next to it. */
+  signSide?: "left" | "right";
   /** Backpack items, passed on to the grape (e.g. the hat). */
   equipped?: ItemSlug[];
   emotionPrimary?: string;
@@ -46,6 +49,12 @@ export function WearingGrape({
   const has = (o: Outfit) => !!outfit?.includes(o);
   return (
     <View style={{ width: size, height: h }} pointerEvents="none">
+      {has("sign") && (
+        // Behind the grape and past its box, so it never covers the face.
+        <Svg width={size * 2} height={size * 1.5} viewBox="-50 -20 200 150" style={{ position: "absolute", left: -size * 0.5, top: -size * 0.2 }}>
+          <SignShape side={signSide} />
+        </Svg>
+      )}
       {has("skates") && (
         <Svg width={size} height={size * 0.3} viewBox="0 0 100 30" style={{ position: "absolute", left: 0, top: h - size * 0.12 }}>
           <G stroke="#2A1E30" strokeWidth={2.2} strokeLinejoin="round">
@@ -56,7 +65,7 @@ export function WearingGrape({
         </Svg>
       )}
       <GrapeCompanion size={size} color={color} still={still} equipped={equipped} emotionPrimary={emotionPrimary} plutchikEmotion={plutchikEmotion} />
-      {(has("santa") || has("scarf") || has("antlers") || has("chain") || has("glasses") || has("nose") || has("chef") || has("beard") || has("sign")) && (
+      {(has("santa") || has("scarf") || has("antlers") || has("chain") || has("glasses") || has("nose") || has("chef") || has("beard")) && (
         <Svg width={size} height={h} viewBox="0 0 100 130" style={{ position: "absolute", left: 0, top: 0 }}>
           <OutfitShapes outfit={outfit} />
         </Svg>
@@ -76,6 +85,23 @@ export function WearingGrape({
         </View>
       )}
     </View>
+  );
+}
+
+/** The Merry Christmas sign, held up beside the grape and leaning outward. */
+function SignShape({ side = "right" }: { side?: "left" | "right" }) {
+  const right = side === "right";
+  const x = right ? 104 : -4;
+  return (
+    <>
+      <Path d={right ? "M80 96 L103 8" : "M20 96 L-3 8"} stroke="#2A1E30" strokeWidth={6.4} strokeLinecap="round" />
+      <Path d={right ? "M80 96 L103 8" : "M20 96 L-3 8"} stroke="#8A6446" strokeWidth={3.8} strokeLinecap="round" />
+      <G transform={`rotate(${right ? 12 : -12} ${x} 4)`}>
+        <Rect x={x - 21} y="-9" width="42" height="26" rx="4" fill="#FFF9EC" stroke="#B5443A" strokeWidth={2.4} />
+        <SvgText x={x} y="2" textAnchor="middle" fontSize="8.5" fontWeight="800" fill="#B5443A">Merry</SvgText>
+        <SvgText x={x} y="12" textAnchor="middle" fontSize="8" fontWeight="800" fill="#4E7E5C">Christmas</SvgText>
+      </G>
+    </>
   );
 }
 
@@ -126,16 +152,6 @@ function OutfitShapes({ outfit }: { outfit?: Outfit[] }) {
         <Path d="M31 103 Q27 118 37 124 Q44 129 50 127 Q56 129 63 124 Q73 118 69 103 Q64 109 57 107 Q53 111 50 110 Q47 111 43 107 Q36 109 31 103 Z" fill="#FFFFFF" />
       </G>
     )}
-    {has("sign") && (
-      // Held off to the right and tilted, inside the grape's own box so it
-      // never covers a friend standing beside it in the photo strip.
-      <G transform="rotate(-12 77 68)">
-        <Rect x="75" y="76" width="4" height="40" rx="1.5" fill="#8A6446" stroke="#2A1E30" strokeWidth={1.4} />
-        <Rect x="56" y="54" width="42" height="26" rx="4" fill="#FFF9EC" stroke="#B5443A" strokeWidth={2.4} />
-        <SvgText x="77" y="65" textAnchor="middle" fontSize="8.5" fontWeight="800" fill="#B5443A">Merry</SvgText>
-        <SvgText x="77" y="75" textAnchor="middle" fontSize="8" fontWeight="800" fill="#4E7E5C">Christmas</SvgText>
-      </G>
-    )}
     </>
   );
 }
@@ -150,14 +166,14 @@ const PROP_BOX: Partial<Record<Outfit, string>> = {
   chain: "20 98 60 26",
   scarf: "12 100 76 32",
   beard: "24 98 52 34",
-  sign: "50 46 52 72",
+  sign: "68 -16 62 116",
 };
 
 /** Crystal: one prop on its own, with no grape (photo booth, 2026-12-20). */
 export function PropArt({ outfit, size = 40 }: { outfit: Outfit; size?: number }) {
   return (
     <Svg width={size} height={size} viewBox={PROP_BOX[outfit] ?? "0 0 100 130"} preserveAspectRatio="xMidYMid meet">
-      <OutfitShapes outfit={[outfit]} />
+      {outfit === "sign" ? <SignShape /> : <OutfitShapes outfit={[outfit]} />}
     </Svg>
   );
 }

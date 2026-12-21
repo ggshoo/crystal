@@ -93,7 +93,7 @@ export const CARD_SLOTS: { slot: string; name: string; booth: Booth; how: string
   { slot: "gluhwein", name: "Prost Mug", booth: "gluhwein", how: "Clink mugs with a friend" },
   { slot: "cheese", name: "Raclette", booth: "cheese", how: "Serve 10 raclette orders in one run" },
   { slot: "match", name: "Nutcracker", booth: "match", how: "Win Ornament Match" },
-  { slot: "booth", name: "Snapshot", booth: "booth", how: "Take a sticker strip" },
+  { slot: "booth", name: "Sticker Booth", booth: "booth", how: "Take a sticker strip" },
 ];
 export const PRIZE_NAME = "I Went to the 1st Christmas Party, 2026";
 

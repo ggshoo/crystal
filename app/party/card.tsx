@@ -79,9 +79,11 @@ export default function CardScreen() {
               <Text className="mt-2 text-center font-body text-[13px] font-bold" style={{ color: INK }}>
                 {s.name}
               </Text>
-              <Text className="text-center font-body text-[10.5px] font-semibold" style={{ color: SUB }}>
-                {BOOTH_NAME[s.booth]}
-              </Text>
+              {BOOTH_NAME[s.booth] !== s.name && (
+                <Text className="text-center font-body text-[10.5px] font-semibold" style={{ color: SUB }}>
+                  {BOOTH_NAME[s.booth]}
+                </Text>
+              )}
               {has ? (
                 <Text className="mt-1 font-body text-[11px] font-extrabold" style={{ color: "#3F6B4C" }}>
                   ✓ Yours
