@@ -11,7 +11,7 @@ import type { Scene } from "@/lib/scene";
 /**
  * History analytics (2026-12-08 redesign). Kept short on purpose:
  * - Summary: a few words about the period, plus feeling chips (tap → that feeling's page).
- * - Day by day: Mind / Body / Heart as small lines, one point per day.
+ * - Day by day: Mind / Body / Heart as one calm line each.
  * - Week by week (month view) lives in components/WeekByWeek.tsx.
  * - Patterns live in components/Patterns.tsx.
  */
@@ -196,97 +196,77 @@ export function FeelingDonut({ entries, scene }: { entries: HistoryEntry[]; scen
 const avgOf = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null);
 export const one = (n: number) => (Math.round(n * 10) / 10).toFixed(1).replace(/\.0$/, "");
 
-export function DayLines({
-  days,
-  entries,
-  previous,
-  period,
-  scene,
-}: {
-  days: Date[];
-  entries: HistoryEntry[];
-  /** The week or month before, for the change shown under each average. */
-  previous?: HistoryEntry[];
-  period?: "week" | "month";
-  scene: Scene;
-}) {
+/**
+ * One calm line (2026-12-21, was a dot for every check-in): smooth, no grid,
+ * with a single dot on the latest point. `at` runs from 0 (left) to 1 (right).
+ */
+export function CalmLine({ points, color, height }: { points: { at: number; v: number }[]; color: string; height: number }) {
+  const [W, setW] = useState(0);
+  const PAD = 8;
+  const x = (at: number) => PAD + at * (W - PAD * 2);
+  const y = (v: number) => height - PAD - ((v - 1) / 9) * (height - PAD * 2);
+  const path = points
+    .map((p, i) => {
+      if (!i) return `M${x(p.at)} ${y(p.v)}`;
+      const q = points[i - 1];
+      const mid = (x(p.at) + x(q.at)) / 2;
+      return `C${mid} ${y(q.v)} ${mid} ${y(p.v)} ${x(p.at)} ${y(p.v)}`;
+    })
+    .join(" ");
+  const last = points[points.length - 1];
+  return (
+    <View style={{ height }} onLayout={(e) => setW(e.nativeEvent.layout.width)}>
+      {W > 0 && last && (
+        <Svg width={W} height={height}>
+          {/* A pale edge, so the line reads over the hills too. */}
+          <Path d={path} stroke="rgba(255,253,246,0.75)" strokeWidth={8} fill="none" strokeLinecap="round" />
+          <Path d={path} stroke={color} strokeWidth={3.5} fill="none" strokeLinecap="round" />
+          <Circle cx={x(last.at)} cy={y(last.v)} r={5.5} fill={color} stroke="#fff" strokeWidth={2} />
+        </Svg>
+      )}
+    </View>
+  );
+}
+
+/** Mind, Body and Heart for the week or month: a line and an average each. */
+export function DayLines({ days, entries, scene }: { days: Date[]; entries: HistoryEntry[]; scene: Scene }) {
   const router = useRouter();
-  const byDay = new Map<string, HistoryEntry>();
-  for (const e of entries) byDay.set(dayKeyOf(new Date(e.occurred_at)), e);
-  const anyScores = entries.some((e) => total(e) != null);
-  if (!anyScores) return null;
-  const W = 300;
-  const H = 38;
-  const x = (i: number) => 8 + (i * (W - 16)) / Math.max(1, days.length - 1);
-  const y = (v: number) => H - 6 - ((v - 1) / 9) * (H - 14);
+  if (!entries.some((e) => total(e) != null)) return null;
+  const byDay = new Map(entries.map((e) => [dayKeyOf(new Date(e.occurred_at)), e] as const));
+  // A month is drawn by the week, so it doesn't zigzag.
+  const step = days.length > 10 ? 7 : 1;
+  const span = Math.max(1, days.length - 1);
   return (
     <Card>
       {/* The whole card opens the closer look (2026-12-21). */}
       <Pressable accessibilityRole="button" accessibilityLabel="A closer look at mind, body and heart" onPress={() => router.push("/mind-body-heart")} className="hover:opacity-80">
-      <View className="flex-row items-baseline justify-between">
         <Heading scene={scene}>Mind · Body · Heart</Heading>
-        <Text className="mb-2 font-body font-semibold" style={{ color: scene.subInk, fontSize: 10 }}>
-          avg · vs last {period ?? "week"}
-        </Text>
-      </View>
-      {DIMS.map((d) => {
-        const pts = days
-          .map((day, i) => {
-            const e = byDay.get(dayKeyOf(day));
-            const v = e?.[d.key];
-            return v != null ? { i, v, k: dayKeyOf(day) } : null;
-          })
-          .filter((p): p is { i: number; v: number; k: string } => !!p);
-        if (!pts.length) return null;
-        const path = pts.map((p, j) => `${j ? "L" : "M"}${x(p.i).toFixed(1)} ${y(p.v).toFixed(1)}`).join(" ");
-        const low = pts.reduce((a, b) => (b.v < a.v ? b : a));
-        // Right side (2026-12-11): the period's average, and how it moved
-        // from the week or month before.
-        const avg = avgOf(pts.map((p) => p.v))!;
-        const avgText = one(avg);
-        const prevAvg = avgOf((previous ?? []).map((e) => e[d.key]).filter((v): v is number => v != null));
-        const diff = prevAvg == null ? null : Math.round((avg - prevAvg) * 10) / 10;
-        return (
-          <View key={d.key} className="flex-row items-center" style={{ gap: 8 }}>
-            <Text className="w-12 font-body text-xs font-bold" style={{ color: scene.ink }}>
-              {d.label}
-            </Text>
-            <View style={{ flex: 1 }}>
-              <Svg width="100%" height={H + 6} viewBox={`0 0 ${W} ${H + 6}`} preserveAspectRatio="none">
-                <Path d={`M8 ${H - 6} H${W - 8}`} stroke="rgba(107,91,68,0.15)" strokeWidth={1} />
-                <Path d={path} stroke={d.color} strokeWidth={2.6} fill="none" strokeLinejoin="round" strokeLinecap="round" />
-                {pts.map((p) => (
-                  <Circle
-                    key={p.k}
-                    cx={x(p.i)}
-                    cy={y(p.v)}
-                    r={days.length > 10 ? 2.4 : 3.4}
-                    fill={d.color}
-                    stroke="#fff"
-                    strokeWidth={1.2}
-                  />
-                ))}
-              </Svg>
-            </View>
-            <View className="items-end" style={{ width: 44 }}>
-              <Text className="font-body text-base font-bold" style={{ color: scene.ink }}>
-                {avgText}
+        {DIMS.map((d) => {
+          const scored = days.flatMap((day, i) => {
+            const v = byDay.get(dayKeyOf(day))?.[d.key];
+            return v != null ? [{ i, v }] : [];
+          });
+          if (!scored.length) return null;
+          const groups = new Map<number, typeof scored>();
+          for (const p of scored) {
+            const g = Math.floor(p.i / step);
+            groups.set(g, [...(groups.get(g) ?? []), p]);
+          }
+          const points = [...groups.values()].map((g) => ({ at: avgOf(g.map((p) => p.i))! / span, v: avgOf(g.map((p) => p.v))! }));
+          return (
+            <View key={d.key} className="flex-row items-center" style={{ gap: 8 }}>
+              <Text className="w-12 font-body text-sm font-bold" style={{ color: scene.ink }}>
+                {d.label}
               </Text>
-              <Text
-                accessibilityLabel={diff == null ? "no earlier check-ins" : diff === 0 ? "same as before" : `${diff > 0 ? "up" : "down"} ${Math.abs(diff)}`}
-                className="font-body font-bold"
-                style={{
-                  fontSize: 10,
-                  marginTop: -2,
-                  color: diff == null || diff === 0 ? scene.subInk : diff > 0 ? "#3F7D45" : "#B0503F",
-                }}
-              >
-                {diff == null ? "–" : diff === 0 ? "same" : `${diff > 0 ? "▲" : "▼"} ${one(Math.abs(diff))}`}
+              <View style={{ flex: 1 }}>
+                <CalmLine points={points} color={d.color} height={48} />
+              </View>
+              <Text accessibilityLabel={`average ${one(avgOf(scored.map((p) => p.v))!)} out of 10`} className="text-right font-body text-base font-bold" style={{ color: scene.ink, width: 34 }}>
+                {one(avgOf(scored.map((p) => p.v))!)}
               </Text>
             </View>
-          </View>
-        );
-      })}
+          );
+        })}
         <Text className="mt-2 font-body text-xs font-bold" style={{ color: scene.ink }}>
           Take a closer look ›
         </Text>
