@@ -1004,7 +1004,7 @@ function StickerBook() {
             </Text>
           </Pressable>
         </View>
-        <ScrollView contentContainerStyle={{ maxWidth: 720, alignSelf: "center", width: "100%" }}>{children}</ScrollView>
+        <ScrollView automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" contentContainerStyle={{ maxWidth: 720, alignSelf: "center", width: "100%" }}>{children}</ScrollView>
       </Reanimated.View>
     </View>
   );
@@ -1936,7 +1936,7 @@ function StickerBook() {
   return (
     <Scene edges={["top", "bottom"]}>
       <View ref={rootRef} className="flex-1" onLayout={measure}>
-        <ScrollView refreshControl={held ? undefined : pull}
+        <ScrollView refreshControl={held ? undefined : pull} automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled"
           ref={scrollRef}
           scrollEnabled={!drag && !held}
           className="flex-1"

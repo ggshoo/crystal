@@ -123,7 +123,7 @@ export default function AdminScreen() {
   const card = { backgroundColor: "rgba(255,255,255,0.7)" };
   return (
     <Scene edges={["top", "bottom"]}>
-      <ScrollView contentContainerStyle={{ paddingHorizontal: 24, paddingTop: 24, paddingBottom: 56, width: "100%", maxWidth: 560, alignSelf: "center" }}>
+      <ScrollView automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: 24, paddingTop: 24, paddingBottom: 56, width: "100%", maxWidth: 560, alignSelf: "center" }}>
         <Pressable onPress={() => router.replace("/")} className="mb-4 self-start px-2 py-2 hover:opacity-70">
           <Text className="font-body text-sm font-bold" style={{ color: scene.subInk }}>
             ← Home
