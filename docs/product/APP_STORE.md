@@ -111,3 +111,7 @@ Not collected: location, contacts, photos, payment info, browsing history, diagn
 - Unrestricted web access: **No.**
 - Medical or treatment info: **No.** Crystal is a mood check-in, not a medical app.
 Apple works out the age from these answers.
+
+## TestFlight public link (2026-12-21)
+- External group "Friends", build 7, link https://testflight.apple.com/join/2qqS1xMf, limit 50 testers. Build 7 was sent to Beta App Review on Dec 21; the link works once it's approved. New builds must be added to the group by hand.
+- Test Information (description, feedback email, review contact, demo sign-in) is filled in under TestFlight > Test Information.
