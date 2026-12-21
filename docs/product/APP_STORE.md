@@ -32,16 +32,18 @@ Started 2026-12-11. Things to have in place when Crystal moves from Expo Go test
   3. Install it from TestFlight on the phone and try sign-in, a check-in and the party screen.
   4. In App Store Connect, fill in the listing, App Privacy and age rating from this file, add screenshots (6.9 inch iPhone, 1320 x 2868), pick the build, and submit for review.
 
-## Store listing (paste into App Store Connect)
-- **Name:** Crystal (if taken: Crystal: Daily Check-in)
+## Store listing (in `store.config.json`; send with `eas metadata:push`)
+- **Name:** Crystal: Stick With Yourself ("Crystal" alone was taken; Gigi picked this 2026-12-21)
 - **Subtitle (30):** A daily check-in for your mood
 - **Category:** Health & Fitness. Second: Lifestyle.
 - **Keywords (100):** mood,journal,feelings,check-in,emotions,diary,stickers,streak,reflection,self-care,friends,gratitude
 - **Privacy policy URL:** https://crystal.gigihsu.com/privacy
 - **Support URL:** https://crystal.gigihsu.com/privacy (it has the contact email)
-- **Promotional text:** The Christmas Sticker Party opens December 26. Check in, then step into the market with your friends.
+- **Promotional text:** We believe that with clarity about your emotions, you bring your best self every day.
 
 **Description:**
+
+We believe that with clarity about your emotions, you bring your best self every day.
 
 Crystal is a small daily check-in. Rate your mind, body and heart, pick what you feel on the feelings wheel, and write a line if you want to. It takes a minute.
 
