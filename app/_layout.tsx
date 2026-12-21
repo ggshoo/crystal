@@ -30,6 +30,7 @@ import { useRefreshPendingEmail } from "@/lib/authLinking";
 import { currentScene, refreshScene, sceneIsStale } from "@/lib/scene";
 import { stopPartySound } from "@/lib/partySound";
 import { savePendingInvite } from "@/lib/social";
+import { pendingGoogleLinkFailure } from "@/lib/socialAuth";
 import { useAuthStore } from "@/store/useAuthStore";
 
 const robotoFaces = [
@@ -136,6 +137,13 @@ export default function RootLayout() {
     if (segments[0] === "invite") void savePendingInvite(pathname);
     router.replace("/sign-in");
   }, [navReady, authInitialized, signedIn, onAuthScreen, router]);
+
+  // Web: a guest came back from a Google link that didn't work. Show why on
+  // the sign-in screen (lib/socialAuth.ts, 2026-12-21).
+  useEffect(() => {
+    if (!navReady || !authInitialized || !signedIn) return;
+    if (pendingGoogleLinkFailure()) router.replace("/sign-in");
+  }, [navReady, authInitialized, signedIn, router]);
 
   // iOS/Android: pick up a confirmed email upgrade when the app returns to
   // the foreground (fallback for when the email link doesn't open the app).
