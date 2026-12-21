@@ -1,4 +1,4 @@
-import { useRouter } from "expo-router";
+import { useNavigation, useRouter } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { Animated, PanResponder, Platform, Pressable, Text, TextInput, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
@@ -961,6 +961,13 @@ export function StickerCraft() {
   const [tool, setTool] = useState<"pen" | "eraser" | "stamp">("pen");
   const [stamp, setStamp] = useState<string | null>(null);
   const [tab, setTab] = useState<CraftTab>("base");
+  // iPhone swipe-back left the booth mid-stroke (2026-12-21): turn it off
+  // while the drawing screen is open.
+  const navigation = useNavigation();
+  useEffect(() => {
+    navigation.setOptions({ gestureEnabled: tab !== "draw" });
+    return () => navigation.setOptions({ gestureEnabled: true });
+  }, [navigation, tab]);
   const pickTab = (k: CraftTab) => {
     setTab(k);
     if (k === "draw" && tool === "stamp") setTool("pen");
