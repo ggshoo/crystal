@@ -111,8 +111,10 @@ export function FeedbackButton({ aboveTabBar = false }: Props) {
               flex: 1,
               backgroundColor: "rgba(30,25,34,0.42)",
               alignItems: "center",
-              justifyContent: "center",
+              // Android: near the top, so the keyboard doesn't cover it.
+              justifyContent: Platform.OS === "android" ? "flex-start" : "center",
               padding: 22,
+              paddingTop: Platform.OS === "android" ? insets.top + 22 : 22,
             }}
           >
             <View

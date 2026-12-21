@@ -19,6 +19,17 @@
       "autoIncrement": true,
       "environment": "production",
       "channel": "production"
+    },
+    "android": {
+      "distribution": "internal",
+      "environment": "production",
+      "channel": "production",
+      "android": {
+        "buildType": "apk"
+      },
+      "env": {
+        "CRYSTAL_ANDROID": "1"
+      }
     }
   },
   "submit": {

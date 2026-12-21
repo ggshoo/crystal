@@ -5,7 +5,7 @@ Crystal is Gigi's daily emotional check-in app: Mind/Body/Heart, a feelings whee
 Last updated 2026-12-20. Keep this file current when the way we work changes.
 
 ## Read first
-- `docs/product/` holds the current product docs: STICKER_BOOK, STREAKS, EMAILS, NOTIFICATIONS, ANALYTICS, RETENTION, ACCOUNT_DELETION, APP_STORE, STICKER_PARTIES. `docs/ROADMAP.md` says what comes next and links each item to a GitHub issue; update it when you finish one. When you change a feature, update its doc in the same commit.
+- `docs/product/` holds the current product docs: STICKER_BOOK, STREAKS, EMAILS, NOTIFICATIONS, ANALYTICS, RETENTION, ACCOUNT_DELETION, APP_STORE, STICKER_PARTIES, ANDROID. `docs/ROADMAP.md` says what comes next and links each item to a GitHub issue; update it when you finish one. When you change a feature, update its doc in the same commit.
 - `ai_context/` is the older agent guide. `current_state.md` there was last fully updated Nov 30, so use it for background and trust the code and `docs/product/` when they disagree.
 
 ## How Gigi works (follow these)
@@ -19,6 +19,7 @@ Last updated 2026-12-20. Keep this file current when the way we work changes.
 - **`sdk58`**: Expo SDK 58, the phone version she tests in Expo Go. Do all work here first. Pushing to `sdk58` is fine without asking.
 - **`main`**: SDK 54, the website. Vercel deploys every push to `main` to crystal.gigihsu.com in about 2 minutes.
 - The two branches have different `package.json` / `node_modules`. After switching branches, run `npm ci`.
+- **Android settings go in `app.config.js`, not `app.json`.** A change to `app.json` stops updates from reaching the iPhone build. See `docs/product/ANDROID.md`.
 - **To publish** (only after she says yes): `git fetch origin`, make a branch from `origin/main`, cherry-pick the new commits from `sdk58`, `npm ci`, run the checks below, then push it to `main`. Other Claude sessions also push to both branches, so always fetch first and never force-push.
 
 ## Checks before you say it's done

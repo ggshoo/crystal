@@ -28,6 +28,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { identifyUser, initAnalytics, trackAccountLinked, trackOpenedFromPush, trackOpenedFromReminder, trackScreen } from "@/lib/analytics";
 import { listenForPushTaps, registerPush } from "@/lib/push";
 import { useRefreshPendingEmail } from "@/lib/authLinking";
+import { useAndroidKeyboard } from "@/lib/androidKeyboard";
 import { currentScene, refreshScene, sceneIsStale } from "@/lib/scene";
 import { stopPartySound } from "@/lib/partySound";
 import { savePendingInvite } from "@/lib/social";
@@ -212,6 +213,9 @@ export default function RootLayout() {
     };
   }, [pathname]);
 
+  // Android: room for the keyboard, so it never covers a text box (0 on iPhone and web).
+  const keyboard = useAndroidKeyboard();
+
   // Keep the manual dark check available in case a screen still reads it.
   useColorScheme();
 
@@ -230,7 +234,7 @@ export default function RootLayout() {
   return (
     <SafeAreaProvider>
       <StatusBar style={scene.isDark ? "light" : "dark"} />
-      <View style={{ flex: 1 }}>
+      <View style={{ flex: 1, paddingBottom: keyboard }}>
       <Stack
         key={`scene-${sceneVersion}`}
         screenOptions={{
@@ -242,7 +246,7 @@ export default function RootLayout() {
       />
       </View>
       {/* Phone app: tabs along the bottom of the four main screens. */}
-      {Platform.OS !== "web" && signedIn && TAB_ROUTES.includes(pathname) && <TabBar />}
+      {Platform.OS !== "web" && signedIn && keyboard === 0 && TAB_ROUTES.includes(pathname) && <TabBar />}
       {signedIn && <FeedbackButton aboveTabBar={Platform.OS !== "web" && TAB_ROUTES.includes(pathname)} />}
       {/* Cover whatever screen mounted first while a signed-out visitor is
           being sent to /sign-in. The Stack must stay mounted for that. */}

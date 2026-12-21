@@ -60,6 +60,8 @@ export async function hasPermission(): Promise<boolean> {
 /** Ask for permission if we don't already have it. Returns whether granted. */
 export async function ensurePermission(): Promise<boolean> {
   if (!remindersSupported) return false;
+  // Android 13+ won't show the permission prompt until a channel exists.
+  await ensureAndroidChannel();
   if (await hasPermission()) return true;
   const req = await Notifications.requestPermissionsAsync();
   return (
@@ -87,7 +89,6 @@ export async function scheduleDailyReminder(
 ): Promise<boolean> {
   if (!remindersSupported) return false;
   if (!(await ensurePermission())) return false;
-  await ensureAndroidChannel();
   await cancelDailyReminder();
 
   await Notifications.scheduleNotificationAsync({
