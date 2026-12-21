@@ -21,6 +21,8 @@ Screen: `app/history.tsx`. Cards: `components/Analytics.tsx` and `components/Pat
 ## Feelings
 A donut of the core feelings for the week or month on screen, with the number of check-ins in the middle. Tap a slice or its name to open that feeling's page.
 
+In Week view the week before sits beside it (`components/Feelings.tsx`): two donuts, then a dot per check-in for each feeling, with the earlier week on the left. A sentence says the biggest change when both weeks have 3 or more check-ins and a feeling's share moved by 20 points or more. With nothing the week before, it shows the single donut.
+
 ## Mind · Body · Heart
 Tap the card on History to open a closer look (`app/mind-body-heart.tsx`, worked out in `components/MindBodyHeart.tsx`). It covers the last 60 days, in the same voice as Patterns, and each line taps open to its evidence.
 
