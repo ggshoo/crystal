@@ -52,7 +52,8 @@
           "color": "#E97451"
         }
       ],
-      "expo-localization"
+      "expo-localization",
+      "expo-web-browser"
     ]
   }
 }
