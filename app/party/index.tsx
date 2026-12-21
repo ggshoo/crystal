@@ -7,7 +7,7 @@ import { SvgXml } from "react-native-svg";
 import { MayorGuide } from "@/components/party/MayorGuide";
 import { PlazaMap } from "@/components/party/PlazaMap";
 import { StreetWalk } from "@/components/party/StreetWalk";
-import { BackIcon, Body, Bubble, Btn, Card, FriendBar, GOLD, Host, INK, Kicker, Loading, NIGHT, PartyScreen, RED, TicketIcon, Title } from "@/components/party/ui";
+import { BackIcon, Body, Bubble, Btn, Card, FriendBar, GOLD, Host, INK, Kicker, Loading, NIGHT, PartyScreen, RED, SoundIcon, TicketIcon, Title } from "@/components/party/ui";
 import { type Grape, myGrape } from "@/lib/grape";
 import { fetchAllEntries } from "@/lib/history";
 import {
@@ -32,7 +32,7 @@ import {
 import { PARTY_ICON } from "@/lib/partyArt";
 import { PARTY_ECONOMY } from "@/lib/partyEconomy";
 import { GLUHWEIN_COST, gluhweinPassed } from "@/lib/gluhwein";
-import { setQuiet, startPartySound } from "@/lib/partySound";
+import { onSound, setQuiet, startPartySound, toggleSound } from "@/lib/partySound";
 import { shareInvite } from "@/lib/share";
 import { useAuthStore } from "@/store/useAuthStore";
 
@@ -203,17 +203,20 @@ export default function PartyHome() {
           {/* Keep the plaza scene mounted while StreetWalk crossfades between squares. */}
           <PlazaMap plaza={plaza} party={st} onBooth={openBooth} reveal me={myLook} tips={mayorTips(st, card, points, facts)} width={winW} height={winH - barH} top={insets.top} />
         </ZoomIn>
-        {/* Just the way out and your party card (2026-12-21). */}
+        {/* Just the way out, the sound and your party card (2026-12-21). */}
         <View pointerEvents="box-none" className="flex-row items-center justify-between" style={{ position: "absolute", left: 0, right: 0, top: insets.top + 4, paddingLeft: 6, paddingRight: 14 }}>
           <Pressable onPress={() => router.replace("/")} accessibilityRole="button" accessibilityLabel="Home" className="items-center justify-center" style={{ width: 44, height: 44 }}>
             <BackIcon />
           </Pressable>
-          <Pressable onPress={() => router.push("/party/card")} accessibilityRole="button" accessibilityLabel={`Your party card, ${filled} of 9`} className="flex-row items-center" style={{ height: 44, gap: 7, paddingHorizontal: 6 }}>
-            <TicketIcon />
-            <Text className="font-body font-bold" style={{ color: "#FFF7EC", fontSize: 20 }}>
-              {filled}/9
-            </Text>
-          </Pressable>
+          <View className="flex-row items-center" style={{ gap: 6 }}>
+            <SoundButton />
+            <Pressable onPress={() => router.push("/party/card")} accessibilityRole="button" accessibilityLabel={`Your party card, ${filled} of 9`} className="flex-row items-center" style={{ height: 44, gap: 7, paddingHorizontal: 6 }}>
+              <TicketIcon />
+              <Text className="font-body font-bold" style={{ color: "#FFF7EC", fontSize: 20 }}>
+                {filled}/9
+              </Text>
+            </Pressable>
+          </View>
         </View>
       </View>
 
@@ -255,6 +258,17 @@ export default function PartyHome() {
       />
     )}
     </View>
+  );
+}
+
+/** Turns the market sound (songs and crowd) on or off. */
+function SoundButton() {
+  const [on, setOn] = useState(false);
+  useEffect(() => onSound(setOn), []);
+  return (
+    <Pressable onPress={() => void toggleSound()} accessibilityRole="switch" accessibilityState={{ checked: on }} accessibilityLabel="Music and sound" className="items-center justify-center" style={{ width: 44, height: 44 }}>
+      <SoundIcon on={on} />
+    </Pressable>
   );
 }
 

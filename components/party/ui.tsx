@@ -111,6 +111,12 @@ export const TicketIcon = ({ color = "#FFF7EC" }: { color?: string }) => (
     <Path d="M2 3h26v6a3 3 0 0 0 0 6v6H2v-6a3 3 0 0 0 0-6z" fill="none" stroke={color} strokeWidth={2.3} strokeLinejoin="round" />
   </Svg>
 );
+export const SoundIcon = ({ on, color = "#FFF7EC" }: { on: boolean; color?: string }) => (
+  <Svg width={30} height={28} viewBox="0 0 30 28">
+    <Path d="M3 10.5v7h5l7 6v-19l-7 6z" fill={on ? color : "none"} stroke={color} strokeWidth={2.3} strokeLinejoin="round" />
+    <Path d={on ? "M19.5 10q3 4 0 8M23.5 6.5q6 7.5 0 15" : "M20 10.5l7 7M27 10.5l-7 7"} fill="none" stroke={color} strokeWidth={2.5} strokeLinecap="round" />
+  </Svg>
+);
 export const InfoIcon = ({ color = "#FFF7EC" }: { color?: string }) => (
   <Svg width={28} height={28} viewBox="0 0 28 28">
     <Circle cx={14} cy={14} r={11.5} fill="none" stroke={color} strokeWidth={2.2} />

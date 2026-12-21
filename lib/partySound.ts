@@ -59,7 +59,23 @@ export function onMusic(cb: (m: Music) => void): () => void {
     listeners.delete(cb);
   };
 }
+const soundListeners = new Set<(on: boolean) => void>();
+let lastOn = false;
+const soundPlaying = () => !!players && on;
+/** Hear when the party sound (songs and crowd) goes on or off. Returns an unsubscribe. */
+export function onSound(cb: (on: boolean) => void): () => void {
+  soundListeners.add(cb);
+  cb(soundPlaying());
+  return () => {
+    soundListeners.delete(cb);
+  };
+}
 function emit() {
+  const now = soundPlaying();
+  if (now !== lastOn) {
+    lastOn = now;
+    for (const cb of soundListeners) cb(now);
+  }
   const m = musicPlaying();
   if (m === lastSent) return;
   lastSent = m;
@@ -105,8 +121,19 @@ function tick() {
   apply();
 }
 
+/** Set while the sound is loading, so two quick taps can't start it twice. */
+let starting: Promise<void> | null = null;
+let startedAt = 0;
+
 /** Start the party sound. Call from a tap. */
-export async function startPartySound(): Promise<void> {
+export function startPartySound(): Promise<void> {
+  starting ??= start().finally(() => {
+    starting = null;
+  });
+  return starting;
+}
+
+async function start(): Promise<void> {
   await soundOn();
   try {
     if (!players) {
@@ -119,6 +146,7 @@ export async function startPartySound(): Promise<void> {
       };
       for (const p of Object.values(players)) p.loop = true;
       current = musicNow();
+      startedAt = Date.now();
     }
     apply();
     if (!timer) timer = setInterval(tick, 15000);
@@ -153,6 +181,17 @@ export async function setSoundOn(v: boolean) {
   }
   if (players) apply();
   else if (v) await startPartySound();
+}
+
+/**
+ * The speaker button and the elf band. The first tap anywhere on the square
+ * starts the sound, so when that tap lands here it shouldn't turn it off again.
+ */
+export async function toggleSound() {
+  if (starting) await starting;
+  const playing = soundPlaying();
+  if (playing && Date.now() - startedAt < 900) return;
+  await setSoundOn(!playing);
 }
 
 /** Christmas Wish is a quiet place: music very faint, crowd and kids off. */

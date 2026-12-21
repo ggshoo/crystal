@@ -106,7 +106,7 @@ const HOW_TO: Partial<Record<Booth, string[]>> = {
   ],
   rink: [
     `Tap Left and Right to switch lanes${Platform.OS === "web" ? ", or use the arrow keys" : ""}.`,
-    "Dodge everyone on the ice. Grab 🥨 and 🍟 for +25.",
+    "Dodge everyone on the ice. Grab pretzels and fries for +25.",
   ],
   match: [
     "Tap two cards to flip them over.",
