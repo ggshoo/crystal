@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { Platform, Pressable, Text, useWindowDimensions, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { BoothShell, EarnedSticker, useEarn } from "@/components/party/BoothShell";
-import { PlayFee, usePoints } from "@/components/party/PlayFee";
-import { Body, Btn, Card, GOLD, Info, INK, Kicker, NAVY, PartyScreen, RED, SUB } from "@/components/party/ui";
+import { PlayFee, playLabel, usePoints } from "@/components/party/PlayFee";
+import { Body, Btn, Card, INK, LinkBtn, NAVY, PartyScreen, RED, SUB } from "@/components/party/ui";
 import { WearingGrape } from "@/components/WearingGrape";
 import { PARTY_ECONOMY } from "@/lib/partyEconomy";
 import { loadParty, startGame, startTrivia, type Game, leaderboard, type LeaderRow, submitScore } from "@/lib/party";
@@ -14,66 +15,103 @@ import { useAuthStore } from "@/store/useAuthStore";
 /** Crystal — the party games and their leaderboards (2026-12-16). */
 
 // ─── Leaderboard: everyone who played, first names only ─────────────────────
-export function Leaderboard({ game, level = "", unit, refreshKey }: { game: Game; level?: "" | "easy" | "hard"; unit: (n: number) => string; refreshKey?: number }) {
+export function useBoard(game: Game, level: "" | "easy" | "hard" = "", refreshKey?: number) {
   const [rows, setRows] = useState<LeaderRow[] | null>(null);
-  const [tab, setTab] = useState<"everyone" | "friends">("everyone");
   useEffect(() => {
-    void leaderboard(game, level).then(setRows);
+    let live = true;
+    void leaderboard(game, level).then((r) => live && setRows(r));
+    return () => {
+      live = false;
+    };
   }, [game, level, refreshKey]);
-  const shown = (rows ?? []).filter((r) => tab === "everyone" || r.friend || r.mine);
+  return rows;
+}
+
+const ScoreRow = ({ label, value }: { label: string; value: string }) => (
+  <View className="flex-row items-center justify-between" style={{ minHeight: 44, gap: 12 }}>
+    <Text className="font-body" style={{ color: INK, fontSize: 21 }}>
+      {label}
+    </Text>
+    <Text className="flex-1 text-right font-body font-bold" numberOfLines={1} style={{ color: INK, fontSize: 21 }}>
+      {value}
+    </Text>
+  </View>
+);
+
+/** Two plain lines: your best, and who's on top. */
+export function BestRows({ rows, unit, top }: { rows: LeaderRow[] | null; unit: (n: number) => string; top: string }) {
+  const mine = rows?.find((r) => r.mine);
+  const first = rows?.[0];
   return (
-    <Card>
-      <View className="flex-row items-center justify-between">
-        <Kicker color={RED}>Leaderboard</Kicker>
-        <View className="flex-row rounded-full" style={{ backgroundColor: "#EFE6D6", padding: 2 }}>
-          {(["everyone", "friends"] as const).map((t) => (
-            <Pressable key={t} onPress={() => setTab(t)} className="rounded-full px-3 py-1" style={{ backgroundColor: tab === t ? "#fff" : "transparent" }}>
-              <Text className="font-body text-xs font-bold" style={{ color: INK }}>
-                {t === "everyone" ? "Everyone" : "Friends"}
-              </Text>
-            </Pressable>
-          ))}
-        </View>
-      </View>
+    <View>
+      <ScoreRow label="Your best" value={rows === null ? "" : mine ? unit(mine.best) : "Not yet"} />
+      <ScoreRow label={top} value={rows === null ? "" : first ? `${first.mine ? "You" : first.first_name}, ${unit(first.best)}` : "No one yet"} />
+    </View>
+  );
+}
+
+/** The full list, closed until you ask for it. */
+export function AllScores({ rows, unit, children }: { rows: LeaderRow[] | null; unit: (n: number) => string; children?: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  const [tab, setTab] = useState<"everyone" | "friends">("everyone");
+  const shown = (rows ?? []).filter((r) => tab === "everyone" || r.friend || r.mine);
+  if (!open) return <LinkBtn label="All scores ›" onPress={() => setOpen(true)} />;
+  return (
+    <View>
+      {children}
+      <TextTabs value={tab} onChange={setTab} options={[["everyone", "Everyone"], ["friends", "Friends"]]} />
       {rows === null ? (
         <Body style={{ marginTop: 8, color: SUB }}>Loading…</Body>
       ) : shown.length === 0 ? (
         <Body style={{ marginTop: 8, color: SUB }}>No one yet. Be the first!</Body>
       ) : (
         shown.slice(0, 30).map((r, i) => (
-          <View key={`${r.rank}-${i}`} className="mt-2 flex-row items-center rounded-2xl px-2 py-1.5" style={{ gap: 10, backgroundColor: r.mine ? "#FFF3DD" : "transparent" }}>
-            <Text className="font-display text-lg" style={{ width: 28, color: r.rank <= 3 ? RED : SUB }}>
+          <View key={`${r.rank}-${i}`} className="mt-2 flex-row items-center" style={{ gap: 12, minHeight: 44 }}>
+            <Text className="font-display font-bold" style={{ width: 28, fontSize: 20, color: r.rank <= 3 ? RED : SUB }}>
               {r.rank}
             </Text>
-            <WearingGrape color={r.grape_color} sticker={r.grape_sticker} size={24} />
-            <Text className="flex-1 font-body text-[15px] font-bold" style={{ color: INK }}>
+            <WearingGrape color={r.grape_color} sticker={r.grape_sticker} size={32} />
+            <Text className="flex-1 font-body" numberOfLines={1} style={{ color: INK, fontSize: 19, fontWeight: r.mine ? "700" : "400" }}>
               {r.mine ? "You" : r.first_name}
             </Text>
-            <Text className="font-body text-sm font-extrabold" style={{ color: INK }}>
+            <Text className="font-body font-bold" style={{ color: INK, fontSize: 19 }}>
               {unit(r.best)}
             </Text>
           </View>
         ))
       )}
-    </Card>
+    </View>
   );
 }
 
-export function ResultCard({ title, sub, pointsEarned, onAgain }: { title: string; sub?: string; pointsEarned: number | null; onAgain: () => void }) {
+/** A switch made of words: the one you're on is red. */
+export function TextTabs<T extends string>({ value, onChange, options }: { value: T; onChange: (v: T) => void; options: [T, string][] }) {
+  return (
+    <View className="flex-row justify-center" style={{ gap: 12 }}>
+      {options.map(([k, label]) => (
+        <Pressable key={k} onPress={() => onChange(k)} accessibilityRole="tab" accessibilityState={{ selected: value === k }} style={{ paddingVertical: 10, paddingHorizontal: 12 }}>
+          <Text className="font-body" style={{ fontSize: 19, fontWeight: value === k ? "700" : "500", color: value === k ? RED : SUB }}>
+            {label}
+          </Text>
+        </Pressable>
+      ))}
+    </View>
+  );
+}
+
+/** How the last game went. The Play button under it starts the next one. */
+export function ResultCard({ title, sub, pointsEarned }: { title: string; sub?: string; pointsEarned: number | null }) {
   return (
     <Card style={{ alignItems: "center" }}>
-      <Text className="font-display text-2xl" style={{ color: INK }}>
+      <Text accessibilityLiveRegion="polite" className="text-center font-display font-bold" style={{ color: INK, fontSize: 28, lineHeight: 34 }}>
         {title}
       </Text>
-      {!!sub && <Body center style={{ marginTop: 4 }}>{sub}</Body>}
       {pointsEarned !== null && (
-        <Text className="mt-2 font-body text-base font-extrabold" style={{ color: "#3F6B4C" }}>
-          ⭐ +{pointsEarned} points earned
+        <Text className="mt-1 text-center font-body font-bold" style={{ color: "#3F6B4C", fontSize: 21 }}>
+          +{pointsEarned} points
         </Text>
       )}
-      <View style={{ marginTop: 12, alignSelf: "stretch" }}>
-        <Btn label="Play again" color={NAVY} onPress={onAgain} />
-      </View>
+      {!!sub && <Body center style={{ marginTop: 6, color: SUB }}>{sub}</Body>}
     </Card>
   );
 }
@@ -109,8 +147,12 @@ export function OrnamentMatch() {
   const started = useRef(0);
   const { points, setPoints, refresh } = usePoints();
   const paying = useRef(false);
-  const { width } = useWindowDimensions();
-  const size = Math.min(78, (Math.min(width, 560) - 36 - 36 - 30) / 4);
+  const rows = useBoard("match", "", key);
+  // Cards as big as the screen allows, with every row in view.
+  const { width, height } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  const lines = (config.pairs.length * 2) / 4;
+  const size = Math.floor(Math.min((Math.min(width, 560) - 28 - 30) / 4, (height - insets.top - insets.bottom - 48 - 130) / lines - 10));
 
   useEffect(() => {
     void loadParty().then((state) => setPartyDay(state?.day ?? 1));
@@ -174,29 +216,41 @@ export function OrnamentMatch() {
     }
   };
   return (
-    <BoothShell booth="match" line="Welcome to my workshop! Match today's grape-color pairs before the clock runs out.">
-      {got && <EarnedSticker slot="match" />}
-      <Card style={{ alignItems: "center" }}>
-        <Kicker color={RED}>{playing ? `${left} seconds left` : `Day ${config.day} · ${config.pairs.length} pairs · ${config.seconds} seconds`}</Kicker>
-        <View className="mt-3 flex-row flex-wrap justify-center" style={{ gap: 8, width: size * 4 + 30 }}>
-          {(cards.length ? cards : Array.from({ length: config.pairs.length * 2 }, () => ({ color: "", done: false }))).map((c, i) => {
-            const up = c.done || open.includes(i);
-            return (
-              <Pressable key={i} onPress={() => tap(i)} style={{ width: size, height: size, borderRadius: 14, backgroundColor: up ? "#fff" : RED, borderWidth: 2, borderColor: c.done ? "#4E7E5C" : INK, alignItems: "center", justifyContent: "center", opacity: c.done ? 0.6 : 1 }}>
-                {up && c.color ? <WearingGrape color={c.color} size={size * 0.68} /> : <Text style={{ fontSize: size * 0.45 }}>✦</Text>}
-              </Pressable>
-            );
-          })}
-        </View>
-        {!playing && (
-          <View style={{ marginTop: 14, alignSelf: "stretch" }}>
-            <Btn label={result ? "Play again" : "Play"} onPress={() => void start()} />
-            <PlayFee points={points} />
+    <BoothShell booth="match" line="Match the pairs before time runs out." playing={playing}>
+      {playing ? (
+        <View className="items-center">
+          <Text className="font-display font-bold" style={{ color: left <= 10 ? RED : INK, fontSize: 28 }}>
+            {left} seconds
+          </Text>
+          <View className="mt-3 flex-row flex-wrap justify-center" style={{ gap: 10, width: size * 4 + 31 }}>
+            {cards.map((c, i) => {
+              const up = c.done || open.includes(i);
+              return (
+                <Pressable key={i} onPress={() => tap(i)} style={{ width: size, height: size, borderRadius: 16, backgroundColor: up ? "#fff" : RED, borderWidth: 2, borderColor: c.done ? "#4E7E5C" : INK, alignItems: "center", justifyContent: "center", opacity: c.done ? 0.6 : 1 }}>
+                  {up && c.color ? <WearingGrape color={c.color} size={size * 0.68} /> : <Text style={{ fontSize: size * 0.45, color: "#FFE9C7" }}>✦</Text>}
+                </Pressable>
+              );
+            })}
           </View>
-        )}
-      </Card>
-      {result && <ResultCard title={result.win ? `Done in ${result.secs} seconds!` : "Time's up!"} sub={!result.win ? "No points this time. Try again!" : result.pts !== null && result.pts < matchPoints(result.secs) ? `You reached today's ${PARTY_ECONOMY.dailyGameCap}-point game limit.` : `${PARTY_ECONOMY.matchFinish} for finishing + ${matchPoints(result.secs) - PARTY_ECONOMY.matchFinish} for ${Math.max(0, MATCH_SECONDS - result.secs)} seconds left`} pointsEarned={result.pts} onAgain={() => void start()} />}
-      <Leaderboard game="match" unit={(n) => `${n}s`} refreshKey={key} />
+        </View>
+      ) : (
+        <>
+          {got && <EarnedSticker slot="match" />}
+          {result && (
+            <ResultCard
+              title={result.win ? `Done in ${result.secs} seconds!` : "Time's up!"}
+              sub={!result.win ? "No points this time." : result.pts !== null && result.pts < matchPoints(result.secs) ? `You reached today's ${PARTY_ECONOMY.dailyGameCap}-point game limit.` : undefined}
+              pointsEarned={result.pts}
+            />
+          )}
+          <BestRows rows={rows} unit={(n) => `${n} seconds`} top="Fastest" />
+          <View>
+            <Btn label={playLabel(!!result)} onPress={() => void start()} />
+            <PlayFee points={points} />
+            <AllScores rows={rows} unit={(n) => `${n} seconds`} />
+          </View>
+        </>
+      )}
     </BoothShell>
   );
 }
@@ -214,6 +268,7 @@ export function TriviaTent() {
   const [key, setKey] = useState(0);
   const [board, setBoard] = useState<"easy" | "hard">("easy");
   const [qs, setQs] = useState<TriviaQuestion[]>([]);
+  const rows = useBoard("trivia", board, key);
   const { points, setPoints, refresh } = usePoints();
   const secs = level === "hard" ? 12 : 20;
 
@@ -281,70 +336,61 @@ export function TriviaTent() {
   // Quit ends the game early and counts the right answers so far.
   if (level && cur) {
     return (
-      <PartyScreen backLabel="✕ Quit" back={() => { const lv = level; setLevel(null); void finish(right, lv); }}>
-        <View style={{ flex: 1, justifyContent: "center", paddingTop: 12 }}>
-        <Card>
-          <View className="flex-row items-center justify-between">
-            <Kicker color={RED}>
-              {level === "hard" ? "Hard" : "Easy"} · {q + 1} of {qs.length}
-            </Kicker>
-            <Text className="font-body text-sm font-extrabold" style={{ color: left <= 5 ? RED : INK }}>
-              ⏱ {left}s
+      <PartyScreen backLabel="Quit" back={() => { const lv = level; setLevel(null); void finish(right, lv); }}>
+        <View style={{ flex: 1, justifyContent: "center" }}>
+          <Card style={{ padding: 22 }}>
+            <View className="flex-row items-center justify-between">
+              <Text className="font-body" style={{ color: SUB, fontSize: 19 }}>
+                {q + 1} of {qs.length}
+              </Text>
+              <Text className="font-body font-bold" style={{ color: left <= 5 ? RED : INK, fontSize: 21 }}>
+                {left} seconds
+              </Text>
+            </View>
+            <Text className="mt-4 font-display font-bold" style={{ color: INK, fontSize: 26, lineHeight: 33 }}>
+              {cur[0]}
             </Text>
-          </View>
-          <Text className="mt-3 font-display text-xl" style={{ color: INK }}>
-            {cur[0]}
-          </Text>
-          <View style={{ marginTop: 12, gap: 8 }}>
-            {cur[1].map((c, i) => {
-              const isRight = i === cur[2];
-              const show = picked !== null;
-              return (
-                <Pressable
-                  key={c}
-                  disabled={show}
-                  onPress={() => {
-                    setPicked(i);
-                    next(isRight);
-                  }}
-                  className="rounded-2xl px-4 py-3"
-                  style={{ backgroundColor: show && isRight ? "#E5F0E6" : show && picked === i ? "#F8E1DE" : "#fff", borderWidth: 2, borderColor: show && isRight ? "#4E7E5C" : show && picked === i ? RED : "#EFE6D6" }}
-                >
-                  <Text className="font-body text-[15px] font-bold" style={{ color: INK }}>
-                    {c}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </View>
-        </Card>
+            <View style={{ marginTop: 20, gap: 12 }}>
+              {cur[1].map((c, i) => {
+                const isRight = i === cur[2];
+                const show = picked !== null;
+                return (
+                  <Pressable
+                    key={c}
+                    disabled={show}
+                    onPress={() => {
+                      setPicked(i);
+                      next(isRight);
+                    }}
+                    className="justify-center px-5 py-3"
+                    style={{ minHeight: 62, borderRadius: 20, backgroundColor: show && isRight ? "#E5F0E6" : show && picked === i ? "#F8E1DE" : "#fff", borderWidth: 2, borderColor: show && isRight ? "#4E7E5C" : show && picked === i ? RED : "#EFE6D6" }}
+                  >
+                    <Text className="font-body font-bold" style={{ color: INK, fontSize: 19, lineHeight: 25 }}>
+                      {c}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          </Card>
         </View>
       </PartyScreen>
     );
   }
   return (
-    <BoothShell booth="trivia" line="Welcome to the Trivia Tent!">
+    <BoothShell booth="trivia" line={`Get ${TRIVIA_STICKER_AT} of ${TRIVIA_PER_GAME} right for the sticker.`}>
       {got && <EarnedSticker slot="trivia" />}
-      {done && <ResultCard title={done.right < 0 ? `You need ${PARTY_ECONOMY.triviaEntry} points to play` : done.right >= TRIVIA_STICKER_AT ? `${done.right} of ${qs.length} right!` : `${done.right} of ${qs.length} right. Get ${TRIVIA_STICKER_AT} for the sticker!`} pointsEarned={done.pts} onAgain={() => setDone(null)} />}
-      <Card>
-        <Kicker color={RED}>Pick a level</Kicker>
-        <View style={{ marginTop: 10, gap: 10 }}>
+      {done && done.right >= 0 && <ResultCard title={`${done.right} of ${qs.length} right${done.right >= TRIVIA_STICKER_AT ? "!" : ""}`} pointsEarned={done.pts} />}
+      <View>
+        <View style={{ gap: 12 }}>
           <Btn label="Easy" color="#4E7E5C" onPress={() => begin("easy")} />
           <Btn label="Hard" color={RED} onPress={() => begin("hard")} />
         </View>
-        <PlayFee points={points} />
-        <Body center style={{ marginTop: 4, fontSize: 13, color: SUB }}>⭐ Sticker: {TRIVIA_STICKER_AT} of {TRIVIA_PER_GAME} right · ⏱ Easy 20s, Hard 12s</Body>
-      </Card>
-      <View className="flex-row justify-center" style={{ gap: 8 }}>
-        {(["easy", "hard"] as const).map((l) => (
-          <Pressable key={l} onPress={() => setBoard(l)} className="rounded-full px-4 py-1.5" style={{ backgroundColor: board === l ? GOLD : "rgba(255,255,255,0.14)" }}>
-            <Text className="font-body text-xs font-bold" style={{ color: board === l ? INK : "#fff" }}>
-              {l === "easy" ? "Easy board" : "Hard board"}
-            </Text>
-          </Pressable>
-        ))}
+        <PlayFee points={points} cost={PARTY_ECONOMY.triviaEntry} showCost />
+        <AllScores rows={rows} unit={(n) => `${n * (board === "hard" ? PARTY_ECONOMY.triviaHardPerAnswer : PARTY_ECONOMY.triviaEasyPerAnswer)} points`}>
+          <TextTabs value={board} onChange={setBoard} options={[["easy", "Easy"], ["hard", "Hard"]]} />
+        </AllScores>
       </View>
-      <Leaderboard game="trivia" level={board} unit={(n) => `${n * (board === "hard" ? PARTY_ECONOMY.triviaHardPerAnswer : PARTY_ECONOMY.triviaEasyPerAnswer)} pts`} refreshKey={key} />
     </BoothShell>
   );
 }
@@ -358,9 +404,14 @@ export function RinkRun() {
   const { got, claim } = useEarn();
   const { points, setPoints, refresh } = usePoints();
   const paying = useRef(false);
-  const { width } = useWindowDimensions();
-  const W = Math.min(width - 36, 524) - 36;
+  const { width, height } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  const W = Math.min(width, 560) - 28;
+  // The game runs on a rink 360 tall. It's drawn as tall as the screen allows,
+  // so it plays the same on every phone.
   const H = 360;
+  const tall = Math.max(H, Math.min(620, height - insets.top - insets.bottom - 48 - 180));
+  const f = tall / H;
   const [lane, setLane] = useState(1);
   const [things, setThings] = useState<Thing[]>([]);
   const [score, setScore] = useState(0);
@@ -452,59 +503,49 @@ export function RinkRun() {
     document.addEventListener("keydown", onKeyDown);
     return () => document.removeEventListener("keydown", onKeyDown);
   }, [move, playing, start]);
-  const tips = useMemo(() => "Dodge everyone on the ice. Grab 🥨 and 🍟 for +25.", []);
+  const rows = useBoard("rink", "", key);
   return (
-    <BoothShell booth="rink" line="Wheee! Help me skate past everyone. Score 300 for the Skate Star!">
-      {got && <EarnedSticker slot="rink" />}
-      <Card style={{ padding: 12 }}>
-        <View className="flex-row items-center justify-between">
-          <Kicker color={RED}>Score {score}</Kicker>
-          {score >= 300 && <Text className="font-body text-xs font-extrabold" style={{ color: "#3F6B4C" }}>⭐ 300!</Text>}
-        </View>
-        <View style={{ marginTop: 8, width: W, height: H, borderRadius: 18, overflow: "hidden", backgroundColor: "#CFE6F2", alignSelf: "center" }}>
-          {[1, 2].map((i) => (
-            <View key={i} style={{ position: "absolute", left: (W / 3) * i - 1, top: 0, bottom: 0, width: 2, backgroundColor: "rgba(255,255,255,0.8)" }} />
-          ))}
-          {things.map((t) => (
-            <Text key={t.id} style={{ position: "absolute", left: laneX(t.lane) - 18, top: t.y, fontSize: 32 }}>
-              {t.e}
-            </Text>
-          ))}
-          <View style={{ position: "absolute", left: laneX(lane) - 22, top: H - 92 }}>
-            <WearingGrape size={44} />
-            <Text style={{ position: "absolute", bottom: -6, left: 8, fontSize: 18 }}>⛸</Text>
-          </View>
-          {!playing && (
-            <View style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0, backgroundColor: "rgba(43,42,94,0.55)", alignItems: "center", justifyContent: "center", padding: 20 }}>
-              <Text className="text-center font-body text-sm font-bold" style={{ color: "#fff" }}>
-                {tips}
+    <BoothShell booth="rink" line="Score 300 for the sticker." playing={playing}>
+      {playing ? (
+        <View>
+          <Text className="text-center font-display font-bold" style={{ color: score >= 300 ? "#3F6B4C" : INK, fontSize: 28 }}>
+            {score}
+          </Text>
+          <View style={{ marginTop: 8, width: W, height: tall, borderRadius: 22, overflow: "hidden", backgroundColor: "#CFE6F2", alignSelf: "center" }}>
+            {[1, 2].map((i) => (
+              <View key={i} style={{ position: "absolute", left: (W / 3) * i - 1, top: 0, bottom: 0, width: 2, backgroundColor: "rgba(255,255,255,0.8)" }} />
+            ))}
+            {things.map((t) => (
+              <Text key={t.id} style={{ position: "absolute", left: laneX(t.lane) - 24, top: t.y * f, fontSize: 42 }}>
+                {t.e}
               </Text>
+            ))}
+            <View style={{ position: "absolute", left: laneX(lane) - 28, top: (H - 92) * f }}>
+              <WearingGrape size={56} />
+              <Text style={{ position: "absolute", bottom: -6, left: 11, fontSize: 23 }}>⛸</Text>
             </View>
-          )}
+          </View>
+          <View className="mt-3 flex-row" style={{ gap: 12 }}>
+            <View style={{ flex: 1 }}>
+              <Btn label="Left" color={NAVY} onPress={() => move(-1)} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Btn label="Right" color={NAVY} onPress={() => move(1)} />
+            </View>
+          </View>
         </View>
-        {playing ? (
-          <View className="mt-3 flex-row" style={{ gap: 10 }}>
-            <View style={{ flex: 1 }}>
-              <Btn label="◀ Left" color={NAVY} onPress={() => move(-1)} />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Btn label="Right ▶" color={NAVY} onPress={() => move(1)} />
-            </View>
-          </View>
-        ) : (
-          <View style={{ marginTop: 12 }}>
-            <Btn label={over ? "Play again" : "Play"} onPress={() => void start()} />
+      ) : (
+        <>
+          {got && <EarnedSticker slot="rink" />}
+          {over && <ResultCard title={`You scored ${over.score}!`} pointsEarned={over.pts} />}
+          <BestRows rows={rows} unit={(n) => `${n}`} top="Top skater" />
+          <View>
+            <Btn label={playLabel(!!over)} onPress={() => void start()} />
             <PlayFee points={points} />
+            <AllScores rows={rows} unit={(n) => `${n}`} />
           </View>
-        )}
-        {Platform.OS === "web" && (
-          <Info label="Keyboard" style={{ marginTop: 8, alignSelf: "center" }}>
-            ← or A moves left, → or D moves right. Enter or Space starts.
-          </Info>
-        )}
-      </Card>
-      {over && <ResultCard title={`You scored ${over.score}!`} pointsEarned={over.pts} onAgain={() => void start()} />}
-      <Leaderboard game="rink" unit={(n) => `${n}`} refreshKey={key} />
+        </>
+      )}
     </BoothShell>
   );
 }

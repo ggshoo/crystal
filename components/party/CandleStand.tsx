@@ -242,7 +242,7 @@ export function StandPager({ stand, count, setStand }: { stand: number; count: n
       <Pressable onPress={() => setStand(Math.max(0, stand - 1))} disabled={stand === 0} accessibilityLabel="Previous candle stand" hitSlop={8}>
         <Text style={{ color: stand === 0 ? "#B8B0C4" : INK, fontSize: 18, fontWeight: "800" }}>←</Text>
       </Pressable>
-      <Text className="font-body text-xs font-bold" style={{ color: INK }}>
+      <Text className="font-body text-[17px] font-bold" style={{ color: INK }}>
         Stand {stand + 1} of {count}
       </Text>
       <Pressable onPress={() => setStand(Math.min(count - 1, stand + 1))} disabled={stand >= count - 1} accessibilityLabel="Next candle stand" hitSlop={8}>

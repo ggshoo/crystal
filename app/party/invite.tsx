@@ -1,12 +1,14 @@
 import { useRouter } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
-import { Pressable, Text, TextInput, View } from "react-native";
+import { Text, TextInput, View } from "react-native";
 import { SvgXml } from "react-native-svg";
 
-import { Body, Btn, Card, FriendBar, GOLD, Info, INK, Kicker, Loading, NAVY, PartyScreen, RED, SUB, Title } from "@/components/party/ui";
+import { BoothLife } from "@/components/party/PlazaMap";
+import { SheetScreen } from "@/components/party/Sheet";
+import { Body, Btn, Card, INK, LinkBtn, Loading, PartyScreen, RED, SUB } from "@/components/party/ui";
 import { WearingGrape } from "@/components/WearingGrape";
 import { friendGrapes, type Grape } from "@/lib/grape";
-import { countdownText, daysUntil, fmtDay, FRIENDS_NEEDED, guests, type Guest, type Invite, invitesForMe, loadParty, mySanta, type PartyState, rsvp, type Santa, santaOn, setWish } from "@/lib/party";
+import { countdownText, daysUntil, fmtDay, fmtShort, FRIENDS_NEEDED, guests, type Guest, type Invite, invitesForMe, loadParty, mySanta, type PartyState, rsvp, type Santa, santaOn, setWish } from "@/lib/party";
 import { shareInvite } from "@/lib/share";
 import { PARTY_ICON } from "@/lib/partyArt";
 import { useAuthStore } from "@/store/useAuthStore";
@@ -30,6 +32,7 @@ export default function InviteScreen() {
   // The saved wish shows as a quote; tap Change to edit it (2026-12-21).
   const [savedWish, setSavedWish] = useState<string | null>(null);
   const [editingWish, setEditingWish] = useState(false);
+  const [santaOpen, setSantaOpen] = useState<boolean | null>(null);
   const [busy, setBusy] = useState(false);
   const [shared, setShared] = useState<string | null>(null);
 
@@ -82,16 +85,6 @@ export default function InviteScreen() {
   };
   const need = Math.max(0, FRIENDS_NEEDED - friendsGoing.length);
   const santaDrawn = st.today >= santaOn(p);
-  const ShareBtn = (
-    <>
-      <Btn label="Share a link 🔗" color="#fff" text={INK} onPress={() => void share()} />
-      {shared && (
-        <Text className="text-center font-body text-sm font-bold" style={{ color: "#B5D68E" }}>
-          {shared}
-        </Text>
-      )}
-    </>
-  );
   const saveWish = async () => {
     if (words > 10) return;
     if (await setWish(user.id, wish)) {
@@ -101,170 +94,138 @@ export default function InviteScreen() {
     }
   };
 
-  return (
-    <PartyScreen backLabel="← Home" back={() => router.replace("/")}>
-      <View className="items-center" style={{ marginTop: 4 }}>
-        <Kicker center>You're invited</Kicker>
-        <View style={{ marginVertical: 6 }}>
-          <SvgXml xml={PARTY_ICON.gifts} width={150} height={125} />
-        </View>
-        <Title center size={32}>
-          {p.name}
-        </Title>
-        <Text className="mt-2 font-body text-[15px] font-bold" style={{ color: GOLD }}>
-          {fmtDay(p.starts_on)} to {fmtDay(p.ends_on)}
-        </Text>
-        {(st.phase === "invite" || st.phase === "before") && (
-          <View className="mt-3 flex-row items-center rounded-full px-4 py-2" style={{ backgroundColor: RED, gap: 8 }}>
-            <Text style={{ fontSize: 18 }}>🎄</Text>
-            <Text className="font-body text-base font-extrabold text-white">{countdownText(daysUntil(p, st.today))}</Text>
-          </View>
-        )}
-        <Text className="mt-3 text-center font-display text-lg" style={{ color: "#E8DDF5" }}>
-          Games, giggles, gifts, and glühwein. Come and see.
-        </Text>
-      </View>
+  const names = friendsGoing.map((g) => nameOf(g.user_id).split(" ")[0]);
+  const who = names.length <= 2 ? names.join(" and ") : `${names.slice(0, 2).join(", ")} and ${names.length - 2} more`;
+  const soon = st.phase === "invite" || st.phase === "before";
+  // A gift still to wrap opens this part on its own.
+  const showSanta = santaOpen ?? (!!santa && !santa.wrapped_at);
 
-      {invites.length > 0 && (
-        <Card style={{ marginTop: 18 }}>
+  return (
+    <SheetScreen
+      back={() => router.replace("/")}
+      title={p.name}
+      line={`${dates(p.starts_on, p.ends_on)}${soon ? ` · ${countdownText(daysUntil(p, st.today))}` : ""}`}
+      art={(w, h) => {
+        const size = Math.min(w, (h * 180) / 150);
+        return (
+          <View style={{ position: "absolute", left: (w - size) / 2, top: h - (size * 150) / 180 }}>
+            <BoothLife booth="gifts" size={size}>
+              <SvgXml xml={PARTY_ICON.gifts} width={size} height={(size * 150) / 180} />
+            </BoothLife>
+          </View>
+        );
+      }}
+      info={
+        <>
+          <Body>Games, giggles, gifts, and glühwein. You get in once {FRIENDS_NEEDED} friends say yes.</Body>
+          <Body>Secret Santa names are drawn {fmtDay(santaOn(p))}. Wrap your gift by {fmtDay(p.wrap_by)}. Your Secret Santa sees your sticker wish.</Body>
+        </>
+      }
+    >
+      {invites.length > 0 && !going && (
+        <View style={{ gap: 14 }}>
           {invites.slice(0, 3).map((iv) => (
-            <View key={iv.id} className="flex-row items-center" style={{ gap: 10, marginBottom: 6 }}>
-              <WearingGrape color={grapes.get(iv.from_user)?.color} sticker={grapes.get(iv.from_user)?.sticker} size={30} />
-              <Body style={{ flex: 1 }}>
+            <View key={iv.id} className="flex-row items-center justify-center" style={{ gap: 12 }}>
+              <WearingGrape color={grapes.get(iv.from_user)?.color} sticker={grapes.get(iv.from_user)?.sticker} size={44} />
+              <Body style={{ flexShrink: 1, textAlign: "left" }}>
                 <Text style={{ fontWeight: "700" }}>{nameOf(iv.from_user)}:</Text> "{iv.message}"
               </Body>
             </View>
           ))}
-        </Card>
+        </View>
       )}
 
-      <Card style={{ marginTop: 14 }}>
-        <Kicker color={RED}>Who's going</Kicker>
-        {friendsGoing.length === 0 ? (
-          <Body style={{ marginTop: 8, color: SUB }}>None of your friends yet. Be the first!</Body>
-        ) : (
-          <View className="mt-3 flex-row flex-wrap" style={{ gap: 12 }}>
-            {friendsGoing.map((g) => (
-              <View key={g.user_id} className="items-center" style={{ width: 64 }}>
-                <WearingGrape color={grapes.get(g.user_id)?.color} sticker={grapes.get(g.user_id)?.sticker} x={grapes.get(g.user_id)?.x} y={grapes.get(g.user_id)?.y} size={40} />
-                <Text numberOfLines={1} className="mt-1 font-body text-xs font-bold" style={{ color: INK }}>
-                  {nameOf(g.user_id).split(" ")[0]}
-                </Text>
-              </View>
+      <View className="items-center" style={{ gap: 6 }}>
+        {friendsGoing.length > 0 && (
+          <View className="flex-row flex-wrap justify-center" style={{ gap: 14 }}>
+            {friendsGoing.slice(0, 5).map((g) => (
+              <WearingGrape key={g.user_id} color={grapes.get(g.user_id)?.color} sticker={grapes.get(g.user_id)?.sticker} x={grapes.get(g.user_id)?.x} y={grapes.get(g.user_id)?.y} size={56} />
             ))}
           </View>
         )}
-        <View style={{ marginTop: 14 }}>
-          <FriendBar have={friendsGoing.length} />
-        </View>
-        <Info style={{ marginTop: 8 }}>You get in once 2 friends say yes.</Info>
-      </Card>
+        <Text className="text-center font-body font-bold" style={{ color: INK, fontSize: 21, lineHeight: 28 }}>
+          {names.length ? `${who} ${names.length === 1 ? "is" : "are"} going` : "Be the first to say yes"}
+        </Text>
+        {need > 0 && !closed && <Body style={{ color: SUB }}>{need === 1 ? "One more friend and you're in." : `You need ${need} friends to get in.`}</Body>}
+      </View>
 
-      {!going ? (
-        <View style={{ marginTop: 16, gap: 10 }}>
-          {closed ? (
-            <Card>
-              <Body>This party has ended.</Body>
-            </Card>
-          ) : (
-            <>
-              <Btn label={busy ? "…" : "I'll be there 🎄"} onPress={() => void yes()} disabled={busy} />
-              <Btn label="Invite friends" color="#fff" text={INK} onPress={() => router.push("/party/forward")} />
-              {ShareBtn}
-              <Pressable onPress={() => router.replace("/")} className="items-center py-3">
-                <Text className="font-body text-sm font-bold" style={{ color: "#E8DDF5" }}>
-                  Maybe later
-                </Text>
-              </Pressable>
-            </>
-          )}
+      {closed ? (
+        <Body>This party has ended.</Body>
+      ) : !going ? (
+        <View>
+          <Btn label={busy ? "…" : "I'll be there"} onPress={() => void yes()} disabled={busy} />
+          <View style={{ marginTop: 10 }}>
+            <LinkBtn label="Invite friends ›" onPress={() => router.push("/party/forward")} />
+            <LinkBtn label="Share a link" onPress={() => void share()} />
+            {shared && <Body style={{ color: "#3F6B4C" }}>{shared}</Body>}
+            <LinkBtn label="Maybe later" color={SUB} onPress={() => router.replace("/")} />
+          </View>
         </View>
       ) : (
-        <>
-          <View className="mt-4 flex-row items-center justify-center" style={{ gap: 8 }}>
-            <Text className="font-body text-base font-bold" style={{ color: "#B5D68E" }}>
-              ✓ You're going
-            </Text>
+        <View>
+          {st.phase === "open" ? <Btn label="Go to the party" onPress={() => router.push("/party")} /> : <Btn label="Invite friends" onPress={() => router.push("/party/forward")} />}
+          <View style={{ marginTop: 10 }}>
+            {st.phase === "open" && <LinkBtn label="Invite friends ›" onPress={() => router.push("/party/forward")} />}
+            <LinkBtn label="Share a link" onPress={() => void share()} />
+            {shared && <Body style={{ color: "#3F6B4C" }}>{shared}</Body>}
+            <LinkBtn label={showSanta ? "Secret Santa" : "Secret Santa ›"} onPress={() => setSantaOpen(!showSanta)} />
           </View>
-          <View style={{ marginTop: 12, gap: 10 }}>
-            <Btn label={need > 0 ? "Invite or remind friends" : "Invite friends"} color="#fff" text={INK} onPress={() => router.push("/party/forward")} />
-            {ShareBtn}
-          </View>
-
-          <Card style={{ marginTop: 14 }}>
-            <Kicker color={RED}>Secret Santa</Kicker>
-            <Info style={{ marginTop: 6 }}>Your Secret Santa sees your sticker wish.</Info>
-            {savedWish && !editingWish ? (
-              <View className="mt-2 rounded-2xl px-3 py-2.5" style={{ backgroundColor: "#FFF9EE", borderWidth: 1.5, borderColor: "#E2D7C4" }}>
-                <Text className="font-body text-xs font-bold uppercase" style={{ color: SUB, letterSpacing: 1 }}>
-                  Your wish {wishSaved ? "· Saved ✓" : ""}
-                </Text>
-                <Text className="mt-1 font-body text-base" style={{ color: INK }}>
-                  "{savedWish}"
-                </Text>
-                <Pressable onPress={() => { setEditingWish(true); setWishSaved(false); }} className="mt-2 self-start">
-                  <Text className="font-body text-sm font-bold underline" style={{ color: NAVY }}>
-                    Change
-                  </Text>
-                </Pressable>
-              </View>
-            ) : (
-              <>
-              <TextInput
-                value={wish}
-                onChangeText={(t) => {
-                  setWishText(t);
-                  setWishSaved(false);
-                }}
-                maxLength={80}
-                placeholder="For example: a hotdog sticker"
-                className="mt-2 rounded-2xl px-3 py-2.5 font-body text-base"
-                style={{ backgroundColor: "#fff", borderWidth: 1.5, borderColor: words > 10 ? RED : "#E2D7C4", color: INK }}
-              />
-              <View className="mt-2 flex-row items-center justify-between">
-                <Text className="font-body text-xs font-bold" style={{ color: words > 10 ? RED : SUB }}>
-                  {words} of 10 words
-                </Text>
-                <Pressable onPress={() => void saveWish()} disabled={words > 10} className="rounded-full px-4 py-2" style={{ backgroundColor: NAVY, opacity: words > 10 ? 0.4 : 1 }}>
-                  <Text className="font-body text-sm font-bold text-white">{wishSaved ? "Saved ✓" : "Save wish"}</Text>
-                </Pressable>
-              </View>
-              </>
-            )}
-            <View style={{ height: 1, backgroundColor: "#EFE6D6", marginVertical: 14 }} />
-            {santa ? (
-              <>
-                <Body style={{ marginTop: 6 }}>
-                  You drew <Text style={{ fontWeight: "700" }}>{santa.receiver_name ?? "a friend"}</Text>.
-                  {santa.receiver_wish ? ` They wished for "${santa.receiver_wish}".` : " They haven't made a wish yet."}
-                </Body>
-                {santa.wrapped_at ? (
-                  <Body style={{ marginTop: 8, color: "#3F6B4C", fontWeight: "700" }}>✓ Your gift is wrapped. They'll open it at the party.</Body>
-                ) : (
-                  <View style={{ marginTop: 12 }}>
-                    <Btn label="Wrap a gift 🎁" onPress={() => router.push("/party/wrap")} />
-                    <Body style={{ marginTop: 6, color: SUB, fontSize: 13 }} center>
-                      By {fmtDay(p.wrap_by)}
-                    </Body>
-                  </View>
-                )}
-              </>
-            ) : (
-              <Body style={{ marginTop: 6, color: SUB }}>
-                {!santaDrawn
-                  ? `Names drawn ${fmtDay(santaOn(p))}`
-                  : "Names drawn once 2 friends say yes"}
-              </Body>
-            )}
-          </Card>
-
-          {st.phase === "open" && (
-            <View style={{ marginTop: 16 }}>
-              <Btn label="Go to the party" color={GOLD} text={INK} onPress={() => router.push("/party")} />
+          {showSanta && (
+            <View style={{ marginTop: 6, gap: 20 }}>
+              {santa ? (
+                <View>
+                  <Body>
+                    You drew <Text style={{ fontWeight: "700" }}>{santa.receiver_name ?? "a friend"}</Text>.
+                    {santa.receiver_wish ? ` They wished for "${santa.receiver_wish}".` : " They haven't made a wish yet."}
+                  </Body>
+                  {santa.wrapped_at ? (
+                    <Body style={{ marginTop: 6, color: "#3F6B4C", fontWeight: "700" }}>Your gift is wrapped. They'll open it at the party.</Body>
+                  ) : (
+                    <View style={{ marginTop: 14 }}>
+                      <Btn label={`Wrap a gift by ${fmtDay(p.wrap_by)}`} onPress={() => router.push("/party/wrap")} />
+                    </View>
+                  )}
+                </View>
+              ) : (
+                <Body style={{ color: SUB }}>{!santaDrawn ? `Names are drawn ${fmtDay(santaOn(p))}.` : `Names are drawn once ${FRIENDS_NEEDED} friends say yes.`}</Body>
+              )}
+              {savedWish && !editingWish ? (
+                <View>
+                  <Body>
+                    Your wish: <Text style={{ fontWeight: "700" }}>{savedWish}</Text>
+                  </Body>
+                  <LinkBtn label={wishSaved ? "Saved. Change it" : "Change it"} onPress={() => { setEditingWish(true); setWishSaved(false); }} />
+                </View>
+              ) : (
+                <View>
+                  <Body style={{ marginBottom: 10 }}>What sticker do you wish for?</Body>
+                  <TextInput
+                    value={wish}
+                    onChangeText={(t) => {
+                      setWishText(t);
+                      setWishSaved(false);
+                    }}
+                    maxLength={80}
+                    placeholder="A hotdog sticker"
+                    placeholderTextColor="#A89A8C"
+                    className="px-4 font-body text-[19px]"
+                    style={{ height: 58, borderRadius: 18, backgroundColor: "#fff", borderWidth: 1.5, borderColor: words > 10 ? RED : "#E2D7C4", color: INK }}
+                  />
+                  {words > 10 && <Body style={{ marginTop: 6, color: RED }}>Keep it to 10 words.</Body>}
+                  <LinkBtn label={wishSaved ? "Saved" : "Save my wish"} color={RED} disabled={words > 10} onPress={() => void saveWish()} />
+                </View>
+              )}
             </View>
           )}
-        </>
+        </View>
       )}
-    </PartyScreen>
+    </SheetScreen>
   );
 }
+
+/** "Dec 26 to 28", or both months when the party runs into the next one. */
+const dates = (from: string, to: string) => {
+  const a = fmtShort(from);
+  const b = fmtShort(to);
+  return a.split(" ")[0] === b.split(" ")[0] ? `${a} to ${b.split(" ")[1]}` : `${a} to ${b}`;
+};

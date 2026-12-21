@@ -66,6 +66,17 @@ export const BOOTH_NAME: Record<Booth, string> = {
   rink: "Skating Pond",
 };
 
+/** Short names for the map, where each booth gets one plain line (2026-12-21). */
+export const BOOTH_SHORT: Record<Booth, string> = {
+  ...BOOTH_NAME,
+  soup: "Soup Kitchen",
+  gluhwein: "Glühwein",
+  fondue: "Fondue",
+  cheese: "Raclette",
+  wish: "Cathedral",
+  craft: "Sticker Craft",
+};
+
 /** The two plazas, flipped between on the map. Center first, then the ring. */
 export const PLAZAS: { name: string; center: Booth; ring: Booth[] }[] = [
   { name: "Market Square", center: "gifts", ring: ["santa", "soup", "gluhwein", "fondue", "cheese", "cabin"] },
