@@ -48,7 +48,7 @@ export function Card({ children, style }: { children: React.ReactNode; style?: o
     </View>
   );
 }
-function Heading({ children, scene }: { children: React.ReactNode; scene: Scene }) {
+export function Heading({ children, scene }: { children: React.ReactNode; scene: Scene }) {
   return (
     <Text className="mb-2 font-body text-[10.5px] font-bold uppercase" style={{ color: scene.subInk, letterSpacing: 1 }}>
       {children}
@@ -202,7 +202,6 @@ export function DayLines({
   previous,
   period,
   scene,
-  onPickDay,
 }: {
   days: Date[];
   entries: HistoryEntry[];
@@ -210,8 +209,8 @@ export function DayLines({
   previous?: HistoryEntry[];
   period?: "week" | "month";
   scene: Scene;
-  onPickDay?: (key: string) => void;
 }) {
+  const router = useRouter();
   const byDay = new Map<string, HistoryEntry>();
   for (const e of entries) byDay.set(dayKeyOf(new Date(e.occurred_at)), e);
   const anyScores = entries.some((e) => total(e) != null);
@@ -222,6 +221,8 @@ export function DayLines({
   const y = (v: number) => H - 6 - ((v - 1) / 9) * (H - 14);
   return (
     <Card>
+      {/* The whole card opens the closer look (2026-12-21). */}
+      <Pressable accessibilityRole="button" accessibilityLabel="A closer look at mind, body and heart" onPress={() => router.push("/mind-body-heart")} className="hover:opacity-80">
       <View className="flex-row items-baseline justify-between">
         <Heading scene={scene}>Mind · Body · Heart</Heading>
         <Text className="mb-2 font-body font-semibold" style={{ color: scene.subInk, fontSize: 10 }}>
@@ -263,7 +264,6 @@ export function DayLines({
                     fill={d.color}
                     stroke="#fff"
                     strokeWidth={1.2}
-                    onPress={onPickDay ? () => onPickDay(p.k) : undefined}
                   />
                 ))}
               </Svg>
@@ -287,6 +287,10 @@ export function DayLines({
           </View>
         );
       })}
+        <Text className="mt-2 font-body text-xs font-bold" style={{ color: scene.ink }}>
+          Take a closer look ›
+        </Text>
+      </Pressable>
     </Card>
   );
 }

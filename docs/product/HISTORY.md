@@ -20,3 +20,13 @@ Screen: `app/history.tsx`. Cards: `components/Analytics.tsx` and `components/Pat
 
 ## Feelings
 A donut of the core feelings for the week or month on screen, with the number of check-ins in the middle. Tap a slice or its name to open that feeling's page.
+
+## Mind · Body · Heart
+Tap the card on History to open a closer look (`app/mind-body-heart.tsx`, worked out in `components/MindBodyHeart.tsx`). It covers the last 60 days, in the same voice as Patterns, and each line taps open to its evidence.
+
+- A chart for each: a dot per check-in and a line for the weekly average.
+- How the last 30 days compare with the 30 before (4 or more scores in each, 0.7 apart).
+- Its easiest and hardest weekday (3 or more weekdays with 2 or more scores, 1 apart).
+- The feelings that go with its high and low days (2 or more check-ins each, 1 apart).
+- The journal words that go with better and harder days (2 or more check-ins with and without, 1 apart).
+- How they go together: when one is at 4 or lower and another averages 1 or more lower than usual, and which one moves around most.

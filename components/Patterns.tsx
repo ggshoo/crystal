@@ -21,19 +21,19 @@ import type { Scene } from "@/lib/scene";
 
 const INK = "#2E2416";
 const SUB = "#6B5B44";
-const WINDOW_DAYS = 60;
+export const WINDOW_DAYS = 60;
 const FIRST_ROWS = 5;
 
-type Bar = { label: string; value: number; max: number; text: string; color: string; faint?: boolean };
+export type Bar = { label: string; value: number; max: number; text: string; color: string; faint?: boolean };
 type Row = { entry: HistoryEntry; detail?: string; quote?: Quote };
 type Evidence = { how: string; bars?: Bar[]; groups: { title: string; rows: Row[] }[] };
 /** `text` marks its key words with *stars*, shown in bold. */
-type Fact = { id: string; dot: string; text: string; evidence: Evidence };
+export type Fact = { id: string; dot: string; text: string; evidence: Evidence };
 type Word = { id: string; label: string; n: number; evidence: Evidence };
 type Quote = { text: string; hit: boolean }[];
 
-const avg = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
-const times = (n: number) => `${n} check-in${n === 1 ? "" : "s"}`;
+export const avg = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
+export const times = (n: number) => `${n} check-in${n === 1 ? "" : "s"}`;
 
 // ─── Journal words ──────────────────────────────────────────────────────────
 
@@ -70,15 +70,15 @@ function usualForm(texts: string[], key: string): string {
   return [...forms.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? key;
 }
 /** The sentences of an answer that hold the word, with the word marked. */
-function quoteFor(text: string, key: string): Quote {
+export function quoteFor(text: string, key: string): Quote {
   const holds = (s: string) => s.split(/\s+/).some((w) => countedStem(w) === key);
   const kept = text.split(/(?<=[.!?])\s+|\n+/).filter(holds).join(" … ");
   return kept.split(/(\s+)/).map((t) => ({ text: t, hit: countedStem(t) === key }));
 }
 
-type Pick = (e: HistoryEntry) => string | null | undefined;
+export type Pick = (e: HistoryEntry) => string | null | undefined;
 /** Most repeated words in one journal answer across check-ins (once per check-in). */
-function repeatedWords(entries: HistoryEntry[], pick: Pick) {
+export function repeatedWords(entries: HistoryEntry[], pick: Pick) {
   const found = new Map<string, HistoryEntry[]>();
   for (const e of entries) {
     const keys = new Set((pick(e) ?? "").split(/\s+/).map(countedStem));
@@ -93,7 +93,7 @@ function repeatedWords(entries: HistoryEntry[], pick: Pick) {
 
 // ─── Working out the patterns ───────────────────────────────────────────────
 
-const DAY = ["Sundays", "Mondays", "Tuesdays", "Wednesdays", "Thursdays", "Fridays", "Saturdays"];
+export const DAY = ["Sundays", "Mondays", "Tuesdays", "Wednesdays", "Thursdays", "Fridays", "Saturdays"];
 const MBH = (e: HistoryEntry) => `Mind ${e.mind_score} · Body ${e.body_score} · Heart ${e.heart_score}`;
 
 function findPatterns(entries: HistoryEntry[]) {
@@ -313,33 +313,7 @@ export function Patterns({ entries, scene }: { entries: HistoryEntry[]; scene: S
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const line = (f: Fact) => (
-    <View key={f.id}>
-      <Pressable
-        accessibilityRole="button"
-        aria-expanded={openId === f.id}
-        accessibilityHint="Shows the check-ins behind this"
-        onPress={() => toggle(f.id)}
-        className="flex-row items-start hover:opacity-70"
-        style={{ gap: 8, paddingVertical: 7 }}
-      >
-        <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: f.dot, marginTop: 5 }} />
-        <Text className="flex-1 font-body text-sm" style={{ color: scene.ink }}>
-          {f.text.split("*").map((t, i) =>
-            i % 2 ? (
-              <Text key={i} className="font-bold">
-                {t}
-              </Text>
-            ) : (
-              t
-            )
-          )}
-        </Text>
-        <Chevron open={openId === f.id} color={scene.subInk} />
-      </Pressable>
-      {openId === f.id && <EvidencePanel evidence={f.evidence} />}
-    </View>
-  );
+  const line = (f: Fact) => <FactLine key={f.id} fact={f} open={openId === f.id} onPress={() => toggle(f.id)} scene={scene} />;
 
   const wordGroup = (title: string, words: Word[], bg: string) => {
     const open = words.find((w) => w.id === openId);
@@ -409,7 +383,38 @@ export function Patterns({ entries, scene }: { entries: HistoryEntry[]; scene: S
   );
 }
 
-function Chevron({ open, color }: { open: boolean; color: string }) {
+/** One pattern: a line to tap, with its evidence under it when open. */
+export function FactLine({ fact, open, onPress, scene }: { fact: Fact; open: boolean; onPress: () => void; scene: Scene }) {
+  return (
+    <View>
+      <Pressable
+        accessibilityRole="button"
+        aria-expanded={open}
+        accessibilityHint="Shows the check-ins behind this"
+        onPress={onPress}
+        className="flex-row items-start hover:opacity-70"
+        style={{ gap: 8, paddingVertical: 7 }}
+      >
+        <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: fact.dot, marginTop: 5 }} />
+        <Text className="flex-1 font-body text-sm" style={{ color: scene.ink }}>
+          {fact.text.split("*").map((t, i) =>
+            i % 2 ? (
+              <Text key={i} className="font-bold">
+                {t}
+              </Text>
+            ) : (
+              t
+            )
+          )}
+        </Text>
+        <Chevron open={open} color={scene.subInk} />
+      </Pressable>
+      {open && <EvidencePanel evidence={fact.evidence} />}
+    </View>
+  );
+}
+
+export function Chevron({ open, color }: { open: boolean; color: string }) {
   return (
     <Text className="font-body text-base font-bold" style={{ color, lineHeight: 20, width: 14, textAlign: "center", transform: [{ rotate: open ? "90deg" : "0deg" }] }}>
       ›
