@@ -1,17 +1,16 @@
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Animated, Easing, Platform, Pressable, Text, useWindowDimensions, View } from "react-native";
+import { Animated, Easing, Pressable, Text, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { SvgXml } from "react-native-svg";
 
 import { MayorGuide } from "@/components/party/MayorGuide";
 import { PlazaMap } from "@/components/party/PlazaMap";
 import { StreetWalk } from "@/components/party/StreetWalk";
-import { Body, Bubble, Btn, Card, CREAM, FriendBar, GOLD, Host, INK, Kicker, Loading, NAVY, PartyScreen, RED, Title } from "@/components/party/ui";
+import { BackIcon, Body, Bubble, Btn, Card, FriendBar, GOLD, Host, INK, Kicker, Loading, NIGHT, PartyScreen, RED, TicketIcon, Title } from "@/components/party/ui";
 import { type Grape, myGrape } from "@/lib/grape";
 import { fetchAllEntries } from "@/lib/history";
 import {
-  BOOTH_NAME,
   type Booth,
   boothDay,
   boothOpen,
@@ -30,10 +29,10 @@ import {
   type PartyState,
   PLAZAS,
 } from "@/lib/party";
-import { PARTY_ICON, PARTY_ICON_GREY } from "@/lib/partyArt";
+import { PARTY_ICON } from "@/lib/partyArt";
 import { PARTY_ECONOMY } from "@/lib/partyEconomy";
 import { GLUHWEIN_COST, gluhweinPassed } from "@/lib/gluhwein";
-import { isSoundOn, setQuiet, setSoundOn, startPartySound } from "@/lib/partySound";
+import { setQuiet, startPartySound } from "@/lib/partySound";
 import { shareInvite } from "@/lib/share";
 import { useAuthStore } from "@/store/useAuthStore";
 
@@ -59,7 +58,6 @@ export default function PartyHome() {
   const [points, setPoints] = useState(0);
   const [facts, setFacts] = useState<TipFacts | null>(null);
   const [toast, setToast] = useState<string | null>(null);
-  const [sound, setSound] = useState(isSoundOn());
   // Walking between the squares, and your own grape for the walk.
   const [walking, setWalking] = useState<{ to: number; dir: 1 | -1 } | null>(null);
   const [myLook, setMe] = useState<(Grape & { marketOutfit?: string[]; marketExpressionPrimary?: string; marketPlutchikEmotion?: string }) | null>(null);
@@ -183,15 +181,14 @@ export default function PartyHome() {
       />
     );
 
-  // The web gets a wider market square when there's room (2026-12-20).
-  const wideMap = Platform.OS === "web" && winW >= 900;
   const filled = CARD_SLOTS.filter((s) => card.has(s.slot)).length;
   const P = PLAZAS[plaza];
-  const newToday = (Object.keys(st.party.booth_days ?? {}) as Booth[]).filter((b) => boothDay(st.party, b) === st.day);
+  // The picture fills the screen down to the bar with the two squares' names.
+  const barH = 46 + Math.max(insets.bottom, 8);
 
   const openBooth = (b: Booth) => {
     if (!boothOpen(st.party, b, st.day)) {
-      setToast(`🎁 This booth is a surprise. It opens ${dayName(boothDay(st.party, b))}.`);
+      setToast(`This booth is a surprise. It opens ${dayName(boothDay(st.party, b))}.`);
       setTimeout(() => setToast(null), 2600);
       return;
     }
@@ -200,71 +197,53 @@ export default function PartyHome() {
   };
 
   return (
-    <View style={{ flex: 1, backgroundColor: NAVY }} onTouchStart={firstTap}>
-    <PartyScreen backLabel="← Home" back={() => router.replace("/")} bg={NAVY} maxWidth={wideMap ? 1120 : 560} noBack>
-      {/* One slim row on top (2026-12-20), so the square gets the rest. */}
-      <View className="flex-row items-center" style={{ marginTop: 6, gap: 8 }}>
-        <Pressable onPress={() => router.replace("/")} accessibilityRole="button" accessibilityLabel="Home" hitSlop={8} className="items-center justify-center rounded-full" style={{ width: 36, height: 36, backgroundColor: "rgba(255,255,255,0.14)" }}>
-          <Text className="font-body text-base font-bold" style={{ color: "#fff" }}>←</Text>
-        </Pressable>
-        <View style={{ flex: 1 }}>
-          <Kicker>
-            {st.day === st.days ? "Last day" : `Day ${st.day} of ${st.days}`}
-            {newToday.length ? " · new booths!" : ""}
-          </Kicker>
-          <Title size={20}>{P.name}</Title>
-        </View>
-        <Pressable
-          onPress={() => {
-            const v = !sound;
-            setSound(v);
-            void setSoundOn(v);
-          }}
-          accessibilityLabel={sound ? "Turn sound off" : "Turn sound on"}
-          className="items-center justify-center rounded-full"
-          style={{ width: 36, height: 36, backgroundColor: "rgba(255,255,255,0.14)" }}
-        >
-          <Text style={{ fontSize: 16 }}>{sound ? "🔊" : "🔈"}</Text>
-        </Pressable>
-        <View accessibilityLabel={`${points} points`} className="flex-row items-center rounded-full px-2.5" style={{ height: 36, backgroundColor: "rgba(255,255,255,0.14)", gap: 4 }}>
-          <Text style={{ fontSize: 13 }}>⭐</Text>
-          <Text className="font-body text-sm font-extrabold" style={{ color: "#fff" }}>{points}</Text>
-        </View>
-        <Pressable onPress={() => router.push("/party/card")} accessibilityLabel="Your party card" className="flex-row items-center rounded-full px-2.5" style={{ height: 36, backgroundColor: GOLD, gap: 4 }}>
-          <Text style={{ fontSize: 14 }}>🎟</Text>
-          <Text className="font-body text-sm font-extrabold" style={{ color: INK }}>
-            {filled}/9
-          </Text>
-        </Pressable>
-      </View>
-
-      <View style={{ marginHorizontal: wideMap ? 0 : -12 }}>
+    <View style={{ flex: 1, backgroundColor: NIGHT }} onTouchStart={firstTap}>
+      <View style={{ height: winH - barH, overflow: "hidden" }}>
         <ZoomIn>
           {/* Keep the plaza scene mounted while StreetWalk crossfades between squares. */}
-          <PlazaMap plaza={plaza} party={st} onBooth={openBooth} reveal me={myLook} tips={mayorTips(st, card, points, facts)} fillH={winH - insets.top - insets.bottom - 70}>
-            <View className="flex-row justify-center" style={{ gap: 8 }}>
-              {PLAZAS.map((p, i) => (
-                <Pressable key={p.name} onPress={() => i !== plaza && !walking && setWalking({ to: i, dir: i > plaza ? 1 : -1 })} className="rounded-full px-4 py-2" style={{ backgroundColor: plaza === i ? GOLD : "rgba(43,42,94,0.82)" }}>
-                  <Text className="font-body text-sm font-bold" style={{ color: plaza === i ? INK : "#fff" }}>
-                    {i === 0 ? "← " : ""}
-                    {p.name}
-                    {i === 1 ? " →" : ""}
-                  </Text>
-                </Pressable>
-              ))}
-            </View>
-          </PlazaMap>
+          <PlazaMap plaza={plaza} party={st} onBooth={openBooth} reveal me={myLook} tips={mayorTips(st, card, points, facts)} width={winW} height={winH - barH} top={insets.top} />
         </ZoomIn>
+        {/* Just the way out and your party card (2026-12-21). */}
+        <View pointerEvents="box-none" className="flex-row items-center justify-between" style={{ position: "absolute", left: 0, right: 0, top: insets.top + 4, paddingLeft: 6, paddingRight: 14 }}>
+          <Pressable onPress={() => router.replace("/")} accessibilityRole="button" accessibilityLabel="Home" className="items-center justify-center" style={{ width: 44, height: 44 }}>
+            <BackIcon />
+          </Pressable>
+          <Pressable onPress={() => router.push("/party/card")} accessibilityRole="button" accessibilityLabel={`Your party card, ${filled} of 9`} className="flex-row items-center" style={{ height: 44, gap: 7, paddingHorizontal: 6 }}>
+            <TicketIcon />
+            <Text className="font-body font-bold" style={{ color: "#FFF7EC", fontSize: 20 }}>
+              {filled}/9
+            </Text>
+          </Pressable>
+        </View>
+      </View>
+
+      {/* The two squares, under the picture. */}
+      <View className="flex-row justify-center" style={{ height: barH, backgroundColor: NIGHT }}>
+        {PLAZAS.map((p, i) => (
+          <Pressable
+            key={p.name}
+            onPress={() => i !== plaza && !walking && setWalking({ to: i, dir: i > plaza ? 1 : -1 })}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: plaza === i }}
+            className="items-center justify-center"
+            style={{ flex: 1, maxWidth: 260, height: 50 }}
+          >
+            <Text className="font-body" style={{ fontSize: 20, fontWeight: plaza === i ? "700" : "500", color: plaza === i ? GOLD : "#CFC8E6" }}>
+              {p.name}
+            </Text>
+          </Pressable>
+        ))}
       </View>
 
       {toast && (
-        <View style={{ position: "absolute", left: 18, right: 18, top: 70, backgroundColor: INK, borderRadius: 16, padding: 12 }}>
-          <Text className="text-center font-body text-sm font-bold" style={{ color: GOLD }}>
-            {toast}
-          </Text>
+        <View style={{ position: "absolute", left: 18, right: 18, top: insets.top + 56, alignItems: "center" }}>
+          <View accessibilityLiveRegion="polite" style={{ maxWidth: 420, backgroundColor: INK, borderRadius: 18, paddingHorizontal: 18, paddingVertical: 14 }}>
+            <Text className="text-center font-body font-bold" style={{ color: "#FFF7EC", fontSize: 18, lineHeight: 24 }}>
+              {toast}
+            </Text>
+          </View>
         </View>
       )}
-    </PartyScreen>
     <SceneOpen title={P.name} />
     {walking && (
       <StreetWalk

@@ -11,7 +11,7 @@ import { PhotoStrip } from "@/components/party/PhotoStrip";
 import { GluhweinGame } from "@/components/party/Gluhwein";
 import { PropArt, WearingGrape, type Outfit } from "@/components/WearingGrape";
 import { MayorGuide } from "@/components/party/MayorGuide";
-import { Body, Btn, Card, GOLD, Info, INK, Kicker, NAVY, PartyScreen, RED, SUB, usePageScroll } from "@/components/party/ui";
+import { Body, Btn, Card, GOLD, INK, Kicker, LinkBtn, NAVY, PartyScreen, RED, SUB, usePageScroll } from "@/components/party/ui";
 import { earnedDaily, stickerById, stickerDayOf } from "@/lib/book";
 import { giftsFromMe } from "@/lib/social";
 import { fetchAllEntries } from "@/lib/history";
@@ -63,27 +63,32 @@ export function GiftTree() {
     if (id) { setMine(id); setSelected(null); await reload(); }
   };
   return (
-    <BoothShell booth="gifts" line="Thank you for showing up! Hang an ornament on the tree to get your gift.">
-      {got || had ? <EarnedSticker slot="gifts" /> : (
-        <>
-          <Card>
-            <Kicker color={RED}>Choose an ornament</Kicker>
-            <Info style={{ marginTop: 6 }}>Your ornament stays on the shared tree. Tap one already hanging to see who placed it.</Info>
-            <View className="mt-3 flex-row flex-wrap" style={{ gap: 8 }}>
-              {ORNAMENTS.map(([id, icon]) => <Pressable key={id} onPress={() => setSelected(id)} className="items-center justify-center rounded-2xl" style={{ width: 58, height: 58, backgroundColor: selected === id ? "#FFF3DD" : "#fff", borderWidth: 2, borderColor: selected === id ? GOLD : "#EFE6D6" }}><Text style={{ fontSize: 28 }}>{icon}</Text></Pressable>)}
-            </View>
-            <View style={{ marginTop: 12 }}><Btn label="Hang it" onPress={() => void hang()} disabled={!selected} /></View>
-          </Card>
-          <Card>
-            <Kicker color={RED}>The community tree</Kicker>
-            <View className="mt-3 flex-row flex-wrap" style={{ gap: 8 }}>
-              {tree.map((o) => <Pressable key={o.id} onPress={() => setRevealed(revealed === o.id ? null : o.id)} className="items-center justify-center rounded-full" style={{ width: 52, height: 52, backgroundColor: mine === o.id ? "#FFF3DD" : "#EFE7F8" }}><Text style={{ fontSize: 24 }}>{ORNAMENTS.find(([id]) => id === o.ornament)?.[1] ?? "✨"}</Text>{revealed === o.id && <Text className="absolute -bottom-5 font-body text-[10px] font-bold" style={{ color: INK }}>{o.first_name}</Text>}</Pressable>)}
-            </View>
-            {!tree.length && <Body style={{ marginTop: 6, color: SUB }}>The tree is waiting for its first ornament.</Body>}
-          </Card>
-        </>
+    <BoothShell booth="gifts" line={got || had ? "Merry Christmas!" : mine ? "Your gift is ready." : "Hang an ornament to get your gift."}>
+      {got || had ? <EarnedSticker slot="gifts" /> : mine ? <Btn label="Open my gift" onPress={() => void claim("gifts")} /> : had === null ? null : (
+        <Card>
+          <View className="flex-row flex-wrap justify-center" style={{ gap: 12 }}>
+            {ORNAMENTS.map(([id, icon]) => (
+              <Pressable key={id} onPress={() => setSelected(id)} accessibilityRole="button" accessibilityLabel={id} accessibilityState={{ selected: selected === id }} className="items-center justify-center" style={{ width: 92, height: 88, borderRadius: 24, borderWidth: 4, borderColor: selected === id ? GOLD : "transparent" }}>
+                <Text style={{ fontSize: 52, lineHeight: 64 }}>{icon}</Text>
+              </Pressable>
+            ))}
+          </View>
+          <View style={{ marginTop: 20 }}><Btn label="Hang it" onPress={() => void hang()} disabled={!selected} /></View>
+        </Card>
       )}
-      {mine && !had && <Card><Kicker color={RED}>Your gift is ready</Kicker><View style={{ marginTop: 12 }}><Btn label="Open my gift 🎁" onPress={() => void claim("gifts")} /></View></Card>}
+      {!!tree.length && (
+        <Card>
+          <Kicker>On the tree</Kicker>
+          <View className="mt-2 flex-row flex-wrap justify-center" style={{ gap: 4 }}>
+            {tree.map((o) => (
+              <Pressable key={o.id} onPress={() => setRevealed(revealed === o.id ? null : o.id)} accessibilityRole="button" accessibilityLabel={`${o.first_name}'s ornament`} className="items-center" style={{ minWidth: 60, paddingVertical: 6 }}>
+                <Text style={{ fontSize: 34, lineHeight: 42 }}>{ORNAMENTS.find(([id]) => id === o.ornament)?.[1] ?? "✨"}</Text>
+                {revealed === o.id && <Text className="font-body font-bold" style={{ color: INK, fontSize: 16 }}>{o.first_name}</Text>}
+              </Pressable>
+            ))}
+          </View>
+        </Card>
+      )}
     </BoothShell>
   );
 }
@@ -104,21 +109,20 @@ export function SecretSanta() {
     await reload();
   };
   return (
-    <BoothShell booth="santa" line="Ho ho ho! Somebody wrapped something special for you.">
+    <BoothShell booth="santa" line={gifts?.length === 0 ? "No gift for you yet. Check back later!" : "Somebody left you a gift."}>
       {opened && (
         <Card style={{ alignItems: "center" }}>
-          <ArtSticker id={opened.sticker} size={110} />
-          <Text className="mt-2 font-display text-xl" style={{ color: INK }}>
+          <ArtSticker id={opened.sticker} size={150} />
+          <Text className="mt-2 text-center font-display text-[24px] font-bold" style={{ color: INK }}>
             From {opened.giver_name ?? "a friend"}
           </Text>
           {!!opened.note && <Body center style={{ marginTop: 6, fontStyle: "italic" }}>{`"${opened.note}"`}</Body>}
-          <Body center style={{ marginTop: 6, fontSize: 13, color: SUB }}>
+          <Body center style={{ marginTop: 6, color: SUB }}>
             It's in your sticker book now.
           </Body>
           <View style={{ marginTop: 10, alignSelf: "stretch" }}>
             <Btn
-              label="Say thank you 💌"
-              color={NAVY}
+              label="Say thank you"
               onPress={() => {
                 void thankSanta(opened.giver);
                 setOpened(null);
@@ -128,32 +132,21 @@ export function SecretSanta() {
         </Card>
       )}
       {got && <EarnedSticker slot="santa" />}
-      {gifts === null ? null : gifts.length === 0 ? (
-        <Card>
-          <Body>No gift for you yet. Your Secret Santa might still be wrapping it. Check back later!</Body>
-        </Card>
-      ) : (
-        gifts.map((g) => (
-          <Card key={g.giver} style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
-            <Text style={{ fontSize: 40 }}>{g.opened_at ? "🎀" : "🎁"}</Text>
-            <View style={{ flex: 1 }}>
-              <Text className="font-body text-base font-bold" style={{ color: INK }}>
-                {g.opened_at ? `From ${g.giver_name ?? "a friend"}` : "A gift for you"}
-              </Text>
-              {g.opened_at && !!g.note && (
-                <Text className="font-body text-sm" style={{ color: SUB }} numberOfLines={2}>
-                  "{g.note}"
-                </Text>
-              )}
-            </View>
-            {!g.opened_at && (
-              <Pressable onPress={() => void open(g)} className="rounded-full px-4 py-2" style={{ backgroundColor: RED }}>
-                <Text className="font-body text-sm font-bold text-white">Open</Text>
-              </Pressable>
+      {(gifts ?? [])
+        .filter((g) => g.giver !== opened?.giver)
+        .map((g) => (
+          <Card key={g.giver} style={{ alignItems: "center" }}>
+            <Text style={{ fontSize: 72, lineHeight: 88 }}>{g.opened_at ? "🎀" : "🎁"}</Text>
+            {g.opened_at ? (
+              <>
+                <Text className="text-center font-body text-[21px] font-bold" style={{ color: INK }}>From {g.giver_name ?? "a friend"}</Text>
+                {!!g.note && <Body style={{ marginTop: 4, color: SUB }}>"{g.note}"</Body>}
+              </>
+            ) : (
+              <View style={{ marginTop: 14, alignSelf: "stretch" }}><Btn label="Open your gift" onPress={() => void open(g)} /></View>
             )}
           </Card>
-        ))
-      )}
+        ))}
     </BoothShell>
   );
 }
@@ -169,8 +162,8 @@ function ForAFriend({
   done,
   extra,
   quiet,
-  bg,
   top,
+  playing,
 }: {
   booth: "soup" | "wish" | "gluhwein";
   line: string;
@@ -182,8 +175,8 @@ function ForAFriend({
   done: (name: string) => string;
   extra?: (v: string, set: (v: string) => void) => React.ReactNode;
   quiet?: boolean;
-  bg?: string;
   top?: React.ReactNode;
+  playing?: boolean;
 }) {
   const me = useMe();
   const friends = useFriendsHere(me?.id) ?? [];
@@ -211,10 +204,10 @@ function ForAFriend({
   };
   const forMe = list.filter((e) => e.target === me.id);
   return (
-    <BoothShell booth={booth} line={line} bg={bg ?? (quiet ? "#1A1830" : undefined)}>
-      {got && <EarnedSticker slot={slot} />}
+    <BoothShell booth={booth} line={line} playing={playing}>
+      {got && !playing && <EarnedSticker slot={slot} />}
       {top}
-      <Card>
+      {!playing && <Card>
         <Kicker color={RED}>{verb}</Kicker>
         <View style={{ marginTop: 10 }}>
           <FriendPicker friends={friends} value={pick} onChange={setPick} />
@@ -224,8 +217,8 @@ function ForAFriend({
           <Btn label={btn ?? verb} onPress={() => void go()} disabled={!pick} />
         </View>
         {!!msg && <Body center style={{ marginTop: 8, color: "#3F6B4C", fontWeight: "700" }}>{msg}</Body>}
-      </Card>
-      {forMe.length > 0 && (
+      </Card>}
+      {forMe.length > 0 && !playing && (
         <Card>
           <Kicker color={RED}>For you</Kicker>
           {forMe.slice(0, 8).map((e) => (
@@ -367,68 +360,67 @@ export function SoupKitchen() {
     setBusy(null);
   };
 
-  const pointsLabel = busy === "points" ? "Donating…" : pointsDonated ? "You've already donated" : "Give 50 points";
+  const refillOpen = stickerDonatedToday && !refilledToday && points !== null && points < 10;
+  const canGivePoints = !pointsDonated && points !== null && points >= 50 && (stickerDonatedToday || !owned.length);
   return (
-    <BoothShell booth="soup" line={donatedAny ? "Did you know? Boxing Day is December 26, the day after Christmas." : "Give a sticker, get 50 points to play with."}>
-      <View className="items-center rounded-3xl px-5 py-6" style={{ backgroundColor: RED }}>
-        <Text className="text-center font-body text-base font-semibold" style={{ color: "#fff" }}>Community total</Text>
-        <Text accessibilityLiveRegion="polite" className="my-1 text-center font-display text-5xl font-extrabold" style={{ color: "#fff" }}>
-          {points === null ? "—" : `$${(community / 100).toFixed(2)}`}
-        </Text>
-        <Body center style={{ color: "#fff" }}>Real money for the Varwick Warming Center, New Haven, CT</Body>
-      </View>
+    <BoothShell booth="soup" line={stickerDonatedToday ? "Thank you! Come back tomorrow to give again." : "Give a sticker, get 50 points."}>
       {got && <EarnedSticker slot="soup" />}
-      {loadError && <Card><Body style={{ color: RED }}>{donationError("schema cache")}</Body></Card>}
-      <Card>
-        <Kicker color={RED}>Give 50 points</Kicker>
-        <Info style={{ marginTop: 5 }}>You can give 50 points once. Crystal adds another $1 to the warming center.</Info>
-        <View style={{ marginTop: 12, gap: 8 }}>
-          <Btn label={pointsLabel} color={pointsDonated ? "#A7A7A7" : RED} text={pointsDonated ? "#625E59" : "#fff"} onPress={() => void givePoints()} disabled={!!busy || loadError || pointsDonated || points === null || points < 50} />
-          {!pointsDonated && points !== null && points < 50 && <Body style={{ color: SUB }}>You need {50 - points} more points. Play a game at the market to earn them.</Body>}
-        </View>
-      </Card>
-      <Card>
-        <Kicker color={RED}>Give a sticker → +50 points for you, $1 from Crystal</Kicker>
-        <Info style={{ marginTop: 6 }}>One daily sticker a day. It leaves your sticker book when you give it.</Info>
-        {stickerDonatedToday ? (
-          <Body style={{ marginTop: 8, color: SUB }}>You already donated a sticker today. Come back tomorrow to donate another.</Body>
+      {!!msg && <Body center style={{ color: msg.good ? "#3F6B4C" : RED, fontWeight: "700" }}>{msg.text}</Body>}
+      {loadError && <Body style={{ color: RED }}>{donationError("schema cache")}</Body>}
+      {!stickerDonatedToday && points !== null && (
+        owned.length ? (
+          <View>
+            <StickerPick owned={owned} picked={selected ? [selected] : []} onPick={setSelected} disabled={!!busy} />
+            <View style={{ marginTop: 18 }}><Btn label={busy === "sticker" ? "Giving…" : "Give this sticker"} onPress={() => void giveSticker()} disabled={!selected || !!busy || loadError} /></View>
+          </View>
         ) : (
-          <>
-            {!owned.length && <Body style={{ marginTop: 8, color: SUB }}>No daily stickers to donate right now. Check in to earn one.</Body>}
-            <View className="mt-3 flex-row flex-wrap" style={{ gap: 8 }}>
-              {owned.slice(0, 12).map((id) => {
-                const a = stickerById(id);
-                return <Pressable key={id} disabled={!!busy} onPress={() => setSelected(id)} className="items-center rounded-2xl px-2 py-2" style={{ width: 68, backgroundColor: selected === id ? "#EFE7F8" : "#fff", borderWidth: 2, borderColor: selected === id ? "#8E5CB8" : "#EFE6D6" }}>{a && <SvgXml xml={a.svg} width={42} height={42} />}<Text numberOfLines={1} className="mt-1 font-body text-[10px] font-bold" style={{ color: INK }}>{a?.name ?? "Sticker"}</Text></Pressable>;
-              })}
-            </View>
-            <View style={{ marginTop: 12 }}><Btn label={busy === "sticker" ? "Giving…" : "Give sticker"} onPress={() => void giveSticker()} disabled={!selected || !!busy || loadError} /></View>
-          </>
-        )}
-      </Card>
-      {stickerDonatedToday && !refilledToday && points !== null && points < 10 && (
-        <Card>
-          <Kicker color={RED}>Out of points? Give 2 stickers → +50 points</Kicker>
-          <Info style={{ marginTop: 6 }}>Only when you have fewer than 10 points, once a day. Both stickers leave your sticker book. This one is for points only, so no money is added.</Info>
-          {owned.length < 2 ? (
-            <Body style={{ marginTop: 8, color: SUB }}>You need 2 daily stickers for this. Check in to earn more.</Body>
-          ) : (
+          <Body>No daily stickers to give right now. Check in to earn one.</Body>
+        )
+      )}
+      {refillOpen && (
+        <View>
+          <Kicker>Out of points?</Kicker>
+          <Body style={{ marginTop: 4, color: SUB }}>{owned.length < 2 ? "Two daily stickers get you 50 more. Check in to earn some." : "Give 2 stickers for 50 more."}</Body>
+          {owned.length >= 2 && (
             <>
-              <Body style={{ marginTop: 8, color: SUB }}>Pick 2 stickers ({refillPicks.length}/2).</Body>
-              <View className="mt-3 flex-row flex-wrap" style={{ gap: 8 }}>
-                {owned.slice(0, 12).map((id) => {
-                  const a = stickerById(id);
-                  const on = refillPicks.includes(id);
-                  return <Pressable key={id} disabled={!!busy} onPress={() => toggleRefill(id)} className="items-center rounded-2xl px-2 py-2" style={{ width: 68, backgroundColor: on ? "#EFE7F8" : "#fff", borderWidth: 2, borderColor: on ? "#8E5CB8" : "#EFE6D6" }}>{a && <SvgXml xml={a.svg} width={42} height={42} />}<Text numberOfLines={1} className="mt-1 font-body text-[10px] font-bold" style={{ color: INK }}>{a?.name ?? "Sticker"}</Text></Pressable>;
-                })}
-              </View>
-              <View style={{ marginTop: 12 }}><Btn label={busy === "refill" ? "Giving…" : "Give 2 stickers"} onPress={() => void giveRefill()} disabled={refillPicks.length !== 2 || !!busy || loadError} /></View>
+              <View style={{ marginTop: 14 }}><StickerPick owned={owned} picked={refillPicks} onPick={toggleRefill} disabled={!!busy} /></View>
+              <View style={{ marginTop: 18 }}><Btn label={busy === "refill" ? "Giving…" : `Give 2 stickers`} onPress={() => void giveRefill()} disabled={refillPicks.length !== 2 || !!busy || loadError} /></View>
             </>
           )}
-        </Card>
+        </View>
       )}
-      {donatedAny && <Card><Kicker color={RED}>Make a customer soup bowl</Kicker><Info style={{ marginTop: 6 }}>After you give, make one soup bowl sticker each market day.</Info><View style={{ marginTop: 12 }}><Btn label={busy === "craft" ? "Making…" : crafted ? "Made ✓" : "Make 🍲"} onPress={() => void craft()} disabled={crafted || !!busy} /></View></Card>}
-      {!!msg && <Body center style={{ color: msg.good ? "#3F6B4C" : RED, fontWeight: "700" }}>{msg.text}</Body>}
+      {donatedAny && !crafted && <Btn label={busy === "craft" ? "Making…" : "Make a soup bowl sticker"} color={stickerDonatedToday && !refillOpen ? RED : "#fff"} text={stickerDonatedToday && !refillOpen ? "#fff" : INK} onPress={() => void craft()} disabled={!!busy} />}
+      <View style={{ gap: 6 }}>
+        <Body style={{ color: SUB }}>
+          <Text accessibilityLiveRegion="polite" style={{ color: INK, fontWeight: "700" }}>{points === null ? "" : dollars(community)}</Text>
+          {points === null ? " " : " raised for the Warming Center"}
+        </Body>
+        {canGivePoints && <LinkBtn label={busy === "points" ? "Giving…" : "Give 50 points for $1 more"} onPress={() => void givePoints()} disabled={!!busy || loadError} />}
+      </View>
     </BoothShell>
+  );
+}
+
+const dollars = (cents: number) => (cents % 100 ? `$${(cents / 100).toFixed(2)}` : `$${cents / 100}`);
+
+/** Your daily stickers, three across. The first three show; the rest are a tap away. */
+function StickerPick({ owned, picked, onPick, disabled }: { owned: string[]; picked: string[]; onPick: (id: string) => void; disabled: boolean }) {
+  const [all, setAll] = useState(false);
+  return (
+    <View>
+      <View className="flex-row flex-wrap justify-center" style={{ gap: 6 }}>
+        {owned.slice(0, all ? 12 : 3).map((id) => {
+          const a = stickerById(id);
+          const on = picked.includes(id);
+          return (
+            <Pressable key={id} disabled={disabled} onPress={() => onPick(id)} accessibilityRole="button" accessibilityLabel={a?.name ?? "Sticker"} accessibilityState={{ selected: on }} className="items-center justify-center" style={{ width: "31%", maxWidth: 120, aspectRatio: 1, borderRadius: 24, borderWidth: 4, borderColor: on ? GOLD : "transparent" }}>
+              {a && <SvgXml xml={a.svg} width={84} height={84} />}
+            </Pressable>
+          );
+        })}
+      </View>
+      {owned.length > 3 && !all && <LinkBtn label="More stickers ›" onPress={() => setAll(true)} />}
+    </View>
   );
 }
 
@@ -510,31 +502,25 @@ export function ChristmasWish() {
   const read = candles.find((c) => c.id === selected);
 
   return (
-    <BoothShell booth="wish" bg="#1A1830" line="Write a prayer or wish, then light a candle. Every message is anonymous.">
+    <BoothShell booth="wish" sky={["#14122A", "#1F1A3A"]} line="Write a wish. No one sees your name.">
       {got && <EarnedSticker slot="wish" />}
       <Card>
-        <Kicker color={RED}>Light a candle</Kicker>
-        <TextInput value={message} onChangeText={setMessage} maxLength={240} multiline placeholder={wishExample} placeholderTextColor="#A89A8C" className="mt-3 rounded-2xl px-3 py-3 font-body text-base" style={{ minHeight: 90, backgroundColor: "#fff", borderWidth: 1.5, borderColor: "#E2D7C4", color: INK, textAlignVertical: "top" }} />
+        <TextInput value={message} onChangeText={setMessage} maxLength={240} multiline placeholder={wishExample} placeholderTextColor="#A89A8C" className="rounded-2xl px-4 py-3 font-body text-[19px]" style={{ minHeight: 110, lineHeight: 26, backgroundColor: "#fff", borderWidth: 1.5, borderColor: "#E2D7C4", color: INK, textAlignVertical: "top" }} />
         <View style={{ marginTop: 12 }}>
           {placing ? (
             <Btn label="Cancel" onPress={() => setPlacing(false)} />
           ) : (
-            <Btn label="Place your candle 🕯" onPress={startPlacing} disabled={!message.trim()} />
+            <Btn label="Place your candle" onPress={startPlacing} disabled={!message.trim()} />
           )}
         </View>
       </Card>
       <Card>
-        <Kicker color={RED}>The candle stand</Kicker>
         {read ? (
-          <View className="mt-3 rounded-2xl px-4 py-3" style={{ backgroundColor: "#FFF3DD", borderWidth: 1.5, borderColor: GOLD }}>
-            <Text className="font-body text-sm font-bold" style={{ color: INK }}>Anonymous prayer or wish</Text>
-            <Text className="mt-1 font-body text-base italic" style={{ color: INK }}>
-              {String((read.data as { message?: string } | null)?.message ?? "A quiet wish.")}
-            </Text>
-            <Text className="mt-2 font-body text-xs" style={{ color: SUB }}>Tap the candle again to close.</Text>
-          </View>
+          <Text className="text-center font-body text-[20px] italic" style={{ color: INK, lineHeight: 28 }}>
+            "{String((read.data as { message?: string } | null)?.message ?? "A quiet wish.")}"
+          </Text>
         ) : (
-          <Body style={{ marginTop: 6 }}>{placing ? "Tap an empty cup to place your candle there." : "Tap a lit candle to read its anonymous wish."}</Body>
+          <Body style={{ color: SUB }}>{placing ? "Tap an empty cup." : "Tap a candle to read its wish."}</Body>
         )}
         <CandleStand spots={spots} placing={placing} fresh={fresh} stand={Math.min(stand, standCount - 1)} onPlace={(sp) => void place(sp)} onRead={(id) => setSelected(selected === id ? null : id)} selected={selected} />
         <StandPager stand={Math.min(stand, standCount - 1)} count={standCount} setStand={setStand} />
@@ -548,19 +534,22 @@ export function ChristmasWish() {
 
 // The recipe game comes first (2026-12-20); clinking mugs with a friend still
 // fills the card's Prost Mug slot.
-export const Gluhwein = () => (
-  <ForAFriend
-    booth="gluhwein"
-    bg="#3B2358"
-    line="I need an apprentice! Show me you can make a cup of classic German Glühwein. Throw ingredients in the pot and I will taste it."
-    top={<GluhweinGame />}
-    kind="toast"
-    slot="gluhwein"
-    verb="Clink mugs with a friend"
-    btn="Prost! 🍷"
-    done={(n) => `Prost! You raised a purple mug to ${n} 🍷`}
-  />
-);
+export function Gluhwein() {
+  const [playing, setPlaying] = useState(false);
+  return (
+    <ForAFriend
+      booth="gluhwein"
+      line="Fill the pot, and I'll taste it."
+      top={<GluhweinGame onPlaying={setPlaying} />}
+      playing={playing}
+      kind="toast"
+      slot="gluhwein"
+      verb="Clink mugs with a friend"
+      btn="Prost!"
+      done={(n) => `Prost! You raised a purple mug to ${n}.`}
+    />
+  );
+}
 
 // ─── Chocolate Fondue: build a stick, dip it, it becomes a sticker ─────────
 // (2026-12-19) Like the craft table: one stick a market day, up to 3 things
@@ -600,28 +589,15 @@ export function Fondue() {
   };
   const shown = today ?? { items: items.length ? items : (["marshmallow"] as FondueItem[]), dip };
   return (
-    <BoothShell booth="fondue" line="Oops, I fell in a little. Build a stick with up to 3 treats, then dip it in the pot!">
+    <BoothShell booth="fondue" line={today ? "Come back tomorrow for another stick." : `Pick up to ${FONDUE_MAX} treats, then a dip.`}>
       {got && <EarnedSticker slot="fondue" />}
       <Card style={{ alignItems: "center" }}>
-        <Kicker color={RED}>{today ? "Today's fondue stick" : "Your fondue stick"}</Kicker>
-        <View style={{ marginTop: 6, opacity: today || items.length ? 1 : 0.35 }}>
-          <SvgXml xml={fondueSvg(shown.items, shown.dip)} width={170} height={170} />
+        <View style={{ opacity: today || items.length ? 1 : 0.35 }}>
+          <SvgXml xml={fondueSvg(shown.items, shown.dip)} width={190} height={190} />
         </View>
-        {today ? (
-          <Body center style={{ marginTop: 4, color: SUB }}>
-            It's in your sticker book. You can make one stick a day, so come back tomorrow for another.
-          </Body>
-        ) : (
-          <Body center style={{ marginTop: 4, color: SUB }}>
-            {items.length ? `${items.length} of ${FONDUE_MAX} on the stick` : "Pick up to 3 treats for your stick."}
-          </Body>
-        )}
-      </Card>
-      {!today && (
-        <>
-          <Card>
-            <Kicker color={RED}>1. Pick up to 3 treats</Kicker>
-            <View className="mt-3 flex-row flex-wrap" style={{ gap: 8 }}>
+        {!today && (
+          <>
+            <View className="mt-3 flex-row flex-wrap justify-center" style={{ gap: 4 }}>
               {FONDUE_ITEMS.map((t) => {
                 const on = items.includes(t.k);
                 const full = !on && items.length >= FONDUE_MAX;
@@ -632,49 +608,44 @@ export function Fondue() {
                     disabled={full}
                     accessibilityRole="button"
                     accessibilityState={{ selected: on, disabled: full }}
-                    className="flex-row items-center rounded-full px-3 py-2"
-                    style={{ gap: 6, backgroundColor: on ? "#2B2A5E" : "#fff", borderWidth: 1, borderColor: "#E2D7C4", opacity: full ? 0.45 : 1 }}
+                    className="items-center"
+                    style={{ width: 106, borderRadius: 20, paddingVertical: 8, borderWidth: 4, borderColor: on ? GOLD : "transparent", opacity: full ? 0.4 : 1 }}
                   >
-                    <SvgXml xml={fondueSvg([t.k], "white").replace("rotate(-24 28 30)", "translate(0 18)")} width={22} height={22} />
-                    <Text className="font-body text-sm font-bold" style={{ color: on ? "#fff" : INK }}>
-                      {on ? `${items.indexOf(t.k) + 1}. ` : ""}
+                    <SvgXml xml={fondueSvg([t.k], "white").replace("rotate(-24 28 30)", "translate(0 18)").replace(/viewBox="[^"]*"/, 'viewBox="13 15 30 30"')} width={60} height={60} />
+                    <Text className="text-center font-body font-bold" style={{ color: INK, fontSize: 15.5 }}>
                       {t.label}
                     </Text>
                   </Pressable>
                 );
               })}
             </View>
-          </Card>
-          <Card>
-            <Kicker color={RED}>2. Pick a dip</Kicker>
-            <View className="mt-3 flex-row flex-wrap" style={{ gap: 8 }}>
+            <View className="mt-4 flex-row flex-wrap justify-center" style={{ gap: 8 }}>
               {FONDUE_DIPS.map((d) => (
                 <Pressable
                   key={d.k}
                   onPress={() => setDip(d.k)}
                   accessibilityRole="button"
                   accessibilityState={{ selected: dip === d.k }}
-                  className="flex-row items-center rounded-full px-3 py-2"
-                  style={{ gap: 6, backgroundColor: dip === d.k ? "#2B2A5E" : "#fff", borderWidth: 1, borderColor: "#E2D7C4" }}
+                  className="items-center"
+                  style={{ width: 98, paddingVertical: 6 }}
                 >
-                  <View style={{ width: 16, height: 16, borderRadius: 8, backgroundColor: d.c, borderWidth: 1.5, borderColor: INK }} />
-                  <Text className="font-body text-sm font-bold" style={{ color: dip === d.k ? "#fff" : INK }}>
+                  <View style={{ padding: 3, borderRadius: 30, borderWidth: 4, borderColor: dip === d.k ? GOLD : "transparent" }}>
+                    <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: d.c, borderWidth: 2, borderColor: INK }} />
+                  </View>
+                  <Text className="text-center font-body font-bold" style={{ color: INK, fontSize: 16 }}>
                     {d.label}
                   </Text>
                 </Pressable>
               ))}
             </View>
-            <View style={{ marginTop: 14 }}>
-              <Btn label={busy ? "Dipping…" : "Dip it! 🍫"} onPress={() => void make()} disabled={busy || !items.length} />
+            <View style={{ marginTop: 18, alignSelf: "stretch" }}>
+              <Btn label={busy ? "Dipping…" : "Dip it!"} onPress={() => void make()} disabled={busy || !items.length} />
             </View>
-          </Card>
-        </>
-      )}
-      {!!msg && <Body center style={{ color: msg.startsWith("Your") ? "#3F6B4C" : RED, fontWeight: "700" }}>{msg}</Body>}
-      <Card>
-        <Kicker color={RED}>In the pot</Kicker>
-        <Body style={{ marginTop: 6 }}>{list.length ? `${list.length} stick${list.length === 1 ? "" : "s"} dipped by you and your friends.` : "Be the first to dip!"}</Body>
+          </>
+        )}
       </Card>
+      {!!msg && <Body center style={{ color: msg.startsWith("Your") ? "#3F6B4C" : RED, fontWeight: "700" }}>{msg}</Body>}
+      {!!list.length && <Body style={{ color: SUB }}>{list.length} stick{list.length === 1 ? "" : "s"} dipped by you and your friends</Body>}
     </BoothShell>
   );
 }
@@ -834,20 +805,11 @@ export function StickerBooth() {
   const posing = phase === "posing";
 
   return (
-    <BoothShell booth="booth" line="Dress up your grape and pose for 4 photos!">
+    <BoothShell booth="booth" line={phase === "done" ? "Your sticker strip" : phase === "friends" ? `${joinNames(joining)} ${joining.length === 1 ? "is" : "are"} jumping in!` : countdown ? "Change your look before the flash." : "Dress up and pose for 4 photos."}>
       <Card>
-        <View className="flex-row items-center justify-between">
-          <Kicker color={RED}>
-            {phase === "done" ? "Your sticker strip" : phase === "friends" ? `${joinNames(joining)} ${joining.length === 1 ? "is" : "are"} jumping in!` : countdown ? `Photo ${photos.length + 1} in ${countdown}…` : `Pose for photo ${photos.length + 1} of 4`}
-          </Kicker>
-        </View>
-        <Info label="How it works" style={{ marginTop: 6 }}>
-          Tap Start. Each of the 4 photos has a 5-second countdown, so change props and face in between. Party friends jump into your strip at the end. One strip a day.
-        </Info>
-
-        <View className="mt-3 flex-row items-start justify-center" style={{ gap: 14 }}>
+        <View className="flex-row items-center justify-center" style={{ gap: 14 }}>
           {posing && (
-            <View className="items-center rounded-3xl" style={{ flex: 1, maxWidth: 240, backgroundColor: countdown ? "#2B2A5E" : "#FFF8EA", borderWidth: 2, borderColor: countdown ? GOLD : "#F0DDBB", paddingVertical: 12 }}>
+            <View className="items-center rounded-3xl" style={{ flex: 1, maxWidth: 240, backgroundColor: countdown ? "#2B2A5E" : "transparent", paddingVertical: 12 }}>
               <View className="items-center justify-center" style={{ width: 150, height: 170 }}>
                 <WearingGrape
                   color={profile?.color}
@@ -863,7 +825,7 @@ export function StickerBooth() {
                   <Text pointerEvents="none" className="font-display font-bold" style={{ position: "absolute", top: 0, right: 0, color: GOLD, fontSize: 48, lineHeight: 52 }}>{countdown}</Text>
                 )}
               </View>
-              <Text className="font-display text-lg" style={{ color: countdown ? "#FFF3DD" : INK }}>{profile?.name ?? "Your grape"}</Text>
+              <Text className="font-display text-[20px] font-bold" style={{ color: countdown ? "#FFF3DD" : INK }}>{profile?.name ?? "Your grape"}</Text>
             </View>
           )}
           <PhotoStrip frames={photos} back={back} width={posing ? 120 : 210} />
@@ -871,34 +833,33 @@ export function StickerBooth() {
 
         {posing && (
           <>
-            <Text className="mt-4 text-center font-body text-xs font-bold" style={{ color: INK }}>Props {props.length}/2</Text>
+            <Text className="mt-5 text-center font-body text-[19px] font-bold" style={{ color: INK }}>Pick 2 props</Text>
             <View className="mt-2 flex-row flex-wrap justify-center" style={{ gap: 7 }}>
               {BOOTH_PROPS.map((item) => {
                 const on = props.includes(item.id);
                 return (
-                  <Pressable key={item.id} onPress={() => chooseProp(item.id)} accessibilityLabel={item.label} className="items-center justify-center rounded-xl" style={{ width: 60, height: 60, backgroundColor: on ? "#EFE7F8" : "#fff", borderWidth: 2, borderColor: on ? "#8E5CB8" : "#EFE6D6" }}>
-                    <PropArt outfit={item.outfit[0]} size={42} />
+                  <Pressable key={item.id} onPress={() => chooseProp(item.id)} accessibilityLabel={item.label} className="items-center justify-center" style={{ width: 72, height: 72, borderRadius: 20, borderWidth: 4, borderColor: on ? GOLD : "transparent" }}>
+                    <PropArt outfit={item.outfit[0]} size={54} />
                   </Pressable>
                 );
               })}
             </View>
-            <Text className="mt-3 text-center font-body text-xs font-bold" style={{ color: INK }}>Face</Text>
+            <Text className="mt-5 text-center font-body text-[19px] font-bold" style={{ color: INK }}>Pick a face</Text>
             <View className="mt-2 flex-row flex-wrap justify-center" style={{ gap: 6 }}>
               {BOOTH_EXPRESSIONS.map((item) => (
-                <Pressable key={item.id} onPress={() => chooseExpression(item.id)} accessibilityLabel={item.label} className="items-center justify-center rounded-xl px-1" style={{ width: 62, minHeight: 58, backgroundColor: expression === item.id ? "#FFF3DD" : "#fff", borderWidth: 2, borderColor: expression === item.id ? GOLD : "#EFE6D6" }}>
-                  <WearingGrape color={profile?.color} size={28} emotionPrimary={item.primary} plutchikEmotion={expressionIntensity(item)} />
-                  <Text className="mt-1 text-center font-body text-[9px] font-bold" style={{ color: INK }}>{item.label}</Text>
+                <Pressable key={item.id} onPress={() => chooseExpression(item.id)} accessibilityLabel={item.label} className="items-center justify-center" style={{ width: 76, paddingVertical: 6, borderRadius: 20, borderWidth: 4, borderColor: expression === item.id ? GOLD : "transparent" }}>
+                  <WearingGrape color={profile?.color} size={42} emotionPrimary={item.primary} plutchikEmotion={expressionIntensity(item)} />
+                  <Text numberOfLines={1} adjustsFontSizeToFit className="mt-1 text-center font-body text-[14px] font-bold" style={{ color: INK }}>{item.label}</Text>
                 </Pressable>
               ))}
             </View>
-            <View className="mt-3 flex-row items-center justify-center" style={{ gap: 8 }}>
-              <Text className="font-body text-xs font-bold" style={{ color: INK }}>Strip</Text>
+            <View className="mt-5 flex-row items-center justify-center" style={{ gap: 14 }}>
               {BACKS.map((b) => (
-                <Pressable key={b} accessibilityLabel="Strip color" onPress={() => setBack(b)} style={{ width: 26, height: 26, borderRadius: 13, backgroundColor: b, borderWidth: back === b ? 3 : 1, borderColor: back === b ? INK : "#E2D7C4" }} />
+                <Pressable key={b} accessibilityLabel="Strip color" onPress={() => setBack(b)} style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: b, borderWidth: back === b ? 3 : 1, borderColor: back === b ? INK : "#E2D7C4" }} />
               ))}
             </View>
-            <View className="flex-row justify-center" style={{ marginTop: 14, gap: 8 }}>
-              <Btn label={!friends ? "Loading…" : countdown !== null ? `Photo ${photos.length + 1} in ${countdown}…` : "Start 📸"} onPress={() => void shoot()} disabled={!friends || countdown !== null} />
+            <View style={{ marginTop: 20 }}>
+              <Btn label={!friends ? "Loading…" : countdown !== null ? `Photo ${photos.length + 1} in ${countdown}…` : "Start"} onPress={() => void shoot()} disabled={!friends || countdown !== null} />
             </View>
           </>
         )}
@@ -907,7 +868,7 @@ export function StickerBooth() {
           <Body center style={{ marginTop: 10, fontWeight: "700" }}>{joinNames(joining)} jumped into your strip!</Body>
         )}
         {phase === "done" && got && (
-          <Body center style={{ marginTop: 10, fontWeight: "700", color: "#3F6B4C" }}>You got the Snapshot sticker! It's on your party card and in your sticker book.</Body>
+          <Body center style={{ marginTop: 10, fontWeight: "700", color: "#3F6B4C" }}>You got the Snapshot sticker!</Body>
         )}
         {saveError && (
           <View className="mt-3 items-center" style={{ gap: 8 }}>
@@ -918,13 +879,13 @@ export function StickerBooth() {
         {phase === "done" && keepLook === null && (
           <View className="mt-4" style={{ gap: 8 }}>
             <Body center>Keep your last look on your grape today?</Body>
-            <View className="flex-row justify-center" style={{ gap: 8 }}>
+            <View style={{ gap: 10 }}>
               <Btn label="Keep the look" onPress={() => { setKeepLook(true); void setMarketLook(me.id, { outfit: selectedOutfit, expressionPrimary: selectedExpression.primary, plutchikEmotion: expressionIntensity(selectedExpression) }); }} />
-              <Btn label="Just the strip" color={NAVY} onPress={() => { setKeepLook(false); void setMarketLook(me.id, null); }} />
+              <Btn label="Just the strip" color="#fff" text={INK} onPress={() => { setKeepLook(false); void setMarketLook(me.id, null); }} />
             </View>
           </View>
         )}
-        {keepLook !== null && <Body center style={{ marginTop: 10, fontSize: 12, color: SUB }}>{keepLook ? "Your look is set for today." : "Your look stays in the strip."}</Body>}
+        {keepLook !== null && <Body center style={{ marginTop: 10, color: SUB }}>{keepLook ? "Your look is set for today." : "Your look stays in the strip."}</Body>}
         <Animated.View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0, borderRadius: 26, backgroundColor: "#FFFFFF", opacity: flash }} />
       </Card>
     </BoothShell>
@@ -937,9 +898,9 @@ const CANVAS_SIZE = 292;
 type CraftPoint = { x: number; y: number };
 type CraftTab = "base" | "addons" | "draw";
 const CRAFT_TABS: { k: CraftTab; label: string; hint: string }[] = [
-  { k: "base", label: "🧸 Sticker", hint: "Pick a sticker to start." },
-  { k: "addons", label: "🎀 Add-ons", hint: "Tap an add-on, then tap the canvas." },
-  { k: "draw", label: "✏️ Draw", hint: "Opens a drawing screen." },
+  { k: "base", label: "Sticker", hint: "Pick a sticker to start." },
+  { k: "addons", label: "Extras", hint: "Tap an extra, then tap the canvas." },
+  { k: "draw", label: "Draw", hint: "Opens a drawing screen." },
 ];
 type CraftExtra = { id: string; k: string; x: number; y: number };
 const CRAFT_EXTRA_MAX = 12;
@@ -1083,13 +1044,13 @@ export function StickerCraft() {
           <Svg width={CANVAS_SIZE} height={CANVAS_SIZE} style={{ position: "absolute", left: 0, top: 0 }} pointerEvents="none">
             {strokes.map((stroke) => <Path key={stroke.id} d={pathFor(stroke.points)} stroke={stroke.color} strokeWidth={stroke.width} strokeLinecap="round" strokeLinejoin="round" fill="none" />)}
           </Svg>
-          {!base && !strokes.length && !extras.length && <Text pointerEvents="none" className="font-body text-sm font-semibold" style={{ color: "#9B8B75" }}>{tab === "draw" ? "Draw here" : "Pick a sticker below"}</Text>}
+          {!base && !strokes.length && !extras.length && <Text pointerEvents="none" className="font-body text-[18px]" style={{ color: "#7A6B55" }}>{tab === "draw" ? "Draw here" : "Pick a sticker below"}</Text>}
         </View>
   );
   const undoRow = (
           <View className="mt-3 flex-row items-center justify-center" style={{ gap: 8 }}>
-            <Pressable accessibilityLabel="Undo" onPress={undo} disabled={!history.length} className="items-center justify-center rounded-lg px-3" style={{ height: 32, backgroundColor: "#fff", borderWidth: 2, borderColor: "#EFE6D6", opacity: history.length ? 1 : 0.4 }}><Text className="font-body text-xs font-bold" style={{ color: INK }}>↶ Undo</Text></Pressable>
-            <Pressable onPress={() => { if (strokes.length || selectedBase || extras.length) { remember(); setStrokes([]); setExtras([]); setSelectedBase(null); } }} className="items-center justify-center rounded-lg px-3" style={{ height: 32, backgroundColor: "#fff", borderWidth: 2, borderColor: "#EFE6D6" }}><Text className="font-body text-xs font-bold" style={{ color: INK }}>Clear</Text></Pressable>
+            <Pressable accessibilityLabel="Undo" onPress={undo} disabled={!history.length} className="items-center justify-center px-4" style={{ height: 44, opacity: history.length ? 1 : 0.4 }}><Text className="font-body text-[18px] font-bold" style={{ color: INK }}>Undo</Text></Pressable>
+            <Pressable onPress={() => { if (strokes.length || selectedBase || extras.length) { remember(); setStrokes([]); setExtras([]); setSelectedBase(null); } }} className="items-center justify-center px-4" style={{ height: 44 }}><Text className="font-body text-[18px] font-bold" style={{ color: INK }}>Clear</Text></Pressable>
           </View>
   );
 
@@ -1097,51 +1058,48 @@ export function StickerCraft() {
   // phones the page kept moving under the pen even with the scroll lock.
   if (tab === "draw" && !made) {
     return (
-      <PartyScreen backLabel="✓ Done" back={() => setTab("base")} scroll={false} bg={NAVY}>
+      <PartyScreen backLabel="Done" back={() => setTab("base")} scroll={false} bg={NAVY}>
         <Card style={{ alignItems: "center" }}>
-          <Kicker color={RED}>✏️ Draw on your sticker</Kicker>
           {canvas}
           {undoRow}
           <View className="mt-3 flex-row flex-wrap items-center justify-center" style={{ gap: 8 }}>
-            {CRAFT_PENS.map((color) => <Pressable key={color} accessibilityLabel={`Use ${color} pen`} onPress={() => { setPen(color); setTool("pen"); }} style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: color, borderWidth: tool === "pen" && pen === color ? 3 : 1, borderColor: tool === "pen" && pen === color ? INK : "#EFE6D6" }} />)}
-            <Pressable accessibilityLabel="Eraser" onPress={() => setTool("eraser")} className="items-center justify-center rounded-lg px-2" style={{ height: 32, backgroundColor: tool === "eraser" ? "#FFF3DD" : "#fff", borderWidth: 2, borderColor: tool === "eraser" ? GOLD : "#EFE6D6" }}><Text className="font-body text-xs font-bold" style={{ color: INK }}>⌫ Eraser</Text></Pressable>
+            {CRAFT_PENS.map((color) => <Pressable key={color} accessibilityLabel={`Use ${color} pen`} onPress={() => { setPen(color); setTool("pen"); }} style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: color, borderWidth: tool === "pen" && pen === color ? 3 : 1, borderColor: tool === "pen" && pen === color ? INK : "#EFE6D6" }} />)}
+            <Pressable accessibilityLabel="Eraser" onPress={() => setTool("eraser")} className="items-center justify-center px-3" style={{ height: 44 }}><Text className="font-body text-[18px] font-bold" style={{ color: tool === "eraser" ? RED : INK }}>Eraser</Text></Pressable>
           </View>
-          <View className="mt-4 self-stretch"><Btn label="✓ Done drawing" onPress={() => setTab("base")} /></View>
+          <View className="mt-4 self-stretch"><Btn label="Done drawing" onPress={() => setTab("base")} /></View>
         </Card>
       </PartyScreen>
     );
   }
 
   return (
-    <BoothShell booth="craft" line="Pick a sticker, add cute extras, and draw on it!">
+    <BoothShell booth="craft" line={made ? "Come back tomorrow for another." : "Make your own sticker. One a day."}>
       <Card style={{ alignItems: "center" }}>
-        <Kicker color={RED}>{made ? "Today's sticker is already earned" : "Your blank canvas"}</Kicker>
-        {canvas}
+        {(!made || !!base || strokes.length + extras.length > 0) && canvas}
         {!made && <>
           {undoRow}
           {/* One tool tray at a time, so the canvas stays in view (2026-12-20). */}
-          <View className="mt-4 flex-row self-stretch rounded-2xl p-1" style={{ backgroundColor: "#F3ECDF", gap: 4 }}>
-            {CRAFT_TABS.map((t) => <Pressable key={t.k} onPress={() => pickTab(t.k)} className="flex-1 items-center rounded-xl py-2" style={{ backgroundColor: tab === t.k ? "#fff" : "transparent", borderWidth: tab === t.k ? 2 : 0, borderColor: GOLD }}>
-              <Text className="font-body text-[13px] font-extrabold" style={{ color: INK }}>{t.label}</Text>
+          <View className="mt-3 flex-row justify-center self-stretch" style={{ gap: 8 }}>
+            {CRAFT_TABS.map((t) => <Pressable key={t.k} onPress={() => pickTab(t.k)} accessibilityRole="tab" accessibilityState={{ selected: tab === t.k }} className="items-center px-3 py-2.5">
+              <Text className="font-body text-[19px]" style={{ fontWeight: tab === t.k ? "700" : "500", color: tab === t.k ? RED : SUB }}>{t.label}</Text>
             </Pressable>)}
           </View>
-          <Text className="mt-2 text-center font-body text-xs" style={{ color: SUB }}>{CRAFT_TABS.find((t) => t.k === tab)?.hint}</Text>
+          <Text className="mt-1 text-center font-body text-[17px]" style={{ color: SUB }}>{CRAFT_TABS.find((t) => t.k === tab)?.hint}</Text>
           {tab === "base" && <View className="mt-2 flex-row flex-wrap justify-center" style={{ gap: 8 }}>
-            {CRAFT_BASES.map((item) => <Pressable key={item.id} accessibilityLabel={item.label} onPress={() => { if (item.id !== selectedBase) { remember(); setSelectedBase(item.id); } }} className="items-center justify-center rounded-xl px-1" style={{ width: 68, minHeight: 68, backgroundColor: selectedBase === item.id ? "#FFF3DD" : "#fff", borderWidth: 2, borderColor: selectedBase === item.id ? GOLD : "#EFE6D6" }}>
-              <SvgXml xml={item.svg} width={46} height={46} />
-              <Text className="mt-1 text-center font-body text-[9px] font-bold" style={{ color: INK }} numberOfLines={2}>{item.label}</Text>
+            {CRAFT_BASES.map((item) => <Pressable key={item.id} accessibilityLabel={item.label} onPress={() => { if (item.id !== selectedBase) { remember(); setSelectedBase(item.id); } }} className="items-center justify-center" style={{ width: 78, height: 78, borderRadius: 20, borderWidth: 4, borderColor: selectedBase === item.id ? GOLD : "transparent" }}>
+              <SvgXml xml={item.svg} width={62} height={62} />
             </Pressable>)}
           </View>}
           {tab === "addons" && <View className="mt-2 flex-row flex-wrap justify-center" style={{ gap: 6 }}>
             {CRAFT_ACCESSORIES.map((a) => {
               const on = stamp === a.id;
-              return <Pressable key={a.id} accessibilityLabel={a.label} onPress={() => { setStamp(a.id); setTool("stamp"); }} className="items-center justify-center rounded-xl" style={{ width: 50, height: 50, backgroundColor: on ? "#FFF3DD" : "#fff", borderWidth: 2, borderColor: on ? GOLD : "#EFE6D6" }}>
-                <SvgXml xml={a.svg} width={34} height={34} />
+              return <Pressable key={a.id} accessibilityLabel={a.label} onPress={() => { setStamp(a.id); setTool("stamp"); }} className="items-center justify-center" style={{ width: 62, height: 62, borderRadius: 18, borderWidth: 4, borderColor: on ? GOLD : "transparent" }}>
+                <SvgXml xml={a.svg} width={46} height={46} />
               </Pressable>;
             })}
           </View>}
-          {tab === "addons" && extras.length >= CRAFT_EXTRA_MAX && <Text className="mt-1 font-body text-[11px]" style={{ color: SUB }}>That's the most add-ons for one sticker.</Text>}
-          <View className="mt-4 self-stretch"><Btn label={saving ? "Saving your sticker…" : "Save sticker craft ✨"} onPress={() => void make()} disabled={saving} /></View>
+          {tab === "addons" && extras.length >= CRAFT_EXTRA_MAX && <Text className="mt-1 text-center font-body text-[16px]" style={{ color: SUB }}>That's the most extras for one sticker.</Text>}
+          <View className="mt-4 self-stretch"><Btn label={saving ? "Saving your sticker…" : "Save my sticker"} onPress={() => void make()} disabled={saving} /></View>
         </>}
         {message && <Body center style={{ marginTop: 12, color: made ? "#3F6B4C" : RED }}>{message}</Body>}
       </Card>
@@ -1170,35 +1128,28 @@ export function CocoaCabin() {
     } else setMsg(r.includes("enough") ? "Not enough points yet. Play a game!" : r.includes("already") ? "You already have that sticker." : r.includes("unknown item") ? "That price has changed. Pull down to refresh and try again." : "That didn't work. Try again.");
   };
   return (
-    <BoothShell booth="cabin" line="Mmm, cocoa! Trade your game points for stickers here.">
-      <Card>
-        <View className="flex-row items-center justify-between">
-          <Kicker color={RED}>Your points</Kicker>
-          <Text className="font-display text-2xl" style={{ color: INK }}>
-            ⭐ {pts ?? "…"}
-          </Text>
-        </View>
-        {!!msg && <Body style={{ marginTop: 6, fontWeight: "700" }}>{msg}</Body>}
-      </Card>
-      <View className="flex-row flex-wrap" style={{ gap: 10 }}>
+    <BoothShell booth="cabin" line={pts === null ? " " : `You have ${pts} points to trade.`}>
+      {!!msg && <Body style={{ fontWeight: "700" }}>{msg}</Body>}
+      <View className="flex-row flex-wrap justify-center" style={{ rowGap: 26 }}>
         {COCOA_SHOP.map(({ item, cost }) => {
           const a = PARTY_STICKER[`cabin-${item}`];
           const have = owned.has(item);
           const can = (pts ?? 0) >= cost;
           return (
-            <View key={item} style={{ width: "47%", backgroundColor: "#FFF9EE", borderRadius: 20, padding: 12, alignItems: "center" }}>
-              {a && <SvgXml xml={a.svg} width={64} height={64} />}
-              <Text className="mt-1 font-body text-sm font-bold" style={{ color: INK }}>
+            <View key={item} className="items-center" style={{ width: "50%", paddingHorizontal: 8 }}>
+              {a && <SvgXml xml={a.svg} width={104} height={104} />}
+              <Text className="mt-1 text-center font-body text-[18px] font-bold" style={{ color: INK }}>
                 {a?.name}
               </Text>
-              <Text className="font-body text-xs font-bold" style={{ color: SUB }}>
-                {cost} points
-              </Text>
-              <Pressable disabled={have || !can} onPress={() => void buy(item, cost)} className="mt-2 rounded-full px-4 py-2" style={{ backgroundColor: have ? "#E5F0E6" : can ? RED : "#E2D7C4" }}>
-                <Text className="font-body text-xs font-bold" style={{ color: have ? "#3F6B4C" : can ? "#fff" : SUB }}>
-                  {have ? "Yours ✓" : "Trade"}
-                </Text>
-              </Pressable>
+              {have ? (
+                <Text className="font-body text-[18px] font-bold" style={{ color: "#3F6B4C", lineHeight: 46 }}>Yours</Text>
+              ) : (
+                <Pressable disabled={!can} onPress={() => void buy(item, cost)} accessibilityRole="button" accessibilityLabel={`Trade ${cost} points for ${a?.name}`} className="mt-1.5 items-center justify-center" style={{ height: 46, alignSelf: "stretch", borderRadius: 16, backgroundColor: can ? RED : "transparent" }}>
+                  <Text className="font-body text-[18px] font-bold" style={{ color: can ? "#fff" : SUB }}>
+                    {cost} points
+                  </Text>
+                </Pressable>
+              )}
             </View>
           );
         })}
@@ -1230,33 +1181,13 @@ export function CommunityCenter() {
       />
     );
   return (
-    <BoothShell booth="center" line={n === null ? "Ahoj! Welcome back!" : n >= 9 ? "You filled your card! Come get your prize." : `You've filled ${n} of 9. Keep going, friend!`}>
+    <BoothShell booth="center" line={n === null ? "Ahoj! Welcome back!" : n >= 9 ? "You filled your card! Come get your prize." : n ? `You've filled ${n} of 9 on your card.` : "Start at the Soup Kitchen for your first 50 points."}>
       {/* Start here (2026-12-19): games cost 10 points, and the Soup Kitchen gives the first 50. */}
-      <Card style={{ borderWidth: 3, borderColor: GOLD }}>
-        <Kicker color={RED}>Start here</Kicker>
-        <Body style={{ marginTop: 6 }}>Games cost 10 points. Give a sticker at the Soup Kitchen to get 50.</Body>
-        <Info style={{ marginTop: 6 }}>Crystal gives $1 of real money to the Varwick Warming Center in New Haven, CT for each sticker. You can give one every day.</Info>
-        <View style={{ marginTop: 10 }}>
-          <Btn label="Go to the Soup Kitchen 🍲" onPress={() => router.push("/party/b/soup")} />
-        </View>
-      </Card>
-      <Btn label="🎟 Your party card" color={GOLD} text={INK} onPress={() => router.push("/party/card")} />
-      <Btn label="Mayor Vienka's guide" color="#fff" text={INK} onPress={() => setGuide(true)} />
-      <Card>
-        <Info label="How the party works" color={RED}>
-        {[
-          "Check in each day to walk in.",
-          "Every booth has a sticker for your party card. Fill all 9 for the prize.",
-          "Games cost 10 points to play and earn more. Give a sticker at the Soup Kitchen for 50 points.",
-          "Trade points for stickers at the Cocoa Cabin.",
-          "Party score: 1 per sticker, plus 10, 6 or 3 for 1st, 2nd or 3rd in a game.",
-        ].map((t) => (
-          <Body key={t} style={{ marginTop: 6 }}>
-            • {t}
-          </Body>
-        ))}
-        </Info>
-      </Card>
+      <View style={{ gap: 12 }}>
+        <Btn label="Go to the Soup Kitchen" onPress={() => router.push("/party/b/soup")} />
+        <LinkBtn label="Your party card ›" onPress={() => router.push("/party/card")} />
+        <LinkBtn label="Mayor Vienka's guide ›" onPress={() => setGuide(true)} />
+      </View>
     </BoothShell>
   );
 }

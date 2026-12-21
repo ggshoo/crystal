@@ -157,3 +157,15 @@ Points are a shared market currency, not a separate jackpot for each game. New g
 - Share a link (`lib/share.ts`): the phone opens the share sheet (Messages, Mail, any app); the web uses the browser's share sheet when there is one and copies the text otherwise. The link is the friend invite link (`/invite/<id>`); after they become friends, that page offers "See the party invitation" while a party is on. The Friends page has a Share button too.
 - Remind: on Invite friends, a friend you already invited shows "Invited · remind". Sending again calls `party_remind`, once a day per friend. Each new invite or reminder sends that friend one email ("Ana wants you at the party"), tracked by `party_invites.emailed_at`.
 - Short on friends: the invitation shows "One more friend and you're in", the home card says the same (also during the party), and emails go out on Dec 21, 23, 26 and 27.
+
+## Cleaner party screens (2026-12-21, sdk58)
+Becky asked for less wording, no pills, bigger type and more of the screen used. This section wins where older ones above disagree (the elf trio, the market sign, the host's bubble, the points pill, the lawn).
+- **Squares** (`components/party/PlazaMap.tsx`, art and booth positions in `lib/partyScene.ts`): the picture fills the screen. On top there is only a back arrow and the party card ticket ("2/9"). Market Square and Village Green are two words in a bar under the picture. Booth names are plain text with short names (`BOOTH_SHORT` in `lib/party.ts`); a closed booth is faded and just says its day.
+- **Market Square** is the Vrijthof in Maastricht: gabled houses, the basilica, the red tower, big round cobbles, bunting, parasol tables. **Village Green** is snowy, under Fort Sint Pieter with a grape flag, Christmas trees, a snowman and a white fence.
+- Everything is drawn in units where a phone is 390 wide. Short phones and wide web screens show more square on the sides.
+- **Elvis elves** (`components/party/ElfBand.tsx`): on a small stage, top left on the ground. One on day 1, two on day 2, three on day 3. They bop while music plays and stand still when it's off. **Tap the band to turn the music off or on**; that replaced the speaker button.
+- **Booths and the invitation** share one frame (`components/party/Sheet.tsx`): the picture on the night sky, then a cream sheet with a title, one line and one main button. How to play, points rules and small print are behind the (i). `BoothShell` takes `playing`: during a game the picture and title go away so the game gets the screen.
+- Play buttons say the price ("Play for 10 points"). Your points sit under them, and also on the party card page. Your best and the top player show as two lines; "All scores" opens the full list.
+- Soup Kitchen: "Give 50 points for $1 more" shows once you've given today's sticker, or if you have none to give.
+- The rink is drawn taller on tall phones, but the game underneath is the same, so scores stay fair.
+- The "?" feedback button is hidden on the squares and in the booths, where it covered buttons.

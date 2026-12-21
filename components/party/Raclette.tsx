@@ -1,14 +1,13 @@
 import { useEffect, useRef, useState } from "react";
-import { Animated, Easing, Platform, Pressable, Text, View } from "react-native";
+import { Animated, Easing, Platform, Pressable, Text, useWindowDimensions, View } from "react-native";
 import Svg, { Circle, Ellipse, G, Path, Rect } from "react-native-svg";
 
 import { BoothShell, EarnedSticker, useEarn } from "@/components/party/BoothShell";
-import { Leaderboard, ResultCard } from "@/components/party/Games";
-import { PlayFee, usePoints } from "@/components/party/PlayFee";
-import { Body, Btn, Card, INK, Kicker, RED, SUB } from "@/components/party/ui";
+import { AllScores, BestRows, ResultCard, useBoard } from "@/components/party/Games";
+import { PlayFee, playLabel, usePoints } from "@/components/party/PlayFee";
+import { Btn, Card, INK, RED, SUB } from "@/components/party/ui";
 import { WearingGrape } from "@/components/WearingGrape";
 import { type Grape, myGrape } from "@/lib/grape";
-import { PARTY_ECONOMY } from "@/lib/partyEconomy";
 import { startGame, submitScore } from "@/lib/party";
 import { useAuthStore } from "@/store/useAuthStore";
 
@@ -75,8 +74,6 @@ const GRID: Station[][] = [
   // The plate shows only at the top now (2026-12-19), so the hatch takes two cells.
   ["bin", "serve", "serve"],
 ];
-const PER = PARTY_ECONOMY.raclettePerOrder;
-const CAP = PARTY_ECONOMY.racletteRunCap;
 const STICKER_ORDERS = 10;
 const LIFE: Record<Dish, number> = { potatoes: 22000, baguette: 22000, flamm: 32000 };
 const SPAWN_MS = 6500;
@@ -104,7 +101,8 @@ export function Raclette() {
   const [over, setOver] = useState<{ n: number; wrong: number; missed: number; pts: number | null } | null>(null);
   const [key, setKey] = useState(0);
   const [melted, setMelted] = useState(true);
-  const [W, setW] = useState(300);
+  const [W, setW] = useState(Math.min(useWindowDimensions().width, 560) - 28);
+  const board = useBoard("cheese", "", key);
   // Where your grape stands (row, column). Arrow keys move it on the web (2026-12-19).
   const [at, setAt] = useState({ r: 2, c: 1 });
   const melt = useRef(new Animated.Value(1)).current;
@@ -329,31 +327,17 @@ export function Raclette() {
   const hatch = spot(2, 2);
 
   return (
-    <BoothShell booth="cheese" line="Welcome to Raclette Rush! You're the chef for one minute.">
-      {got && <EarnedSticker slot="cheese" />}
-      <Card style={{ padding: 12 }}>
+    <BoothShell booth="cheese" line={`Serve ${STICKER_ORDERS} orders for the sticker.`} playing={playing}>
+      {playing && <Card>
         <View className="flex-row items-center justify-between" style={{ paddingHorizontal: 4 }}>
-          <View>
-            <Text className="font-display text-lg" style={{ color: RED }}>
-              Raclette Rush
-            </Text>
-            <Animated.Text
-              className="font-body text-base font-extrabold"
-              style={{ color: flash.interpolate({ inputRange: [0, 1], outputRange: [INK, RED] }) as unknown as string }}
-            >
-              🧀 {Math.max(0, served - wrong)} served  ·  ⭐ {Math.min(CAP, Math.max(0, served - wrong) * PER)}
-            </Animated.Text>
-            <Text className="font-body text-xs font-bold" style={{ color: SUB }}>
-              {served >= STICKER_ORDERS + wrong ? "Sticker unlocked!" : `${STICKER_ORDERS} for the sticker`}
-              {wrong ? `  ·  ✗ ${wrong} wrong` : ""}
-              {missed ? `  ·  ${missed} missed` : ""}
-            </Text>
-          </View>
-          <View className="rounded-full px-3 py-1" style={{ backgroundColor: playing && left <= 10 ? RED : INK }}>
-            <Text className="font-body text-base font-extrabold" style={{ color: "#FFF7EC" }}>
-              {mm}:{ss}
-            </Text>
-          </View>
+          <Animated.Text
+            style={{ fontFamily: "Roboto", fontWeight: "700", fontSize: 24, color: flash.interpolate({ inputRange: [0, 1], outputRange: [INK, RED] }) as unknown as string }}
+          >
+            {Math.max(0, served - wrong)} served
+          </Animated.Text>
+          <Text className="font-body font-bold" style={{ fontSize: 24, color: left <= 10 ? RED : INK }}>
+            {mm}:{ss}
+          </Text>
         </View>
 
         {/* Your plate, big and at the top (2026-12-19). It's the only plate on
@@ -369,13 +353,10 @@ export function Raclette() {
             </View>
           </View>
           <View style={{ flex: 1 }}>
-            <Text className="font-body text-xs font-extrabold" style={{ color: RED, letterSpacing: 1 }}>
-              YOUR PLATE
+            <Text className="font-body text-[17px] font-bold" style={{ color: INK }}>
+              {plate.length ? plate.map((p) => `${PART[p].icon} ${PART[p].label}`).join("  ") : "Your plate"}
             </Text>
-            <Text className="font-body text-sm font-extrabold" style={{ color: INK }}>
-              {plate.length ? plate.map((p) => `${PART[p].icon} ${PART[p].label}`).join("  ") : "Empty"}
-            </Text>
-            <Text className="mt-0.5 font-body text-xs font-bold" style={{ color: ready ? "#3F6B4C" : plate.includes("raw") ? RED : SUB }}>
+            <Text className="mt-0.5 font-body text-[15px]" style={{ color: ready ? "#3F6B4C" : plate.includes("raw") ? RED : SUB }}>
               {ready
                 ? `${DISH[plateDish()!].name}. Ready! Serve it at the hatch.`
                 : !plate.length
@@ -391,11 +372,7 @@ export function Raclette() {
 
         {/* The order rail. */}
         <View className="mt-2 flex-row" style={{ gap: 6, minHeight: 92, paddingHorizontal: 2 }}>
-          {playing ? (
-            tickets.map((k) => <TicketCard key={k.id} t={k} now={now} width={(W - 18) / 4} />)
-          ) : (
-            <Body style={{ color: SUB, alignSelf: "center", flex: 1, textAlign: "center" }}>Orders slide in here. Fill them before their timer runs out.</Body>
-          )}
+          {tickets.map((k) => <TicketCard key={k.id} t={k} now={now} width={(W - 18) / 4} />)}
         </View>
 
         {/* The kitchen floor. */}
@@ -446,8 +423,9 @@ export function Raclette() {
             />
             <Animated.Text
               pointerEvents="none"
-              className="font-display"
               style={{
+                fontFamily: "Roboto",
+                fontWeight: "700",
                 position: "absolute",
                 left: hatch.x - 30,
                 top: hatch.y - cell * 0.6,
@@ -462,41 +440,29 @@ export function Raclette() {
           </View>
         </View>
 
-        <Text className="mt-2 min-h-[20px] text-center font-body text-sm font-extrabold" style={{ color: note ? (note.good ? "#3F6B4C" : RED) : SUB }}>
-          {note?.text ?? (playing ? (ready ? "Ready! Tap the hatch to serve." : Platform.OS === "web" ? "Tap a station, or use the arrow keys and Space." : "Tap a station to work it.") : Platform.OS === "web" ? "Base first, cheese last. Arrows walk, Space works." : "Base first, cheese last.")}
+        <Text className="mt-2 min-h-[24px] text-center font-body text-[17px] font-bold" style={{ color: note ? (note.good ? "#3F6B4C" : RED) : SUB }}>
+          {note?.text ?? (ready ? "Tap the hatch to serve." : "Base first, cheese last.")}
         </Text>
+      </Card>}
 
-        {!playing && (
-          <View style={{ marginTop: 10 }}>
-            {!over && <Btn label="Play" onPress={() => void start()} />}
+      {!playing && (
+        <>
+          {got && <EarnedSticker slot="cheese" />}
+          {over && (
+            <ResultCard
+              title={`${Math.max(0, over.n - over.wrong)} orders served`}
+              sub={[over.wrong ? `${over.wrong} wrong` : "", over.missed ? `${over.missed} ran out of time` : ""].filter(Boolean).join(", ") || undefined}
+              pointsEarned={over.pts}
+            />
+          )}
+          <BestRows rows={board} unit={(n) => `${n} orders`} top="Top chef" />
+          <View>
+            <Btn label={playLabel(!!over)} onPress={() => void start()} />
             <PlayFee points={points} />
+            <AllScores rows={board} unit={(n) => `${n} orders`} />
           </View>
-        )}
-      </Card>
-
-      {!playing && !over && (
-        <Card>
-          <Kicker color={RED}>The menu</Kicker>
-          {(Object.keys(DISH) as Dish[]).map((d) => (
-            <Body key={d} style={{ marginTop: 8 }}>
-              <Text style={{ fontWeight: "800" }}>{DISH[d].name}</Text>: {DISH[d].parts.map((p) => PART[p].label.toLowerCase()).join(", ")}
-            </Body>
-          ))}
-        </Card>
+        </>
       )}
-
-      {over && (
-        <ResultCard
-          title={`🧀 ${Math.max(0, over.n - over.wrong)} orders served`}
-          sub={[
-            `${over.n} served${over.wrong ? `, ${over.wrong} wrong (−${over.wrong})` : ""}${over.missed ? `, ${over.missed} ran out of time` : ""}.`,
-            over.n - over.wrong >= STICKER_ORDERS ? "That's 10 orders: the raclette sticker is yours!" : `Serve ${STICKER_ORDERS} orders in one run for the sticker.`,
-          ].join(" ")}
-          pointsEarned={over.pts}
-          onAgain={() => void start()}
-        />
-      )}
-      <Leaderboard game="cheese" unit={(n) => `${n} orders`} refreshKey={key} />
     </BoothShell>
   );
 }
@@ -527,12 +493,12 @@ function TicketCard({ t, now, width }: { t: Ticket; now: number; width: number }
       </View>
       {/* "Flammkuchen" was cut off on phones (2026-12-20): smaller type on
           narrow tickets, and it shrinks to fit on iOS and Android. */}
-      <Text className="mt-1 text-center font-body font-extrabold" style={{ color: INK, fontSize: width < 90 ? 9 : 10 }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
+      <Text className="mt-1 text-center font-body font-extrabold" style={{ color: INK, fontSize: width < 90 ? 12 : 15, letterSpacing: width < 90 ? -0.3 : 0 }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
         {SHORT[t.dish]}
       </Text>
       <View className="mt-0.5 flex-row flex-wrap justify-center">
         {DISH[t.dish].parts.map((p) => (
-          <Text key={p} style={{ fontSize: 15 }}>
+          <Text key={p} style={{ fontSize: 17 }}>
             {PART[p].icon}
           </Text>
         ))}
@@ -611,7 +577,7 @@ function StationTile({
           <Text style={{ fontSize: size * 0.36, ...(s === "serve" ? { position: "absolute", left: size * 0.22, top: size * 0.2 } : {}) }}>{s === "serve" ? "🛎️" : s === "bin" ? "🗑️" : PART[s as Part].icon}</Text>
         )}
         <View style={{ position: "absolute", bottom: 4, ...(s === "serve" ? { left: size * 0.18 } : {}), borderRadius: 6, backgroundColor: "rgba(255,247,236,0.92)", paddingHorizontal: 6, paddingVertical: 1 }}>
-          <Text className="font-body text-[10px] font-extrabold" style={{ color: INK }}>
+          <Text className="font-body text-[13px] font-bold" style={{ color: INK }}>
             {label}
           </Text>
         </View>

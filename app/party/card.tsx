@@ -6,7 +6,7 @@ import { stickerById } from "@/lib/book";
 import { SvgXml } from "react-native-svg";
 
 import { Body, Btn, Card, GOLD, Info, INK, Kicker, Loading, PartyScreen, RED, SUB, Title } from "@/components/party/ui";
-import { BOOTH_NAME, boothOpen, CARD_SLOTS, loadParty, myCard, myPartyStickers, type PartyState, PRIZE_NAME, SLOT_STICKER } from "@/lib/party";
+import { BOOTH_NAME, boothOpen, CARD_SLOTS, loadParty, myCard, myPartyStickers, myPoints, type PartyState, PRIZE_NAME, SLOT_STICKER } from "@/lib/party";
 import { PARTY_STICKER } from "@/lib/partyArt";
 import { type ActivityDay, myActivity } from "@/lib/partyActivity";
 import { useAuthStore } from "@/store/useAuthStore";
@@ -15,6 +15,11 @@ import { useAuthStore } from "@/store/useAuthStore";
 export default function CardScreen() {
   const router = useRouter();
   const [card, setCard] = useState<Set<string> | null>(null);
+  // The squares no longer show your points, so they live here (2026-12-21).
+  const [points, setPoints] = useState<number | null>(null);
+  useEffect(() => {
+    void myPoints().then(setPoints).catch(() => {});
+  }, []);
   const [st, setSt] = useState<PartyState | null>(null);
   const [bag, setBag] = useState<string[]>([]);
   const [days, setDays] = useState<ActivityDay[] | null>(null);
@@ -38,6 +43,7 @@ export default function CardScreen() {
     <PartyScreen backLabel="← Back">
       <Kicker>Your party card</Kicker>
       <Title>{n} of 9</Title>
+      {points !== null && <Body color="#E8DDF5" style={{ marginTop: 2 }}>You have {points} points</Body>}
 
       <Pressable onPress={() => router.push("/party/prize")} className="mt-3 flex-row items-center rounded-3xl px-4 py-3" style={{ backgroundColor: "#4A3F78", gap: 12 }}>
         <SvgXml xml={PARTY_STICKER.prize.svg} width={58} height={70} style={{ opacity: prize ? 1 : 0.55 }} />

@@ -226,7 +226,8 @@ export default function RootLayout() {
       </View>
       {/* Phone app: tabs along the bottom of the four main screens. */}
       {Platform.OS !== "web" && signedIn && TAB_ROUTES.includes(pathname) && <TabBar />}
-      {signedIn && <FeedbackButton aboveTabBar={Platform.OS !== "web" && TAB_ROUTES.includes(pathname)} />}
+      {/* Not on the party squares or in the booths: it sat on their buttons (2026-12-21). */}
+      {signedIn && pathname !== "/party" && !pathname.startsWith("/party/b/") && <FeedbackButton aboveTabBar={Platform.OS !== "web" && TAB_ROUTES.includes(pathname)} />}
       {/* Cover whatever screen mounted first while a signed-out visitor is
           being sent to /sign-in. The Stack must stay mounted for that. */}
       {!signedIn && !onAuthScreen && (

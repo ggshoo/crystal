@@ -1,6 +1,6 @@
 import type React from "react";
 import { useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Pressable, Text, useWindowDimensions, View } from "react-native";
 import { SvgXml } from "react-native-svg";
 
 import { PlazaMap } from "@/components/party/PlazaMap";
@@ -15,6 +15,7 @@ const CARD_ICON = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 56 56"><
 export function MayorGuide({ at, setAt, onDone, day, replay, party }: { at: number; setAt: (n: number) => void; onDone: () => void; day: number; replay?: boolean; party?: PartyState | null }) {
   const [peek, setPeek] = useState(false);
   const [plaza, setPlaza] = useState(0);
+  const mapW = Math.min(useWindowDimensions().width, 560) - 72;
   const B = ({ children }: { children: React.ReactNode }) => <Text style={{ fontWeight: "800", color: "#2A1E30" }}>{children}</Text>;
   const steps: { title: string; text: React.ReactNode; give?: { svg: string; label: string }; pics?: [string, string][]; isMap?: boolean }[] = [
     { title: "First things first. Here's your party card!", text: "Every party will have a minted edition sticker that you can earn by filling the party card with earned stickers.", give: { svg: CARD_ICON, label: "Party card is yours" } },
@@ -48,7 +49,7 @@ export function MayorGuide({ at, setAt, onDone, day, replay, party }: { at: numb
     { title: "Give a little", text: "Open your Secret Santa gift, serve soup to a friend, raise a mug, and light a candle for someone you love." },
     {
       title: "And here's your map!",
-      text: `Use it to walk into every booth. Swipe between Market Square and Village Green. 2 surprise booths open Sunday and 1 more on Monday. We close Monday night.`,
+      text: `Use it to walk into every booth. Tap the names at the bottom to go between Market Square and Village Green. 2 surprise booths open Sunday and 1 more on Monday. We close Monday night.`,
       give: { svg: MAP_ICON, label: "Party map is yours" },
       isMap: true,
     },
@@ -97,8 +98,8 @@ export function MayorGuide({ at, setAt, onDone, day, replay, party }: { at: numb
           </View>
         )}
         {s.isMap && peek && (
-          <View className="mt-3 rounded-3xl" style={{ backgroundColor: "#2B2A5E", paddingVertical: 10 }}>
-            <PlazaMap plaza={plaza} party={party} still />
+          <View className="mt-3 rounded-3xl" style={{ backgroundColor: "#1F1E4B", overflow: "hidden", paddingBottom: 10 }}>
+            <PlazaMap plaza={plaza} party={party} still width={mapW} height={mapW * 1.7} />
             <View className="mt-1 flex-row justify-center" style={{ gap: 6 }}>
               {PLAZAS.map((p, i) => (
                 <Pressable key={p.name} onPress={() => setPlaza(i)} className="rounded-full px-3 py-1.5" style={{ backgroundColor: plaza === i ? GOLD : "rgba(255,255,255,0.14)" }}>

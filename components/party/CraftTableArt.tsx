@@ -10,7 +10,6 @@ export function CraftTableArt({
 }) {
   return (
     <Svg width={width} height={height} viewBox="-90 -90 180 150">
-      <Circle r="62" fill="#FFD86B" opacity={0.22} />
 
       {/* Little market canopy */}
       <G stroke="#2A1E30" strokeWidth={2.5} strokeLinejoin="round">
