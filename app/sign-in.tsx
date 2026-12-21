@@ -150,6 +150,8 @@ export default function SignIn() {
   const [pwOpen, setPwOpen] = useState(false);
   const [newPassword, setNewPassword] = useState("");
   const [pwMsg, setPwMsg] = useState<string | null>(null);
+  // True when the password box opened by itself right after a code sign-in.
+  const [pwPrompted, setPwPrompted] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -171,10 +173,13 @@ export default function SignIn() {
   const validEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail);
   const validCode = /^\d{6,10}$/.test(code.trim());
   const validPassword = password.length >= MIN_PASSWORD;
+  // Most accounts (everyone before Dec 21) have no password. On "Sign in"
+  // with the password box empty, the main button emails a code instead.
+  const codeInstead = mode === "signin" && password.length === 0;
 
   const friendlyAuthError = (message: string) =>
     /invalid login credentials/i.test(message)
-      ? "That email and password don't match. If you've always used a code, tap \"Email me a code\" and set a password after."
+      ? "That email and password don't match. If you've always used a code, clear the password box and tap \"Email me a code\"."
       : /email not confirmed/i.test(message)
         ? "Please confirm your email first. Tap \"Email me a code\" to get a new one."
         : message;
@@ -205,7 +210,7 @@ export default function SignIn() {
     // so its entries stay (same user_id).
     if (user?.is_anonymous) {
       const { error: upgradeError } = await supabase.auth.updateUser(
-        { email: trimmedEmail, password },
+        { email: trimmedEmail, password, data: { has_password: true } },
         { emailRedirectTo: redirect }
       );
       setBusy(false);
@@ -225,7 +230,7 @@ export default function SignIn() {
     const { data, error: signUpError } = await supabase.auth.signUp({
       email: trimmedEmail,
       password,
-      options: { emailRedirectTo: redirect },
+      options: { emailRedirectTo: redirect, data: { has_password: true } },
     });
     setBusy(false);
     if (signUpError) {
@@ -276,7 +281,10 @@ export default function SignIn() {
     if (newPassword.length < MIN_PASSWORD || busy) return;
     setBusy(true);
     setPwMsg(null);
-    const { error: pwError } = await supabase.auth.updateUser({ password: newPassword });
+    const { error: pwError } = await supabase.auth.updateUser({
+      password: newPassword,
+      data: { has_password: true },
+    });
     setBusy(false);
     if (pwError) {
       setPwMsg(pwError.message);
@@ -285,6 +293,7 @@ export default function SignIn() {
     setNewPassword("");
     setPwOpen(false);
     setPwMsg("Password saved. You can sign in with it next time.");
+    if (pwPrompted) router.replace("/");
   };
 
   const resendCode = async () => {
@@ -345,7 +354,7 @@ export default function SignIn() {
     if (!validCode || busy) return;
     setBusy(true);
     setError(null);
-    const { error: verifyError } = await supabase.auth.verifyOtp({
+    const { data: verified, error: verifyError } = await supabase.auth.verifyOtp({
       email: trimmedEmail,
       token: code.trim(),
       type: codeKind,
@@ -357,6 +366,16 @@ export default function SignIn() {
           ? "That code didn't work. Check it, or send a new one."
           : verifyError.message
       );
+      return;
+    }
+    // Signed in with a code and no password yet: offer one right here, so
+    // next time is email + password (or the phone's saved password).
+    if (codeKind === "email" && !verified.user?.user_metadata?.has_password) {
+      setStep("email");
+      setCode("");
+      setPwOpen(true);
+      setPwPrompted(true);
+      setPwMsg(null);
       return;
     }
     router.replace("/");
@@ -495,6 +514,11 @@ export default function SignIn() {
                 <View className="mb-8 w-full max-w-sm items-center">
                   {pwOpen ? (
                     <View className="w-full items-center" style={{ gap: 12 }}>
+                      {pwPrompted && (
+                        <Text className="max-w-xs text-center font-body text-sm font-bold" style={{ color: scene.ink }}>
+                          Add a password so next time you can sign in without waiting for a code.
+                        </Text>
+                      )}
                       <TextInput
                         autoFocus
                         secureTextEntry
@@ -517,9 +541,9 @@ export default function SignIn() {
                             {busy ? "Saving…" : "Save password"}
                           </Text>
                         </Pressable>
-                        <Pressable onPress={() => { setPwOpen(false); setNewPassword(""); setPwMsg(null); }}>
+                        <Pressable onPress={() => { setPwOpen(false); setNewPassword(""); setPwMsg(null); if (pwPrompted) router.replace("/"); }}>
                           <Text className="font-body text-sm font-bold underline" style={{ color: scene.subInk }}>
-                            Cancel
+                            {pwPrompted ? "Not now" : "Cancel"}
                           </Text>
                         </Pressable>
                       </View>
@@ -527,7 +551,7 @@ export default function SignIn() {
                   ) : (
                     <Pressable onPress={() => { setPwOpen(true); setPwMsg(null); }} className="px-3 py-2 hover:opacity-70">
                       <Text className="font-body text-sm font-bold underline" style={{ color: scene.subInk }}>
-                        Set a password
+                        {user?.user_metadata?.has_password ? "Change password" : "Set a password"}
                       </Text>
                     </Pressable>
                   )}
@@ -715,11 +739,11 @@ export default function SignIn() {
                     autoComplete={mode === "signup" ? "new-password" : "current-password"}
                     autoCapitalize="none"
                     autoCorrect={false}
-                    placeholder={mode === "signup" ? `Password (${MIN_PASSWORD}+ characters)` : "Password"}
+                    placeholder={mode === "signup" ? `Password (${MIN_PASSWORD}+ characters)` : "Password (or leave empty for a code)"}
                     placeholderTextColor="#9A8B76"
                     value={password}
                     onChangeText={setPassword}
-                    onSubmitEditing={mode === "signup" ? createAccount : signInWithPasswordNow}
+                    onSubmitEditing={mode === "signup" ? createAccount : codeInstead ? sendCode : signInWithPasswordNow}
                     returnKeyType="go"
                     className="w-72 rounded-tile px-6 py-4 text-center font-body text-base text-ink"
                     style={inputStyle}
@@ -730,11 +754,11 @@ export default function SignIn() {
               <FadeIn delay={700} duration={500}>
                 <View className="mt-5">
                   <ChunkyButton
-                    label={busy ? "One moment…" : mode === "signup" ? (isGuest ? "Save my account" : "Create account") : "Sign in"}
+                    label={busy ? "One moment…" : mode === "signup" ? (isGuest ? "Save my account" : "Create account") : codeInstead ? "Email me a code" : "Sign in"}
                     variant="primary"
-                    disabled={!validEmail || !validPassword || busy}
+                    disabled={!validEmail || (!codeInstead && !validPassword) || busy}
                     loading={busy}
-                    onPress={mode === "signup" ? createAccount : signInWithPasswordNow}
+                    onPress={mode === "signup" ? createAccount : codeInstead ? sendCode : signInWithPasswordNow}
                   />
                 </View>
               </FadeIn>
@@ -750,14 +774,16 @@ export default function SignIn() {
                       {mode === "signup" ? "Have an account? Sign in" : "New here? Create an account"}
                     </Text>
                   </Pressable>
-                  <Pressable onPress={sendCode} disabled={!validEmail || busy} className="px-2 py-1">
-                    <Text
-                      className="font-body text-sm font-bold underline"
-                      style={{ color: scene.subInk, opacity: validEmail ? 1 : 0.6 }}
-                    >
-                      {mode === "signin" ? "Forgot it, or no password? Email me a code" : "Email me a code instead"}
-                    </Text>
-                  </Pressable>
+                  {!codeInstead && (
+                    <Pressable onPress={sendCode} disabled={!validEmail || busy} className="px-2 py-1">
+                      <Text
+                        className="font-body text-sm font-bold underline"
+                        style={{ color: scene.subInk, opacity: validEmail ? 1 : 0.6 }}
+                      >
+                        {mode === "signin" ? "Forgot your password? Email me a code" : "Email me a code instead"}
+                      </Text>
+                    </Pressable>
+                  )}
                 </View>
               </FadeIn>
 
