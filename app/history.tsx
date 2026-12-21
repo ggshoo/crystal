@@ -250,7 +250,6 @@ function HistoryScreen() {
               previous={previousShown}
               period={view}
               scene={scene}
-              onPickDay={dayHandlers.onPickDay}
             />
             <FeelingDonut entries={shown} scene={scene} />
             {view === "month" && <WeekMix first={rangeStart} entries={shown} scene={scene} />}
