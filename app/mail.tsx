@@ -66,9 +66,13 @@ export default function Mail() {
         )}
 
         {challenge && state === "envelope" && (
-          <Animated.View entering={FadeIn.duration(600)} className="items-center">
-            <Text className="mb-8 font-display text-4xl font-medium" style={{ color: scene.ink }}>
-              {gift ? "A sticker to share" : "You've got mail"}
+          <Animated.View entering={FadeIn.duration(600)} style={{ alignItems: "center" }}>
+            <Text className="text-center font-display text-4xl font-medium" style={{ color: scene.ink }}>
+              {gift ? "You earned a real sticker to share!" : "You earned a real sticker!"}
+            </Text>
+            <Text className="mb-8 mt-2 text-center font-body text-base font-semibold" style={{ color: scene.subInk }}>
+              Physical Sticker Challenge complete{"\n"}
+              {challengeTitle(challenge)}
             </Text>
             <Pressable onPress={() => setState("open")} accessibilityRole="button" accessibilityLabel="Open the letter" className="hover:scale-105">
               <Envelope size={180} />
@@ -89,12 +93,19 @@ export default function Mail() {
                 <Sticker kind={kind} size={180} />
               </View>
             </Animated.View>
-            <Animated.Text entering={FadeIn.delay(900)} className="mt-6 font-display text-3xl font-medium" style={{ color: scene.ink }}>
-              {stickerName(kind)}
-            </Animated.Text>
-            <Animated.Text entering={FadeIn.delay(1100)} className="mb-8 mt-1 text-center font-body text-sm font-semibold" style={{ color: scene.subInk }}>
-              {challengeTitle(challenge)} · {gift ? "a real sticker to send to someone" : "a real sticker, mailed to you"}
-            </Animated.Text>
+            {/* Plain Text inside: className sizes are ignored on Animated.Text,
+                which left these lines tiny (2026-12-21). */}
+            <Animated.View entering={FadeIn.delay(900)}>
+              <Text className="mt-6 text-center font-display text-4xl font-medium" style={{ color: scene.ink }}>
+                {gift ? "You earned a real sticker to share!" : "You earned a real sticker!"}
+              </Text>
+            </Animated.View>
+            <Animated.View entering={FadeIn.delay(1100)}>
+              <Text className="mb-8 mt-2 text-center font-body text-base font-semibold" style={{ color: scene.subInk }}>
+                {challengeTitle(challenge)}: {stickerName(kind)}{"\n"}
+                {gift ? "We'll mail it to someone you choose." : "We'll mail it to you."}
+              </Text>
+            </Animated.View>
             <Animated.View entering={FadeIn.delay(1300)}>
               <Pressable onPress={() => router.replace(`/stickers?challenge=${challenge.id}`)} className="rounded-full px-7 py-3 hover:scale-105" style={{ backgroundColor: "#8E5CB8" }}>
                 <Text className="font-body text-base font-bold text-white">{gift ? "Choose who to send it to" : "Add my address"}</Text>
@@ -104,7 +115,7 @@ export default function Mail() {
         )}
 
         {challenge && (state === "sent" || state === "already") && (
-          <Animated.View entering={FadeIn} className="items-center">
+          <Animated.View entering={FadeIn} style={{ alignItems: "center" }}>
             <Sticker kind={kind} size={120} />
             <Text className="mt-5 font-display text-3xl font-medium" style={{ color: scene.ink }}>
               {state === "sent" ? "On its way" : "Already on its way"}

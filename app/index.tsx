@@ -11,9 +11,9 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { FadeIn } from "@/components/FadeIn";
 import { NewFriendPages } from "@/components/NewFriendPages";
 import { GlassButton, GlassCard } from "@/components/Glass";
-import { Envelope } from "@/components/Envelope";
+import { StickerWonCard } from "@/components/StickerWonCard";
 import { Sticker } from "@/components/Sticker";
-import { fetchChallenges, fetchEntries, myMail, progress } from "@/lib/challenges";
+import { type Challenge, finishChallenges, myMail, progress } from "@/lib/challenges";
 import { RAIN_EVERY, RAIN_MAX, SEED_EVERY, SEED_MAX, streakCare } from "@/lib/streakCare";
 import { loadSeen, saveSeen } from "@/lib/stickerBook";
 import { stickerStats } from "@/lib/stickers";
@@ -95,7 +95,7 @@ function Home() {
   // every time it comes back into view. Otherwise the streak shown after a
   // check-in is the stale one from before it (often 0).
   const [refreshTick, setRefreshTick] = useState(0);
-  const [claimable, setClaimable] = useState<string | null>(null);
+  const [claimable, setClaimable] = useState<Challenge | null>(null);
   const [mailGoal, setMailGoal] = useState<{ id: string; kind: string; value: number; goal: number } | null>(null);
   const [careOpen, setCareOpen] = useState(false);
   // Christmas package (2026-12-15): waiting gift, and the open/reveal popup.
@@ -137,10 +137,9 @@ function Home() {
       // Gift seeds count toward every streak from here on.
       setOpenedGifts(gifts);
       if (!cancelled) setGift(giftWaiting(gifts));
-      const [seenSet, cs, es, mail, notes, friendList, mailSeen, gotGifts] = await Promise.all([
+      const [seenSet, { challenges: cs, entries: es }, mail, notes, friendList, mailSeen, gotGifts] = await Promise.all([
         loadSeen(user.id),
-        fetchChallenges(),
-        fetchEntries(user.id),
+        finishChallenges(user.id, all),
         myMail(user.id),
         notesForMe(user.id),
         myFriends(),
@@ -179,7 +178,7 @@ function Home() {
         setMailGoal({ id: going.id, kind: going.kind, value: p.value, goal: going.goal });
       } else if (!cancelled) setMailGoal(null);
       if (!cancelled) {
-        setClaimable(ready?.id ?? null);
+        setClaimable(ready ?? null);
         // "You got mail" shows for notes that came after the mailbox was
         // last opened (2026-12-10).
         setUnreadNotes(notes.filter((n) => !n.read_at && new Date(n.created_at).getTime() > mailSeen).length);
@@ -271,10 +270,8 @@ function Home() {
   // All-time progress totals — one daily_checkin per day, so entries.length is
   // the number of days checked in. Journaled days is a subset.
   const isReturning = (entries?.length ?? 0) > 0;
-  // A letter (mailed star sticker) for every 7 days in a row.
-  const mailWaiting = claimable ? 1 : 0;
   // New-sticker announcement: feeling and special stickers earned but not yet
-  // shown (mailed ones announce themselves with the envelope).
+  // shown (physical ones have their own card, StickerWonCard).
   // Milestones only (the daily sticker is shown right after each check-in).
   // Before the 2026-12-07 sticker book, nothing "ms:" was ever marked seen:
   // treat everything earned up to now as already announced.
@@ -454,23 +451,6 @@ function Home() {
               </View>
             </FadeIn>
           )}
-          {/* Mail: a reward waiting to be claimed */}
-          {mailWaiting > 0 && (
-            <FadeIn delay={650} duration={500}>
-              <View>
-                <CornerButton
-                  label="You've got mail"
-                  glyph={<Envelope size={28} />}
-                  onPress={() => router.push(`/mail?c=${claimable ?? ""}`)}
-                />
-                <View
-                  pointerEvents="none"
-                  className="absolute -right-0.5 -top-0.5 h-3.5 w-3.5 rounded-full"
-                  style={{ backgroundColor: "#E8826F", borderWidth: 2, borderColor: "#FFF6E3" }}
-                />
-              </View>
-            </FadeIn>
-          )}
           {/* Sticker book (replaced the backpack 2026-12-02): there from the
               first check-in, since that check-in earns the first sticker. */}
           {isReturning && !onPhone && (
@@ -611,6 +591,19 @@ function Home() {
                     />
                   )}
                 </Pressable>
+              </FadeIn>
+            )}
+
+            {/* Earned a physical sticker (2026-12-21): stays until they add an address. */}
+            {claimable && (
+              <FadeIn delay={60} duration={500} className="w-full items-center">
+                <StickerWonCard
+                  challenge={claimable}
+                  onPress={() => {
+                    trackHomeSlotTapped("sticker_won");
+                    router.push(`/mail?c=${claimable.id}`);
+                  }}
+                />
               </FadeIn>
             )}
 

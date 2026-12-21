@@ -78,6 +78,28 @@ export async function markCompleted(_me: string, id: string): Promise<void> {
   await supabase.rpc("complete_challenge", { cid: id, tz }).then(() => undefined, () => undefined);
 }
 
+/**
+ * Mark every joined challenge these check-ins finish, and return the ones that
+ * just became done. Runs right after a check-in and when home opens
+ * (2026-12-21), so a win is announced without opening the sticker book.
+ */
+export async function finishChallenges(
+  me: string,
+  checkins: HistoryEntry[]
+): Promise<{ challenges: Challenge[]; entries: Entry[]; won: Challenge[] }> {
+  const [challenges, before] = await Promise.all([fetchChallenges(), fetchEntries(me)]);
+  const ready = challenges.filter((c) => {
+    const e = before.find((x) => x.challenge_id === c.id);
+    return !!e && !e.completed_at && progress(c, e, checkins).done;
+  });
+  if (!ready.length) return { challenges, entries: before, won: [] };
+  await Promise.all(ready.map((c) => markCompleted(me, c.id)));
+  // The server has the last word, so read back what it marked.
+  const entries = await fetchEntries(me);
+  const won = ready.filter((c) => entries.some((e) => e.challenge_id === c.id && e.completed_at));
+  return { challenges, entries, won };
+}
+
 export async function myMail(me: string): Promise<MailRequest[]> {
   const { data, error } = await supabase
     .from("mail_requests")
