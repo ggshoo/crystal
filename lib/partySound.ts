@@ -16,6 +16,9 @@ import { type AudioPlayer, createAudioPlayer, setAudioModeAsync } from "expo-aud
 const KEY = "crystal.party.sound";
 const LOUD = { song: 0.34, jingle: 0.3, crowd: 0.55, kids: 0.22 };
 const QUIET = { song: 0.05, jingle: 0.05, crowd: 0, kids: 0 };
+// The party recap (2026-12-21): the Christmas song all the way through, with a
+// faint crowd behind it.
+const RECAP = { song: 0.42, jingle: 0.38, crowd: 0.1, kids: 0 };
 
 type Track = "song" | "jingle" | "crowd" | "kids";
 type Music = "song" | "jingle" | null;
@@ -24,6 +27,7 @@ const TRACKS: Track[] = ["song", "jingle", "crowd", "kids"];
 let players: Record<Track, AudioPlayer> | null = null;
 let on = true;
 let quiet = false;
+let recap = false;
 let current: Music = null;
 let timer: ReturnType<typeof setInterval> | null = null;
 
@@ -90,7 +94,7 @@ function playing(t: Track) {
 function apply() {
   emit();
   if (!players) return;
-  const v = quiet ? QUIET : LOUD;
+  const v = quiet ? QUIET : recap ? RECAP : LOUD;
   for (const t of TRACKS) {
     const p = players[t];
     try {
@@ -107,7 +111,7 @@ function apply() {
 /** Switch songs when the hour moves on. A song starts from the top. */
 function tick() {
   if (!players) return;
-  const next = musicNow();
+  const next = recap ? current ?? "song" : musicNow();
   if (next !== current) {
     current = next;
     if (next) {
@@ -148,7 +152,7 @@ async function start(): Promise<void> {
         kids: createAudioPlayer(require("@/assets/audio/party/kids-laughing.mp3")),
       };
       for (const p of Object.values(players)) p.loop = true;
-      current = musicNow();
+      current = recap ? "song" : musicNow();
       startedAt = Date.now();
     }
     apply();
@@ -200,6 +204,25 @@ export async function toggleSound() {
 /** St. Christmas Cathedral is a quiet place: music very faint, crowd and kids off. */
 export function setQuiet(v: boolean) {
   quiet = v;
+  apply();
+}
+
+/** The party recap: music the whole time, not by the clock. Off goes back to the clock. */
+export function setRecapMusic(v: boolean) {
+  recap = v;
+  if (players) {
+    const next = v ? "song" : musicNow();
+    if (next !== current) {
+      current = next;
+      if (next) {
+        try {
+          void players[next].seekTo(0);
+        } catch {
+          // ignore
+        }
+      }
+    }
+  }
   apply();
 }
 

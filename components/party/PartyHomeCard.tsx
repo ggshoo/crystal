@@ -107,9 +107,9 @@ export function PartyHomeCard({ userId, checkedIn, isGuest }: { userId: string; 
   } else if (st.phase === "after") {
     if (!going) return null;
     kicker = "The party's over";
-    title = "See who won!";
-    sub = "A short movie of the top 3.";
-    cta = "Watch";
+    title = "Relive the Christmas Sticker Party";
+    sub = "Walk down memory lane, then see who won.";
+    cta = "Replay the party";
     go = "/party/finale";
     icon = "center";
   } else return null;
