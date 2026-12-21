@@ -1,5 +1,7 @@
 # Crystal emails
 
+**Phone users (2026-12-21):** anyone whose phone allowed notifications gets these as phone notifications instead of emails. See NOTIFICATIONS.md.
+
 Added 2026-12-15. **Live.** Code: `supabase/functions/send-reminders/index.ts`, migrations `016_email_reminders.sql` and `018_note_and_mail_emails.sql`. Supabase project ref `mtnallsztrulbrmbvbpf` (named "krystal" in the dashboard).
 
 ## The 3 PM email (at most one a day)

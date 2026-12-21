@@ -4,7 +4,8 @@ import { Pressable, Switch, Text, View } from "react-native";
 
 import { FadeIn } from "@/components/FadeIn";
 import { Scene } from "@/components/Scene";
-import { trackReminderToggle } from "@/lib/analytics";
+import { trackPushEnabled, trackReminderToggle } from "@/lib/analytics";
+import { registerPush } from "@/lib/push";
 import { remindersSupported } from "@/lib/notifications";
 import { currentScene } from "@/lib/scene";
 import { useReminderStore } from "@/store/useReminderStore";
@@ -50,6 +51,9 @@ export default function Reminders() {
     setNotice(null);
     const ok = await setEnabled(val);
     trackReminderToggle({ channel: "push", on: val && ok });
+    // Turning reminders on also lets friend notes and streak nudges come as
+    // phone notifications (2026-12-21).
+    if (val && ok) void registerPush({ ask: false }).then((saved) => saved && trackPushEnabled("reminders"));
     if (val && !ok) {
       setNotice(
         "Notifications are turned off for crystal. Enable them in your phone's Settings to get reminders."
@@ -170,6 +174,15 @@ export default function Reminders() {
                   );
                 })}
               </View>
+            </FadeIn>
+
+            <FadeIn delay={360}>
+              <Text
+                className="mt-6 font-body text-sm font-semibold leading-relaxed"
+                style={{ color: scene.subInk }}
+              >
+                With notifications on, notes from friends and streak nudges come to this phone instead of email.
+              </Text>
             </FadeIn>
 
             {notice && (

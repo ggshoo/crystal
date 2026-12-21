@@ -335,6 +335,42 @@ const PARTY_SAMPLES: PartyMail[] = [
   { subject: "Last day of the party", extra: "Today is the last day. Your party card is 7 of 9. Fondue just opened, and points and the card close at midnight, your time.", button: "Back to the party", path: "/party", kind: "party_last" },
 ];
 
+// ─── Phone notifications (2026-12-21, migration 045) ────────────────────────
+// Anyone whose phone saved a push token gets the same nudge as a phone
+// notification instead of an email. Guests with a token get them too.
+// Optional secret: EXPO_ACCESS_TOKEN (only if "enhanced push security" is on in expo.dev).
+const plain = (t: string) =>
+  t.replace(/<br\s*\/?>/gi, " ").replace(/<[^>]+>/g, "")
+    .replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&")
+    .replace(/\s+/g, " ").trim();
+
+async function pushTokens(userId: string): Promise<string[]> {
+  const { data } = await SB.from("push_tokens").select("token").eq("user_id", userId);
+  return ((data ?? []) as { token: string }[]).map((r) => r.token);
+}
+
+/** Send one notification to each of a person's phones. True if any phone took it. */
+async function sendPush(tokens: string[], title: string, body: string | null, path: string, kind: string): Promise<boolean> {
+  const headers: Record<string, string> = { "Content-Type": "application/json", Accept: "application/json" };
+  const access = Deno.env.get("EXPO_ACCESS_TOKEN");
+  if (access) headers.Authorization = `Bearer ${access}`;
+  const messages = tokens.map((to) => ({ to, title: plain(title), body: body ? plain(body).slice(0, 178) : undefined, sound: "default", data: { path, kind } }));
+  try {
+    const r = await fetch("https://exp.host/--/api/v2/push/send", { method: "POST", headers, body: JSON.stringify(messages) });
+    if (!r.ok) return false;
+    const out = await r.json() as { data?: { status: string; details?: { error?: string } }[] };
+    let any = false;
+    for (const [i, t] of (out.data ?? []).entries()) {
+      if (t.status === "ok") any = true;
+      // The app was deleted or notifications turned off: forget that phone.
+      else if (t.details?.error === "DeviceNotRegistered") await SB.from("push_tokens").delete().eq("token", tokens[i]);
+    }
+    return any;
+  } catch {
+    return false;
+  }
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type" } });
   const url = new URL(req.url);
@@ -406,11 +442,15 @@ Deno.serve(async (req) => {
   const now = new Date();
   const mailed = await mailNotices(now);
   const addresses = await adminMailNotices();
-  const { data: people, error } = await SB.rpc("reminder_candidates");
+  const { data: withEmail, error } = await SB.rpc("reminder_candidates");
   if (error) return new Response(error.message, { status: 500 });
+  // Guests with phone notifications on (migration 045). Before 045 runs this errors; skip it then.
+  const { data: guests } = await SB.rpc("push_guest_candidates");
+  const people = [...(withEmail ?? []), ...((guests ?? []) as object[]).map((g) => ({ ...g, email: null, unsub_token: null }))];
+  let pushed = 0;
   let sent = 0;
   const party = await currentParty();
-  for (const p of people ?? []) {
+  for (const p of people as { id: string; email: string | null; display_name: string | null; tz: string; reminder_sent_on: string | null; reminder_ignored: number | null; unsub_token: string | null }[]) {
     const tz = p.tz || "America/New_York";
     if (hourIn(now, tz) !== SEND_HOUR) continue;
     const today = dayIn(now, tz);
@@ -433,9 +473,14 @@ Deno.serve(async (req) => {
     }
     // A party email, when there is one, takes the place of today's reminder.
     const pm = party ? await partyMailFor(party, p.id, today, s.today) : null;
+    const phones = await pushTokens(p.id);
     if (pm) {
       const unsub = `${Deno.env.get("SUPABASE_URL")}/functions/v1/send-reminders?unsub=${p.unsub_token}`;
-      const r = await send(p.email, partyEmail(p.display_name, pm.mail, unsub), unsub);
+      let r = { ok: false };
+      if (phones.length && await sendPush(phones, pm.mail.subject, pm.mail.extra, pm.mail.path, pm.mail.kind)) {
+        r = { ok: true };
+        pushed++;
+      } else if (p.email) r = await send(p.email, partyEmail(p.display_name, pm.mail, unsub), unsub);
       if (r.ok) {
         sent++;
         await SB.from("profiles").update({ reminder_sent_on: today }).eq("id", p.id);
@@ -451,12 +496,18 @@ Deno.serve(async (req) => {
       ? email(p.display_name, choice.subject, [choice.extra, notes.line].filter(Boolean).join("<br>") || null, today, unsubUrl, "Check in", choice.kind)
       : email(p.display_name, notes.line!.replace(/ \u{1F48C}$/u, "."), null, today, unsubUrl, "Open your mailbox", "notes");
 
-    const r = await send(p.email, msg, unsubUrl);
+    let r = { ok: false };
+    const pushTitle = choice ? choice.subject : notes.line!;
+    const pushBody = choice ? [choice.extra, notes.line].filter(Boolean).join(" ") || null : null;
+    if (phones.length && await sendPush(phones, pushTitle, pushBody, notes.line && !choice ? "/friends" : "/", choice ? choice.kind : "notes")) {
+      r = { ok: true };
+      pushed++;
+    } else if (p.email) r = await send(p.email, msg, unsubUrl);
     if (r.ok) {
       sent++;
       await SB.from("profiles").update({ reminder_sent_on: today, reminder_ignored: choice ? ignored : (p.reminder_ignored ?? 0) }).eq("id", p.id);
       if (notes.ids.length) await SB.from("notes").update({ emailed_at: new Date().toISOString() }).in("id", notes.ids);
     }
   }
-  return new Response(JSON.stringify({ sent, mailed, addresses }), { headers: { "content-type": "application/json" } });
+  return new Response(JSON.stringify({ sent, pushed, mailed, addresses }), { headers: { "content-type": "application/json" } });
 });

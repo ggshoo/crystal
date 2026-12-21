@@ -81,6 +81,9 @@ Finish a real-sticker challenge and we'll mail you a sticker you can hold.
 
 Crystal is not a medical app and doesn't give medical advice.
 
+## Phone notifications for 1.0 (decided 2026-12-21)
+Reminders, friend notes and party news come as phone notifications instead of emails once someone allows them (NOTIFICATIONS.md). Before `eas build`: run migration 045, deploy send-reminders, run `eas init`, and say yes to the Push Notifications key on the first build. Texts wait for 1.1.
+
 ## Review notes (paste into "Notes" for App Review)
 You can use the whole app without an account. On the first screen, tap "or try it without an account" at the bottom.
 

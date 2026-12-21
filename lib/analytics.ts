@@ -258,3 +258,9 @@ export const trackGuestNudge = (props: { where: "home" | "done"; action: "shown"
 
 /** Opened the app from the Check in link in a reminder email (?ref=reminder). */
 export const trackOpenedFromReminder = (kind: string) => send("opened_from_reminder", { kind });
+
+/** Opened the app by tapping a phone notification from the server (2026-12-21). */
+export const trackOpenedFromPush = (kind: string) => send("opened_from_push", { kind });
+
+/** Phone notifications allowed and the token saved (2026-12-21). */
+export const trackPushEnabled = (from: string) => send("push_enabled", { from });

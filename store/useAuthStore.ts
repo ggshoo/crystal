@@ -6,6 +6,7 @@ import { resetAnalytics } from "@/lib/analytics";
 import { supabase } from "@/lib/supabase";
 import { useInventoryStore } from "@/store/useInventoryStore";
 import { useReflectionStore } from "@/store/useReflectionStore";
+import { forgetPush } from "@/lib/push";
 
 /**
  * Auth state.
@@ -78,6 +79,8 @@ export const useAuthStore = create<AuthState>((set) => ({
   },
 
   signOut: async () => {
+    // Stop phone notifications for this account on this phone (2026-12-21).
+    await forgetPush().catch(() => undefined);
     resetAnalytics();
     await supabase.auth.signOut();
     // onAuthStateChange clears session/user and cached data.

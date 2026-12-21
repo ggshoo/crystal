@@ -9,7 +9,7 @@ import { GrapeCompanion } from "@/components/GrapeCompanion";
 import { SaveAccountCard } from "@/components/SaveAccountCard";
 import { Scene } from "@/components/Scene";
 import { currentScene } from "@/lib/scene";
-import { trackCelebrationSeen, trackCheckinSaved, trackCheckinStep, trackStickerPicked, trackStickerPickShown } from "@/lib/analytics";
+import { trackCelebrationSeen, trackCheckinSaved, trackPushEnabled, trackCheckinStep, trackStickerPicked, trackStickerPickShown } from "@/lib/analytics";
 import {
   findPrimary,
   findSecondary,
@@ -42,6 +42,7 @@ import { useAuthStore } from "@/store/useAuthStore";
 import { useEquippedSlugs } from "@/store/useInventoryStore";
 import { useReflectionStore } from "@/store/useReflectionStore";
 import { haptic } from "@/lib/haptics";
+import { askForPushOnce } from "@/lib/push";
 
 type SaveState = "saving" | "saved" | "error";
 
@@ -154,6 +155,18 @@ export default function Done() {
   const authError = useAuthStore((s) => s.error);
 
   const [state, setState] = useState<SaveState>("saving");
+  // Phone notifications (2026-12-21): after the first saved check-in, once the
+  // celebration has had a moment, ask the phone for permission. Only once per
+  // person; later visits just keep the token fresh.
+  useEffect(() => {
+    if (state !== "saved" || !user) return;
+    const t = setTimeout(() => {
+      void askForPushOnce(user.id).then((r) => {
+        if (r === "asked_yes") trackPushEnabled("first_checkin");
+      });
+    }, 2500);
+    return () => clearTimeout(t);
+  }, [state, user?.id]);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const equippedSlugs = useEquippedSlugs();
   const scene = currentScene();

@@ -25,7 +25,8 @@ import { TAB_ROUTES, TabBar } from "@/components/TabBar";
 import { FeedbackButton } from "@/components/FeedbackButton";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
-import { identifyUser, initAnalytics, trackAccountLinked, trackOpenedFromReminder, trackScreen } from "@/lib/analytics";
+import { identifyUser, initAnalytics, trackAccountLinked, trackOpenedFromPush, trackOpenedFromReminder, trackScreen } from "@/lib/analytics";
+import { listenForPushTaps, registerPush } from "@/lib/push";
 import { useRefreshPendingEmail } from "@/lib/authLinking";
 import { currentScene, refreshScene, sceneIsStale } from "@/lib/scene";
 import { stopPartySound } from "@/lib/partySound";
@@ -118,6 +119,13 @@ export default function RootLayout() {
         .catch(() => undefined);
   }, [user]);
 
+  // Phone notifications (2026-12-21): if this phone already allows them, keep
+  // its token saved for whoever is signed in. Asking happens after the first
+  // check-in (done screen) or on the reminders screen.
+  useEffect(() => {
+    if (user) void registerPush({ ask: false });
+  }, [user?.id]);
+
   // Anyone with no session goes to /sign-in. Sign-in is the main path; a
   // quiet "try it without an account" link there starts a guest session,
   // which is allowed through. /auth-callback stays reachable for email links.
@@ -143,6 +151,15 @@ export default function RootLayout() {
   useEffect(() => {
     if (!navReady || !authInitialized || !signedIn) return;
     if (pendingGoogleLinkFailure()) router.replace("/sign-in");
+  }, [navReady, authInitialized, signedIn, router]);
+
+  // Tapping a phone notification opens the screen it is about.
+  useEffect(() => {
+    if (!navReady || !authInitialized || !signedIn) return;
+    return listenForPushTaps((path, kind) => {
+      trackOpenedFromPush(kind);
+      router.push(path as never);
+    });
   }, [navReady, authInitialized, signedIn, router]);
 
   // iOS/Android: pick up a confirmed email upgrade when the app returns to

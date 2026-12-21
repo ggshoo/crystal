@@ -47,6 +47,10 @@ Added 2026-12-16:
 - `guest_nudge` {where: home / done, action: shown / tapped / closed}: the "Save your check-ins" card guests see
 - `opened_from_reminder` {kind: streak, milestone, notes, mail_sent, gift_recipient}: from the `?ref=reminder&kind=` tag on email links. The tag is removed from the address right away.
 
+Added 2026-12-21:
+- `push_enabled` {from: first_checkin / reminders}: phone notifications allowed and saved
+- `opened_from_push` {kind}: opened by tapping a server notification
+
 ## Addresses are cleaned
 `screen_viewed` sends route patterns (`/friend/[id]`, `/invite/[id]`, `/feeling/[slug]`), so no IDs, invite codes or feeling names. PostHog's own pageview is off, and the page address PostHog adds to every event is rewritten the same way, with the query string dropped (`lib/posthogClient.ts`, `before_send`).
 
