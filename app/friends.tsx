@@ -85,8 +85,16 @@ function Friends() {
   const needle = q.trim().toLowerCase().replace(/^#/, "");
   const results = people.filter((p) => !needle || p.name.toLowerCase().includes(needle) || (p.code ?? "").toLowerCase() === needle);
 
+  // IDs stay off the lists, except to tell apart two people with the same name (2026-12-21).
+  const seen = new Set<string>();
+  const twins = new Set<string>();
+  for (const p of people) {
+    const n = p.name.trim().toLowerCase();
+    if (seen.has(n)) twins.add(n);
+    seen.add(n);
+  }
+
   const names = new Map<string, string>([[user.id, "You"], ...accepted.map((f) => [f.id, f.name] as [string, string])]);
-  const codes = new Map<string, string | null>(accepted.map((f) => [f.id, f.code] as [string, string | null]));
   // Leaderboards (2026-12-15): current streak, longest streak ever, all check-ins.
   const score = (r: (typeof stats)[number]) =>
     board === "total" ? r.total_checkins : board === "longest" ? Math.max(r.longest_streak ?? 0, r.current_streak ?? 0) : liveStreak(r);
@@ -188,21 +196,20 @@ function Friends() {
                   Friends see your sticker book, except pages you mark 🔒 private. You can change it for each friend.
                 </Text>
                 {incoming.map((f) => (
-                  <Row
-                    key={f.id}
-                    name={f.name}
-                    code={f.code}
-                    right={
-                      <View className="flex-row gap-2">
-                        <Btn label="Accept" onPress={() => {
-                            trackFriendAdded();
-                            void acceptFriend(user.id, f.id).then(load);
-                          }} />
-                        <Btn quiet label="Decline" onPress={() => removeFriend(user.id, f.id).then(load)} />
-                        <Btn quiet label="Block" onPress={() => blockUser(f.id).then(load)} />
-                      </View>
-                    }
-                  />
+                  // Name on its own line, so three buttons never squeeze it out on a phone.
+                  <View key={f.id} className="mb-2 rounded-2xl px-3 py-3" style={{ backgroundColor: "rgba(255,255,255,0.6)", gap: 10 }}>
+                    <Text className="font-body text-sm font-bold" style={{ color: "#2E2416" }} numberOfLines={1}>
+                      {f.name}
+                    </Text>
+                    <View className="flex-row flex-wrap gap-2">
+                      <Btn label="Accept" onPress={() => {
+                          trackFriendAdded();
+                          void acceptFriend(user.id, f.id).then(load);
+                        }} />
+                      <Btn quiet label="Decline" onPress={() => removeFriend(user.id, f.id).then(load)} />
+                      <Btn quiet label="Block" onPress={() => blockUser(f.id).then(load)} />
+                    </View>
+                  </View>
                 ))}
               </Card>
             )}
@@ -224,7 +231,6 @@ function Friends() {
                   <Row
                     key={r.user_id}
                     name={`${["🥇", "🥈", "🥉"][i] ?? `${i + 1}.`}  ${names.get(r.user_id)}`}
-                    code={codes.get(r.user_id)}
                     grape={grapes.get(r.user_id) ?? null}
                     onPress={r.user_id === user.id ? undefined : () => router.push(`/friend/${r.user_id}`)}
                     right={
@@ -263,7 +269,6 @@ function Friends() {
                 <Row
                   key={f.id}
                   name={f.name}
-                  code={f.code}
                     grape={grapes.get(f.id) ?? null}
                   onPress={() => router.push(`/friend/${f.id}`)}
                   right={
@@ -283,7 +288,6 @@ function Friends() {
                 <Row
                   key={f.id}
                   name={f.name}
-                  code={f.code}
                   right={
                     <View className="flex-row items-center gap-2">
                       <Text className="font-body text-xs" style={{ color: "#6B5B44" }}>
@@ -329,7 +333,7 @@ function Friends() {
                 <Row
                   key={p.id}
                   name={p.name}
-                  code={p.code}
+                  code={twins.has(p.name.trim().toLowerCase()) ? p.code : null}
                   right={
                     known.has(p.id) || sent.has(p.id) ? (
                       <Text className="font-body text-xs font-bold" style={{ color: "#6B5B44" }}>
