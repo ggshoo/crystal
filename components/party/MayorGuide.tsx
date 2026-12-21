@@ -23,12 +23,12 @@ export function MayorGuide({ at, setAt, onDone, day, replay, party }: { at: numb
       title: "Play games, win points",
       text: (
         <>
-          This year we have exciting <B>booths full of games and activities</B> for you to <B>earn points or stickers</B>. You can <B>trade in points for prizes at the Cocoa Cabin</B>. At the close of the Christmas Party, we will <B>crown this year's top party scorers</B>!
+          This year we have exciting <B>booths full of games and activities</B> for you to <B>earn points or stickers</B>. You can <B>trade in points for prizes at the Collectors' Cabin</B>. At the close of the Christmas Party, we will <B>crown this year's top party scorers</B>!
         </>
       ),
       pics: [
         ["match", "Toy Workshop"],
-        ["cabin", "Cocoa Cabin"],
+        ["cabin", "Collectors' Cabin"],
         ["center", "Top scorers 👑"],
       ],
     },

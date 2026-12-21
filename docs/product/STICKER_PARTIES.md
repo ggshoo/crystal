@@ -36,7 +36,7 @@ The Mayor's answers are stored in Supabase for admins only, never in PostHog. Pa
 - The Mayor is Mayor Vienka; she greets people with "Ahoj!". In the entry movie she says: "Ahoj! I'm Mayor Vienka and I'm so excited to welcome you to the first Christmas Sticker Party. The party will last for 3 days, Saturday to Monday. Let me give you a tour!"
 - On party day 1, the first time someone opens Crystal, a fanfare plays: confetti, fireworks and the Mayor's "The Christmas Sticker Party is open!" (`components/party/PartyFanfare.tsx`). Once per person per device. Admins can replay it from the admin page.
 - Walking into the map plays an opening scene: dark curtains part from the middle with a seam of gold light and "Now entering Market Square", the map pulls back like a camera, then booths pop in from the middle of the lane outward.
-- Every open booth has its own small loop on the map (from the prototype): steam at Soup, Glühwein and Cheese; chimney smoke and a warm glow at Cocoa Cabin; bubbles at Fondue; twinkling lights at the Gift Tree; a hopping sleigh and toy shop; a gliding skater at the Pond; a candle glow at Christmas Wish; a waving flag at the Community Center and Trivia Tent; a camera flash at the Sticker Booth.
+- Every open booth has its own small loop on the map (from the prototype): steam at Soup, Glühwein and Cheese; chimney smoke and a warm glow at Collectors' Cabin; bubbles at Fondue; twinkling lights at the Gift Tree; a hopping sleigh and toy shop; a gliding skater at the Pond; a candle glow at Christmas Wish; a waving flag at the Community Center and Trivia Tent; a camera flash at the Sticker Booth.
 - Things pass by on the map: little grapes stroll down the lane, a sleigh flies over now and then, and snow drifts down.
 - Inside every booth, the booth itself is shown big (with its animation) and its grape host stands in front, then the host's line.
 
@@ -61,15 +61,15 @@ The Mayor's answers are stored in Supabase for admins only, never in PostHog. Pa
 
 ## Market point economy (2026-12-17)
 
-Points are a shared market currency, not a separate jackpot for each game. New game rewards are capped at 120 points per rolling 24-hour period across all four games. This keeps the three-day market playable while making room for trivia fees, donations, and Cocoa Cabin choices. Existing ledger entries are preserved when the balance is recalibrated.
+Points are a shared market currency, not a separate jackpot for each game. New game rewards are capped at 120 points per rolling 24-hour period across all four games. This keeps the three-day market playable while making room for trivia fees, donations, and Collectors' Cabin choices. Existing ledger entries are preserved when the balance is recalibrated.
 
 - Skating Pond: 1 point per 25 rink score, up to 60 points per run; the 300-point card threshold is still unchanged.
 - Toy Workshop (2026-12-20, migration 034): every day has a 60-second clock; day 1 has 8 pairs, day 2 has 10, the final day 12. A finished match earns 20 points plus 1 for every 2 seconds left, so 20 to 49 points (after the 10-point fee, +10 to +39). An unfinished match earns nothing. The 12 grape colors are picked to look clearly different; the old final-day deck had two dark blues that looked the same, so four grapes seemed to match but only paired up two by two.
 - Raclette Rush: the market pays 3 ⭐ points per net order served, up to 60 a run (`raclettePerOrder` in `lib/partyEconomy.ts`, `party_submit_score` on the server). The 10 a order and −10 a wrong plate inside the game are "🧀 kitchen pts". They only decide the sticker (10 net orders) and never reach your market points.
 - Trivia Tent: 10 points to enter; easy answers pay 5 points and hard answers pay 10 points, for every right answer. A game is 10 questions, and 8 right earns the Trivia Star. The shared 120-point cap still limits a day's total.
 - Varwick Soup Kitchen: 50 points become a $1 donation from Crystal (was $5 until 2026-12-19, migration 030). The Varwick Warming Center is real and Gigi pays these amounts. Players give points and stickers, never money.
-- Cocoa Cabin: stickers cost 30, 50, 75, 100, 130, and 165 points from common to rare.
-- Migration 028 (applied 2026-12-17) holds these rules. It was first written as 027 and renamed because 027 was already the donations repair. Every function that adds or spends points takes the same per-guest lock as donations, and a unique index keeps each Cocoa Cabin sticker to one per guest.
+- Collectors' Cabin (was Cocoa Cabin until 2026-12-21): six characters to collect, each a sticker of a Christmas ornament with snowflakes, its own three set colors and its name on the ribbon. Odd Octopus 30 points, Ignanimous Igloo 50, Singing Star 75, Lethargic Llama 100, Mayor Vienka 130, Elvis Elf 165. Drawn in `lib/cabinArt.ts`. Ones you don't have show as a mystery shape. The slugs in the database are still the old stickers' (cane, mitten, skatestar, globe, deer, bear), so no migration was needed. On the square the label is just "Cabin".
+- Migration 028 (applied 2026-12-17) holds these rules. It was first written as 027 and renamed because 027 was already the donations repair. Every function that adds or spends points takes the same per-guest lock as donations, and a unique index keeps each Collectors' Cabin sticker to one per guest.
 
 ## Varwick Soup Kitchen donations (2026-12-17)
 - Migration 024 had never been run, so the donation, trivia entry and ornament functions were missing ("Could not find the function ... in the schema cache"). 024 and then 027 were run on 2026-12-17. Run them in that order on any new database.
@@ -133,7 +133,7 @@ Points are a shared market currency, not a separate jackpot for each game. New g
 
 ## Party card diary and a bigger map (2026-12-20)
 - The "Just now" friend feed under the map is gone.
-- The party card has "What you did", grouped by day (newest open, tap a day to open it): games with net points (the 10 to play and what you won on one line), Soup Kitchen gifts, Cocoa Cabin trades, card stickers, candles, fondue sticks and sticker strips. Built from your own `party_points`, `party_card` and `party_events` rows (`lib/partyActivity.ts`).
+- The party card has "What you did", grouped by day (newest open, tap a day to open it): games with net points (the 10 to play and what you won on one line), Soup Kitchen gifts, Collectors' Cabin trades, card stickers, candles, fondue sticks and sticker strips. Built from your own `party_points`, `party_card` and `party_events` rows (`lib/partyActivity.ts`).
 - Phones: the map's top is one slim row (back, day and square name, sound, ⭐ points, 🎟 card). The square goes nearly edge to edge and as tall as the screen allows, and the square switch buttons sit on the bottom of the map.
 - Each square has its own look (2026-12-20, option A): Market Square is warm cobblestones with red, gold and green bunting; Village Green is a lawn with snowy hills behind and a white picket fence in front (`squareLook` in `components/party/PlazaMap.tsx`).
 - The host talks you through each booth (2026-12-20): the bubble shows the host's line one sentence at a time, then the how-to-play steps (`HOW_TO` in `components/party/BoothShell.tsx`). Tap (or click) the bubble for the next line; a small "Tap for more ▸ 2/6" pill shows where you are, and the last line starts it over.

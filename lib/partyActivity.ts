@@ -5,7 +5,7 @@
  */
 import { supabase } from "@/lib/supabase";
 import { BOOTH_NAME, PARTY_ID } from "@/lib/party";
-import { PARTY_STICKER } from "@/lib/partyArt";
+import { CABIN_STICKER } from "@/lib/cabinArt";
 
 export type ActivityLine = { at: string; icon: string; text: string; delta?: number };
 export type ActivityDay = { key: string; label: string; lines: ActivityLine[] };
@@ -72,8 +72,8 @@ export async function myActivity(me: string): Promise<ActivityDay[]> {
     else if (r.reason.startsWith("donation:refill")) lines.push({ at: r.created_at, icon: "🍲", text: "Gave two stickers at the Soup Kitchen for more points", delta: r.delta });
     else if (r.reason.startsWith("donation:warming-center")) lines.push({ at: r.created_at, icon: "🍲", text: "Gave points at the Soup Kitchen. $1 went to the warming center", delta: r.delta });
     else if (r.reason.startsWith("trade:")) {
-      const name = PARTY_STICKER[`cabin-${r.reason.slice(6)}`]?.name ?? "a sticker";
-      lines.push({ at: r.created_at, icon: "☕", text: `Traded for the ${name} at the Cocoa Cabin`, delta: r.delta });
+      const name = CABIN_STICKER[`cabin-${r.reason.slice(6)}`]?.name ?? "a sticker";
+      lines.push({ at: r.created_at, icon: "🛖", text: `Traded for ${name} at the Collectors' Cabin`, delta: r.delta });
     }
   }
   // Plays that never got a score (closed mid-game).
