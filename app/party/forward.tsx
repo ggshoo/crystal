@@ -2,7 +2,7 @@ import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import { Pressable, Text, TextInput, View } from "react-native";
 
-import { Body, Btn, Card, INK, Kicker, Loading, PartyScreen, RED, SUB, Title } from "@/components/party/ui";
+import { Body, Btn, Card, Info, INK, Kicker, Loading, PartyScreen, RED, SUB, Title } from "@/components/party/ui";
 import { WearingGrape } from "@/components/WearingGrape";
 import { friendGrapes, type Grape } from "@/lib/grape";
 import { DEFAULT_INVITE, fmtDay, guests, invitesFromMe, loadParty, type Party, remindFriend, sendInvites } from "@/lib/party";
@@ -68,13 +68,13 @@ export default function ForwardScreen() {
   return (
     <PartyScreen>
       <Title>Invite friends</Title>
-      <Body color="#E8DDF5" style={{ marginTop: 6 }}>
-        They'll see your note on their invitation. Tap a friend you already invited to remind them.
-      </Body>
+      <Info light style={{ marginTop: 6 }}>
+        They see your note on their invitation. Tap a friend you already invited to remind them.
+      </Info>
 
       <Card style={{ marginTop: 14 }}>
         <Kicker color={RED}>Not on Crystal yet?</Kicker>
-        <Body style={{ marginTop: 6 }}>Send your link by text, email or any app. When they open it and sign in, you'll be friends and they can say yes.</Body>
+        <Info style={{ marginTop: 6 }}>Send it by text, email or any app. When they open it and sign in, you're friends.</Info>
         <View style={{ marginTop: 10 }}>
           <Btn label="Share a link 🔗" onPress={() => void share()} />
         </View>
