@@ -31,7 +31,7 @@ type Week = {
 const addDays = (d: Date, n: number) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
 const sundayOf = (d: Date) => addDays(d, -d.getDay());
 const short = (d: Date) => `${d.getMonth() + 1}/${d.getDate()}`;
-const agoLabel = (n: number) => (n === 0 ? "This week" : `${n} week${n === 1 ? "" : "s"} ago`);
+export const agoLabel = (n: number) => (n === 0 ? "This week" : `${n} week${n === 1 ? "" : "s"} ago`);
 const levelOf = (es: HistoryEntry[]) => {
   const scored = es.map(total).filter((t): t is number => t != null);
   return scored.length ? avg(scored) / 3 : null;

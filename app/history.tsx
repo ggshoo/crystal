@@ -13,7 +13,8 @@ import {
 import { usePullRefresh, withPullRefresh } from "@/lib/pullRefresh";
 
 import { FadeIn } from "@/components/FadeIn";
-import { DayLines, FeelingDonut, SeasonGrid, summaryLine, wordOf } from "@/components/Analytics";
+import { DayLines, SeasonGrid, summaryLine, wordOf } from "@/components/Analytics";
+import { Feelings } from "@/components/Feelings";
 import { Patterns } from "@/components/Patterns";
 import { WeekByWeek } from "@/components/WeekByWeek";
 import { glassSurface } from "@/components/Glass";
@@ -133,6 +134,13 @@ function HistoryScreen() {
   const [rangeStart, rangeEnd] =
     view === "week" ? weekRange(weekOffset) : monthRange(monthOffset);
 
+  // The week before the one on screen, for the Feelings card.
+  const [beforeStart, beforeEnd] = weekRange(weekOffset + 1);
+  const weekBefore = (entries ?? []).filter((e) => {
+    const t = new Date(e.occurred_at);
+    return t >= beforeStart && t < beforeEnd;
+  });
+
   const shown = (entries ?? []).filter((e) => {
     if (pickedDay) return dayKey(new Date(e.occurred_at)) === pickedDay;
     const t = new Date(e.occurred_at).getTime();
@@ -241,7 +249,7 @@ function HistoryScreen() {
               entries={shown}
               scene={scene}
             />
-            <FeelingDonut entries={shown} scene={scene} />
+            <Feelings entries={shown} scene={scene} weekBefore={view === "week" ? { entries: weekBefore, ago: weekOffset } : undefined} />
             {view === "month" && <WeekByWeek entries={entries} start={rangeStart} end={rangeEnd} scene={scene} />}
             <SeasonGrid entries={entries} scene={scene} />
           </FadeIn>
