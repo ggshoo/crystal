@@ -11,7 +11,7 @@
  */
 
 import { fondueName, fondueSvg, readFondue } from "@/lib/fondue";
-import { CABIN_STICKER } from "@/lib/cabinArt";
+import { cabinSticker } from "@/lib/cabinArt";
 import { PARTY_STICKER } from "@/lib/partyArt";
 import { type DecorKind, decorInfo, decorSvg, UNLOCKS, unlockName } from "@/lib/decor";
 import type { HistoryEntry } from "@/lib/history";
@@ -393,7 +393,8 @@ export function stickerById(id: string): ArtSticker | null {
       const f = readFondue(id.split(":").slice(3).join(":"));
       if (f) return { id, name: fondueName(f.items, f.dip), svg: fondueSvg(f.items, f.dip), how: "Made at the Fondue Fountain" };
     }
-    const a = PARTY_STICKER[slug] ?? CABIN_STICKER[slug];
+    // A collectible (2026-12-21): the color you picked is in the id.
+    const a = slug.startsWith("cabin-") ? cabinSticker(slug.slice(6), id.split(":")[3]) : PARTY_STICKER[slug];
     return a ? { id, name: a.name, svg: a.svg, how: "From The Christmas Sticker Party" } : null;
   }
   if (id.startsWith("ms:")) {

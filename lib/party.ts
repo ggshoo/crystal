@@ -8,6 +8,7 @@
  * Product notes: the "crystal/STICKER_PARTIES.md" doc in the Build project.
  */
 
+import { type CabinColor, isCabinColor } from "@/lib/cabinArt";
 import { type FondueDip, type FondueItem, fondueTail } from "@/lib/fondue";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
@@ -453,6 +454,18 @@ export async function myTrades(): Promise<string[]> {
   const { data } = await supabase.from("party_points").select("reason").eq("party_id", PARTY_ID).like("reason", "trade:%");
   return ((data as { reason: string }[]) ?? []).map((r) => r.reason.slice(6));
 }
+/** The color I picked for each collectible at the Collectors' Cabin. It's saved
+ *  as a party event just before the trade, so the newest one counts. */
+export async function myCabinColors(): Promise<Record<string, CabinColor>> {
+  const me = (await supabase.auth.getUser()).data.user?.id;
+  if (!me) return {};
+  const { data } = await supabase.from("party_events")
+    .select("data").eq("party_id", PARTY_ID).eq("user_id", me).eq("kind", "cabin_color")
+    .order("created_at", { ascending: true });
+  const out: Record<string, CabinColor> = {};
+  for (const r of (data ?? []) as { data: { item?: string; color?: string } }[]) if (r.data?.item && isCabinColor(r.data.color)) out[r.data.item] = r.data.color;
+  return out;
+}
 export async function trade(item: string, cost: number): Promise<number | string> {
   const { data, error } = await supabase.rpc("party_trade", { p_party: PARTY_ID, p_item: item, p_cost: cost });
   return error ? error.message : (data as number);
@@ -598,12 +611,13 @@ async function myFondueIds(): Promise<string[]> {
 
 /** Every party sticker I've earned: card slots, the prize and Collectors' Cabin trades. */
 export async function myPartyStickers(): Promise<string[]> {
-  const [card, trades, sticks] = await Promise.all([myCard(), myTrades(), myFondueIds()]);
+  const [card, trades, sticks, colors] = await Promise.all([myCard(), myTrades(), myFondueIds(), myCabinColors()]);
   let ids = [...card].map((s) => SLOT_STICKER[s]).filter(Boolean).map(partyStickerId);
   const snapshot = ids.indexOf(partyStickerId("snapshot"));
   if (snapshot !== -1) ids[snapshot] = await mySnapshotId();
   // Each fondue stick you built is its own sticker (2026-12-19).
   if (sticks.length) ids = [...ids.filter((x) => x !== partyStickerId("fondue-stick")), ...sticks];
-  for (const t of trades) ids.push(partyStickerId(`cabin-${t}`));
+  // The color you picked for a collectible is part of its id (2026-12-21).
+  for (const t of trades) ids.push(partyStickerId(`cabin-${t}`) + (colors[t] ? `:${colors[t]}` : ""));
   return ids;
 }
