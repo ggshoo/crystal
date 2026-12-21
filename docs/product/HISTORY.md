@@ -31,6 +31,8 @@ Tap the card on History to open a closer look (`app/mind-body-heart.tsx`, worked
 - The journal words that go with better and harder days (2 or more check-ins with and without, 1 apart).
 - How they go together: when one is at 4 or lower and another averages 1 or more lower than usual, and which one moves around most.
 
+The framework came from Gratitude Alliance, now [Healing Together](https://www.wearehealingtogether.org/our-work). The page credits and links to them at the bottom. Don't suggest they made or endorse Crystal.
+
 ## Week by week (month view)
 `components/WeekByWeek.tsx`. Shows every week that touches the month on screen, Sunday to Saturday. Weeks are named "This week", "1 week ago", with short dates like 12/13-12/19.
 
