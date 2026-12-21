@@ -210,11 +210,12 @@ function Friends() {
             {/* Leaderboard */}
             {accepted.length > 0 && (
               <Card title="Showing up">
-                <View className="mb-3 flex-row self-start rounded-full p-1" style={{ backgroundColor: "rgba(255,255,255,0.4)" }}>
+                {/* Equal thirds, so no tab runs past the pill on a phone (2026-12-21). */}
+                <View className="mb-3 w-full flex-row rounded-full p-1" style={{ backgroundColor: "rgba(255,255,255,0.4)" }}>
                   {(["streak", "longest", "total"] as const).map((b) => (
-                    <Pressable key={b} onPress={() => (trackLeaderboardTab(b), setBoard(b))} className="rounded-full px-3 py-1" style={{ backgroundColor: board === b ? "rgba(255,255,255,0.85)" : "transparent" }}>
-                      <Text className="font-body text-xs font-bold" style={{ color: board === b ? "#2E2416" : scene.subInk }}>
-                        {b === "total" ? "Check-ins" : b === "longest" ? "Longest streak" : "Current streak"}
+                    <Pressable key={b} onPress={() => (trackLeaderboardTab(b), setBoard(b))} className="flex-1 items-center rounded-full px-1 py-1" style={{ backgroundColor: board === b ? "rgba(255,255,255,0.85)" : "transparent" }}>
+                      <Text numberOfLines={1} maxFontSizeMultiplier={1.2} className="font-body text-xs font-bold" style={{ color: board === b ? "#2E2416" : scene.subInk }}>
+                        {b === "total" ? "Check-ins" : b === "longest" ? "Longest" : "Streak"}
                       </Text>
                     </Pressable>
                   ))}
