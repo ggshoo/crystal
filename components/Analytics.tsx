@@ -12,7 +12,7 @@ import type { Scene } from "@/lib/scene";
  * History analytics (2026-12-08 redesign). Kept short on purpose:
  * - Summary: a few words about the period, plus feeling chips (tap → that feeling's page).
  * - Day by day: Mind / Body / Heart as small lines, one point per day.
- * - Week by week (month view): how the mix of feelings shifted.
+ * - Week by week (month view) lives in components/WeekByWeek.tsx.
  * - Patterns live in components/Patterns.tsx.
  */
 
@@ -291,43 +291,6 @@ export function DayLines({
           Take a closer look ›
         </Text>
       </Pressable>
-    </Card>
-  );
-}
-
-// ─── Month: feelings week by week ───────────────────────────────────────────
-
-export function WeekMix({ first, entries, scene }: { first: Date; entries: HistoryEntry[]; scene: Scene }) {
-  const weeks: Map<string, { color: string; n: number }>[] = [];
-  for (const e of entries) {
-    const d = new Date(e.occurred_at);
-    const w = Math.floor((d.getDate() - 1 + first.getDay()) / 7);
-    const c = coreOf(e);
-    if (!c) continue;
-    weeks[w] = weeks[w] ?? new Map();
-    const cur = weeks[w].get(c.name) ?? { color: c.color, n: 0 };
-    cur.n += 1;
-    weeks[w].set(c.name, cur);
-  }
-  const rows = weeks.map((m, i) => ({ i, m })).filter((r) => r.m && r.m.size);
-  if (rows.length < 2) return null;
-  return (
-    <Card>
-      <Heading scene={scene}>Week by week</Heading>
-      {rows.map(({ i, m }) => (
-        <View key={i} className="mb-2 flex-row items-center" style={{ gap: 10 }}>
-          <Text className="w-14 font-body text-xs font-semibold" style={{ color: scene.ink }}>
-            Week {i + 1}
-          </Text>
-          <View className="flex-1 flex-row overflow-hidden rounded-full" style={{ height: 12, gap: 2 }}>
-            {[...m.entries()]
-              .sort((a, b) => b[1].n - a[1].n)
-              .map(([name, v]) => (
-                <View key={name} style={{ flex: v.n, backgroundColor: v.color }} />
-              ))}
-          </View>
-        </View>
-      ))}
     </Card>
   );
 }

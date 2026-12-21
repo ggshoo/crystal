@@ -30,3 +30,9 @@ Tap the card on History to open a closer look (`app/mind-body-heart.tsx`, worked
 - The feelings that go with its high and low days (2 or more check-ins each, 1 apart).
 - The journal words that go with better and harder days (2 or more check-ins with and without, 1 apart).
 - How they go together: when one is at 4 or lower and another averages 1 or more lower than usual, and which one moves around most.
+
+## Week by week (month view)
+`components/WeekByWeek.tsx`. Shows every week that touches the month on screen, Sunday to Saturday. Weeks are named "This week", "1 week ago", with short dates like 12/13-12/19.
+
+- On top, the shape of the weeks: a point per week from the average of Mind, Body and Heart, in the color of the feeling picked most. "Lightest" and "hardest" only show when they are 0.7 out of 10 apart.
+- Under it, each week gets its seven days in color, one sentence, and a journal word that gave life or weighed on you if it came up on 2 or more days.
