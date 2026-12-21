@@ -1,3 +1,4 @@
+import * as AppleAuthentication from "expo-apple-authentication";
 import { isAdmin } from "@/lib/party";
 import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
@@ -18,12 +19,22 @@ import { trackReminderToggle } from "@/lib/analytics";
 import { emailRedirectUrl } from "@/lib/authLinking";
 import { TAGLINE } from "@/lib/copy";
 import { currentScene } from "@/lib/scene";
+import { appleSignInAvailable, signInWithApple, signInWithGoogle } from "@/lib/socialAuth";
 import { supabase } from "@/lib/supabase";
 import { isSignedIn, useAuthStore } from "@/store/useAuthStore";
 
 /**
  * Sign-in screen. Crystal requires an account, so the root layout sends
  * every signed-out visitor here.
+ *
+ * Ways in (2026-12-21): Sign in with Apple (iPhone), Google, email and
+ * password, or an emailed code. Accounts made with a code have no password;
+ * once signed in, the person can set one on this screen. "Email me a code"
+ * also works as "forgot password". See lib/socialAuth.ts for Apple and Google.
+ *
+ * New account with a password: signUp. With "Confirm email" on in Supabase,
+ * that emails a code (the "Confirm signup" template shows {{ .Token }}) and
+ * the code step finishes it with verifyOtp type "signup".
  *
  * A small "or try it without an account" link under the button starts a
  * guest (anonymous) session; it's deliberately the quieter option.
@@ -49,7 +60,9 @@ import { isSignedIn, useAuthStore } from "@/store/useAuthStore";
 
 type Step = "email" | "code";
 /** Which Supabase OTP type the emailed code belongs to. */
-type CodeKind = "email" | "email_change";
+type CodeKind = "email" | "email_change" | "signup";
+type Mode = "signin" | "signup";
+const MIN_PASSWORD = 8;
 
 function looksLikeTakenEmail(message: string, code?: string): boolean {
   return (
@@ -119,6 +132,16 @@ export default function SignIn() {
   const [codeKind, setCodeKind] = useState<CodeKind>("email");
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
+  const [mode, setMode] = useState<Mode>("signin");
+  const [password, setPassword] = useState("");
+  const [appleOk, setAppleOk] = useState(false);
+  useEffect(() => {
+    void appleSignInAvailable().then(setAppleOk);
+  }, []);
+  // Signed-in: set or change the account's password.
+  const [pwOpen, setPwOpen] = useState(false);
+  const [newPassword, setNewPassword] = useState("");
+  const [pwMsg, setPwMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -139,6 +162,123 @@ export default function SignIn() {
   const trimmedEmail = email.trim().toLowerCase();
   const validEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail);
   const validCode = /^\d{6,10}$/.test(code.trim());
+  const validPassword = password.length >= MIN_PASSWORD;
+
+  const friendlyAuthError = (message: string) =>
+    /invalid login credentials/i.test(message)
+      ? "That email and password don't match. If you've always used a code, tap \"Email me a code\" and set a password after."
+      : /email not confirmed/i.test(message)
+        ? "Please confirm your email first. Tap \"Email me a code\" to get a new one."
+        : message;
+
+  const signInWithPasswordNow = async () => {
+    if (!validEmail || !validPassword || busy) return;
+    setBusy(true);
+    setError(null);
+    const { error: pwError } = await supabase.auth.signInWithPassword({
+      email: trimmedEmail,
+      password,
+    });
+    setBusy(false);
+    if (pwError) {
+      setError(friendlyAuthError(pwError.message));
+      return;
+    }
+    router.replace("/");
+  };
+
+  const createAccount = async () => {
+    if (!validEmail || !validPassword || busy) return;
+    setBusy(true);
+    setError(null);
+    const redirect = emailRedirectUrl();
+
+    // Guest on this device: add the email and password to the guest account
+    // so its entries stay (same user_id).
+    if (user?.is_anonymous) {
+      const { error: upgradeError } = await supabase.auth.updateUser(
+        { email: trimmedEmail, password },
+        { emailRedirectTo: redirect }
+      );
+      setBusy(false);
+      if (upgradeError) {
+        setError(
+          looksLikeTakenEmail(upgradeError.message, upgradeError.code)
+            ? "That email already has an account. Sign in instead."
+            : upgradeError.message
+        );
+        return;
+      }
+      setCodeKind("email_change");
+      setStep("code");
+      return;
+    }
+
+    const { data, error: signUpError } = await supabase.auth.signUp({
+      email: trimmedEmail,
+      password,
+      options: { emailRedirectTo: redirect },
+    });
+    setBusy(false);
+    if (signUpError) {
+      setError(
+        looksLikeTakenEmail(signUpError.message, signUpError.code)
+          ? "That email already has an account. Sign in instead."
+          : signUpError.message
+      );
+      return;
+    }
+    // Supabase hides taken emails by returning a user with no identities.
+    if (data.user && data.user.identities?.length === 0) {
+      setError("That email already has an account. Sign in instead.");
+      setMode("signin");
+      return;
+    }
+    if (data.session) {
+      router.replace("/");
+      return;
+    }
+    setCodeKind("signup");
+    setStep("code");
+  };
+
+  const social = async (which: "apple" | "google") => {
+    if (busy) return;
+    setBusy(true);
+    setError(null);
+    const err = which === "apple" ? await signInWithApple() : await signInWithGoogle();
+    setBusy(false);
+    if (err) setError(err);
+  };
+
+  const savePassword = async () => {
+    if (newPassword.length < MIN_PASSWORD || busy) return;
+    setBusy(true);
+    setPwMsg(null);
+    const { error: pwError } = await supabase.auth.updateUser({ password: newPassword });
+    setBusy(false);
+    if (pwError) {
+      setPwMsg(pwError.message);
+      return;
+    }
+    setNewPassword("");
+    setPwOpen(false);
+    setPwMsg("Password saved. You can sign in with it next time.");
+  };
+
+  const resendCode = async () => {
+    if (codeKind !== "signup") return sendCode();
+    if (busy) return;
+    setBusy(true);
+    setError(null);
+    const { error: resendError } = await supabase.auth.resend({
+      type: "signup",
+      email: trimmedEmail,
+      options: { emailRedirectTo: emailRedirectUrl() },
+    });
+    setBusy(false);
+    if (resendError) setError(resendError.message);
+  };
 
   const sendCode = async () => {
     if (!validEmail || busy) return;
@@ -219,6 +359,7 @@ export default function SignIn() {
   const startOver = () => {
     setStep("email");
     setCode("");
+    setPassword("");
     setError(null);
   };
 
@@ -327,6 +468,55 @@ export default function SignIn() {
                   </Pressable>
                 </FadeIn>
               )}
+              {/* Password (2026-12-21): accounts made with a code, Apple or
+                  Google have none until they set one here. */}
+              <FadeIn delay={440} duration={500}>
+                <View className="mb-8 w-full max-w-sm items-center">
+                  {pwOpen ? (
+                    <View className="w-full items-center" style={{ gap: 12 }}>
+                      <TextInput
+                        autoFocus
+                        secureTextEntry
+                        textContentType="newPassword"
+                        autoComplete="new-password"
+                        autoCapitalize="none"
+                        autoCorrect={false}
+                        placeholder={`New password (${MIN_PASSWORD}+ characters)`}
+                        placeholderTextColor="#9A8B76"
+                        value={newPassword}
+                        onChangeText={setNewPassword}
+                        onSubmitEditing={savePassword}
+                        returnKeyType="done"
+                        className="w-72 rounded-tile px-6 py-4 text-center font-body text-base text-ink"
+                        style={inputStyle}
+                      />
+                      <View className="flex-row" style={{ gap: 20 }}>
+                        <Pressable onPress={savePassword} disabled={busy || newPassword.length < MIN_PASSWORD}>
+                          <Text className="font-body text-sm font-bold underline" style={{ color: scene.ink, opacity: newPassword.length < MIN_PASSWORD ? 0.5 : 1 }}>
+                            {busy ? "Saving…" : "Save password"}
+                          </Text>
+                        </Pressable>
+                        <Pressable onPress={() => { setPwOpen(false); setNewPassword(""); setPwMsg(null); }}>
+                          <Text className="font-body text-sm font-bold underline" style={{ color: scene.subInk }}>
+                            Cancel
+                          </Text>
+                        </Pressable>
+                      </View>
+                    </View>
+                  ) : (
+                    <Pressable onPress={() => { setPwOpen(true); setPwMsg(null); }} className="px-3 py-2 hover:opacity-70">
+                      <Text className="font-body text-sm font-bold underline" style={{ color: scene.subInk }}>
+                        Set a password
+                      </Text>
+                    </Pressable>
+                  )}
+                  {pwMsg && (
+                    <Text className="mt-3 text-center font-body text-xs font-semibold" style={{ color: scene.subInk }}>
+                      {pwMsg}
+                    </Text>
+                  )}
+                </View>
+              </FadeIn>
               <FadeIn delay={500} duration={500}>
                 <ChunkyButton
                   label="Back home"
@@ -403,7 +593,7 @@ export default function SignIn() {
 
               <FadeIn delay={750} duration={500}>
                 <View className="mt-6 flex-row gap-6">
-                  <Pressable onPress={sendCode} disabled={busy}>
+                  <Pressable onPress={resendCode} disabled={busy}>
                     <Text
                       className="font-body text-sm font-bold underline"
                       style={{ color: scene.subInk }}
@@ -442,43 +632,111 @@ export default function SignIn() {
               </FadeIn>
               <FadeIn delay={400} duration={650}>
                 <Text
-                  className="mb-4 max-w-sm text-center font-body text-sm font-semibold leading-relaxed"
+                  className="mb-5 max-w-sm text-center font-body text-sm font-semibold leading-relaxed"
                   style={{ color: scene.subInk }}
                 >
                   {isGuest
-                    ? "Your check-ins are only on this device right now. Add your email to keep them. Everything you've done so far comes with you, and you can sign in to the Crystal phone app with it."
-                    : "Sign in with your email to save your reflections. We'll send you a code, no password needed."}
+                    ? "You're trying crystal without an account, so your reflections are only on this device. Make an account to keep them."
+                    : "Sign in to save your reflections."}
                 </Text>
               </FadeIn>
 
+              {/* Apple and Google. A guest who uses these starts a new account. */}
+              <FadeIn delay={500} duration={500}>
+                <View className="items-center" style={{ gap: 10 }}>
+                  {appleOk && (
+                    <AppleAuthentication.AppleAuthenticationButton
+                      buttonType={AppleAuthentication.AppleAuthenticationButtonType.CONTINUE}
+                      buttonStyle={AppleAuthentication.AppleAuthenticationButtonStyle.BLACK}
+                      cornerRadius={16}
+                      style={{ width: 288, height: 50 }}
+                      onPress={() => void social("apple")}
+                    />
+                  )}
+                  <Pressable
+                    onPress={() => void social("google")}
+                    disabled={busy}
+                    accessibilityRole="button"
+                    className="w-72 flex-row items-center justify-center rounded-2xl web:transition-all web:duration-300 hover:opacity-80"
+                    style={{ height: 50, backgroundColor: "#FFFFFF", borderWidth: 1.5, borderColor: "#DADCE0", gap: 10 }}
+                  >
+                    <Text style={{ fontSize: 18, fontWeight: "800", color: "#4285F4" }}>G</Text>
+                    <Text style={{ fontSize: 16, fontWeight: "600", color: "#1F1F1F" }}>Continue with Google</Text>
+                  </Pressable>
+                </View>
+              </FadeIn>
+
               <FadeIn delay={550} duration={500}>
-                <TextInput
-                  autoFocus
-                  keyboardType="email-address"
-                  textContentType="emailAddress"
-                  autoComplete="email"
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                  placeholder="your@email.com"
-                  placeholderTextColor="#9A8B76"
-                  value={email}
-                  onChangeText={setEmail}
-                  onSubmitEditing={sendCode}
-                  returnKeyType="send"
-                  className="w-72 rounded-tile px-6 py-4 text-center font-body text-base text-ink"
-                  style={inputStyle}
-                />
+                <Text className="my-4 font-body text-xs font-bold" style={{ color: scene.subInk, opacity: 0.7 }}>
+                  or use your email
+                </Text>
+              </FadeIn>
+
+              <FadeIn delay={600} duration={500}>
+                <View className="items-center" style={{ gap: 10 }}>
+                  <TextInput
+                    keyboardType="email-address"
+                    textContentType="emailAddress"
+                    autoComplete="email"
+                    autoCapitalize="none"
+                    autoCorrect={false}
+                    placeholder="your@email.com"
+                    placeholderTextColor="#9A8B76"
+                    value={email}
+                    onChangeText={setEmail}
+                    returnKeyType="next"
+                    className="w-72 rounded-tile px-6 py-4 text-center font-body text-base text-ink"
+                    style={inputStyle}
+                  />
+                  <TextInput
+                    secureTextEntry
+                    textContentType={mode === "signup" ? "newPassword" : "password"}
+                    autoComplete={mode === "signup" ? "new-password" : "current-password"}
+                    autoCapitalize="none"
+                    autoCorrect={false}
+                    placeholder={mode === "signup" ? `Password (${MIN_PASSWORD}+ characters)` : "Password"}
+                    placeholderTextColor="#9A8B76"
+                    value={password}
+                    onChangeText={setPassword}
+                    onSubmitEditing={mode === "signup" ? createAccount : signInWithPasswordNow}
+                    returnKeyType="go"
+                    className="w-72 rounded-tile px-6 py-4 text-center font-body text-base text-ink"
+                    style={inputStyle}
+                  />
+                </View>
               </FadeIn>
 
               <FadeIn delay={700} duration={500}>
-                <View className="mt-6">
+                <View className="mt-5">
                   <ChunkyButton
-                    label={busy ? "Sending…" : "Send code"}
+                    label={busy ? "One moment…" : mode === "signup" ? "Create account" : "Sign in"}
                     variant="primary"
-                    disabled={!validEmail || busy}
+                    disabled={!validEmail || !validPassword || busy}
                     loading={busy}
-                    onPress={sendCode}
+                    onPress={mode === "signup" ? createAccount : signInWithPasswordNow}
                   />
+                </View>
+              </FadeIn>
+
+              <FadeIn delay={800} duration={500}>
+                <View className="mt-5 items-center" style={{ gap: 6 }}>
+                  <Pressable
+                    onPress={() => { setMode(mode === "signup" ? "signin" : "signup"); setError(null); }}
+                    disabled={busy}
+                    className="px-2 py-1"
+                  >
+                    <Text className="font-body text-sm font-bold underline" style={{ color: scene.subInk }}>
+                      {mode === "signup" ? "Have an account? Sign in" : "New here? Create an account"}
+                    </Text>
+                  </Pressable>
+                  <Pressable onPress={sendCode} disabled={!validEmail || busy} className="px-2 py-1">
+                    <Text
+                      className="font-body text-sm font-bold underline"
+                      style={{ color: scene.subInk, opacity: validEmail ? 1 : 0.6 }}
+                    >
+                      {mode === "signin" ? "Forgot it, or no password? Email me a code" : "Email me a code instead"}
+                    </Text>
+                  </Pressable>
                 </View>
               </FadeIn>
 
