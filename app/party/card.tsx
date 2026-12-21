@@ -111,7 +111,7 @@ export default function CardScreen() {
       <Card style={{ marginTop: 16, backgroundColor: "#3B2358" }}>
         <Text className="font-body text-[11px] font-bold uppercase" style={{ color: GOLD, letterSpacing: 1.5 }}>Christmas bag</Text>
         <Text className="mt-1 font-display text-xl" style={{ color: "#FFF7EC" }}>{bag.length ? `${bag.length} market sticker${bag.length === 1 ? "" : "s"}` : "Your market stickers will appear here"}</Text>
-        <Info light style={{ marginTop: 4 }}>Stickers you earn at booths and trade for at the Cocoa Cabin show up in your sticker book too.</Info>
+        <Info light style={{ marginTop: 4 }}>Stickers you earn at booths and trade for at the Collectors' Cabin show up in your sticker book too.</Info>
         {!!bag.length && <View className="mt-3 flex-row flex-wrap" style={{ gap: 6 }}>{bag.slice(0, 12).map((id) => <View key={id} className="rounded-full px-2 py-1" style={{ backgroundColor: "rgba(255,255,255,0.14)" }}><Text className="font-body text-[11px] font-bold" style={{ color: "#FFF7EC" }}>{stickerById(id)?.name ?? id.split(":")[2]?.replaceAll("-", " ")}</Text></View>)}</View>}
       </Card>
       {/* What you did, day by day (2026-12-20). The newest day is open. */}

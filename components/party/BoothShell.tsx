@@ -124,12 +124,12 @@ const HOW_TO: Partial<Record<Booth, string[]>> = {
   fondue: ["Pick up to 3 treats, top to bottom.", "Pick a dip, then tap Dip it!", "Your stick becomes a sticker. One a day."],
   booth: ["Tap Start. Each of the 4 photos has a 5-second countdown, so change props and face in between.", "Your friends join at the end. One strip a day.", "Your strip becomes a sticker for your card."],
   craft: ["Pick a sticker, add extras, then tap Draw.", "Tap Save when you're done. One a day!"],
-  cabin: ["Tap Trade to swap your points for a sticker.", "Rarer stickers cost more."],
+  cabin: ["Collect all 6 ornament characters. Tap the points to trade for one.", "The rarer ones cost more.", "They go in your sticker book."],
   center: [
     "Check in each day to walk in.",
     "Every booth has a sticker for your party card. Fill all 9 for the prize.",
     "Games cost 10 points to play and earn more. Give a sticker at the Soup Kitchen for 50 points. Crystal gives $1 of real money to the Varwick Warming Center in New Haven, CT for each one.",
-    "Trade points for stickers at the Cocoa Cabin.",
+    "Trade points for ornament stickers at the Collectors' Cabin.",
     "Party score: 1 per sticker, plus 10, 6 or 3 for 1st, 2nd or 3rd in a game.",
   ],
 };

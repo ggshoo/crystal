@@ -23,7 +23,8 @@ export const PARTY_ECONOMY = {
   racletteRunCap: 30,
 } as const;
 
-export const COCOA_SHOP: { item: string; cost: number }[] = [
+/** What the Collectors' Cabin trades. The names and drawings are in lib/cabinArt.ts. */
+export const CABIN_SHOP: { item: string; cost: number }[] = [
   { item: "cane", cost: 30 },
   { item: "mitten", cost: 50 },
   { item: "skatestar", cost: 75 },

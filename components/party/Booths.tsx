@@ -1,6 +1,6 @@
 import { useRouter } from "expo-router";
 import { useEffect, useRef, useState } from "react";
-import { Animated, PanResponder, Platform, Pressable, Text, TextInput, View } from "react-native";
+import { Animated, Easing, PanResponder, Platform, Pressable, Text, TextInput, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
 import { SvgXml } from "react-native-svg";
 
@@ -19,8 +19,8 @@ import { addEvent, donatePoints, donateSticker, donationError, refillPoints, eve
 import { CRAFT_ACCESSORIES, CRAFT_BASES } from "@/lib/craftBases";
 import { FONDUE_DIPS, FONDUE_ITEMS, FONDUE_MAX, type FondueDip, type FondueItem, fondueSvg } from "@/lib/fondue";
 import { BOOTH_EXPRESSIONS, BOOTH_PROPS, expressionIntensity, packPhotoStrip, PHOTO_EXPRESSIONS, PHOTO_PROPS, type PhotoExpressionId, type PhotoFrame, type PhotoPropId } from "@/lib/photoStrip";
-import { PARTY_STICKER } from "@/lib/partyArt";
-import { COCOA_SHOP } from "@/lib/partyEconomy";
+import { CABIN_STICKER } from "@/lib/cabinArt";
+import { CABIN_SHOP } from "@/lib/partyEconomy";
 import { setQuiet } from "@/lib/partySound";
 import { myGrape, type Grape } from "@/lib/grape";
 import { useAuthStore } from "@/store/useAuthStore";
@@ -1107,8 +1107,32 @@ export function StickerCraft() {
   );
 }
 
-// ─── Cocoa Cabin: trade points for stickers ─────────────────────────────────
-export function CocoaCabin() {
+// ─── Collectors' Cabin: trade points for ornaments ───────────────────────────────
+const ORNAMENT = 166;
+/** One ornament. A glint of light slides across the ones you have. */
+function Ornament({ xml, shine }: { xml: string; shine: boolean }) {
+  const glint = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (!shine) return;
+    const loop = Animated.loop(Animated.sequence([Animated.delay(1800), Animated.timing(glint, { toValue: 1, duration: 1100, easing: Easing.inOut(Easing.quad), useNativeDriver: true }), Animated.delay(2600)]));
+    loop.start();
+    return () => loop.stop();
+  }, [glint, shine]);
+  // The ball inside the drawing: center (87, 102) of 174, radius 64.
+  const u = ORNAMENT / 174;
+  return (
+    <View style={{ width: ORNAMENT, height: ORNAMENT }}>
+      <SvgXml xml={xml} width={ORNAMENT} height={ORNAMENT} />
+      {shine && (
+        <View pointerEvents="none" style={{ position: "absolute", left: 23 * u, top: 38 * u, width: 128 * u, height: 128 * u, borderRadius: 64 * u, overflow: "hidden" }}>
+          <Animated.View style={{ position: "absolute", top: -20 * u, width: 22 * u, height: 170 * u, backgroundColor: "#FFFFFF", opacity: 0.38, transform: [{ translateX: glint.interpolate({ inputRange: [0, 1], outputRange: [-70 * u, 190 * u] }) }, { rotate: "22deg" }] }} />
+        </View>
+      )}
+    </View>
+  );
+}
+
+export function CollectorsCabin() {
   const [pts, setPts] = useState<number | null>(null);
   const [owned, setOwned] = useState<Set<string>>(new Set());
   const [msg, setMsg] = useState<string | null>(null);
@@ -1128,23 +1152,23 @@ export function CocoaCabin() {
     } else setMsg(r.includes("enough") ? "Not enough points yet. Play a game!" : r.includes("already") ? "You already have that sticker." : r.includes("unknown item") ? "That price has changed. Pull down to refresh and try again." : "That didn't work. Try again.");
   };
   return (
-    <BoothShell booth="cabin" line={pts === null ? " " : `You have ${pts} points to trade.`}>
+    <BoothShell booth="cabin" line={pts === null ? " " : `${CABIN_SHOP.filter((x) => owned.has(x.item)).length} of ${CABIN_SHOP.length} collected. You have ${pts} points.`}>
       {!!msg && <Body style={{ fontWeight: "700" }}>{msg}</Body>}
-      <View className="flex-row flex-wrap justify-center" style={{ rowGap: 26 }}>
-        {COCOA_SHOP.map(({ item, cost }) => {
-          const a = PARTY_STICKER[`cabin-${item}`];
+      <View className="flex-row flex-wrap justify-center" style={{ rowGap: 20, marginHorizontal: -12 }}>
+        {CABIN_SHOP.map(({ item, cost }) => {
+          const a = CABIN_STICKER[`cabin-${item}`];
           const have = owned.has(item);
           const can = (pts ?? 0) >= cost;
           return (
-            <View key={item} className="items-center" style={{ width: "50%", paddingHorizontal: 8 }}>
-              {a && <SvgXml xml={a.svg} width={104} height={104} />}
-              <Text className="mt-1 text-center font-body text-[18px] font-bold" style={{ color: INK }}>
-                {a?.name}
-              </Text>
+            <View key={item} className="items-center" style={{ width: "50%", paddingHorizontal: 4 }}>
+              {/* The name is on the ribbon. You see who it is once it's yours. */}
+              <View accessible accessibilityRole="image" accessibilityLabel={have ? a.name : `${a.name}, not collected yet`}>
+                <Ornament xml={have ? a.svg : a.mystery} shine={have} />
+              </View>
               {have ? (
                 <Text className="font-body text-[18px] font-bold" style={{ color: "#3F6B4C", lineHeight: 46 }}>Yours</Text>
               ) : (
-                <Pressable disabled={!can} onPress={() => void buy(item, cost)} accessibilityRole="button" accessibilityLabel={`Trade ${cost} points for ${a?.name}`} className="mt-1.5 items-center justify-center" style={{ height: 46, alignSelf: "stretch", borderRadius: 16, backgroundColor: can ? RED : "transparent" }}>
+                <Pressable disabled={!can} onPress={() => void buy(item, cost)} accessibilityRole="button" accessibilityLabel={`Trade ${cost} points for ${a.name}`} className="mt-1.5 items-center justify-center" style={{ height: 46, alignSelf: "stretch", marginHorizontal: 12, borderRadius: 16, backgroundColor: can ? RED : "transparent" }}>
                   <Text className="font-body text-[18px] font-bold" style={{ color: can ? "#fff" : SUB }}>
                     {cost} points
                   </Text>

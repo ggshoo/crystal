@@ -56,7 +56,7 @@ export const BOOTH_NAME: Record<Booth, string> = {
   gluhwein: "Glühwein Station",
   fondue: "Fondue Fountain",
   cheese: "Vermont Raclette",
-  cabin: "Cocoa Cabin",
+  cabin: "Collectors' Cabin",
   match: "Toy Workshop",
   wish: "St. Christmas Cathedral",
   center: "Community Center",
@@ -73,6 +73,7 @@ export const BOOTH_SHORT: Record<Booth, string> = {
   soup: "Soup Kitchen",
   gluhwein: "Glühwein",
   cheese: "Raclette",
+  cabin: "Cabin",
   wish: "Cathedral",
   craft: "Sticker Craft",
 };
@@ -595,7 +596,7 @@ async function myFondueIds(): Promise<string[]> {
     .map((r) => `${partyStickerId("fondue-stick")}:${fondueTail(r.data.items!, r.data.dip!, r.data.fondue_day!)}`);
 }
 
-/** Every party sticker I've earned: card slots, the prize and Cocoa Cabin trades. */
+/** Every party sticker I've earned: card slots, the prize and Collectors' Cabin trades. */
 export async function myPartyStickers(): Promise<string[]> {
   const [card, trades, sticks] = await Promise.all([myCard(), myTrades(), myFondueIds()]);
   let ids = [...card].map((s) => SLOT_STICKER[s]).filter(Boolean).map(partyStickerId);
