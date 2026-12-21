@@ -1,10 +1,9 @@
 import { useRouter } from "expo-router";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import Svg, { Circle, Path, Text as SvgText } from "react-native-svg";
 
 import { glassSurface } from "@/components/Glass";
-import { trackPatternsShown } from "@/lib/analytics";
 import { findPrimary } from "@/lib/emotions";
 import type { HistoryEntry } from "@/lib/history";
 import type { Scene } from "@/lib/scene";
@@ -14,13 +13,10 @@ import type { Scene } from "@/lib/scene";
  * - Summary: a few words about the period, plus feeling chips (tap → that feeling's page).
  * - Day by day: Mind / Body / Heart as small lines, one point per day.
  * - Week by week (month view): how the mix of feelings shifted.
- * - Patterns: repeated words from the journal and what goes together,
- *   once there are enough check-ins to say anything.
+ * - Patterns live in components/Patterns.tsx.
  */
 
-const INK = "#2E2416";
-const SUB = "#6B5B44";
-const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+export const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const pad = (n: number) => String(n).padStart(2, "0");
 export const dayKeyOf = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 
@@ -42,7 +38,7 @@ export function coreOf(e: HistoryEntry): { name: string; color: string; slug: st
 /** The specific word, or the core name for a quick check-in. */
 export const wordOf = (e: HistoryEntry) => (e.emotion?.specific_name ? cap(e.emotion.specific_name) : (coreOf(e)?.name ?? null));
 
-const total = (e: HistoryEntry) =>
+export const total = (e: HistoryEntry) =>
   e.mind_score != null && e.body_score != null && e.heart_score != null ? e.mind_score + e.body_score + e.heart_score : null;
 
 export function Card({ children, style }: { children: React.ReactNode; style?: object }) {
@@ -110,11 +106,21 @@ export function Summary({ entries, period, scene }: { entries: HistoryEntry[]; p
   );
 }
 
+/** One ring slice between two turns (0 to 1, clockwise from the top). */
+function arc(from: number, to: number, c: number, r: number) {
+  const at = (t: number) => {
+    const a = t * 2 * Math.PI - Math.PI / 2;
+    return `${(c + r * Math.cos(a)).toFixed(2)} ${(c + r * Math.sin(a)).toFixed(2)}`;
+  };
+  return `M${at(from)} A${r} ${r} 0 ${to - from > 0.5 ? 1 : 0} 1 ${at(to)}`;
+}
+
 /**
- * Feelings as one 100% bar (2026-12-09): how the period's check-ins split
- * across the core feelings, with the number of check-ins above it.
+ * Feelings as a donut (2026-12-21, was one long bar): how the period's
+ * check-ins split across the core feelings, with the number of check-ins in
+ * the middle. Tap a slice or its name for that feeling's page.
  */
-export function FeelingBar({ entries, scene }: { entries: HistoryEntry[]; scene: Scene }) {
+export function FeelingDonut({ entries, scene }: { entries: HistoryEntry[]; scene: Scene }) {
   const router = useRouter();
   const counts = new Map<string, { name: string; color: string; slug: string; n: number }>();
   for (const e of entries) {
@@ -125,38 +131,61 @@ export function FeelingBar({ entries, scene }: { entries: HistoryEntry[]; scene:
     counts.set(c.slug, cur);
   }
   const parts = [...counts.values()].sort((a, b) => b.n - a.n);
-  const total = parts.reduce((n, p) => n + p.n, 0);
-  if (!total) return null;
-  const pct = (n: number) => Math.round((n / total) * 100);
+  const sum = parts.reduce((n, p) => n + p.n, 0);
+  if (!sum) return null;
+  const pct = (n: number) => Math.round((n / sum) * 100);
+  const open = (slug: string) => router.push(`/feeling/${slug}`);
+  const SIZE = 132;
+  const RING = 24;
+  const r = (SIZE - RING) / 2;
+  const gap = 2 / (2 * Math.PI * r);
+  let turn = 0;
+  const slices = parts.map((p) => {
+    const from = turn;
+    turn += p.n / sum;
+    return { ...p, d: arc(from + gap / 2, turn - gap / 2, SIZE / 2, r) };
+  });
   return (
     <Card>
-      <View className="flex-row items-baseline justify-between">
-        <Text className="font-body text-xs font-bold uppercase tracking-widest" style={{ color: scene.subInk }}>
-          Feelings
-        </Text>
-        <Text className="font-body text-sm font-bold" style={{ color: scene.ink }}>
-          {entries.length} check-in{entries.length === 1 ? "" : "s"}
-        </Text>
-      </View>
-      <View className="mt-3 flex-row overflow-hidden" style={{ height: 22, borderRadius: 11, gap: 2 }}>
-        {parts.map((p) => (
-          <Pressable
-            key={p.slug}
-            accessibilityLabel={`${p.name} ${pct(p.n)} percent`}
-            onPress={() => router.push(`/feeling/${p.slug}`)}
-            style={{ flex: p.n, backgroundColor: p.color }}
-          />
-        ))}
-      </View>
-      <View className="mt-3 flex-row flex-wrap" style={{ columnGap: 14, rowGap: 6 }}>
-        {parts.map((p) => (
-          <Pressable key={p.slug} onPress={() => router.push(`/feeling/${p.slug}`)} className="flex-row items-center hover:opacity-70" style={{ gap: 6 }}>
-            <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: p.color }} />
-            <Text className="font-body text-xs font-semibold" style={{ color: scene.ink }}>
-              {p.name} {pct(p.n)}%
+      <Heading scene={scene}>Feelings</Heading>
+      <View className="flex-row items-center" style={{ gap: 20 }}>
+        <View style={{ width: SIZE, height: SIZE }}>
+          <Svg width={SIZE} height={SIZE}>
+            {slices.length === 1 ? (
+              <Circle cx={SIZE / 2} cy={SIZE / 2} r={r} fill="none" stroke={slices[0].color} strokeWidth={RING} onPress={() => open(slices[0].slug)} />
+            ) : (
+              slices.map((p) => <Path key={p.slug} d={p.d} fill="none" stroke={p.color} strokeWidth={RING} onPress={() => open(p.slug)} />)
+            )}
+          </Svg>
+          <View pointerEvents="none" className="absolute inset-0 items-center justify-center">
+            <Text className="font-display text-3xl font-medium" style={{ color: scene.ink, lineHeight: 34 }}>
+              {entries.length}
             </Text>
-          </Pressable>
-        ))}
+            <Text className="font-body font-semibold" style={{ color: scene.subInk, fontSize: 11 }}>
+              check-in{entries.length === 1 ? "" : "s"}
+            </Text>
+          </View>
+        </View>
+        <View className="flex-1">
+          {parts.map((p) => (
+            <Pressable
+              key={p.slug}
+              accessibilityRole="button"
+              accessibilityLabel={`${p.name} ${pct(p.n)} percent`}
+              onPress={() => open(p.slug)}
+              className="flex-row items-center hover:opacity-70"
+              style={{ gap: 8, paddingVertical: 4 }}
+            >
+              <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: p.color }} />
+              <Text className="flex-1 font-body text-sm font-semibold" style={{ color: scene.ink }}>
+                {p.name}
+              </Text>
+              <Text className="font-body text-sm font-bold" style={{ color: scene.ink }}>
+                {pct(p.n)}%
+              </Text>
+            </Pressable>
+          ))}
+        </View>
       </View>
     </Card>
   );
@@ -165,7 +194,7 @@ export function FeelingBar({ entries, scene }: { entries: HistoryEntry[]; scene:
 // ─── Mind · Body · Heart, day by day ─────────────────────────────────────────
 
 const avgOf = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null);
-const one = (n: number) => (Math.round(n * 10) / 10).toFixed(1).replace(/\.0$/, "");
+export const one = (n: number) => (Math.round(n * 10) / 10).toFixed(1).replace(/\.0$/, "");
 
 export function DayLines({
   days,
@@ -295,187 +324,6 @@ export function WeekMix({ first, entries, scene }: { first: Date; entries: Histo
           </View>
         </View>
       ))}
-    </Card>
-  );
-}
-
-// ─── Patterns ───────────────────────────────────────────────────────────────
-
-const STOP = new Set(
-  "a an and the to of in on for with my me i im i'm it its is was be been being am are at by from that this these those so just really very not no yes but or if then than too also more less some any all much many get got go going went do did done doing have has had having feel feeling felt like about out up down into over can could would should will today day days time things thing something nothing anything bit lot little myself him her them they we you your our their what when how why who which there here".split(
-    " "
-  )
-);
-/** Plain word stem so walk / walks / walking / walked count as one. */
-function stem(w: string) {
-  let s = w.toLowerCase().replace(/[^a-z']/g, "").replace(/'s$/, "");
-  if (s.length > 5 && s.endsWith("ing")) s = s.slice(0, -3);
-  else if (s.length > 4 && s.endsWith("ed")) s = s.slice(0, -2);
-  else if (s.length > 3 && s.endsWith("s") && !s.endsWith("ss")) s = s.slice(0, -1);
-  return s;
-}
-/** Most repeated words in one journal answer across check-ins (once per check-in). */
-function repeatedWords(entries: HistoryEntry[], pick: (e: HistoryEntry) => string | null | undefined) {
-  const count = new Map<string, { n: number; label: string; ids: Set<string> }>();
-  for (const e of entries) {
-    const text = pick(e);
-    if (!text) continue;
-    const seen = new Set<string>();
-    for (const raw of text.split(/\s+/)) {
-      const w = raw.toLowerCase().replace(/[^a-z']/g, "");
-      if (w.length < 3 || STOP.has(w)) continue;
-      const k = stem(w);
-      if (!k || STOP.has(k) || seen.has(k)) continue;
-      seen.add(k);
-      const cur = count.get(k) ?? { n: 0, label: cap(k), ids: new Set<string>() };
-      cur.n += 1;
-      cur.ids.add(e.id);
-      count.set(k, cur);
-    }
-  }
-  return [...count.values()].filter((c) => c.n >= 2).sort((a, b) => b.n - a.n).slice(0, 5);
-}
-
-export const PATTERN_MIN = 10;
-
-/** Longest and current runs of days in a row with a check-in. */
-
-export function Patterns({ entries, scene }: { entries: HistoryEntry[]; scene: Scene }) {
-  const since = Date.now() - 60 * 86_400_000;
-  const recent = entries.filter((e) => new Date(e.occurred_at).getTime() >= since);
-  // Always shown (2026-12-15); patterns fill in as check-ins add up.
-  const helped = repeatedWords(recent, (e) => e.journal?.what_is_life_giving);
-  const weighed = repeatedWords(recent, (e) => e.journal?.what_is_hard);
-
-  // Low-body days and the words that came with them.
-  const low = recent.filter((e) => e.body_score != null && e.body_score <= 4);
-  const lowWords = new Map<string, number>();
-  for (const e of low) {
-    const w = wordOf(e);
-    if (w) lowWords.set(w, (lowWords.get(w) ?? 0) + 1);
-  }
-  const lowTop = [...lowWords.entries()].filter(([, n]) => n >= 2).sort((a, b) => b[1] - a[1]).slice(0, 2).map(([w]) => w);
-
-  // Heart on days a life-giving word came up vs other days.
-  let heartLine: { word: string; on: number; off: number } | null = null;
-  for (const h of helped) {
-    const on = recent.filter((e) => h.ids.has(e.id) && e.heart_score != null).map((e) => e.heart_score!);
-    const off = recent.filter((e) => !h.ids.has(e.id) && e.heart_score != null).map((e) => e.heart_score!);
-    if (on.length < 2 || off.length < 2) continue;
-    const a = on.reduce((x, y) => x + y, 0) / on.length;
-    const b = off.reduce((x, y) => x + y, 0) / off.length;
-    if (a - b >= 1) {
-      heartLine = { word: h.label.toLowerCase(), on: Math.round(a * 10) / 10, off: Math.round(b * 10) / 10 };
-      break;
-    }
-  }
-
-  const chip = (t: string, n: number, bg: string) => (
-    <View key={t} className="mb-1.5 mr-1.5 flex-row items-center rounded-full px-3 py-1.5" style={{ backgroundColor: bg, gap: 5 }}>
-      <Text className="font-body text-xs font-semibold" style={{ color: INK }}>
-        {t}
-      </Text>
-      <Text className="font-body text-[11px] font-bold" style={{ color: SUB }}>
-        ×{n}
-      </Text>
-    </View>
-  );
-  // From check-ins alone, no journal needed (2026-12-15), so Patterns always
-  // has something once there are a few days to look at.
-  const facts: { dot: string; text: string }[] = [];
-  const cores = new Map<string, { n: number; color: string }>();
-  for (const e of recent) {
-    const c = coreOf(e);
-    if (c) cores.set(c.name, { n: (cores.get(c.name)?.n ?? 0) + 1, color: c.color });
-  }
-  const topCore = [...cores.entries()].sort((a, b) => b[1].n - a[1].n)[0];
-  if (topCore && topCore[1].n >= 2) facts.push({ dot: topCore[1].color, text: `${topCore[0]} came up most: ${topCore[1].n} of ${recent.length} check-ins.` });
-  const DAY = ["Sundays", "Mondays", "Tuesdays", "Wednesdays", "Thursdays", "Fridays", "Saturdays"];
-  const byDow = new Map<number, number[]>();
-  for (const e of recent) {
-    const t = total(e);
-    if (t == null) continue;
-    const d = new Date(e.occurred_at).getDay();
-    byDow.set(d, [...(byDow.get(d) ?? []), t]);
-  }
-  const dowAvg = [...byDow.entries()].filter(([, v]) => v.length >= 2).map(([d, v]) => [d, v.reduce((a, b) => a + b, 0) / v.length] as const);
-  if (dowAvg.length >= 3) {
-    const best = [...dowAvg].sort((a, b) => b[1] - a[1])[0];
-    const worst = [...dowAvg].sort((a, b) => a[1] - b[1])[0];
-    if (best[1] - worst[1] >= 1.5) facts.push({ dot: DIMS[2].color, text: `${DAY[best[0]]} tend to feel lightest, ${DAY[worst[0]].toLowerCase()} heaviest.` });
-  }
-  const dimAvg = DIMS.map((d) => {
-    const v = recent.map((e) => e[d.key]).filter((x): x is number => x != null);
-    return { d, avg: v.length ? v.reduce((a, b) => a + b, 0) / v.length : null, n: v.length };
-  }).filter((x) => x.avg != null && x.n >= 3);
-  if (dimAvg.length === 3) {
-    const lowD = [...dimAvg].sort((a, b) => a.avg! - b.avg!)[0];
-    const highD = [...dimAvg].sort((a, b) => b.avg! - a.avg!)[0];
-    if (highD.avg! - lowD.avg! >= 1) facts.push({ dot: lowD.d.color, text: `${lowD.d.label} has been your lowest lately, ${highD.d.label.toLowerCase()} your highest.` });
-  }
-  const hours = recent.map((e) => new Date(e.occurred_at).getHours());
-  if (hours.length >= 5) {
-    const eve = hours.filter((h) => h >= 17).length / hours.length;
-    const morn = hours.filter((h) => h < 12).length / hours.length;
-    if (eve >= 0.6) facts.push({ dot: "#8E5CB8", text: "You mostly check in in the evening." });
-    else if (morn >= 0.6) facts.push({ dot: "#E9B949", text: "You mostly check in in the morning." });
-  }
-
-  const nothing = !helped.length && !weighed.length && !lowTop.length && !heartLine && !facts.length;
-  // How many pattern lines showed, never what they say (2026-12-16).
-  const shown = facts.length + (helped.length ? 1 : 0) + (weighed.length ? 1 : 0) + (lowTop.length ? 1 : 0) + (heartLine ? 1 : 0);
-  useEffect(() => {
-    trackPatternsShown(shown);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-  return (
-    <Card>
-      <Heading scene={scene}>Patterns</Heading>
-      {nothing && (
-        <Text className="font-body text-sm" style={{ color: scene.subInk }}>
-          Check in a few more times to see patterns here.
-        </Text>
-      )}
-      {facts.map((f) => (
-        <View key={f.text} className="mb-1.5 flex-row items-start" style={{ gap: 8 }}>
-          <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: f.dot, marginTop: 5 }} />
-          <Text className="flex-1 font-body text-sm" style={{ color: scene.ink }}>
-            {f.text}
-          </Text>
-        </View>
-      ))}
-      {helped.length > 0 && (
-        <View className="mb-2 mt-1">
-          <Text className="mb-1.5 font-body text-xs font-bold" style={{ color: scene.ink }}>
-            Gave you life
-          </Text>
-          <View className="flex-row flex-wrap">{helped.map((h) => chip(h.label, h.n, "#E4F0D8"))}</View>
-        </View>
-      )}
-      {weighed.length > 0 && (
-        <View className="mb-2">
-          <Text className="mb-1.5 font-body text-xs font-bold" style={{ color: scene.ink }}>
-            Weighed on you
-          </Text>
-          <View className="flex-row flex-wrap">{weighed.map((h) => chip(h.label, h.n, "#F6E0D8"))}</View>
-        </View>
-      )}
-      {lowTop.length > 0 && (
-        <View className="mt-1 flex-row items-start" style={{ gap: 8 }}>
-          <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: DIMS[1].color, marginTop: 5 }} />
-          <Text className="flex-1 font-body text-sm" style={{ color: scene.ink }}>
-            Low body days: often {lowTop.join(" or ").toLowerCase()}.
-          </Text>
-        </View>
-      )}
-      {heartLine && (
-        <View className="mt-1.5 flex-row items-start" style={{ gap: 8 }}>
-          <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: DIMS[2].color, marginTop: 5 }} />
-          <Text className="flex-1 font-body text-sm" style={{ color: scene.ink }}>
-            Heart {heartLine.on} on days with {heartLine.word}, {heartLine.off} otherwise.
-          </Text>
-        </View>
-      )}
     </Card>
   );
 }
