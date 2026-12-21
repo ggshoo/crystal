@@ -31,9 +31,9 @@ export default function WrapScreen() {
   useEffect(() => {
     if (!user) return;
     void (async () => {
-      const [s, sa, entries, picks, given, donated] = await Promise.all([
-        loadParty(),
-        mySanta(),
+      const s = await loadParty();
+      const [sa, entries, picks, given, donated] = await Promise.all([
+        mySanta(s),
         fetchAllEntries(user.id).catch(() => []),
         allPicks(user.id).catch(() => ({})),
         supabase.from("sticker_gifts").select("sticker").eq("from_user", user.id),

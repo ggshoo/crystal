@@ -34,7 +34,7 @@ export function PartyHomeCard({ userId, checkedIn, isGuest }: { userId: string; 
       // Doors-open fanfare: once per person per device, on the first party day.
       if (s.phase === "open" && s.day === 1 && !(await getFlag(userId, "fanfare"))) setFanfare(true);
       if (mine && s.phase === "invite") {
-        const sa = await mySanta();
+        const sa = await mySanta(s);
         if (!off && sa && !sa.wrapped_at) setSantaToWrap(sa.receiver_name ?? "a friend");
       }
     })();

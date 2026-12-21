@@ -27,6 +27,9 @@ export default function InviteScreen() {
   const [santa, setSanta] = useState<Santa | null>(null);
   const [wish, setWishText] = useState("");
   const [wishSaved, setWishSaved] = useState(false);
+  // The saved wish shows as a quote; tap Change to edit it (2026-12-21).
+  const [savedWish, setSavedWish] = useState<string | null>(null);
+  const [editingWish, setEditingWish] = useState(false);
   const [busy, setBusy] = useState(false);
   const [shared, setShared] = useState<string | null>(null);
 
@@ -42,7 +45,8 @@ export default function InviteScreen() {
     const mine = g.find((x) => x.user_id === user.id);
     if (mine) {
       setWishText(mine.wish ?? "");
-      setSanta(await mySanta());
+      setSavedWish(mine.wish ?? null);
+      setSanta(await mySanta(s));
     }
   }, [user]);
   useEffect(() => {
@@ -90,8 +94,11 @@ export default function InviteScreen() {
   );
   const saveWish = async () => {
     if (words > 10) return;
-    await setWish(user.id, wish);
-    setWishSaved(true);
+    if (await setWish(user.id, wish)) {
+      setWishSaved(true);
+      setSavedWish(wish.trim() || null);
+      setEditingWish(false);
+    }
   };
 
   return (
@@ -195,25 +202,43 @@ export default function InviteScreen() {
           <Card style={{ marginTop: 14 }}>
             <Kicker color={RED}>Secret Santa</Kicker>
             <Body style={{ marginTop: 6 }}>We're hosting a Secret Santa for The Christmas Sticker Party. Share your sticker wish with your Secret Santa.</Body>
-            <TextInput
-              value={wish}
-              onChangeText={(t) => {
-                setWishText(t);
-                setWishSaved(false);
-              }}
-              maxLength={80}
-              placeholder="I would love a hotdog sticker"
-              className="mt-2 rounded-2xl px-3 py-2.5 font-body text-base"
-              style={{ backgroundColor: "#fff", borderWidth: 1.5, borderColor: words > 10 ? RED : "#E2D7C4", color: INK }}
-            />
-            <View className="mt-2 flex-row items-center justify-between">
-              <Text className="font-body text-xs font-bold" style={{ color: words > 10 ? RED : SUB }}>
-                {words} of 10 words
-              </Text>
-              <Pressable onPress={() => void saveWish()} disabled={words > 10} className="rounded-full px-4 py-2" style={{ backgroundColor: NAVY, opacity: words > 10 ? 0.4 : 1 }}>
-                <Text className="font-body text-sm font-bold text-white">{wishSaved ? "Saved ✓" : "Save wish"}</Text>
-              </Pressable>
-            </View>
+            {savedWish && !editingWish ? (
+              <View className="mt-2 rounded-2xl px-3 py-2.5" style={{ backgroundColor: "#FFF9EE", borderWidth: 1.5, borderColor: "#E2D7C4" }}>
+                <Text className="font-body text-xs font-bold uppercase" style={{ color: SUB, letterSpacing: 1 }}>
+                  Your wish {wishSaved ? "· Saved ✓" : ""}
+                </Text>
+                <Text className="mt-1 font-body text-base" style={{ color: INK }}>
+                  "{savedWish}"
+                </Text>
+                <Pressable onPress={() => { setEditingWish(true); setWishSaved(false); }} className="mt-2 self-start">
+                  <Text className="font-body text-sm font-bold underline" style={{ color: NAVY }}>
+                    Change
+                  </Text>
+                </Pressable>
+              </View>
+            ) : (
+              <>
+              <TextInput
+                value={wish}
+                onChangeText={(t) => {
+                  setWishText(t);
+                  setWishSaved(false);
+                }}
+                maxLength={80}
+                placeholder="For example: a hotdog sticker"
+                className="mt-2 rounded-2xl px-3 py-2.5 font-body text-base"
+                style={{ backgroundColor: "#fff", borderWidth: 1.5, borderColor: words > 10 ? RED : "#E2D7C4", color: INK }}
+              />
+              <View className="mt-2 flex-row items-center justify-between">
+                <Text className="font-body text-xs font-bold" style={{ color: words > 10 ? RED : SUB }}>
+                  {words} of 10 words
+                </Text>
+                <Pressable onPress={() => void saveWish()} disabled={words > 10} className="rounded-full px-4 py-2" style={{ backgroundColor: NAVY, opacity: words > 10 ? 0.4 : 1 }}>
+                  <Text className="font-body text-sm font-bold text-white">{wishSaved ? "Saved ✓" : "Save wish"}</Text>
+                </Pressable>
+              </View>
+              </>
+            )}
             <View style={{ height: 1, backgroundColor: "#EFE6D6", marginVertical: 14 }} />
             {santa ? (
               <>
