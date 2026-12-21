@@ -172,9 +172,9 @@ The root layout renders a small corner `feedback` button for authenticated Supab
 
 The Edge Function validates the session, rate-limits each user to five submissions per hour, stores the message in `feedback_submissions`, and sends an email to `zhsu@uci.edu` through Resend. If Resend is unavailable, the message remains stored and the user sees that the email is delayed. The admin email and sender are configurable through server-only secrets, with the requested admin address as the default.
 
-## 11. Christmas wish cathedral
+## 11. St. Christmas Cathedral
 
-`app/wish-booth.tsx` is the anonymous candle wall for the Christmas wish cathedral. A visitor writes a prayer or wish and presses `light a candle`; each saved row becomes a candle that another visitor can tap to read. The route intentionally has no friend recipient, author label, profile link, or author-facing metadata in the UI.
+`app/wish-booth.tsx` is the anonymous candle wall for St. Christmas Cathedral. A visitor writes a prayer or wish and presses `light a candle`; each saved row becomes a candle that another visitor can tap to read. The route intentionally has no friend recipient, author label, profile link, or author-facing metadata in the UI.
 
 `lib/candleWishes.ts` calls two Supabase RPCs. `light_candle(wish)` derives ownership from `auth.uid()`, validates the message, and applies a five-candles-per-hour limit. `list_candle_wishes(limit_count)` returns only `id`, `message`, and `created_at`. RLS remains enabled on `candle_wishes`, broad table access is revoked, and the security-definer RPCs use an explicit `search_path`. This keeps ownership available for rate limits and account deletion without exposing it to the shared wall.
 

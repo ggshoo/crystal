@@ -10,7 +10,7 @@ import { CraftTableArt } from "@/components/party/CraftTableArt";
 import { WearingGrape } from "@/components/WearingGrape";
 import { friendGrapes, type Grape } from "@/lib/grape";
 import {
-  BOOTH_SHORT,
+  BOOTH_NAME,
   type Booth,
   earn,
   guests,
@@ -44,7 +44,7 @@ export function BoothShell({
   const steps = HOW_TO[booth] ?? [];
   return (
     <SheetScreen
-      title={BOOTH_SHORT[booth]}
+      title={BOOTH_NAME[booth]}
       line={line}
       sky={sky}
       playing={playing}

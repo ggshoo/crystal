@@ -58,7 +58,7 @@ export const BOOTH_NAME: Record<Booth, string> = {
   cheese: "Vermont Raclette",
   cabin: "Cocoa Cabin",
   match: "Toy Workshop",
-  wish: "Christmas Wish Cathedral",
+  wish: "St. Christmas Cathedral",
   center: "Community Center",
   booth: "Sticker Booth",
   craft: "Christmas Sticker Craft",
@@ -66,7 +66,8 @@ export const BOOTH_NAME: Record<Booth, string> = {
   rink: "Skating Pond",
 };
 
-/** Short names for the map, where each booth gets one plain line (2026-12-21). */
+/** Short names for the map only, where each booth gets one plain line. Inside a
+ *  booth the title is the full name (2026-12-21). */
 export const BOOTH_SHORT: Record<Booth, string> = {
   ...BOOTH_NAME,
   soup: "Soup Kitchen",
