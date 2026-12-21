@@ -46,6 +46,13 @@ Started 2026-12-11. Things to have in place when Crystal moves from Expo Go test
   3. Install it from TestFlight on the phone and try sign-in, a check-in and the party screen.
   4. In App Store Connect, fill in the listing, App Privacy and age rating from this file, add screenshots (6.9 inch iPhone, 1320 x 2868), pick the build, and submit for review.
 
+## App Store Connect status (2026-12-21)
+- App id 6850008644. Listing, 10 screenshots (6.3 inch, 1206 x 2622), build 5, copyright, review notes, sign-in not required, price Free, all 175 countries.
+- Age rating came out 13+ (alcohol references from the Glühwein Station and Vineyard pack, contests from the party). Not sold in Afghanistan or Morocco because of the alcohol answer.
+- Content rights: yes, third-party content with rights (Pixabay party audio, see `assets/audio/party/CREDITS.md`).
+- App Privacy: 7 data types filled in, none used for tracking. Gigi publishes them (it's an attestation).
+- Left for Gigi: review contact (name, phone, email), publish App Privacy, then Add for Review.
+
 ## Store listing (in `store.config.json`; send with `eas metadata:push`)
 - **Name:** Crystal: Stick With Yourself ("Crystal" alone was taken; Gigi picked this 2026-12-21)
 - **Subtitle (30):** A daily check-in for your mood
