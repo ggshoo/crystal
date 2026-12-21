@@ -44,8 +44,8 @@ Saved R&R days show as small 🌦️ next to the streak number on the home page,
 ## Streak savers (2026-12-18)
 Seeds and R&R days are called **streak savers** in the app.
 - The header shows "N streak savers" under the streak when you have any.
-- Earning one shows a home card ("You earned a streak saver!") with "See my savers".
-- A one-time "Meet your streak savers" card shows after the first check-in (AsyncStorage `crystal.saversIntro.<user>`).
+- No popups (2026-12-21). Earning one shows a quiet home notice ("You earned a seed" / "You earned an R&R day") until it is tapped (AsyncStorage `crystal.saverNotice.<user>`). Tapping opens the streak panel, which has the how-to pictures.
+- The old one-time "Meet your streak savers" popup is gone.
 - The streak panel's old 7-day strip is gone. Each saver has a card (`components/StreakSavers.tsx`) with a picture of how to earn it (seven joined dots for a seed, seven loose dots for an R&R day), what it does, how many are saved, and dots that fill in toward the next one.
 
 ## Streak celebration after the journal (2026-12-20)
