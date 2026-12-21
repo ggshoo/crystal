@@ -131,7 +131,7 @@ export default function WishBoothScreen() {
           </Pressable>
 
           <Text className="font-display text-4xl" style={{ color: scene.ink }}>
-            christmas wish cathedral
+            st. christmas cathedral
           </Text>
           <Text
             className="mt-2 font-body text-base leading-6"

@@ -85,7 +85,7 @@ export async function myActivity(me: string): Promise<ActivityDay[]> {
 
   for (const e of (ev.data as { kind: string; booth: string | null; created_at: string }[]) ?? []) {
     const t =
-      e.kind === "candle" ? ["🕯", "Lit a candle at the Christmas Wish Cathedral"]
+      e.kind === "candle" ? ["🕯", "Lit a candle at St. Christmas Cathedral"]
       : e.kind === "fondue_stick" ? ["🍫", "Dipped a fondue stick"]
       : e.kind === "booth_strip" ? ["📸", "Took a sticker strip at the Sticker Booth"]
       : e.kind === "soup" ? ["🍲", "Served a friend a bowl of soup"]

@@ -7,7 +7,7 @@
  *   :00 to :29  the Christmas song (the main song), with the crowd and kids
  *   :30 to :44  just the crowd and kids
  *   :45 to :59  Jingle Bells, with the crowd and kids
- * In the Christmas Wish chapel the music is very faint and the crowd is gone.
+ * In St. Christmas Cathedral the music is very faint and the crowd is gone.
  */
 
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -194,7 +194,7 @@ export async function toggleSound() {
   await setSoundOn(!playing);
 }
 
-/** Christmas Wish is a quiet place: music very faint, crowd and kids off. */
+/** St. Christmas Cathedral is a quiet place: music very faint, crowd and kids off. */
 export function setQuiet(v: boolean) {
   quiet = v;
   apply();

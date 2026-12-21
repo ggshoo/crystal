@@ -35,7 +35,7 @@ const SECTIONS: [string, string][] = [
     "If you use the feedback button, Crystal stores the message with your session and sends it to the admin at zhsu@uci.edu. If you have signed in with an email, that address is included so the admin can reply. Guests can send a message without sharing an email address.",
   ],
   [
-    "Christmas wish cathedral",
+    "St. Christmas Cathedral",
     "If you light a candle, Crystal stores your prayer or wish with your session so it can enforce basic abuse limits and remove it when your account is deleted. Other visitors see only the message. Your name, email address, and author identity are never shown with the candle.",
   ],
   [

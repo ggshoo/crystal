@@ -285,7 +285,7 @@ function mayorTips(st: PartyState, card: Set<string>, points: number, f: TipFact
   const can: Record<string, string | null> = {
     gifts: "Grab your gift at the Gift Tree!",
     santa: f.giftWaiting ? "A gift is waiting for you at Secret Santa!" : null,
-    wish: "Light a candle at the Christmas Wish Cathedral!",
+    wish: "Light a candle at St. Christmas Cathedral!",
     soup: !f.soup ? null : !f.soup.givenToday ? "Give a sticker at the Soup Kitchen for 50 points!" : f.soup.givenAny && !f.soup.bowlToday ? "Make a soup bowl sticker at the Soup Kitchen!" : null,
     rink: play ? "Earn points at the Skating Pond!" : null,
     gluhwein: !f.gluhDone && points >= GLUHWEIN_COST ? "Earn points at the Glühwein Station!" : null,

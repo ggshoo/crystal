@@ -5,7 +5,7 @@ import Svg, { Defs, Ellipse, LinearGradient, Path, Rect, Stop } from "react-nati
 import { GOLD, INK } from "@/components/party/ui";
 
 /**
- * Crystal — the votive candle stand in the Christmas Wish Cathedral
+ * Crystal — the votive candle stand in St. Christmas Cathedral
  * (2026-12-16). Like the stands in a Catholic church: a black iron rack with
  * three stepped shelves of red glass cups, 10 to a shelf, 30 to a stand.
  * When a stand is full, the next one opens.
