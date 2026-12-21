@@ -11,7 +11,7 @@ import { PhotoStrip } from "@/components/party/PhotoStrip";
 import { GluhweinGame } from "@/components/party/Gluhwein";
 import { PropArt, WearingGrape, type Outfit } from "@/components/WearingGrape";
 import { MayorGuide } from "@/components/party/MayorGuide";
-import { Body, Btn, Card, GOLD, Info, INK, Kicker, NAVY, RED, SUB, usePageScroll } from "@/components/party/ui";
+import { Body, Btn, Card, GOLD, Info, INK, Kicker, NAVY, PartyScreen, RED, SUB, usePageScroll } from "@/components/party/ui";
 import { earnedDaily, stickerById, stickerDayOf } from "@/lib/book";
 import { giftsFromMe } from "@/lib/social";
 import { fetchAllEntries } from "@/lib/history";
@@ -939,7 +939,7 @@ type CraftTab = "base" | "addons" | "draw";
 const CRAFT_TABS: { k: CraftTab; label: string; hint: string }[] = [
   { k: "base", label: "🧸 Sticker", hint: "Pick a sticker to start." },
   { k: "addons", label: "🎀 Add-ons", hint: "Tap an add-on, then tap the canvas." },
-  { k: "draw", label: "✏️ Draw", hint: "Pick a pen and draw on the canvas." },
+  { k: "draw", label: "✏️ Draw", hint: "Opens a drawing screen." },
 ];
 type CraftExtra = { id: string; k: string; x: number; y: number };
 const CRAFT_EXTRA_MAX = 12;
@@ -957,6 +957,7 @@ export function StickerCraft() {
   const pickTab = (k: CraftTab) => {
     setTab(k);
     if (k === "draw" && tool === "stamp") setTool("pen");
+    if (k === "base" && tool === "stamp") setTool("pen");
     if (k === "addons") setTool("stamp");
   };
   const [strokes, setStrokes] = useState<CraftStroke[]>([]);
@@ -990,6 +991,15 @@ export function StickerCraft() {
   // base sticker's art, say), so taps over the art landed in the wrong spot
   // (2026-12-20). Measure from the canvas itself instead.
   const canvasRef = useRef<any>(null);
+  // On the web (phone browsers too), tell the browser this box is for drawing,
+  // so a finger here never scrolls or zooms the page.
+  const setCanvasNode = (node: any) => {
+    canvasRef.current = node;
+    if (Platform.OS !== "web" || !node?.style || node.__crystalDraw) return;
+    node.style.touchAction = "none";
+    node.addEventListener("touchmove", (e: Event) => e.preventDefault(), { passive: false });
+    node.__crystalDraw = true;
+  };
   const pointFromEvent = (event: { nativeEvent: { locationX: number; locationY: number; pageX?: number; pageY?: number } }): CraftPoint => {
     let { locationX: x, locationY: y } = event.nativeEvent;
     const node = canvasRef.current as unknown as { getBoundingClientRect?: () => { left: number; top: number } } | null;
@@ -1024,7 +1034,7 @@ export function StickerCraft() {
   const setPageScroll = usePageScroll();
   const endStroke = () => { activeStroke.current = null; setPageScroll(true); };
   const activeStroke = useRef<string | null>(null);
-  const canDraw = () => !made && !saving;
+  const canDraw = () => !made && !saving && (tab === "draw" || (tab === "addons" && !!stamp));
   const drawingResponder = PanResponder.create({
     onStartShouldSetPanResponder: canDraw,
     onStartShouldSetPanResponderCapture: canDraw,
@@ -1062,11 +1072,8 @@ export function StickerCraft() {
 
   if (!me || made === null) return null;
 
-  return (
-    <BoothShell booth="craft" line="Pick a sticker, add cute extras, and draw on it!">
-      <Card style={{ alignItems: "center" }}>
-        <Kicker color={RED}>{made ? "Today's sticker is already earned" : "Your blank canvas"}</Kicker>
-        <View ref={canvasRef} className="mt-3 items-center justify-center" style={{ width: CANVAS_SIZE, height: CANVAS_SIZE, maxWidth: "100%", backgroundColor: "#FFFDF6", borderWidth: 3, borderColor: "#D9CDB8", borderRadius: 22, overflow: "hidden" }} onTouchStart={() => { if (canDraw()) setPageScroll(false); }} onTouchEnd={() => setPageScroll(true)} onTouchCancel={() => setPageScroll(true)} {...drawingResponder.panHandlers}>
+  const canvas = (
+        <View ref={setCanvasNode} className="mt-3 items-center justify-center" style={{ width: CANVAS_SIZE, height: CANVAS_SIZE, maxWidth: "100%", backgroundColor: "#FFFDF6", borderWidth: 3, borderColor: "#D9CDB8", borderRadius: 22, overflow: "hidden" }} onTouchStart={() => { if (canDraw()) setPageScroll(false); }} onTouchEnd={() => setPageScroll(true)} onTouchCancel={() => setPageScroll(true)} {...drawingResponder.panHandlers}>
           {base && <View pointerEvents="none" style={{ position: "absolute", left: 0, top: 0, right: 0, bottom: 0, alignItems: "center", justifyContent: "center" }}>
             <SvgXml xml={base.svg} width={200} height={200} />
           </View>}
@@ -1076,13 +1083,42 @@ export function StickerCraft() {
           <Svg width={CANVAS_SIZE} height={CANVAS_SIZE} style={{ position: "absolute", left: 0, top: 0 }} pointerEvents="none">
             {strokes.map((stroke) => <Path key={stroke.id} d={pathFor(stroke.points)} stroke={stroke.color} strokeWidth={stroke.width} strokeLinecap="round" strokeLinejoin="round" fill="none" />)}
           </Svg>
-          {!base && !strokes.length && !extras.length && <Text pointerEvents="none" className="font-body text-sm font-semibold" style={{ color: "#9B8B75" }}>Pick a sticker or draw here</Text>}
+          {!base && !strokes.length && !extras.length && <Text pointerEvents="none" className="font-body text-sm font-semibold" style={{ color: "#9B8B75" }}>{tab === "draw" ? "Draw here" : "Pick a sticker below"}</Text>}
         </View>
-        {!made && <>
+  );
+  const undoRow = (
           <View className="mt-3 flex-row items-center justify-center" style={{ gap: 8 }}>
             <Pressable accessibilityLabel="Undo" onPress={undo} disabled={!history.length} className="items-center justify-center rounded-lg px-3" style={{ height: 32, backgroundColor: "#fff", borderWidth: 2, borderColor: "#EFE6D6", opacity: history.length ? 1 : 0.4 }}><Text className="font-body text-xs font-bold" style={{ color: INK }}>↶ Undo</Text></Pressable>
             <Pressable onPress={() => { if (strokes.length || selectedBase || extras.length) { remember(); setStrokes([]); setExtras([]); setSelectedBase(null); } }} className="items-center justify-center rounded-lg px-3" style={{ height: 32, backgroundColor: "#fff", borderWidth: 2, borderColor: "#EFE6D6" }}><Text className="font-body text-xs font-bold" style={{ color: INK }}>Clear</Text></Pressable>
           </View>
+  );
+
+  // Drawing gets its own screen with no page scroll at all (2026-12-21): on
+  // phones the page kept moving under the pen even with the scroll lock.
+  if (tab === "draw" && !made) {
+    return (
+      <PartyScreen backLabel="✓ Done" back={() => setTab("base")} scroll={false} bg={NAVY}>
+        <Card style={{ alignItems: "center" }}>
+          <Kicker color={RED}>✏️ Draw on your sticker</Kicker>
+          {canvas}
+          {undoRow}
+          <View className="mt-3 flex-row flex-wrap items-center justify-center" style={{ gap: 8 }}>
+            {CRAFT_PENS.map((color) => <Pressable key={color} accessibilityLabel={`Use ${color} pen`} onPress={() => { setPen(color); setTool("pen"); }} style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: color, borderWidth: tool === "pen" && pen === color ? 3 : 1, borderColor: tool === "pen" && pen === color ? INK : "#EFE6D6" }} />)}
+            <Pressable accessibilityLabel="Eraser" onPress={() => setTool("eraser")} className="items-center justify-center rounded-lg px-2" style={{ height: 32, backgroundColor: tool === "eraser" ? "#FFF3DD" : "#fff", borderWidth: 2, borderColor: tool === "eraser" ? GOLD : "#EFE6D6" }}><Text className="font-body text-xs font-bold" style={{ color: INK }}>⌫ Eraser</Text></Pressable>
+          </View>
+          <View className="mt-4 self-stretch"><Btn label="✓ Done drawing" onPress={() => setTab("base")} /></View>
+        </Card>
+      </PartyScreen>
+    );
+  }
+
+  return (
+    <BoothShell booth="craft" line="Pick a sticker, add cute extras, and draw on it!">
+      <Card style={{ alignItems: "center" }}>
+        <Kicker color={RED}>{made ? "Today's sticker is already earned" : "Your blank canvas"}</Kicker>
+        {canvas}
+        {!made && <>
+          {undoRow}
           {/* One tool tray at a time, so the canvas stays in view (2026-12-20). */}
           <View className="mt-4 flex-row self-stretch rounded-2xl p-1" style={{ backgroundColor: "#F3ECDF", gap: 4 }}>
             {CRAFT_TABS.map((t) => <Pressable key={t.k} onPress={() => pickTab(t.k)} className="flex-1 items-center rounded-xl py-2" style={{ backgroundColor: tab === t.k ? "#fff" : "transparent", borderWidth: tab === t.k ? 2 : 0, borderColor: GOLD }}>
@@ -1105,10 +1141,6 @@ export function StickerCraft() {
             })}
           </View>}
           {tab === "addons" && extras.length >= CRAFT_EXTRA_MAX && <Text className="mt-1 font-body text-[11px]" style={{ color: SUB }}>That's the most add-ons for one sticker.</Text>}
-          {tab === "draw" && <View className="mt-2 flex-row flex-wrap items-center justify-center" style={{ gap: 8 }}>
-            {CRAFT_PENS.map((color) => <Pressable key={color} accessibilityLabel={`Use ${color} pen`} onPress={() => { setPen(color); setTool("pen"); }} style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: color, borderWidth: tool === "pen" && pen === color ? 3 : 1, borderColor: tool === "pen" && pen === color ? INK : "#EFE6D6" }} />)}
-            <Pressable accessibilityLabel="Eraser" onPress={() => setTool("eraser")} className="items-center justify-center rounded-lg px-2" style={{ height: 32, backgroundColor: tool === "eraser" ? "#FFF3DD" : "#fff", borderWidth: 2, borderColor: tool === "eraser" ? GOLD : "#EFE6D6" }}><Text className="font-body text-xs font-bold" style={{ color: INK }}>⌫ Eraser</Text></Pressable>
-          </View>}
           <View className="mt-4 self-stretch"><Btn label={saving ? "Saving your sticker…" : "Save sticker craft ✨"} onPress={() => void make()} disabled={saving} /></View>
         </>}
         {message && <Body center style={{ marginTop: 12, color: made ? "#3F6B4C" : RED }}>{message}</Body>}
