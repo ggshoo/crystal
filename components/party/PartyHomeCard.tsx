@@ -22,6 +22,12 @@ export function PartyHomeCard({ userId, checkedIn, isGuest }: { userId: string; 
   const [friendsGoing, setFriendsGoing] = useState(0);
   const [santaToWrap, setSantaToWrap] = useState<string | null>(null);
   const [fanfare, setFanfare] = useState(false);
+  // Ticks the countdown once a minute.
+  const [, setTick] = useState(0);
+  useEffect(() => {
+    const t = setInterval(() => setTick((n) => n + 1), 30000);
+    return () => clearInterval(t);
+  }, []);
 
   useEffect(() => {
     if (isGuest) return;
@@ -57,6 +63,12 @@ export function PartyHomeCard({ userId, checkedIn, isGuest }: { userId: string; 
   let go = "/party/invite";
   let icon = "gifts";
   const countdown = st.phase === "invite" ? countdownText(daysUntil(p, today)) : null;
+  // "3d 14h 22m" until the doors open at midnight. Days follow the party's
+  // day (an admin's pretend day too); hours and minutes follow the clock.
+  const now = new Date();
+  const left = daysUntil(p, today);
+  const clock = left <= 0 ? "Today!" : `${left - 1 > 0 ? `${left - 1}d ` : ""}${23 - now.getHours()}h ${59 - now.getMinutes()}m`;
+  let slim = false;
 
   if (st.phase === "invite") {
     // Quiet on Christmas Eve and Christmas Day.
@@ -74,6 +86,8 @@ export function PartyHomeCard({ userId, checkedIn, isGuest }: { userId: string; 
       go = "/party/wrap";
       icon = "santa";
     } else {
+      // Going (2026-12-22): a slim countdown bar instead of the big card.
+      slim = true;
       kicker = "You're going";
       title = p.name;
       const need = FRIENDS_NEEDED - friendsGoing;
@@ -118,6 +132,32 @@ export function PartyHomeCard({ userId, checkedIn, isGuest }: { userId: string; 
     setFanfare(false);
     void setFlag(userId, "fanfare");
   };
+  if (slim) {
+    const need = FRIENDS_NEEDED - friendsGoing;
+    return (
+      <Pressable
+        onPress={() => router.push(go as never)}
+        accessibilityRole="button"
+        accessibilityLabel={`${p.name}. Doors open in ${clock}. ${cta}.`}
+        className="mb-4 w-full max-w-md flex-row items-center rounded-full px-4 py-2"
+        style={{ backgroundColor: "#2B2A5E", gap: 10 }}
+      >
+        <Text style={{ fontSize: 20 }}>🎄</Text>
+        <View style={{ flex: 1 }}>
+          <Text className="font-body text-[10px] font-bold uppercase" style={{ color: "#FFD86B", letterSpacing: 1.2 }} numberOfLines={1}>
+            Doors open {fmtShort(p.starts_on)}
+          </Text>
+          <Text className="font-display text-[17px]" style={{ color: "#FFF7EC", lineHeight: 21 }} numberOfLines={1}>
+            {clock}
+          </Text>
+        </View>
+        <Text className="font-body text-xs font-bold" style={{ color: need > 0 ? "#FFB4A8" : "#D9D0EA" }} numberOfLines={1}>
+          {need > 0 ? `Invite ${need === 1 ? "1 friend" : `${need} friends`} ›` : "›"}
+        </Text>
+      </Pressable>
+    );
+  }
+
   return (
     <>
     <PartyFanfare
@@ -137,8 +177,8 @@ export function PartyHomeCard({ userId, checkedIn, isGuest }: { userId: string; 
       className="mb-4 w-full max-w-md flex-row items-center rounded-3xl px-4 py-3"
       style={{ backgroundColor: "#2B2A5E", gap: 12, shadowColor: "#2B2A5E", shadowOpacity: 0.25, shadowRadius: 10, shadowOffset: { width: 0, height: 4 } }}
     >
-      <View style={{ width: 64, height: 56, alignItems: "center", justifyContent: "center" }}>
-        <SvgXml xml={PARTY_ICON[icon] ?? PARTY_ICON.gifts} width={72} height={60} />
+      <View style={{ width: 48, height: 44, alignItems: "center", justifyContent: "center" }}>
+        <SvgXml xml={PARTY_ICON[icon] ?? PARTY_ICON.gifts} width={54} height={46} />
       </View>
       <View style={{ flex: 1 }}>
         <View className="flex-row flex-wrap items-center" style={{ gap: 6 }}>
@@ -151,7 +191,7 @@ export function PartyHomeCard({ userId, checkedIn, isGuest }: { userId: string; 
             </View>
           )}
         </View>
-        <Text className="font-display text-[17px]" style={{ color: "#FFF7EC", lineHeight: 21 }}>
+        <Text className="font-display text-[16px]" style={{ color: "#FFF7EC", lineHeight: 20 }}>
           {title}
         </Text>
         <Text className="mt-0.5 font-body text-xs font-semibold" style={{ color: "#D9D0EA" }}>
