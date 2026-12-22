@@ -57,7 +57,7 @@ As soon as a check-in saves, the done screen shows the streak going up (`compone
 - Reduced motion shows the end state with no movement.
 
 ## After a check-in (2026-12-21)
-- The done screen comes straight after "How intense?": feeling, streak, sticker, then three choices: "Put it in my sticker book", "Write about it (optional)" and "Done for today". Before, the intro screens and 5 journal questions came first. The buttons wait while someone is picking a sticker.
+- The journal is part of the check-in (2026-12-22, Gigi's call): after "How intense?" the check-in saves, then the journal opens, then the done screen shows feeling, streak and sticker with "Put it in my sticker book" and "Done for today". The check-in is saved before the journal, so it counts for the streak even if someone skips or closes the journal. Skip goes on to the celebration. (From Dec 21 to 22 the done screen came first and writing was an optional button.)
 - Saving clears the "pick up where you left off" spot. Opening the journal sets it again, so home offers "Finish your journal" only to people who started writing.
 - On phones, "Skip" in the journal sits left of the ✕ (they overlapped before, so Skip sent people home).
 - Home, first week only: a "Getting started" list after today's check-in (`components/GettingStarted.tsx`): check in, put your sticker in your book, add a friend (not for guests), come back tomorrow. It goes away when all are ticked or after 7 days.
