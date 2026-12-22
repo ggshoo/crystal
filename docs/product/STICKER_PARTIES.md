@@ -32,7 +32,7 @@ Party stickers are `party:christmas-2026:<slug>` (art in `lib/partyArt.ts`, made
 The Mayor's answers are stored in Supabase for admins only, never in PostHog. Party events hold actions, never feelings.
 
 ## Countdown and fanfare (2026-12-16)
-- From the invite date, the home party card shows "🎄 N days to go" and the invitation shows the same under the dates.
+- From the invite date, the home party card shows "🎄 N days to go" and the invitation shows the same under the dates. Once someone says yes (2026-12-22), the big card turns into a slim bar: "Doors open Dec 26" over a live countdown ("3d 14h 22m", ticking each minute), with "Invite 1 friend ›" while they still need friends. A Secret Santa to wrap still gets the full card. The invitation card itself is a little smaller.
 - The Mayor is Mayor Vienka; she greets people with "Ahoj!". In the entry movie she says: "Ahoj! I'm Mayor Vienka and I'm so excited to welcome you to the first Christmas Sticker Party. The party will last for 3 days, Saturday to Monday. Let me give you a tour!"
 - On party day 1, the first time someone opens Crystal, a fanfare plays: confetti, fireworks and the Mayor's "The Christmas Sticker Party is open!" (`components/party/PartyFanfare.tsx`). Once per person per device. Admins can replay it from the admin page.
 - Walking into the map plays an opening scene: dark curtains part from the middle with a seam of gold light and "Now entering Market Square", the map pulls back like a camera, then booths pop in from the middle of the lane outward.
