@@ -604,10 +604,8 @@ function StickerBook() {
     if (save) persist(next);
     else setPlaced(next);
   };
-  // Arrow buttons nudge a sticker a little (2026-12-19).
-  const nudge = (id: string, dx: number, dy: number) => {
-    persist(placed.map((p) => (p.id === id ? { ...p, x: Math.min(0.98, Math.max(0.02, p.x + dx)), y: Math.min(0.98, Math.max(0.02, p.y + dy)) } : p)));
-  };
+  // Phones: a picked sticker holds the book still until you tap the page to put it down.
+  const pickedHere = !!selected && placed.some((p) => p.id === selected);
   const twoFinger = useRef<{ k: number; rot: number } | null>(null);
   const onTwoFinger = (id: string, ratio: number, deg: number, done: boolean) => {
     const p = placed.find((x) => x.id === id);
@@ -616,6 +614,21 @@ function StickerBook() {
     const base = twoFinger.current;
     setXform(id, base.k * ratio, base.rot + deg, done);
     if (done) twoFinger.current = null;
+  };
+  // Phones: slide the picked sticker by a finger's movement anywhere on the page.
+  const panBase = useRef<{ x: number; y: number } | null>(null);
+  const panPicked = (id: string, dx: number, dy: number, done: boolean) => {
+    const p = placed.find((x) => x.id === id);
+    if (!p) return;
+    if (!panBase.current) panBase.current = { x: p.x, y: p.y };
+    const b = panBase.current;
+    const x = Math.min(0.98, Math.max(0.02, b.x + dx / pageW));
+    const y = Math.min(0.98, Math.max(0.02, b.y + dy / pageH));
+    const next = placed.map((q) => (q.id === id ? { ...q, x, y } : q));
+    if (done) {
+      panBase.current = null;
+      persist(next);
+    } else setPlaced(next);
   };
   const setSize = (id: string, by: number) => {
     trackStickerResized({ how: "buttons" });
@@ -727,6 +740,7 @@ function StickerBook() {
       {IS_PHONE && selected && placed.some((x) => x.id === selected) && (
         <PinchPad
           onPinch={(ratio, done, deg) => onTwoFinger(selected, ratio, deg, done)}
+          onPan={(dx, dy, done) => panPicked(selected, dx, dy, done)}
           onTap={() => setSelected(null)}
         />
       )}
@@ -745,6 +759,7 @@ function StickerBook() {
               onStart={startDrag}
               onMove={moveDrag}
               onEnd={endDrag}
+              armed={!IS_PHONE || selected === p.id}
               onPinch={(ratio, done, deg) => {
                 if (selected !== p.id) setSelected(p.id);
                 onTwoFinger(p.id, ratio, deg, done);
@@ -772,7 +787,8 @@ function StickerBook() {
                     pointerEvents="none"
                     style={{ position: "absolute", top: -6, left: -6, right: -6, bottom: -6, borderRadius: 14, borderWidth: 1.5, borderStyle: "dashed", borderColor: PURPLE }}
                   />
-                  {!IS_PHONE && (<>
+                  {/* Phones too (2026-12-21): one finger on a dot sizes or turns it. */}
+                  {(<>
                   <RotateHandle
                     center={() => centerOf(p)}
                     startRot={p.rot}
@@ -856,7 +872,7 @@ function StickerBook() {
     haptic.press();
     setSheet(null);
     trackStickerPlaced({ kind: id.split(":")[0], from: "tap" });
-    const jitter = () => 0.35 + Math.random() * 0.3;
+    const jitter = () => 0.42 + Math.random() * 0.16;
     persist([...placed.filter((p) => p.id !== id), { id, page: spread * 2 + side, x: jitter(), y: jitter(), rot: Math.round(Math.random() * 14 - 7) }]);
     setSelected(id);
   };
@@ -1943,9 +1959,9 @@ function StickerBook() {
   return (
     <Scene edges={["top", "bottom"]}>
       <View ref={rootRef} className="flex-1" onLayout={measure}>
-        <ScrollView refreshControl={held ? undefined : pull} automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled"
+        <ScrollView refreshControl={held || (IS_PHONE && pickedHere) ? undefined : pull} automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled"
           ref={scrollRef}
-          scrollEnabled={!drag && !held}
+          scrollEnabled={!drag && !held && !(IS_PHONE && pickedHere)}
           className="flex-1"
           onScroll={measure}
           scrollEventThrottle={64}
@@ -2297,55 +2313,43 @@ function StickerBook() {
                   const p = placed.find((x) => x.id === selected)!;
                   const deco = isDecor(p.id);
                   const strip = deco && !![...DECOR, ...PACK_DECOR].find((d) => p.id.startsWith(`decor:${d.kind}:`))?.stretch;
-                  type Tool = { icon: string; label: string; on: () => void; danger?: boolean; main?: boolean };
-                  const STEP = 0.03;
-                  const row1: Tool[] = [
+                  type Tool = { label: string; on: () => void; danger?: boolean; main?: boolean };
+                  // One quiet row (2026-12-21): sizing and turning happen on the
+                  // sticker itself, so only actions that need words are here.
+                  const tools: Tool[] = [
                     ...(strip
                       ? [
-                          { icon: "↔", label: "Wider", on: () => setWide(p.id, 0.4) },
-                          { icon: "→←", label: "Narrower", on: () => setWide(p.id, -0.4) },
+                          { label: "Wider", on: () => setWide(p.id, 0.4) },
+                          { label: "Narrower", on: () => setWide(p.id, -0.4) },
                         ]
-                      : [
-                          { icon: "−", label: "Smaller", on: () => setSize(p.id, -0.15) },
-                          { icon: "＋", label: "Bigger", on: () => setSize(p.id, 0.15) },
-                        ]),
-                    { icon: "↺", label: "Turn left", on: () => setRot(p.id, p.rot - 15, true) },
-                    { icon: "↻", label: "Turn right", on: () => setRot(p.id, p.rot + 15, true) },
-                    ...(deco ? [{ icon: "⧉", label: "Copy", on: () => copyDecor(p.id) }] : []),
-                    ...(p.id.startsWith("daily:") ? [{ icon: "🎁", label: "Give", on: () => setSheet({ type: "give", sticker: p.id }) }] : []),
-                    { icon: "✕", label: deco ? "Remove" : "Take off", on: () => removePlaced(p.id), danger: true },
+                      : []),
+                    ...(deco ? [{ label: "Copy", on: () => copyDecor(p.id) }] : []),
+                    ...(p.id.startsWith("daily:") ? [{ label: "Give", on: () => setSheet({ type: "give", sticker: p.id }) }] : []),
+                    { label: deco ? "Remove" : "Take off", on: () => removePlaced(p.id), danger: true },
+                    { label: "Done", on: () => setSelected(null), main: true },
                   ];
-                  const row2: Tool[] = [
-                    { icon: "↑", label: "Up", on: () => nudge(p.id, 0, -STEP) },
-                    { icon: "↓", label: "Down", on: () => nudge(p.id, 0, STEP) },
-                    { icon: "←", label: "Left", on: () => nudge(p.id, -STEP, 0) },
-                    { icon: "→", label: "Right", on: () => nudge(p.id, STEP, 0) },
-                    { icon: "✓", label: "Done", on: () => setSelected(null), main: true },
-                  ];
-                  const btn = (t: Tool) => (
-                    <Pressable
-                      key={t.label}
-                      onPress={() => {
-                        haptic.tap();
-                        t.on();
-                      }}
-                      accessibilityRole="button"
-                      accessibilityLabel={t.label}
-                      className="flex-1 items-center justify-center rounded-2xl"
-                      style={{ height: 50, backgroundColor: t.main ? PURPLE : t.danger ? "#FCE6E1" : "rgba(255,250,242,0.95)" }}
-                    >
-                      <Text style={{ fontSize: 18, fontWeight: "700", color: t.main ? "#fff" : t.danger ? "#B0503F" : INK }}>{t.icon}</Text>
-                      <Text className="font-body font-bold" numberOfLines={1} style={{ fontSize: 10, color: t.main ? "#fff" : t.danger ? "#B0503F" : INK }}>
-                        {t.label}
-                      </Text>
-                    </Pressable>
-                  );
                   return (
-                    <View className="mb-3 mt-2" style={{ gap: 6 }}>
-                      <View className="flex-row" style={{ gap: 5 }}>{row1.map(btn)}</View>
-                      <View className="flex-row" style={{ gap: 5 }}>{row2.map(btn)}</View>
+                    <View className="mb-3 mt-2 items-center" style={{ gap: 6 }}>
+                      <View className="flex-row flex-wrap justify-center" style={{ gap: 8 }}>
+                        {tools.map((t) => (
+                          <Pressable
+                            key={t.label}
+                            onPress={() => {
+                              haptic.tap();
+                              t.on();
+                            }}
+                            accessibilityRole="button"
+                            className="items-center justify-center rounded-full px-4"
+                            style={{ height: 38, backgroundColor: t.main ? PURPLE : t.danger ? "#FCE6E1" : "rgba(255,250,242,0.95)" }}
+                          >
+                            <Text className="font-body text-[13px] font-bold" style={{ color: t.main ? "#fff" : t.danger ? "#B0503F" : INK }}>
+                              {t.label}
+                            </Text>
+                          </Pressable>
+                        ))}
+                      </View>
                       <Text className="text-center font-body text-[11px] font-semibold" style={{ color: scene.ink, opacity: 0.75 }}>
-                        Or pinch and twist anywhere on the page
+                        Drag to move. Pinch, or pull the dots, to size and turn.
                       </Text>
                     </View>
                   );
@@ -2750,9 +2754,9 @@ function RotateHandle({
  * alike) with touch-action off, so a phone browser drags the sticker
  * instead of scrolling the page. In the native app it uses PanResponder.
  */
-/** Phones: a finger must rest this long on a sticker before moving it drags
- *  the sticker; a quicker move scrolls the book instead (2026-12-21). */
-const HOLD_MS = 160;
+/** Phones (2026-12-21, second pass): tap a sticker to pick it, then drag it.
+ *  A sticker that isn't picked never moves, so a swipe over it scrolls the
+ *  book. Guessing from how long the finger rested felt random. */
 
 /** Set by the screen: stops its scroll view from moving while a sticker is held. */
 let lockScroll: (on: boolean) => void = () => {};
@@ -2765,10 +2769,13 @@ function Draggable({
   onEnd,
   onTap,
   onPinch,
+  armed,
   style,
   children,
 }: {
   drag: Drag;
+  /** Phones: this sticker is picked, so a finger on it moves it right away. */
+  armed?: boolean;
   hidden?: boolean;
   onStart: (d: Drag, x: number, y: number) => void;
   onMove: (x: number, y: number) => void;
@@ -2781,11 +2788,10 @@ function Draggable({
   children: React.ReactNode;
 }) {
   const moved = useRef(false);
-  const cb = useRef({ onStart, onMove, onEnd, onTap, onPinch, drag });
-  cb.current = { onStart, onMove, onEnd, onTap, onPinch, drag };
+  const cb = useRef({ onStart, onMove, onEnd, onTap, onPinch, drag, armed });
+  cb.current = { onStart, onMove, onEnd, onTap, onPinch, drag, armed };
   const pinch = useRef<{ d0: number; a0: number; last: number; deg: number } | null>(null);
   const scrolling = useRef(false);
-  const downAt = useRef(0);
   const ref = useRef<any>(null);
 
   useEffect(() => {
@@ -2848,17 +2854,15 @@ function Draggable({
     () =>
       PanResponder.create({
         onStartShouldSetPanResponder: () => true,
-        onMoveShouldSetPanResponder: () => true,
-        onPanResponderTerminationRequest: () => false,
-        onStartShouldSetPanResponderCapture: () => true,
+        onMoveShouldSetPanResponder: () => !!cb.current.armed,
+        // Not picked: let the book scroll take the touch over.
+        onPanResponderTerminationRequest: () => !cb.current.armed,
+        // No capture, so the size and turn dots inside a picked sticker get their own touches.
+        onStartShouldSetPanResponderCapture: () => false,
         onPanResponderGrant: () => {
           moved.current = false;
           scrolling.current = false;
-          downAt.current = Date.now();
-          // Phones (2026-12-21): don't lock the page on touch. A quick swipe
-          // over a sticker scrolls the book; resting the finger a moment first
-          // picks the sticker up. Locking right away made the sticker book
-          // impossible to scroll when the page was full of stickers.
+          if (cb.current.armed) lockScroll(true);
         },
         onPanResponderMove: (e, g) => {
           const t = e.nativeEvent.touches;
@@ -2880,7 +2884,7 @@ function Draggable({
           }
           if (pinch.current) return;
           if (!moved.current && Math.hypot(g.dx, g.dy) > 4) {
-            if (Date.now() - downAt.current < HOLD_MS) {
+            if (!cb.current.armed) {
               scrolling.current = true;
               return;
             }
@@ -3065,9 +3069,18 @@ function angleDiff(a: number, b: number) {
 
 /** Phones: covers the page under the stickers while one is picked. Two fingers
  *  anywhere pinch to size and twist to turn it; one tap puts it down. */
-function PinchPad({ onPinch, onTap }: { onPinch: (ratio: number, done: boolean, deg: number) => void; onTap: () => void }) {
-  const cb = useRef({ onPinch, onTap });
-  cb.current = { onPinch, onTap };
+function PinchPad({
+  onPinch,
+  onPan,
+  onTap,
+}: {
+  onPinch: (ratio: number, done: boolean, deg: number) => void;
+  onPan: (dx: number, dy: number, done: boolean) => void;
+  onTap: () => void;
+}) {
+  const cb = useRef({ onPinch, onPan, onTap });
+  cb.current = { onPinch, onPan, onTap };
+  const panned = useRef(false);
   const st = useRef<{ d0: number; a0: number; last: number; deg: number } | null>(null);
   const moved = useRef(false);
   const responder = useMemo(
@@ -3078,30 +3091,43 @@ function PinchPad({ onPinch, onTap }: { onPinch: (ratio: number, done: boolean, 
         onPanResponderTerminationRequest: () => false,
         onPanResponderGrant: () => {
           moved.current = false;
+          panned.current = false;
           st.current = null;
         },
         onPanResponderMove: (e, g) => {
           const t = e.nativeEvent.touches;
           if (Math.hypot(g.dx, g.dy) > 6) moved.current = true;
-          // One finger scrolls the book; only two fingers hold it still (2026-12-21).
-          if (!t || t.length < 2) return;
-          lockScroll(true);
+          // One finger anywhere on the page slides the picked sticker, so a
+          // small one doesn't have to be hit exactly (2026-12-21).
+          if (!t || t.length < 2) {
+            if (moved.current && !st.current) {
+              panned.current = true;
+              cb.current.onPan(g.dx, g.dy, false);
+            }
+            return;
+          }
+          if (panned.current) {
+            cb.current.onPan(g.dx, g.dy, true);
+            panned.current = false;
+          }
           const m = twoTouch(t);
           if (!st.current) st.current = { d0: m.d, a0: m.a, last: 1, deg: 0 };
           st.current.last = m.d / st.current.d0;
           st.current.deg = angleDiff(m.a, st.current.a0);
           cb.current.onPinch(st.current.last, false, st.current.deg);
         },
-        onPanResponderRelease: () => {
-          lockScroll(false);
+        onPanResponderRelease: (_e, g) => {
           if (st.current) cb.current.onPinch(st.current.last, true, st.current.deg);
+          else if (panned.current) cb.current.onPan(g.dx, g.dy, true);
           else if (!moved.current) cb.current.onTap();
           st.current = null;
+          panned.current = false;
         },
-        onPanResponderTerminate: () => {
-          lockScroll(false);
+        onPanResponderTerminate: (_e, g) => {
           if (st.current) cb.current.onPinch(st.current.last, true, st.current.deg);
+          else if (panned.current) cb.current.onPan(g.dx, g.dy, true);
           st.current = null;
+          panned.current = false;
         },
       }),
     []
