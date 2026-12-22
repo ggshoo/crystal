@@ -114,4 +114,4 @@ Small numbers, so read these as leads, not proof. Gigi's own account is in them.
 2. Make "add a friend" part of week 1 (an invite link to share right after signing up).
 3. Check why `reminder_ignored` is always 0 before using it to judge emails.
 
-**Built 2026-12-21 (first visit):** the sticker comes before the journal, home has a "Getting started" list in week 1, sign-in opens on "I'm new" with a clear "I have an account" tab (devices that signed in before open on that one), and the "Save your check-ins" card waits until there is a check-in to save. Watch `home_slot_seen` and `home_slot_tapped` with kind `getting_started`.
+**Built 2026-12-21 (first visit):** the sticker came before the journal (undone 2026-12-22: Gigi wants the journal in the check-in; the check-in still counts if someone skips it), home has a "Getting started" list in week 1, sign-in opens on "I'm new" with a clear "I have an account" tab (devices that signed in before open on that one), and the "Save your check-ins" card waits until there is a check-in to save. Watch `home_slot_seen` and `home_slot_tapped` with kind `getting_started`.

@@ -59,7 +59,7 @@ export default function Done() {
   const [streakFrom, setStreakFrom] = useState<number | null>(null);
   const [streakTo, setStreakTo] = useState<number | null>(null);
   // ?celebrate=1: the check-in is saved; show the celebration, don't save again.
-  const { celebrate } = useLocalSearchParams<{ celebrate?: string }>();
+  const { celebrate, journaled } = useLocalSearchParams<{ celebrate?: string; journaled?: string }>();
   const celebrating = celebrate === "1";
   const celebrationRef = useRef<{ from: number; to: number; earned: Celebration["earned"] }>({
     from: 0,
@@ -333,16 +333,16 @@ export default function Done() {
           // Streak is a nice-to-have here; the save already worked.
         }
 
-        // Saved: nothing left to pick up, unless they go on to write.
+        // Saved: the check-in counts now, even if they leave during the journal.
         await clearResume();
-        // The sticker and streak come right away; writing is optional from
-        // there (2026-12-21; before, the journal came first).
+        // The journal is part of the check-in (2026-12-22, Gigi): it comes
+        // next, and the streak and sticker celebration comes after it.
         setCelebration({
           streakFrom: celebrationRef.current.from,
           streakTo: celebrationRef.current.to,
           earned: celebrationRef.current.earned,
         });
-        router.replace("/done?celebrate=1");
+        router.replace("/journal");
       } catch (e) {
         setState("error");
         setErrorMsg(e instanceof Error ? e.message : String(e));
@@ -434,7 +434,7 @@ export default function Done() {
                   color={primary?.color ?? scene.ink}
                   ink={scene.ink}
                   subInk={scene.subInk}
-                  journaled={false}
+                  journaled={journaled === "1"}
                 />
               </FadeIn>
             )}
@@ -515,25 +515,15 @@ export default function Done() {
               </Pressable>
             )}
 
-            {/* What next (2026-12-21): the sticker book first, writing if they
-                like, or done. Hidden while picking a sticker, so nobody leaves
-                without choosing. */}
+            {/* What next: the sticker book, or done (the journal already came
+                before this screen, 2026-12-22). Hidden while picking a sticker,
+                so nobody leaves without choosing. */}
             {!picking && (
               <FadeIn delay={650} duration={500}>
                 <View className="mb-6 items-center" style={{ gap: 12 }}>
                   {earned && (
                     <ChunkyButton label="Put it in my sticker book" variant="primary" onPress={() => leaveTo("/stickers")} />
                   )}
-                  <Pressable
-                    accessibilityRole="button"
-                    onPress={() => router.push("/journal")}
-                    className="rounded-full px-6 py-3 hover:opacity-80"
-                    style={{ backgroundColor: "#FFF6E3", borderWidth: 1.5, borderColor: "#E4D6BC" }}
-                  >
-                    <Text className="font-body text-base font-bold" style={{ color: "#2E2416" }}>
-                      Write about it (optional)
-                    </Text>
-                  </Pressable>
                   <Pressable
                     accessibilityRole="button"
                     onPress={handleReturnHome}
