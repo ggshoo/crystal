@@ -38,6 +38,10 @@ import {
   dayId,
   earnedDays,
   MILESTONE_LIST,
+  checkinsToNextPick,
+  mergePackPicks,
+  ownedPackStickers,
+  packsFromOldRules,
   packStats,
   PACKS_START,
   challengeValue,
@@ -103,7 +107,7 @@ import {
 import { type StickerKind, stickerName } from "@/lib/stickers";
 import { useAuthStore } from "@/store/useAuthStore";
 import { haptic } from "@/lib/haptics";
-import { trackBackgroundChanged, trackDecorPlaced, trackMailboxOpened, trackNoteOpened, trackPackUnlocked, trackPackViewed, trackPagesAdded, trackPagesArranged, trackStickerPlaced, trackStickerResized } from "@/lib/analytics";
+import { trackBackgroundChanged, trackDecorPlaced, trackMailboxOpened, trackNoteOpened, trackPackStickerPicked, trackPackUnlocked, trackPackViewed, trackPagesAdded, trackPagesArranged, trackStickerPlaced, trackStickerResized } from "@/lib/analytics";
 
 
 const dayKeyLocal = (d: Date) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
@@ -271,6 +275,8 @@ function StickerBook() {
           picks: { ...(rs.picks ?? {}), ...(st.picks ?? {}) },
           earned: [...new Set([...(rs.earned ?? []), ...st.earned])],
           done: [...new Set([...(rs.done ?? []), ...st.done])],
+          opened: st.opened || rs.opened ? [...new Set([...(rs.opened ?? []), ...(st.opened ?? [])])] : undefined,
+          packPicks: mergePackPicks(rs.packPicks, st.packPicks),
         };
         void saveSettings(user.id, st);
       }
@@ -291,9 +297,13 @@ function StickerBook() {
       const p: PackProgress = { ...packStats(r), friends, notesSent: sent };
       const nowDone = PACKS.flatMap((pk) => pk.challenges).filter((c) => !st.done.includes(c.id) && challengeValue(c, p, st.done) >= c.goal);
       const done = [...st.done, ...nowDone.map((c) => c.id)];
-      const fresh = PACKS.filter((pk) => !st.earned.includes(pk.id) && isUnlocked(pk, p, [], done));
-      const next = { ...st, done, earned: [...st.earned, ...fresh.map((x) => x.id)] };
-      const changed = nowDone.length > 0 || fresh.length > 0;
+      // First time under the new rules (2026-12-21): packs already finished stay whole.
+      const firstTime = !st.opened;
+      const earned = firstTime ? [...new Set([...st.earned, ...packsFromOldRules(r, friends, sent)])] : st.earned;
+      const had = [...earned, ...(st.opened ?? [])];
+      const fresh = PACKS.filter((pk) => !had.includes(pk.id) && isUnlocked(pk, p, [], done));
+      const next = { ...st, done, earned, opened: [...(st.opened ?? []), ...fresh.map((x) => x.id)] };
+      const changed = firstTime || nowDone.length > 0 || fresh.length > 0;
       setSettings(next);
       if (changed) void saveSettings(user.id, next);
       if (fresh.length) {
@@ -301,10 +311,9 @@ function StickerBook() {
         for (const f of fresh) trackPackUnlocked({ pack: f.id });
         setJustUnlocked(fresh[0]);
       }
-      // Stickers from a pack that isn't earned come off the pages (Farm used
-      // to be free; now it's earned like the rest, 2026-12-09).
-      const lockedPacks = PACKS.filter((pk) => !isUnlocked(pk, p, next.earned, next.done)).map((pk) => `pack:${pk.id}:`);
-      const kept = placedNow.filter((x) => !lockedPacks.some((pre) => x.id.startsWith(pre)) && (!x.id.startsWith("pack:") || !!stickerById(x.id)));
+      // Pack stickers this person doesn't have come off the pages.
+      const mine = new Set(PACKS.flatMap((pk) => ownedPackStickers(pk.id, next.earned, next.packPicks)).map((x) => x.id));
+      const kept = placedNow.filter((x) => !x.id.startsWith("pack:") || mine.has(x.id));
       if (kept.length !== placedNow.length) {
         placedNow.splice(0, placedNow.length, ...kept);
         setPlaced(kept);
@@ -352,7 +361,13 @@ function StickerBook() {
   }, [entries, settings?.picks]);
   const milestones = useMemo(() => earnedMilestones(entries ?? []), [entries]);
   const onPage = new Set(placed.map((p) => p.id));
-  const unlocked = (pk: Pack) => isUnlocked(pk, progressNow, settings?.earned ?? [], settings?.done ?? []);
+  const unlocked = (pk: Pack) => isUnlocked(pk, progressNow, settings?.earned ?? [], settings?.done ?? [], settings?.opened ?? []);
+  // Pack stickers are picked one at a time (2026-12-21), except in packs earned whole before that.
+  const owned = (packId: string) => ownedPackStickers(packId, settings?.earned ?? [], settings?.packPicks);
+  const canPickFrom = (pk: Pack) => unlocked(pk) && owned(pk.id).length < packStickers(pk.id).length;
+  const toNextPick = checkinsToNextPick(progressNow?.total ?? 0, settings?.packPicks);
+  const pickReady = !!progressNow && toNextPick === 0 && PACKS.some(canPickFrom);
+  const [picking, setPicking] = useState<string | null>(null);
 
   // ── Physical ★ challenges (kept as they were) ──────────────────────────
   const entryFor = (id: string) => chEntries.find((e) => e.challenge_id === id);
@@ -391,6 +406,15 @@ function StickerBook() {
       void saveSettings(user.id, s);
       void pushPage(user.id, placed, s);
     }
+  };
+
+  // Keep the chosen pack sticker. The count to the next one starts over.
+  const keepPick = () => {
+    if (!picking || !settings || !progressNow || !pickReady) return;
+    haptic.win();
+    trackPackStickerPicked({ pack: picking.split(":")[1] });
+    updateSettings({ ...settings, packPicks: [...(settings.packPicks ?? []), { id: picking, at: progressNow.total }] });
+    setPicking(null);
   };
 
   // Moving a page (2026-12-15): its stickers, privacy and per-friend sharing
@@ -949,7 +973,7 @@ function StickerBook() {
 
   const msTray = milestones.filter((s) => !onPage.has(s.id));
   waitingTray.push(
-    ...openPacks.flatMap((pk) => packStickers(pk.id)).filter((x) => !onPage.has(x.id)),
+    ...openPacks.flatMap((pk) => owned(pk.id)).filter((x) => !onPage.has(x.id)),
     ...dailyTray,
     ...msTray,
     ...noteTray
@@ -1188,7 +1212,7 @@ function StickerBook() {
       const designs = dailyDesigns(year);
       const msHave = new Set(milestones.map((m) => m.id));
       const packCount = PACKS.reduce((n, pk) => n + packStickers(pk.id).length, 0);
-      const packHave = PACKS.filter((pk) => unlocked(pk)).reduce((n, pk) => n + packStickers(pk.id).length, 0);
+      const packHave = PACKS.reduce((n, pk) => n + owned(pk.id).length, 0);
       const dayTotal = designs.reduce((n, m) => n + m.days.length, 0);
       const dayHave = designs.reduce((n, m, mi) => n + m.days.filter((_, di) => have.has(`${mi}-${di + 1}`)).length, 0);
       // Physical ★ stickers count too (2026-12-16).
@@ -1311,7 +1335,7 @@ function StickerBook() {
                     {pk.name}
                   </Text>
                   <Text className="font-body text-xs font-semibold" style={{ color: SUB }}>
-                    {open ? `${packStickers(pk.id).length} stickers` : `${doneCount(pk)} of ${pk.challenges.length} challenges →`}
+                    {open ? `${owned(pk.id).length} of ${packStickers(pk.id).length} stickers` : `${doneCount(pk)} of ${pk.challenges.length} challenges →`}
                   </Text>
                 </Pressable>
               );
@@ -1362,7 +1386,7 @@ function StickerBook() {
                     {pk.name}
                   </Text>
                   <Text className="font-body text-xs font-semibold" style={{ color: SUB }}>
-                    {open ? "Unlocked" : `${doneCount(pk)} of ${pk.challenges.length} challenges`}
+                    {open ? `${owned(pk.id).length} of ${packStickers(pk.id).length} stickers` : `${doneCount(pk)} of ${pk.challenges.length} challenges`}
                   </Text>
                 </Pressable>
               );
@@ -1727,11 +1751,36 @@ function StickerBook() {
             {packChallengeList(pk, open)}
           </View>
         )}
+        {canPickFrom(pk) && (
+          <Text className="mb-3 text-center font-body text-sm font-bold" style={{ color: pickReady ? PURPLE : SUB }}>
+            {pickReady ? "Pick one sticker to keep." : `Next pick in ${moreText({ kind: "total" }, toNextPick).replace(" more", "")}.`}
+          </Text>
+        )}
         <View className="mb-4 flex-row flex-wrap justify-center" style={{ gap: 10 }}>
-          {packStickers(pk.id).map((s) => (
-            <ArtSticker key={s.id} id={s.id} size={52} blurred={!open} />
-          ))}
+          {packStickers(pk.id).map((s) => {
+            const got = owned(pk.id).some((x) => x.id === s.id);
+            if (got || !pickReady || !open) return <ArtSticker key={s.id} id={s.id} size={52} blurred={!got} />;
+            const on = picking === s.id;
+            return (
+              <Pressable
+                key={s.id}
+                onPress={() => (haptic.tap(), setPicking(on ? null : s.id))}
+                accessibilityRole="button"
+                accessibilityState={{ selected: on }}
+                accessibilityLabel={`Pick ${s.name}`}
+                className="items-center justify-center hover:scale-105"
+                style={{ width: 62, height: 62, borderRadius: 16, borderWidth: 2, borderStyle: on ? "solid" : "dashed", borderColor: on ? PURPLE : "rgba(142,92,184,0.35)", backgroundColor: on ? "rgba(142,92,184,0.12)" : "transparent" }}
+              >
+                <ArtSticker id={s.id} size={48} />
+              </Pressable>
+            );
+          })}
         </View>
+        {pickReady && picking?.startsWith(`pack:${pk.id}:`) && (
+          <Pressable onPress={keepPick} accessibilityRole="button" className="mb-4 self-center rounded-full px-6 py-3 hover:scale-105" style={{ backgroundColor: PURPLE }}>
+            <Text className="font-body text-sm font-bold text-white">Keep {stickerById(picking)?.name}</Text>
+          </Pressable>
+        )}
 {open ? (
         <Pressable
           onPress={() => {
@@ -1867,6 +1916,17 @@ function StickerBook() {
           ))
         )}
 
+      {pickReady && (
+        <Pressable
+          onPress={() => setSheet({ type: "pack", id: (PACKS.filter(canPickFrom).pop() as Pack).id })}
+          accessibilityRole="button"
+          className="mt-3 self-start rounded-full px-4 py-2 hover:scale-105"
+          style={{ backgroundColor: PURPLE }}
+        >
+          <Text className="font-body text-sm font-bold text-white">Pick a pack sticker</Text>
+        </Pressable>
+      )}
+
       {lockedBgPack &&
         row(
           `${lockedBgPack.name} pack`,
@@ -1880,7 +1940,9 @@ function StickerBook() {
 
       {openPacks.map((pk) => {
         if (!show(`pack:${pk.id}`)) return null;
-        const left = packStickers(pk.id).filter((s) => !onPage.has(s.id));
+        const have = owned(pk.id);
+        const left = have.filter((s) => !onPage.has(s.id));
+        if (!have.length) return <View key={pk.id}>{row(`${pk.name} pack`, null, <Text className="font-body text-xs" style={{ color: scene.subInk }}>{pickReady ? "Pick your first one." : `Your next pick comes in ${moreText({ kind: "total" }, toNextPick).replace(" more", "")}.`}</Text>)}</View>;
         // Stretchable scenery from the pack (vine row, grass): always there to use again.
         const tools = PACK_DECOR.filter((d) => d.pack === pk.id);
         if (IS_PHONE && !left.length && !tools.length) return <View key={pk.id}>{row(`${pk.name} pack`, null, <Text className="font-body text-xs" style={{ color: scene.subInk }}>All on your pages</Text>)}</View>;
@@ -2471,6 +2533,9 @@ function StickerBook() {
                 <Text className="mb-2 font-body text-xs font-bold uppercase tracking-widest" style={{ color: scene.ink }}>
                   Sticker pack challenges
                 </Text>
+                <Text className="mb-3 font-body text-xs font-semibold" style={{ color: scene.ink }}>
+                  Finish a pack's challenges to open it. Every 7 check-ins, pick one sticker from an open pack.
+                </Text>
                 {PACKS.map((pk) => {
                   const open = unlocked(pk);
                   return (
@@ -2486,7 +2551,7 @@ function StickerBook() {
                           </Text>
                         </View>
                         <Text className="font-body text-xs font-bold" style={{ color: open ? "#3E7D3A" : SUB }}>
-                          {open ? "Unlocked ✓" : `${doneCount(pk)} of ${pk.challenges.length} →`}
+                          {open ? `${owned(pk.id).length} of ${packStickers(pk.id).length} stickers` : `${doneCount(pk)} of ${pk.challenges.length} →`}
                         </Text>
                       </Pressable>
                       {!open && packChallengeList(pk, open)}
@@ -2543,7 +2608,7 @@ function StickerBook() {
             secondary="Later"
             onSecondary={() => setJustUnlocked(null)}
           >
-            <PopupText>All its stickers are in your collection now.</PopupText>
+            <PopupText>{pickReady ? "The background is yours. Now pick one of its stickers to keep." : "The background is yours. You pick its stickers one at a time."}</PopupText>
           </Popup>
         )}
 
@@ -2591,7 +2656,7 @@ function StickerBook() {
           >
             <PopupText>Every day you check in, you get a new sticker. Drag it onto any page.</PopupText>
             <PopupText>Pick a background for each pair of pages. Your stickers stay put.</PopupText>
-            <PopupText>Finish challenges to unlock sticker packs and their backgrounds.</PopupText>
+            <PopupText>Finish challenges to open sticker packs. Every 7 check-ins, pick one pack sticker to keep.</PopupText>
           </Popup>
         )}
 

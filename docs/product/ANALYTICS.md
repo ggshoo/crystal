@@ -25,7 +25,7 @@ Sticker book:
 - `sticker_placed` {kind, from: drag / place_all / note / tap}
 - `sticker_resized` {how: buttons / handle / pinch}
 - `pages_added` {pages}, `background_changed` {background}
-- `pack_viewed` {pack, unlocked, from}, `pack_unlocked` {pack}
+- `pack_viewed` {pack, unlocked, from}, `pack_unlocked` {pack}, `pack_sticker_picked` {pack}
 
 Friends and notes:
 - `friend_added`, `note_sent` {length_bucket}, `mailbox_opened` {unread}, `note_opened`
@@ -62,7 +62,7 @@ Added 2026-12-21:
 ## A/B tests
 `experimentVariant(flag)` returns the person's variant (or undefined with no key / flags not loaded, so fall back to the current design). Candidate first tests:
 - "All done" line: nearest goal vs. "Tomorrow's sticker is a surprise" → day-1 return.
-- Farm pack: 3 vs. 5 check-ins to unlock → day-7 return.
+- Farm pack: 5 vs. 7 check-ins to unlock → day-7 return.
 - Mind/Body/Heart: one row vs. two rows → step completion.
 
 ## Retention

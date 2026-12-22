@@ -5,8 +5,9 @@
  *   that calendar day's sticker automatically; rare choice days can award a
  *   decor piece or a missed day's sticker. Rewards never depend on feeling.
  * - Milestones for days in a row and for total check-ins (gold rim, no number).
- * - Sticker packs: a page background plus stickers that fit it. Farm is open
- *   to everyone; the others unlock by finishing their 3–5 challenges.
+ * - Sticker packs: a page background plus stickers that fit it. Finishing a
+ *   pack's challenges opens it; its stickers are then picked one at a time,
+ *   one for every 7 check-ins (2026-12-21).
  * - Any background can be used at any time; placed stickers stay put.
  */
 
@@ -251,17 +252,19 @@ export const MILESTONE_LIST = MILESTONES;
 export type PackChallenge = { id: string; label: string; kind: "streak" | "total" | "friends" | "notes"; goal: number };
 export type Pack = { id: string; name: string; color: string; starter?: boolean; challenges: PackChallenge[] };
 
+/**
+ * Harder goals that climb from pack to pack (2026-12-21). Finishing them opens
+ * the pack: its background, and the chance to pick its stickers one at a time.
+ * New ids, so goals finished under the old easier rules don't count here.
+ */
 export const PACKS: Pack[] = [
-  // Every pack is earned, Farm included (2026-12-09). Farm's challenges are
-  // the easy first ones, so a new person gets it in their first few days.
   {
     id: "farm",
     name: "Farm",
     color: "#D9676A",
     challenges: [
-      { id: "f1", label: "Check in 2 days in a row", kind: "streak", goal: 2 },
-      { id: "f2", label: "Check in 3 times", kind: "total", goal: 3 },
-      { id: "f3", label: "Check in 5 times", kind: "total", goal: 5 },
+      { id: "farm-streak3", label: "Check in 3 days in a row", kind: "streak", goal: 3 },
+      { id: "farm-total7", label: "Check in 7 times", kind: "total", goal: 7 },
     ],
   },
   {
@@ -269,10 +272,10 @@ export const PACKS: Pack[] = [
     name: "Vineyard",
     color: "#9C7BC4",
     challenges: [
-      { id: "v1", label: "Check in 3 days in a row", kind: "streak", goal: 3 },
-      { id: "v2", label: "Add a friend", kind: "friends", goal: 1 },
-      { id: "v3", label: "Send a friend a note", kind: "notes", goal: 1 },
-      { id: "v4", label: "Check in 5 days in a row", kind: "streak", goal: 5 },
+      { id: "vineyard-streak7", label: "Check in 7 days in a row", kind: "streak", goal: 7 },
+      { id: "vineyard-total20", label: "Check in 20 times", kind: "total", goal: 20 },
+      { id: "vineyard-friend1", label: "Add a friend", kind: "friends", goal: 1 },
+      { id: "vineyard-note1", label: "Send a friend a note", kind: "notes", goal: 1 },
     ],
   },
   {
@@ -280,10 +283,10 @@ export const PACKS: Pack[] = [
     name: "South Island",
     color: "#5DB8C4",
     challenges: [
-      { id: "s1", label: "Check in 7 days in a row", kind: "streak", goal: 7 },
-      { id: "s2", label: "Check in 15 times", kind: "total", goal: 15 },
-      { id: "s3", label: "Add 2 friends", kind: "friends", goal: 2 },
-      { id: "s4", label: "Send 3 notes to friends", kind: "notes", goal: 3 },
+      { id: "southisland-streak14", label: "Check in 14 days in a row", kind: "streak", goal: 14 },
+      { id: "southisland-total40", label: "Check in 40 times", kind: "total", goal: 40 },
+      { id: "southisland-friend2", label: "Add 2 friends", kind: "friends", goal: 2 },
+      { id: "southisland-note3", label: "Send 3 notes to friends", kind: "notes", goal: 3 },
     ],
   },
   {
@@ -291,14 +294,37 @@ export const PACKS: Pack[] = [
     name: "Kitchen",
     color: "#9DAE94",
     challenges: [
-      { id: "k1", label: "Check in 5 days in a row", kind: "streak", goal: 5 },
-      { id: "k2", label: "Check in 10 times", kind: "total", goal: 10 },
-      { id: "k3", label: "Add a friend", kind: "friends", goal: 1 },
-      { id: "k4", label: "Send a friend a note", kind: "notes", goal: 1 },
-      { id: "k5", label: "Check in 7 days in a row", kind: "streak", goal: 7 },
+      { id: "kitchen-streak21", label: "Check in 21 days in a row", kind: "streak", goal: 21 },
+      { id: "kitchen-total60", label: "Check in 60 times", kind: "total", goal: 60 },
+      { id: "kitchen-friend3", label: "Add 3 friends", kind: "friends", goal: 3 },
+      { id: "kitchen-note5", label: "Send 5 notes to friends", kind: "notes", goal: 5 },
     ],
   },
 ];
+
+/** The first day of the new pack rules. */
+export const PACK_RULES_FROM = new Date(2026, 11, 22);
+
+/** The old, easier goals. Finishing them gave every sticker in the pack at once. */
+const OLD_PACK_GOALS: Record<string, { streak: number; total: number; friends: number; notes: number }> = {
+  farm: { streak: 2, total: 5, friends: 0, notes: 0 },
+  vineyard: { streak: 5, total: 0, friends: 1, notes: 1 },
+  southisland: { streak: 7, total: 15, friends: 2, notes: 3 },
+  kitchen: { streak: 7, total: 10, friends: 1, notes: 1 },
+};
+
+/**
+ * Packs finished under the old rules before the change. Worked out once, the
+ * first time a book opens under the new rules, so nobody loses a pack they
+ * earned but hadn't opened the book to collect.
+ */
+export function packsFromOldRules(entries: HistoryEntry[], friends: number, notesSent: number): string[] {
+  const s = packStats(entries.filter((e) => new Date(e.occurred_at) < PACK_RULES_FROM));
+  return PACKS.map((pk) => pk.id).filter((id) => {
+    const g = OLD_PACK_GOALS[id];
+    return !!g && s.bestRun >= g.streak && s.total >= g.total && friends >= g.friends && notesSent >= g.notes;
+  });
+}
 
 export type PackProgress = { total: number; bestRun: number; runNow: number; friends: number; notesSent: number };
 
@@ -318,9 +344,9 @@ export function challengeValue(c: PackChallenge, p: PackProgress, done: string[]
   return Math.min(v, c.goal);
 }
 
-/** Unlocked: a pack earned before, or one whose challenges are all done. */
-export function isUnlocked(pack: Pack, p: PackProgress | null, earned: string[], done: string[] = []): boolean {
-  if (pack.starter || earned.includes(pack.id)) return true;
+/** Unlocked: a pack earned or opened before, or one whose challenges are all done. */
+export function isUnlocked(pack: Pack, p: PackProgress | null, earned: string[], done: string[] = [], opened: string[] = []): boolean {
+  if (pack.starter || earned.includes(pack.id) || opened.includes(pack.id)) return true;
   return !!p && pack.challenges.every((c) => challengeValue(c, p, done) >= c.goal);
 }
 
@@ -336,6 +362,31 @@ export function packStickers(packId: string): ArtSticker[] {
     how: `${PACKS.find((x) => x.id === packId)?.name} pack`,
     scale: PACK_SCALE[slug] ?? 1,
   }));
+}
+
+/** A pack sticker someone picked, and how many check-ins they had then. */
+export type PackPick = { id: string; at: number };
+/** Check-ins between one pack sticker and the next. */
+export const PICK_EVERY = 7;
+
+/** The same picks from two devices, joined, oldest first. */
+export function mergePackPicks(a: PackPick[] = [], b: PackPick[] = []): PackPick[] {
+  return [...new Map([...a, ...b].map((x) => [x.id, x])).values()].sort((x, y) => x.at - y.at);
+}
+
+/** The stickers someone has from a pack: all of them if it was earned under the old rules, else the ones picked. */
+export function ownedPackStickers(packId: string, earned: string[], picks: PackPick[] = []): ArtSticker[] {
+  const all = packStickers(packId);
+  return earned.includes(packId) ? all : all.filter((s) => picks.some((x) => x.id === s.id));
+}
+
+/**
+ * Check-ins left until the next pick; 0 means one is ready. Picks don't pile
+ * up: a ready one waits, and the count starts again once it's used.
+ */
+export function checkinsToNextPick(total: number, picks: PackPick[] = []): number {
+  const last = picks.reduce((n, x) => Math.max(n, x.at), 0);
+  return Math.max(0, last + PICK_EVERY - total);
 }
 
 // ─── Backgrounds ────────────────────────────────────────────────────────────
@@ -433,7 +484,7 @@ export function closeGoal(
     const left = pk.challenges.filter((c) => challengeValue(c, p, done) < c.goal);
     if (!left.length || left.some((c) => c.kind !== "streak" && c.kind !== "total")) continue;
     const need = Math.max(...left.map((c) => c.goal - challengeValue(c, p, done)));
-    if (need <= 2) options.push({ days: need, text: `${days(need)} to unlock the ${pk.name} pack.`, pack: pk.id, sticker: packStickers(pk.id)[0]?.id ?? "" });
+    if (need <= 2) options.push({ days: need, text: `${days(need)} to open the ${pk.name} pack.`, pack: pk.id, sticker: packStickers(pk.id)[0]?.id ?? "" });
   }
 
   // Streak stickers.

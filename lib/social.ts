@@ -1,6 +1,6 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
-import type { DailyPick } from "@/lib/book";
+import { type DailyPick, mergePackPicks } from "@/lib/book";
 import { type BookSettings, loadSettings, normalizePlaced, type Placed, saveSettings, SETTINGS_ID } from "@/lib/stickerBook";
 import { supabase } from "@/lib/supabase";
 
@@ -175,7 +175,7 @@ export async function fetchBook(userId: string): Promise<{ placed: Placed[]; set
   if (error || !data) return null;
   const raw = (data as { placed: unknown }).placed;
   const s = Array.isArray(raw) ? (raw.find((p) => (p as { id?: string } | null)?.id === SETTINGS_ID) as Partial<BookSettings> | undefined) : undefined;
-  return { placed: normalizePlaced(raw), settings: s ? { title: s.title, bgs: s.bgs, earned: s.earned, done: s.done, pages: s.pages, privatePages: s.privatePages, share: s.share, picks: s.picks } : null };
+  return { placed: normalizePlaced(raw), settings: s ? { title: s.title, bgs: s.bgs, earned: s.earned, done: s.done, pages: s.pages, privatePages: s.privatePages, share: s.share, picks: s.picks, opened: s.opened, packPicks: s.packPicks } : null };
 }
 
 export async function fetchPage(userId: string): Promise<Placed[] | null> {
@@ -280,6 +280,12 @@ async function mySettings(me: string): Promise<{ settings: BookSettings; placed:
       share: st.share ?? book?.settings?.share,
       picks: { ...(book?.settings?.picks ?? {}), ...(st.picks ?? {}) },
       gifts: { ...(book?.settings?.gifts ?? {}), ...(st.gifts ?? {}) },
+      // Packs can't be worked out again from check-ins any more, so a device
+      // that hasn't opened the book yet must not save over them (2026-12-21).
+      earned: [...new Set([...(book?.settings?.earned ?? []), ...st.earned])],
+      done: [...new Set([...(book?.settings?.done ?? []), ...st.done])],
+      opened: st.opened || book?.settings?.opened ? [...new Set([...(book?.settings?.opened ?? []), ...(st.opened ?? [])])] : undefined,
+      packPicks: mergePackPicks(book?.settings?.packPicks, st.packPicks),
     },
     placed: book?.placed ?? [],
   };

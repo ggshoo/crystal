@@ -48,14 +48,19 @@ Decided with Gigi on 2026-12-07, updated 2026-12-18. Live at crystal.gigihsu.com
 - New notes arrive sealed in the mailbox; opened notes become card stickers with the message, name and date. Home shows "You got mail!" until the mailbox is opened.
 
 ## Sticker packs
-- A pack is a background plus stickers that fit it, earned by finishing all its challenges (counting from Dec 7, 2026). Packs stay a bigger reward: finishing the challenges gives the whole pack at once.
+- **Why the rules changed (2026-12-21).** Packs came whole, and the same week of check-ins, one friend and one note counted for several packs at once. Ten check-ins with a 7-day streak opened Farm, Vineyard and Kitchen: 49 stickers. Kitchen was the biggest pack (21) and one of the easiest.
+- **Finishing a pack's challenges opens it.** That gives the background and the right to pick its stickers. Goals count from Dec 7, 2026 and climb from pack to pack.
+- **Every 7 check-ins, pick one pack sticker** from any open pack (`PICK_EVERY` in `lib/book.ts`). Picks don't pile up: a ready one waits, and the count starts again once it's used. All 58 pack stickers take over a year.
+- **Packs finished under the old rules stay whole.** The first time a book opens under the new rules, `packsFromOldRules` also keeps any pack finished before Dec 22 that hadn't been collected yet.
+- Saved with the book settings: `earned` (packs that came whole), `opened` (packs opened under the new rules), `packPicks` (stickers picked, with the check-in count at the time).
+- "Pick a pack sticker" shows in the collection when one is ready. In the pack, tap a sticker, then "Keep".
 - Vineyard (Napa style, 2026-12-15): three vine rows (short, ripe, long), a row end post and a young vine to build rows of any length; château, Cabernet, glass of red, cheese board, valley balloon, cypress trees, olive branch, cork and screw, picnic basket, grape bunch, barrel, golden grape. The background keeps its sun.
 - Every pack's challenges are also listed under the book in "Sticker pack challenges" (2026-12-16). Unlocked packs fold to one line; tap a pack to open it.
 - Challenges:
-  - Farm: 2 days in a row; 3 check-ins; 5 check-ins.
-  - Vineyard: 3 days in a row; add a friend; send a note; 5 days in a row.
-  - South Island: 7 days in a row; 15 check-ins; add 2 friends; send 3 notes.
-  - Kitchen: 5 days in a row; 10 check-ins; add a friend; send a note; 7 days in a row.
+  - Farm (11 stickers): 3 days in a row; 7 check-ins.
+  - Vineyard (17): 7 days in a row; 20 check-ins; add a friend; send a note.
+  - South Island (9): 14 days in a row; 40 check-ins; add 2 friends; send 3 notes.
+  - Kitchen (21): 21 days in a row; 60 check-ins; add 3 friends; send 5 notes.
 
 ## Physical ★ stickers
 - Real stickers, mailed by hand. Two challenges, stored in the `challenges` table: a 7-day streak (yellow ★, mailed to you; days before joining count) and a 14-day streak (pink ★, counted from the day you join, mailed to a friend).
