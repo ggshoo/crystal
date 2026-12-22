@@ -184,6 +184,7 @@ export const trackPagesAdded = (props: { pages: number }) => send("pages_added",
 export const trackBackgroundChanged = (props: { background: string }) => send("background_changed", props);
 export const trackPackViewed = (props: { pack: string; unlocked: boolean; from: string }) => send("pack_viewed", props);
 export const trackPackUnlocked = (props: { pack: string }) => send("pack_unlocked", props);
+export const trackPackStickerPicked = (props: { pack: string }) => send("pack_sticker_picked", props);
 
 // Friends and notes
 export const trackFriendAdded = () => send("friend_added");

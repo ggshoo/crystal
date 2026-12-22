@@ -2,7 +2,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 
 import type { NoteInfo } from "@/lib/noteStickers";
 
-import type { DailyPick } from "@/lib/book";
+import type { DailyPick, PackPick } from "@/lib/book";
 
 /**
  * A sticker stuck in the book. `id` is a new-style id (daily:…, ms:…, pack:…)
@@ -67,6 +67,10 @@ export type BookSettings = {
   picks?: Record<string, DailyPick>;
   /** Holiday gifts opened, by gift id, with when (2026-12-15). */
   gifts?: Record<string, string>;
+  /** Packs opened under the rules from 2026-12-21. `earned` packs came whole, before that. */
+  opened?: string[];
+  /** Pack stickers picked one at a time (2026-12-21). */
+  packPicks?: PackPick[];
 };
 export const MAX_PAGES = 10;
 const settingsKey = (userId: string) => `crystal.bookSettings.${userId}`;
