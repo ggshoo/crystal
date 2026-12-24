@@ -1,6 +1,6 @@
 import { donatedStickerDays, myPartyStickers } from "@/lib/party";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Animated,
@@ -137,7 +137,7 @@ const INK = "#2E2416";
 const SUB = "#6B5B44";
 
 type Drag = { id: string; from: "tray" | "page" };
-type Sheet = null | { type: "bg" } | { type: "packs" } | { type: "pack"; id: string } | { type: "all" } | { type: "mail" } | { type: "menu" } | { type: "add" } | { type: "arrange" } | { type: "challenge"; id: string } | { type: "give"; sticker?: string; friend?: string } | { type: "gift"; id: string };
+type Sheet = null | { type: "bg" } | { type: "packs" } | { type: "pack"; id: string } | { type: "all" } | { type: "mail" } | { type: "menu" } | { type: "challenges" } | { type: "add" } | { type: "arrange" } | { type: "challenge"; id: string } | { type: "give"; sticker?: string; friend?: string } | { type: "gift"; id: string };
 
 /**
  * Sticker book (2026-12-07): an open book, two facing pages at a time, four
@@ -473,8 +473,8 @@ function StickerBook() {
   // One page shape everywhere (2026-12-15): 3 wide by 4 tall. Phones show one
   // page, computers two side by side; stickers are a share of the page width,
   // so a book looks the same on every screen.
-  const maxW = ONE ? winW - 28 : full ? Math.floor((winW - 40) / 2) : Math.floor((bookArea - 40 - 14) / 2);
-  const maxH = full ? winH - (ONE ? 170 : 200) : ONE ? winH - 330 : DOCK ? winH - DOCK_H - 150 : winH * 0.68;
+  const maxW = ONE ? winW - (IS_PHONE ? 16 : 28) : full ? Math.floor((winW - 40) / 2) : Math.floor((bookArea - 40 - 14) / 2);
+  const maxH = full ? winH - (ONE ? 170 : 200) : ONE ? winH - (IS_PHONE ? 300 : 330) : DOCK ? winH - DOCK_H - 150 : winH * 0.68;
   const pageW = Math.max(200, Math.floor(Math.min(maxW, maxH / PAGE_RATIO)));
   const pageH = Math.round(pageW * PAGE_RATIO);
   const placedSize = Math.max(30, Math.round(pageW * STICKER_FRAC));
@@ -794,8 +794,8 @@ function StickerBook() {
           };
           if (IS_PHONE)
             return (
+              <Fragment key={p.id}>
               <PhoneSticker
-                key={p.id}
                 rot={p.rot}
                 style={pos}
                 onStart={() => haptic.tap()}
@@ -815,6 +815,59 @@ function StickerBook() {
                   )}
                 </View>
               </PhoneSticker>
+              {selected === p.id && (() => {
+                // A small bar floats above the picked sticker (2026-12-24).
+                const deco = isDecor(p.id);
+                const strip = deco && !![...DECOR, ...PACK_DECOR].find((d) => p.id.startsWith(`decor:${d.kind}:`))?.stretch;
+                const tools: { icon: string; label: string; on: () => void; danger?: boolean }[] = [
+                  ...(strip ? [{ icon: "↔", label: "Wider", on: () => setWide(p.id, 0.4) }, { icon: "↕", label: "Narrower", on: () => setWide(p.id, -0.4) }] : []),
+                  ...(deco ? [{ icon: "⧉", label: "Copy", on: () => copyDecor(p.id) }] : []),
+                  ...(p.id.startsWith("daily:") ? [{ icon: "🎁", label: "Give to a friend", on: () => setSheet({ type: "give", sticker: p.id }) }] : []),
+                  { icon: "🗑", label: deco ? "Remove" : "Take off the page", on: () => removePlaced(p.id), danger: true },
+                  { icon: "✓", label: "Done", on: () => setSelected(null) },
+                ];
+                const barW = tools.length * 44 + 8;
+                const above = pos.top - 54 >= 0;
+                return (
+                  <View
+                    style={{
+                      position: "absolute",
+                      left: Math.min(Math.max(4, pos.left + box.w / 2 - barW / 2), pageW - barW - 4 + (ONE ? 0 : (p.page % 2) * (pageW + 2))),
+                      top: above ? pos.top - 54 : pos.top + box.h + 10,
+                      width: barW,
+                      height: 46,
+                      flexDirection: "row",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      borderRadius: 23,
+                      backgroundColor: "rgba(255,250,242,0.98)",
+                      borderWidth: 1,
+                      borderColor: "rgba(60,30,60,0.12)",
+                      shadowColor: "#3C1E3C",
+                      shadowOpacity: 0.2,
+                      shadowRadius: 8,
+                      shadowOffset: { width: 0, height: 3 },
+                    }}
+                  >
+                    {tools.map((t) => (
+                      <Pressable
+                        key={t.label}
+                        onPress={() => {
+                          haptic.tap();
+                          t.on();
+                        }}
+                        accessibilityRole="button"
+                        accessibilityLabel={t.label}
+                        hitSlop={4}
+                        style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}
+                      >
+                        <Text style={{ fontSize: 19, color: t.danger ? "#B0503F" : t.label === "Done" ? PURPLE : INK, fontWeight: "700" }}>{t.icon}</Text>
+                      </Pressable>
+                    ))}
+                  </View>
+                );
+              })()}
+              </Fragment>
             );
           return (
             <Draggable
@@ -1720,6 +1773,7 @@ function StickerBook() {
         </View>
       );
     }
+    if (sheet.type === "challenges") return sheetFrame("Sticker challenges", challengesBlock());
     if (sheet.type === "menu") {
       const item = (icon: string, label: string, onPress: () => void, hint?: string) => (
         <Pressable
@@ -1766,6 +1820,7 @@ function StickerBook() {
             setSelected(null);
             setFull(true);
           })}
+        {IS_PHONE && item("★", "Sticker challenges", () => setSheet({ type: "challenges" }), "Packs and physical stickers")}
         {item("✦", "All stickers & packs", () => setSheet({ type: "all" }))}
         {item("⇄", "Arrange pages", () => setSheet({ type: "arrange" }), "Move a page; its stickers come too")}
         {placed.some((p) => Math.floor(p.page / 2) === spread) &&
@@ -2059,6 +2114,121 @@ function StickerBook() {
     </View>
   );
 
+  // Sticker challenges: under the book on computers; in the ⋯ menu on phones (2026-12-24).
+  const challengesBlock = () => (
+    <>
+              {/* Physical ★ challenges */}
+              {physical.length > 0 && (
+                <View className="mt-5 rounded-3xl px-4 py-4" style={[glassSurface, { borderColor: "rgba(255,210,63,0.75)", borderWidth: 1.5 }]}>
+                  <Text className="mb-2 font-body text-xs font-bold uppercase tracking-widest" style={{ color: scene.ink }}>
+                    Physical sticker challenges ★
+                  </Text>
+                  {physical.map((c) => challengeRow(c))}
+                </View>
+              )}
+
+              {/* Every sticker pack's challenges in one list (2026-12-16).
+                  Unlocked packs fold to one line; tap a pack to open it. */}
+              <View className="mt-5 rounded-3xl px-4 py-4" style={glassSurface}>
+                <Text className="mb-2 font-body text-xs font-bold uppercase tracking-widest" style={{ color: scene.ink }}>
+                  Sticker pack challenges
+                </Text>
+                <Text className="mb-3 font-body text-xs font-semibold" style={{ color: scene.ink }}>
+                  Finish a pack's challenges to open it. Every 7 check-ins, pick one sticker from an open pack.
+                </Text>
+                {PACKS.map((pk) => {
+                  const open = unlocked(pk);
+                  return (
+                    <View key={pk.id} className="mb-2 rounded-2xl px-3 py-2" style={{ backgroundColor: "rgba(255,255,255,0.6)" }}>
+                      <Pressable
+                        onPress={() => (trackPackViewed({ pack: pk.id, unlocked: open, from: "challenge_list" }), setSheet({ type: "pack", id: pk.id }))}
+                        className="flex-row items-center justify-between py-1 hover:opacity-80"
+                      >
+                        <View className="flex-row items-center" style={{ gap: 8 }}>
+                          <View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: pk.color }} />
+                          <Text className="font-body text-sm font-bold" style={{ color: INK }}>
+                            {pk.name}
+                          </Text>
+                        </View>
+                        <Text className="font-body text-xs font-bold" style={{ color: open ? "#3E7D3A" : SUB }}>
+                          {open ? `${owned(pk.id).length} of ${packStickers(pk.id).length} stickers` : `${doneCount(pk)} of ${pk.challenges.length} →`}
+                        </Text>
+                      </Pressable>
+                      {!open && packChallengeList(pk, open)}
+                    </View>
+                  );
+                })}
+              </View>
+    </>
+  );
+
+  // Phones (2026-12-24): a tray of stickers you can still place, always at the
+  // bottom of the screen. Tap one to drop it on the page; "All" opens the rest.
+  const trayIds = [
+    ...partyArts.filter((a) => !onPage.has(a.id)),
+    ...giftArts.filter((a) => !onPage.has(a.id)),
+    ...noteTray,
+    ...dailyTray,
+    ...msTray,
+  ].slice(0, 40);
+  const phoneTray = () => (
+    <View
+      style={{
+        position: "absolute",
+        left: 0,
+        right: 0,
+        bottom: 0,
+        paddingTop: 6,
+        paddingBottom: 10,
+        borderTopLeftRadius: 22,
+        borderTopRightRadius: 22,
+        backgroundColor: "rgba(255,250,242,0.97)",
+        shadowColor: "#3C1E3C",
+        shadowOpacity: 0.15,
+        shadowRadius: 10,
+        shadowOffset: { width: 0, height: -3 },
+      }}
+    >
+      <Pressable onPress={() => setSheet({ type: "add" })} accessibilityRole="button" accessibilityLabel="Open all your stickers" hitSlop={10} style={{ alignItems: "center", paddingBottom: 6 }}>
+        <View style={{ width: 40, height: 5, borderRadius: 3, backgroundColor: "rgba(60,30,60,0.22)" }} />
+      </Pressable>
+      <View className="flex-row items-center">
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 12, gap: 10, alignItems: "center" }} style={{ flex: 1 }}>
+          {trayIds.length === 0 ? (
+            <Text className="font-body text-sm font-semibold" style={{ color: SUB }}>
+              Every sticker is on a page. Check in to earn more.
+            </Text>
+          ) : (
+            trayIds.map((a) => (
+              <Pressable
+                key={a.id}
+                onPress={() => {
+                  haptic.tap();
+                  tapToPlace(a.id);
+                }}
+                accessibilityRole="button"
+                accessibilityLabel={`Put ${a.name} on this page`}
+              >
+                <ArtSticker id={a.id} size={52} />
+              </Pressable>
+            ))
+          )}
+        </ScrollView>
+        <Pressable
+          onPress={() => {
+            haptic.tap();
+            setSheet({ type: "add" });
+          }}
+          accessibilityRole="button"
+          className="mr-3 ml-1 items-center justify-center rounded-full px-4"
+          style={{ height: 44, backgroundColor: PURPLE }}
+        >
+          <Text className="font-body text-sm font-bold text-white">All</Text>
+        </Pressable>
+      </View>
+    </View>
+  );
+
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
     <Scene edges={["top", "bottom"]}>
@@ -2074,7 +2244,7 @@ function StickerBook() {
           contentContainerStyle={{
             paddingHorizontal: full || IS_PHONE ? 8 : 20,
             paddingTop: full ? 8 : IS_PHONE ? 12 : 20,
-            paddingBottom: DOCK ? DOCK_H + 24 : IS_PHONE ? 96 : 40,
+            paddingBottom: DOCK ? DOCK_H + 24 : IS_PHONE ? 120 : 40,
             width: "100%",
             maxWidth: full ? undefined : bookArea,
             alignSelf: WIDE ? "flex-start" : "center",
@@ -2126,7 +2296,6 @@ function StickerBook() {
               )}
               {/* Small icons instead of a row of big buttons (2026-12-11). */}
               <View className="flex-row items-center" style={{ gap: 6 }}>
-                <SmallIcon label="Background" onPress={() => setSheet({ type: "bg" })}>🎨</SmallIcon>
                 {/* No Full screen on phones (2026-12-21): the page already fills the width, so it changed almost nothing. */}
                 <SmallIcon label="More: add pages, all stickers, reset" onPress={() => setSheet({ type: "menu" })}>⋯</SmallIcon>
                 <MailboxButton count={unread} onPress={() => {
@@ -2413,54 +2582,8 @@ function StickerBook() {
               </View>
               )}
 
-              {/* Phones (2026-12-15): big buttons instead of small handles. */}
-              {IS_PHONE && selected && placed.some((p) => p.id === selected) ? (
-                (() => {
-                  const p = placed.find((x) => x.id === selected)!;
-                  const deco = isDecor(p.id);
-                  const strip = deco && !![...DECOR, ...PACK_DECOR].find((d) => p.id.startsWith(`decor:${d.kind}:`))?.stretch;
-                  type Tool = { label: string; on: () => void; danger?: boolean; main?: boolean };
-                  // One quiet row (2026-12-21): sizing and turning happen on the
-                  // sticker itself, so only actions that need words are here.
-                  const tools: Tool[] = [
-                    ...(strip
-                      ? [
-                          { label: "Wider", on: () => setWide(p.id, 0.4) },
-                          { label: "Narrower", on: () => setWide(p.id, -0.4) },
-                        ]
-                      : []),
-                    ...(deco ? [{ label: "Copy", on: () => copyDecor(p.id) }] : []),
-                    ...(p.id.startsWith("daily:") ? [{ label: "Give", on: () => setSheet({ type: "give", sticker: p.id }) }] : []),
-                    { label: deco ? "Remove" : "Take off", on: () => removePlaced(p.id), danger: true },
-                    { label: "Done", on: () => setSelected(null), main: true },
-                  ];
-                  return (
-                    <View className="mb-3 mt-2 items-center" style={{ gap: 6 }}>
-                      <View className="flex-row flex-wrap justify-center" style={{ gap: 8 }}>
-                        {tools.map((t) => (
-                          <Pressable
-                            key={t.label}
-                            onPress={() => {
-                              haptic.tap();
-                              t.on();
-                            }}
-                            accessibilityRole="button"
-                            className="items-center justify-center rounded-full px-4"
-                            style={{ height: 38, backgroundColor: t.main ? PURPLE : t.danger ? "#FCE6E1" : "rgba(255,250,242,0.95)" }}
-                          >
-                            <Text className="font-body text-[13px] font-bold" style={{ color: t.main ? "#fff" : t.danger ? "#B0503F" : INK }}>
-                              {t.label}
-                            </Text>
-                          </Pressable>
-                        ))}
-                      </View>
-                      <Text className="text-center font-body text-[11px] font-semibold" style={{ color: scene.ink, opacity: 0.75 }}>
-                        Drag to move. Pinch, or pull the dots, to size and turn.
-                      </Text>
-                    </View>
-                  );
-                })()
-              ) : selected && placed.some((p) => p.id === selected) ? (
+              {/* Phones (2026-12-24): a picked sticker's buttons float above it on the page. */}
+              {IS_PHONE ? null : selected && placed.some((p) => p.id === selected) ? (
                 <View nativeID="sticker-tools" className="mb-1 flex-row items-center justify-center" style={{ gap: 8 }}>
                   <Text className="font-body text-xs font-semibold" style={{ color: scene.ink }} numberOfLines={1}>
                     {stickerById(selected)?.name ?? stickerName(selected as StickerKind)}
@@ -2546,48 +2669,7 @@ function StickerBook() {
                 collectionCard()
               )}
 
-              {/* Physical ★ challenges */}
-              {physical.length > 0 && (
-                <View className="mt-5 rounded-3xl px-4 py-4" style={[glassSurface, { borderColor: "rgba(255,210,63,0.75)", borderWidth: 1.5 }]}>
-                  <Text className="mb-2 font-body text-xs font-bold uppercase tracking-widest" style={{ color: scene.ink }}>
-                    Physical sticker challenges ★
-                  </Text>
-                  {physical.map((c) => challengeRow(c))}
-                </View>
-              )}
-
-              {/* Every sticker pack's challenges in one list (2026-12-16).
-                  Unlocked packs fold to one line; tap a pack to open it. */}
-              <View className="mt-5 rounded-3xl px-4 py-4" style={glassSurface}>
-                <Text className="mb-2 font-body text-xs font-bold uppercase tracking-widest" style={{ color: scene.ink }}>
-                  Sticker pack challenges
-                </Text>
-                <Text className="mb-3 font-body text-xs font-semibold" style={{ color: scene.ink }}>
-                  Finish a pack's challenges to open it. Every 7 check-ins, pick one sticker from an open pack.
-                </Text>
-                {PACKS.map((pk) => {
-                  const open = unlocked(pk);
-                  return (
-                    <View key={pk.id} className="mb-2 rounded-2xl px-3 py-2" style={{ backgroundColor: "rgba(255,255,255,0.6)" }}>
-                      <Pressable
-                        onPress={() => (trackPackViewed({ pack: pk.id, unlocked: open, from: "challenge_list" }), setSheet({ type: "pack", id: pk.id }))}
-                        className="flex-row items-center justify-between py-1 hover:opacity-80"
-                      >
-                        <View className="flex-row items-center" style={{ gap: 8 }}>
-                          <View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: pk.color }} />
-                          <Text className="font-body text-sm font-bold" style={{ color: INK }}>
-                            {pk.name}
-                          </Text>
-                        </View>
-                        <Text className="font-body text-xs font-bold" style={{ color: open ? "#3E7D3A" : SUB }}>
-                          {open ? `${owned(pk.id).length} of ${packStickers(pk.id).length} stickers` : `${doneCount(pk)} of ${pk.challenges.length} →`}
-                        </Text>
-                      </Pressable>
-                      {!open && packChallengeList(pk, open)}
-                    </View>
-                  );
-                })}
-              </View>
+              {!IS_PHONE && challengesBlock()}
               </>)}
             </>
           )}
@@ -2611,23 +2693,7 @@ function StickerBook() {
           </View>
         )}
 
-        {/* Phones (2026-12-24): "Add stickers" floats at the bottom, so it's
-            always in reach without scrolling. */}
-        {IS_PHONE && !full && !sheet && (
-          <Pressable
-            onPress={() => {
-              haptic.tap();
-              setSheet({ type: "add" });
-            }}
-            accessibilityRole="button"
-            accessibilityLabel="Add stickers"
-            className="flex-row items-center rounded-full px-5"
-            style={{ position: "absolute", right: 16, bottom: 16, height: 50, gap: 6, backgroundColor: PURPLE, shadowColor: "#3C1E3C", shadowOpacity: 0.3, shadowRadius: 10, shadowOffset: { width: 0, height: 5 } }}
-          >
-            <Text style={{ fontSize: 18, color: "#fff", fontWeight: "700" }}>＋</Text>
-            <Text className="font-body text-base font-bold text-white">Add stickers</Text>
-          </Pressable>
-        )}
+        {IS_PHONE && !full && settings && !sheet && phoneTray()}
 
         {renderSheet()}
 
