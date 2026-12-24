@@ -20,6 +20,7 @@ import { useAuthStore } from "@/store/useAuthStore";
 import { lengthBucket, trackNoteSent } from "@/lib/analytics";
 import { friendGrapes, type Grape } from "@/lib/grape";
 import { WearingGrape } from "@/components/WearingGrape";
+import { PageTiles } from "@/components/PageTiles";
 
 /**
  * A friend's sticker book page (read-only): how they've laid out their
@@ -300,25 +301,10 @@ export default function FriendPage() {
                   Your pages {name ?? "they"} can see
                 </Text>
                 <Text className="mt-0.5 font-body text-xs font-semibold" style={{ color: "#6B5B44" }}>
-                  {mine.custom ? `Set just for ${name ?? "this friend"}.` : "Following your public and private pages."} Tap a page to switch it.
+                  {mine.custom ? `Set just for ${name ?? "this friend"}.` : "Following your public and private pages."} Tap a number to share or hide that page.
                 </Text>
-                <View className="mt-3 flex-row flex-wrap" style={{ gap: 8 }}>
-                  {Array.from({ length: mine.total }, (_, n) => {
-                    const on = mine.visible.includes(n);
-                    return (
-                      <Pressable
-                        key={n}
-                        onPress={() => toggleMine(n)}
-                        accessibilityRole="button"
-                        accessibilityLabel={`Page ${n + 1}: ${on ? "visible" : "hidden"}`}
-                        className="flex-row items-center rounded-full px-3 py-1.5 hover:opacity-80"
-                        style={{ gap: 4, backgroundColor: on ? "rgba(142,92,184,0.14)" : "rgba(74,52,72,0.85)" }}
-                      >
-                        <Text style={{ fontSize: 11 }}>{on ? "👀" : "🔒"}</Text>
-                        <Text style={{ fontSize: 12, fontWeight: "700", color: on ? "#8E5CB8" : "#fff" }}>Page {n + 1}</Text>
-                      </Pressable>
-                    );
-                  })}
+                <View className="mt-3">
+                  <PageTiles total={mine.total} visible={mine.visible} onToggle={toggleMine} who={name ?? "this friend"} />
                 </View>
                 {mine.custom && (
                   <Pressable onPress={resetMine} className="mt-3 self-start">
