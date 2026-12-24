@@ -632,7 +632,6 @@ function StickerBook() {
     else setPlaced(next);
   };
   // Phones: a picked sticker holds the book still until you tap the page to put it down.
-  const pickedHere = !!selected && placed.some((p) => p.id === selected);
   const twoFinger = useRef<{ k: number; rot: number } | null>(null);
   const onTwoFinger = (id: string, ratio: number, deg: number, done: boolean) => {
     const p = placed.find((x) => x.id === id);
@@ -781,13 +780,6 @@ function StickerBook() {
       {/* Phones (2026-12-19): with a sticker picked, pinch or twist anywhere on
           the page to size or turn it, so fingers don't have to fit on it.
           A tap on the empty page puts it down. */}
-      {IS_PHONE && selected && placed.some((x) => x.id === selected) && (
-        <PinchPad
-          onPinch={(ratio, done, deg) => onTwoFinger(selected, ratio, deg, done)}
-          onPan={(dx, dy, done) => panPicked(selected, dx, dy, done)}
-          onTap={() => setSelected(null)}
-        />
-      )}
       {placed
         .filter((p) => (ONE ? p.page === spread * 2 + side : Math.floor(p.page / 2) === spread))
         // Decor sits behind stickers, so a frame goes around one (2026-12-15).
@@ -2071,16 +2063,18 @@ function StickerBook() {
     <GestureHandlerRootView style={{ flex: 1 }}>
     <Scene edges={["top", "bottom"]}>
       <View ref={rootRef} className="flex-1" onLayout={measure}>
-        <BookScroll refreshControl={held || (IS_PHONE && pickedHere) ? undefined : pull} automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled"
+        <BookScroll refreshControl={held ? undefined : pull} automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled"
           ref={scrollRef}
-          scrollEnabled={!drag && !held && !(IS_PHONE && pickedHere)}
+          // Phones (2026-12-24): the book always scrolls; stickers take their
+          // own touches now, so picking one no longer freezes the page.
+          scrollEnabled={!drag && !held}
           className="flex-1"
           onScroll={measure}
           scrollEventThrottle={64}
           contentContainerStyle={{
             paddingHorizontal: full || IS_PHONE ? 8 : 20,
             paddingTop: full ? 8 : IS_PHONE ? 12 : 20,
-            paddingBottom: DOCK ? DOCK_H + 24 : 40,
+            paddingBottom: DOCK ? DOCK_H + 24 : IS_PHONE ? 96 : 40,
             width: "100%",
             maxWidth: full ? undefined : bookArea,
             alignSelf: WIDE ? "flex-start" : "center",
@@ -2548,22 +2542,7 @@ function StickerBook() {
               {!full && (<>
               {/* Sticker Collection: inline on computers; on phones it opens
                   from "+ Add stickers" so the page gets the screen (2026-12-15). */}
-              {IS_PHONE ? (
-                !selected && (
-                  <Pressable
-                    onPress={() => {
-                      haptic.tap();
-                      setSheet({ type: "add" });
-                    }}
-                    accessibilityRole="button"
-                    className="mb-4 mt-2 self-center flex-row items-center rounded-full px-7"
-                    style={{ height: 52, gap: 8, backgroundColor: PURPLE, shadowColor: "#3C1E3C", shadowOpacity: 0.25, shadowRadius: 10, shadowOffset: { width: 0, height: 5 } }}
-                  >
-                    <Text style={{ fontSize: 18, color: "#fff", fontWeight: "700" }}>＋</Text>
-                    <Text className="font-body text-base font-bold text-white">Add stickers</Text>
-                  </Pressable>
-                )
-              ) : WIDE || DOCK ? null : (
+              {IS_PHONE ? null : WIDE || DOCK ? null : (
                 collectionCard()
               )}
 
@@ -2630,6 +2609,24 @@ function StickerBook() {
               {collectionCard()}
             </ScrollView>
           </View>
+        )}
+
+        {/* Phones (2026-12-24): "Add stickers" floats at the bottom, so it's
+            always in reach without scrolling. */}
+        {IS_PHONE && !full && !sheet && (
+          <Pressable
+            onPress={() => {
+              haptic.tap();
+              setSheet({ type: "add" });
+            }}
+            accessibilityRole="button"
+            accessibilityLabel="Add stickers"
+            className="flex-row items-center rounded-full px-5"
+            style={{ position: "absolute", right: 16, bottom: 16, height: 50, gap: 6, backgroundColor: PURPLE, shadowColor: "#3C1E3C", shadowOpacity: 0.3, shadowRadius: 10, shadowOffset: { width: 0, height: 5 } }}
+          >
+            <Text style={{ fontSize: 18, color: "#fff", fontWeight: "700" }}>＋</Text>
+            <Text className="font-body text-base font-bold text-white">Add stickers</Text>
+          </Pressable>
         )}
 
         {renderSheet()}
