@@ -13,6 +13,7 @@ import Animated, { runOnJS, type SharedValue, useAnimatedStyle, useSharedValue }
 export function PhoneSticker({
   id,
   pinch,
+  locked,
   rot,
   style,
   onStart,
@@ -23,6 +24,8 @@ export function PhoneSticker({
   id: string;
   /** Set by the page while two fingers size and turn a sticker. */
   pinch: { target: SharedValue<string>; scale: SharedValue<number>; turn: SharedValue<number> };
+  /** Another sticker is picked: this one ignores drags until that one is put down. */
+  locked?: boolean;
   /** Current turn in degrees. */
   rot: number;
   /** Where the sticker sits (absolute left/top). */
@@ -61,12 +64,20 @@ export function PhoneSticker({
   };
 
   const pan = usePanGesture({
+    enabled: !locked,
     minDistance: 3,
     maxPointers: 1,
     hitSlop: 14,
     onActivate: begin,
     onUpdate: (e) => {
       "worklet";
+      // Two fingers are sizing a sticker: a finger that landed on this one
+      // must not drag it (2026-12-24).
+      if (pinch.target.value !== "") {
+        tx.value = 0;
+        ty.value = 0;
+        return;
+      }
       tx.value = e.translationX;
       ty.value = e.translationY;
     },

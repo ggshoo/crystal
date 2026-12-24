@@ -891,6 +891,7 @@ function StickerBook() {
               <PhoneSticker
                 id={p.id}
                 pinch={pinchShared}
+                locked={!!selected && selected !== p.id}
                 rot={p.rot}
                 style={pos}
                 onStart={() => haptic.tap()}
