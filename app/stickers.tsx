@@ -24,6 +24,9 @@ import { noteInfo, registerNote } from "@/lib/noteStickers";
 import { MailboxIcon } from "@/components/NavIcons";
 import { NoteCard } from "@/components/NoteCard";
 import Reanimated, { Easing, SlideInDown } from "react-native-reanimated";
+import { GestureHandlerRootView, ScrollView as GHScrollView } from "react-native-gesture-handler";
+
+import { PhoneSticker } from "@/components/book/PhoneSticker";
 import { glassSurface } from "@/components/Glass";
 import { Scene } from "@/components/Scene";
 import { SHARE_STAR, Sticker } from "@/components/Sticker";
@@ -639,6 +642,23 @@ function StickerBook() {
     setXform(id, base.k * ratio, base.rot + deg, done);
     if (done) twoFinger.current = null;
   };
+  // Phones (2026-12-24): one gesture on a sticker moved, sized and turned it.
+  const commitPhone = (id: string, dx: number, dy: number, scale: number, deg: number) => {
+    const next = placed.map((q) => {
+      if (q.id !== id) return q;
+      const size = Math.round(Math.min(2.5, Math.max(0.2, (q.size ?? 1) * scale)) * 100) / 100;
+      const rot = Math.round((((q.rot + deg) % 360) + 540) % 360) - 180;
+      return {
+        ...q,
+        x: Math.min(0.98, Math.max(0.02, q.x + dx / pageW)),
+        y: Math.min(0.98, Math.max(0.02, q.y + dy / pageH)),
+        size,
+        rot,
+      };
+    });
+    if (Math.abs(scale - 1) > 0.02 || Math.abs(deg) > 1) trackStickerResized({ how: "pinch" });
+    persist(next);
+  };
   // Phones: slide the picked sticker by a finger's movement anywhere on the page.
   const panBase = useRef<{ x: number; y: number } | null>(null);
   const panPicked = (id: string, dx: number, dy: number, done: boolean) => {
@@ -775,6 +795,35 @@ function StickerBook() {
         .map((p) => {
           const k = p.size ?? 1;
           const box = artBox(p.id, placedSize * k, p.w ?? 1);
+          const pos = {
+            position: "absolute" as const,
+            left: (ONE ? 0 : (p.page % 2) * (pageW + 2)) + p.x * pageW - box.w / 2,
+            top: p.y * pageH - box.h / 2,
+          };
+          if (IS_PHONE)
+            return (
+              <PhoneSticker
+                key={p.id}
+                rot={p.rot}
+                style={pos}
+                onStart={() => haptic.tap()}
+                onCommit={(dx, dy, sc, deg) => commitPhone(p.id, dx, dy, sc, deg)}
+                onTap={() => {
+                  setSelected(selected === p.id ? null : p.id);
+                  setInfo(p.id.startsWith("note:") ? describe(p.id) : isDecor(p.id) ? null : (stickerById(p.id)?.name ?? null));
+                }}
+              >
+                <View>
+                  <ArtSticker id={p.id} size={Math.round(placedSize * k)} wide={p.w} bare />
+                  {selected === p.id && (
+                    <View
+                      pointerEvents="none"
+                      style={{ position: "absolute", top: -6, left: -6, right: -6, bottom: -6, borderRadius: 14, borderWidth: 1.5, borderStyle: "dashed", borderColor: PURPLE }}
+                    />
+                  )}
+                </View>
+              </PhoneSticker>
+            );
           return (
             <Draggable
               key={p.id}
@@ -2019,9 +2068,10 @@ function StickerBook() {
   );
 
   return (
+    <GestureHandlerRootView style={{ flex: 1 }}>
     <Scene edges={["top", "bottom"]}>
       <View ref={rootRef} className="flex-1" onLayout={measure}>
-        <ScrollView refreshControl={held || (IS_PHONE && pickedHere) ? undefined : pull} automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled"
+        <BookScroll refreshControl={held || (IS_PHONE && pickedHere) ? undefined : pull} automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled"
           ref={scrollRef}
           scrollEnabled={!drag && !held && !(IS_PHONE && pickedHere)}
           className="flex-1"
@@ -2562,7 +2612,7 @@ function StickerBook() {
               </>)}
             </>
           )}
-        </ScrollView>
+        </BookScroll>
 
         {/* Wide computer screens (2026-12-15): the collection sits beside the
             book and scrolls on its own, so a sticker never has to be dragged
@@ -2681,6 +2731,7 @@ function StickerBook() {
         )}
       </View>
     </Scene>
+    </GestureHandlerRootView>
   );
 }
 
@@ -3026,6 +3077,9 @@ function noteInfoFor(n: Note, from?: string) {
 const ARROW = (Platform.OS as string) === "web" ? 64 : 40;
 
 const IS_PHONE = (Platform.OS as string) !== "web";
+// Phones scroll the book with the gesture system's ScrollView, so a finger on a
+// sticker moves the sticker and a finger on the page scrolls (2026-12-24).
+const BookScroll = (IS_PHONE ? GHScrollView : ScrollView) as typeof ScrollView;
 /** Phones show one page at a time (2026-12-11). */
 const ONE = IS_PHONE;
 
