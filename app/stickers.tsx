@@ -23,8 +23,15 @@ import { Envelope } from "@/components/Envelope";
 import { noteInfo, registerNote } from "@/lib/noteStickers";
 import { MailboxIcon } from "@/components/NavIcons";
 import { NoteCard } from "@/components/NoteCard";
-import Reanimated, { Easing, SlideInDown } from "react-native-reanimated";
-import { GestureHandlerRootView, ScrollView as GHScrollView } from "react-native-gesture-handler";
+import Reanimated, { Easing, runOnJS, SlideInDown, useSharedValue } from "react-native-reanimated";
+import {
+  GestureDetector,
+  GestureHandlerRootView,
+  ScrollView as GHScrollView,
+  usePinchGesture,
+  useRotationGesture,
+  useSimultaneousGestures,
+} from "react-native-gesture-handler";
 
 import { PhoneSticker } from "@/components/book/PhoneSticker";
 import { glassSurface } from "@/components/Glass";
@@ -479,6 +486,73 @@ function StickerBook() {
   const pageH = Math.round(pageW * PAGE_RATIO);
   const placedSize = Math.max(30, Math.round(pageW * STICKER_FRAC));
 
+  // Phones (2026-12-24, second pass): two fingers anywhere on the page size and
+  // turn a sticker. It's the picked one, or else the one nearest the fingers.
+  const pinchTarget = useSharedValue("");
+  const pinchScale = useSharedValue(1);
+  const pinchTurn = useSharedValue(0);
+  const pinchLive = useSharedValue(0);
+  const pinchShared = { target: pinchTarget, scale: pinchScale, turn: pinchTurn };
+  const pickPinchTarget = (fx: number, fy: number) => {
+    const here = placed.filter((p) => (ONE ? p.page === spread * 2 + side : Math.floor(p.page / 2) === spread));
+    let id = selected && here.some((p) => p.id === selected) ? selected : "";
+    if (!id) {
+      let best = Infinity;
+      for (const p of here) {
+        const d = Math.hypot(p.x * pageW - fx, p.y * pageH - fy);
+        if (d < best) {
+          best = d;
+          id = p.id;
+        }
+      }
+    }
+    if (id) {
+      lockScroll(true);
+      haptic.tap();
+      setSelected(id);
+    }
+    pinchTarget.value = id;
+  };
+  const endPinch = (scale: number, rad: number) => {
+    const id = pinchTarget.value;
+    lockScroll(false);
+    if (id) commitPhone(id, 0, 0, scale, (rad * 180) / Math.PI);
+    requestAnimationFrame(() => {
+      pinchTarget.value = "";
+      pinchScale.value = 1;
+      pinchTurn.value = 0;
+    });
+  };
+  const pinchStart = (e: { focalX?: number; focalY?: number; anchorX?: number; anchorY?: number }) => {
+    "worklet";
+    pinchLive.value += 1;
+    if (pinchLive.value === 1) runOnJS(pickPinchTarget)(e.focalX ?? e.anchorX ?? 0, e.focalY ?? e.anchorY ?? 0);
+  };
+  const pinchEnd = () => {
+    "worklet";
+    pinchLive.value = Math.max(0, pinchLive.value - 1);
+    if (pinchLive.value === 0) runOnJS(endPinch)(pinchScale.value, pinchTurn.value);
+  };
+  const pagePinch = usePinchGesture({
+    enabled: IS_PHONE,
+    onActivate: pinchStart,
+    onUpdate: (e) => {
+      "worklet";
+      pinchScale.value = Math.min(4, Math.max(0.15, e.scale));
+    },
+    onDeactivate: pinchEnd,
+  });
+  const pageTurn = useRotationGesture({
+    enabled: IS_PHONE,
+    onActivate: pinchStart,
+    onUpdate: (e) => {
+      "worklet";
+      pinchTurn.value = e.rotation;
+    },
+    onDeactivate: pinchEnd,
+  });
+  const pageTwoFinger = useSimultaneousGestures(pagePinch, pageTurn);
+
   // ── Dragging ────────────────────────────────────────────────────────────
   const measure = () => {
     if (Platform.OS === "web") {
@@ -796,6 +870,8 @@ function StickerBook() {
             return (
               <Fragment key={p.id}>
               <PhoneSticker
+                id={p.id}
+                pinch={pinchShared}
                 rot={p.rot}
                 style={pos}
                 onStart={() => haptic.tap()}
@@ -2451,12 +2527,14 @@ function StickerBook() {
                   shadowOffset: { width: 0, height: 12 },
                 }}
               >
+                <GestureDetector gesture={pageTwoFinger}>
                 <View ref={spreadRef} onLayout={measure} className="flex-row" style={{ gap: 2 }} {...swipe.panHandlers}>
                   {ONE ? renderPage(side) : renderPage(0)}
                   {!ONE && renderPage(1)}
                   {!ONE && <View pointerEvents="none" style={{ position: "absolute", top: 0, bottom: 0, left: pageW - 1, width: 4, backgroundColor: "rgba(80,50,30,0.18)" }} />}
                   {renderPlaced()}
                 </View>
+                </GestureDetector>
               </View>
 
               {/* Public or private, one under each page, outside the book so

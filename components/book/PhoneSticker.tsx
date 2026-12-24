@@ -1,24 +1,18 @@
 import type { ReactNode } from "react";
 import type { ViewStyle } from "react-native";
-import {
-  GestureDetector,
-  useCompetingGestures,
-  usePanGesture,
-  usePinchGesture,
-  useRotationGesture,
-  useSimultaneousGestures,
-  useTapGesture,
-} from "react-native-gesture-handler";
-import Animated, { runOnJS, useAnimatedStyle, useSharedValue } from "react-native-reanimated";
+import { GestureDetector, useCompetingGestures, usePanGesture, useTapGesture } from "react-native-gesture-handler";
+import Animated, { runOnJS, type SharedValue, useAnimatedStyle, useSharedValue } from "react-native-reanimated";
 
 /**
  * A sticker on a phone's sticker book page (2026-12-24).
- * One finger on it drags it right away. Two fingers pinch to size it and
- * twist to turn it, all at once and smoothly, like photos. A tap picks it
- * (for Give, Copy, Take off). Moves run on the phone's own gesture system,
- * so the page scrolls when a finger starts off a sticker.
+ * One finger on it drags it right away; a tap picks it. Pinching and twisting
+ * are caught by the whole page (2026-12-24, second pass), so two fingers work
+ * anywhere on the page, even on a small sticker: the page tells this sticker
+ * through `pinch` when it is the one being sized and turned.
  */
 export function PhoneSticker({
+  id,
+  pinch,
   rot,
   style,
   onStart,
@@ -26,6 +20,9 @@ export function PhoneSticker({
   onTap,
   children,
 }: {
+  id: string;
+  /** Set by the page while two fingers size and turn a sticker. */
+  pinch: { target: SharedValue<string>; scale: SharedValue<number>; turn: SharedValue<number> };
   /** Current turn in degrees. */
   rot: number;
   /** Where the sticker sits (absolute left/top). */
@@ -65,30 +62,13 @@ export function PhoneSticker({
 
   const pan = usePanGesture({
     minDistance: 3,
+    maxPointers: 1,
     hitSlop: 14,
     onActivate: begin,
     onUpdate: (e) => {
       "worklet";
       tx.value = e.translationX;
       ty.value = e.translationY;
-    },
-    onDeactivate: end,
-  });
-  const pinch = usePinchGesture({
-    hitSlop: 40,
-    onActivate: begin,
-    onUpdate: (e) => {
-      "worklet";
-      sc.value = Math.min(4, Math.max(0.15, e.scale));
-    },
-    onDeactivate: end,
-  });
-  const turn = useRotationGesture({
-    hitSlop: 40,
-    onActivate: begin,
-    onUpdate: (e) => {
-      "worklet";
-      rt.value = e.rotation;
     },
     onDeactivate: end,
   });
@@ -99,17 +79,21 @@ export function PhoneSticker({
       runOnJS(onTap)();
     },
   });
-  const moves = useSimultaneousGestures(pan, pinch, turn);
-  const gesture = useCompetingGestures(tap, moves);
+  const gesture = useCompetingGestures(tap, pan);
 
-  const animated = useAnimatedStyle(() => ({
-    transform: [
-      { translateX: tx.value },
-      { translateY: ty.value },
-      { rotate: `${rot + (rt.value * 180) / Math.PI}deg` },
-      { scale: sc.value },
-    ],
-  }));
+  const animated = useAnimatedStyle(() => {
+    const me = pinch.target.value === id;
+    const s2 = me ? pinch.scale.value : 1;
+    const r2 = me ? pinch.turn.value : 0;
+    return {
+      transform: [
+        { translateX: tx.value },
+        { translateY: ty.value },
+        { rotate: `${rot + ((rt.value + r2) * 180) / Math.PI}deg` },
+        { scale: sc.value * s2 },
+      ],
+    };
+  });
 
   return (
     <GestureDetector gesture={gesture}>
