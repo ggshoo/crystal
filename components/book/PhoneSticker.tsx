@@ -14,6 +14,7 @@ export function PhoneSticker({
   id,
   pinch,
   locked,
+  picked,
   rot,
   style,
   onStart,
@@ -26,6 +27,8 @@ export function PhoneSticker({
   pinch: { target: SharedValue<string>; scale: SharedValue<number>; turn: SharedValue<number> };
   /** Another sticker is picked: this one ignores drags until that one is put down. */
   locked?: boolean;
+  /** This sticker is picked: it drags at once. Otherwise a quick swipe scrolls the book and a short hold picks it up. */
+  picked?: boolean;
   /** Current turn in degrees. */
   rot: number;
   /** Where the sticker sits (absolute left/top). */
@@ -65,6 +68,9 @@ export function PhoneSticker({
 
   const pan = usePanGesture({
     enabled: !locked,
+    // A finger resting a moment (0.22 s) on a sticker that isn't picked picks
+    // it up; a quick swipe scrolls the book instead (2026-12-24).
+    activateAfterLongPress: picked ? undefined : 220,
     minDistance: 3,
     maxPointers: 1,
     hitSlop: 14,
