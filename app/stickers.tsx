@@ -484,7 +484,8 @@ function StickerBook() {
   const maxH = full ? winH - (ONE ? 170 : 200) : ONE ? winH - (IS_PHONE ? 300 : 330) : DOCK ? winH - DOCK_H - 150 : winH * 0.68;
   const pageW = Math.max(200, Math.floor(Math.min(maxW, maxH / PAGE_RATIO)));
   const pageH = Math.round(pageW * PAGE_RATIO);
-  const placedSize = Math.max(30, Math.round(pageW * STICKER_FRAC));
+  // Phones draw stickers a little bigger, so a page holds fewer, clearer ones (2026-12-24).
+  const placedSize = Math.max(30, Math.round(pageW * STICKER_FRAC * (IS_PHONE ? 1.15 : 1)));
 
   // Phones (2026-12-24, second pass): two fingers anywhere on the page size and
   // turn a sticker. It's the picked one, or else the one nearest the fingers.
@@ -792,7 +793,8 @@ function StickerBook() {
     const pk = PACKS.find((x) => x.id === BACKGROUNDS.find((b) => b.id === id)?.pack);
     return !pk || unlocked(pk);
   };
-  const chosenBg = settings?.bgs[spread] ?? "grid";
+  // Pages with no chosen background are plain paper (2026-12-24, calmer pass).
+  const chosenBg = settings?.bgs[spread] ?? "blank";
   const bgId = bgOpen(chosenBg) ? chosenBg : "grid";
   const renderBg = (side: 0 | 1) => {
     const art = backgroundArt(bgId);
@@ -1877,7 +1879,7 @@ function StickerBook() {
         {pageCount < MAX_PAGES &&
           item("＋", "Add pages", () => {
             const bgs = [...settings.bgs];
-            while (bgs.length < SPREADS + 1) bgs.push("grid");
+            while (bgs.length < SPREADS + 1) bgs.push("blank");
             trackPagesAdded({ pages: pageCount + 2 });
             updateSettings({ ...settings, pages: pageCount + 2, bgs });
             setSpread(SPREADS);
@@ -2238,70 +2240,72 @@ function StickerBook() {
     </>
   );
 
-  // Phones (2026-12-24): a tray of stickers you can still place, always at the
-  // bottom of the screen. Tap one to drop it on the page; "All" opens the rest.
+  // Phones (2026-12-24, calmer pass): under the page, just the three newest
+  // stickers you haven't placed yet, plus More for the whole collection.
   const trayIds = [
     ...partyArts.filter((a) => !onPage.has(a.id)),
     ...giftArts.filter((a) => !onPage.has(a.id)),
-    ...noteTray,
     ...dailyTray,
+    ...noteTray,
     ...msTray,
-  ].slice(0, 40);
+  ].slice(0, 3);
   const phoneTray = () => (
     <View
-      style={{
-        position: "absolute",
-        left: 0,
-        right: 0,
-        bottom: 0,
-        paddingTop: 6,
-        paddingBottom: 10,
-        borderTopLeftRadius: 22,
-        borderTopRightRadius: 22,
-        backgroundColor: "rgba(255,250,242,0.97)",
-        shadowColor: "#3C1E3C",
-        shadowOpacity: 0.15,
-        shadowRadius: 10,
-        shadowOffset: { width: 0, height: -3 },
-      }}
+      className="flex-row items-center justify-center"
+      style={{ position: "absolute", left: 0, right: 0, bottom: 14, gap: 12 }}
+      pointerEvents="box-none"
     >
-      <Pressable onPress={() => setSheet({ type: "add" })} accessibilityRole="button" accessibilityLabel="Open all your stickers" hitSlop={10} style={{ alignItems: "center", paddingBottom: 6 }}>
-        <View style={{ width: 40, height: 5, borderRadius: 3, backgroundColor: "rgba(60,30,60,0.22)" }} />
-      </Pressable>
-      <View className="flex-row items-center">
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 12, gap: 10, alignItems: "center" }} style={{ flex: 1 }}>
-          {trayIds.length === 0 ? (
-            <Text className="font-body text-sm font-semibold" style={{ color: SUB }}>
-              Every sticker is on a page. Check in to earn more.
+      {trayIds.length > 0 ? (
+        <View
+          className="flex-row items-center rounded-full px-4"
+          style={{ height: 62, gap: 12, backgroundColor: "rgba(255,250,242,0.97)", shadowColor: "#3C1E3C", shadowOpacity: 0.15, shadowRadius: 10, shadowOffset: { width: 0, height: 3 } }}
+        >
+          <Text className="font-body text-xs font-bold" style={{ color: SUB }}>
+            New
+          </Text>
+          {trayIds.map((a) => (
+            <Pressable
+              key={a.id}
+              onPress={() => {
+                haptic.tap();
+                tapToPlace(a.id);
+              }}
+              accessibilityRole="button"
+              accessibilityLabel={`Put ${a.name} on this page`}
+            >
+              <ArtSticker id={a.id} size={44} />
+            </Pressable>
+          ))}
+          <Pressable
+            onPress={() => {
+              haptic.tap();
+              setSheet({ type: "add" });
+            }}
+            accessibilityRole="button"
+            accessibilityLabel="All your stickers"
+            hitSlop={8}
+          >
+            <Text className="font-body text-sm font-bold" style={{ color: PURPLE }}>
+              More
             </Text>
-          ) : (
-            trayIds.map((a) => (
-              <Pressable
-                key={a.id}
-                onPress={() => {
-                  haptic.tap();
-                  tapToPlace(a.id);
-                }}
-                accessibilityRole="button"
-                accessibilityLabel={`Put ${a.name} on this page`}
-              >
-                <ArtSticker id={a.id} size={52} />
-              </Pressable>
-            ))
-          )}
-        </ScrollView>
+          </Pressable>
+        </View>
+      ) : (
         <Pressable
           onPress={() => {
             haptic.tap();
             setSheet({ type: "add" });
           }}
           accessibilityRole="button"
-          className="mr-3 ml-1 items-center justify-center rounded-full px-4"
-          style={{ height: 44, backgroundColor: PURPLE }}
+          className="flex-row items-center rounded-full px-5"
+          style={{ height: 46, gap: 6, borderWidth: 1.5, borderColor: "rgba(74,52,72,0.25)", backgroundColor: "rgba(255,250,242,0.97)" }}
         >
-          <Text className="font-body text-sm font-bold text-white">All</Text>
+          <Text style={{ fontSize: 17, color: INK, fontWeight: "700" }}>＋</Text>
+          <Text className="font-body text-sm font-bold" style={{ color: INK }}>
+            Add stickers
+          </Text>
         </Pressable>
-      </View>
+      )}
     </View>
   );
 
@@ -2465,7 +2469,7 @@ function StickerBook() {
                     <Pressable
                       onPress={() => {
                         const bgs = [...settings.bgs];
-                        while (bgs.length < SPREADS + 1) bgs.push("grid");
+                        while (bgs.length < SPREADS + 1) bgs.push("blank");
                         trackPagesAdded({ pages: pageCount + 2 });
             updateSettings({ ...settings, pages: pageCount + 2, bgs });
                         setSpread(SPREADS);

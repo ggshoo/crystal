@@ -40,7 +40,7 @@ export default function FriendPage() {
   const [stats, setStats] = useState<Stats | null>(null);
   const [code, setCode] = useState<string | null>(null);
   const [grape, setGrape] = useState<Grape | null>(null);
-  const [bgs, setBgs] = useState<string[]>(["grid"]);
+  const [bgs, setBgs] = useState<string[]>(["blank"]);
   // Every spread of their book, not just the first (2026-12-09).
   const [spread, setSpread] = useState(0);
   // Phones show one page at a time, like your own book (2026-12-15).
@@ -86,7 +86,7 @@ export default function FriendPage() {
     Promise.all([myFriends(), fetchFriendBook(id), friendStats(), friendGrapes()]).then(([fs, book, st, grapes]) => {
       const page = book?.placed ?? null;
       for (const x of page ?? []) if (x.note) registerNote(x.id, x.note);
-      setBgs(book?.settings?.bgs ?? ["grid"]);
+      setBgs(book?.settings?.bgs ?? ["blank"]);
       // Their public/private pages, or the pages they picked just for me.
       {
         const total = Math.max(4, book?.settings?.pages ?? 4, ...((page ?? []).map((p) => p.page + 1)));
@@ -125,7 +125,7 @@ export default function FriendPage() {
   const stickerPx = pageW * STICKER_FRAC;
   const maxPage = Math.max(3, ...(placed ?? []).map((p) => p.page));
   const spreads = Math.ceil((maxPage + 1) / 2);
-  const bg = bgs[spread] ?? "grid";
+  const bg = bgs[spread] ?? "blank";
   const first = spread * 2;
   const onSpread = (placed ?? [])
     .filter((p) => (ONEF ? p.page === first + fside : p.page === first || p.page === first + 1) && !hidden.includes(p.page))

@@ -75,7 +75,7 @@ export type BookSettings = {
 export const MAX_PAGES = 10;
 const settingsKey = (userId: string) => `crystal.bookSettings.${userId}`;
 export async function loadSettings(userId: string): Promise<BookSettings> {
-  const base: BookSettings = { title: "My Sticker Book", bgs: ["grid", "blank"], unlocked: [], earned: [], done: [] };
+  const base: BookSettings = { title: "My Sticker Book", bgs: ["blank", "blank"], unlocked: [], earned: [], done: [] };
   try {
     const v = await AsyncStorage.getItem(settingsKey(userId));
     return v ? { ...base, ...(JSON.parse(v) as Partial<BookSettings>) } : base;
