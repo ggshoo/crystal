@@ -20,7 +20,7 @@ import { useAuthStore } from "@/store/useAuthStore";
 import { lengthBucket, trackNoteSent } from "@/lib/analytics";
 import { friendGrapes, type Grape } from "@/lib/grape";
 import { WearingGrape } from "@/components/WearingGrape";
-import { PageTiles } from "@/components/PageTiles";
+import { PageShareSelect } from "@/components/PageShareSelect";
 
 /**
  * A friend's sticker book page (read-only): how they've laid out their
@@ -49,19 +49,6 @@ export default function FriendPage() {
   const [hidden, setHidden] = useState<number[]>([]);
   // Which of MY pages this friend can see (2026-12-10).
   const [mine, setMine] = useState<{ visible: number[]; total: number; custom: boolean } | null>(null);
-  const toggleMine = (n: number) => {
-    if (!user || !id || !mine) return;
-    const set = new Set(mine.visible);
-    if (set.has(n)) set.delete(n);
-    else set.add(n);
-    const visible = [...set].sort((a, b) => a - b);
-    setMine({ ...mine, visible, custom: true });
-    void setPagesForFriend(user.id, id, visible);
-  };
-  const resetMine = () => {
-    if (!user || !id) return;
-    void setPagesForFriend(user.id, id, null).then(() => pagesForFriend(user.id, id).then(setMine));
-  };
   const [boxW, setBoxW] = useState(0);
   const [writing, setWriting] = useState(false);
   const [note, setNote] = useState("");
@@ -300,19 +287,9 @@ export default function FriendPage() {
                 <Text className="font-display text-lg font-medium" style={{ color: "#2E2416" }}>
                   Your pages {name ?? "they"} can see
                 </Text>
-                <Text className="mt-0.5 font-body text-xs font-semibold" style={{ color: "#6B5B44" }}>
-                  {mine.custom ? `Set just for ${name ?? "this friend"}.` : "Following your public and private pages."} Tap a number to share or hide that page.
-                </Text>
                 <View className="mt-3">
-                  <PageTiles total={mine.total} visible={mine.visible} onToggle={toggleMine} who={name ?? "this friend"} />
+                  {user && id && <PageShareSelect me={user.id} friendId={id} friendName={name ?? "this friend"} pages={mine} onChange={setMine} />}
                 </View>
-                {mine.custom && (
-                  <Pressable onPress={resetMine} className="mt-3 self-start">
-                    <Text className="font-body text-xs font-bold" style={{ color: "#8E5CB8", textDecorationLine: "underline" }}>
-                      Go back to my public and private pages
-                    </Text>
-                  </Pressable>
-                )}
               </View>
             )}
 
