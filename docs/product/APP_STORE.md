@@ -121,4 +121,4 @@ Apple works out the age from these answers.
 
 
 ## Phone updates without a terminal (2026-12-24)
-`.eas/workflows/phone-update.yml` runs `eas update` (channel production, iOS, production environment) on Expo's servers every time something is pushed to `sdk58`. It needs the GitHub repo linked to the project on expo.dev once (Project settings > GitHub). After that, TestFlight users get each sdk58 push the next time they open Crystal twice; nobody has to run the command on a Mac. Running it by hand still works.
+`.eas/workflows/phone-update.yml` runs `eas update` (channel production, iOS, production environment) on Expo's servers every time something is pushed to `sdk58`. The GitHub repo ggshoo/crystal was linked to the project on expo.dev on 2026-12-24 (Project settings > GitHub; the Expo GitHub app is installed on Gigi's account). After that, TestFlight users get each sdk58 push the next time they open Crystal twice; nobody has to run the command on a Mac. Running it by hand still works.
