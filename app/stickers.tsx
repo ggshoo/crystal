@@ -272,6 +272,8 @@ function StickerBook() {
       for (const x of placedNow) if (x.note) registerNote(x.id, x.note);
       let cleaned = placedNow.length !== rawPlaced.length;
       setPlaced(placedNow);
+      savedPlaced.current = placedNow;
+      setUndo([]);
       // Settings synced from another device win over this device's copy.
       if (remote?.settings) {
         const rs = remote.settings;
@@ -327,6 +329,7 @@ function StickerBook() {
       if (kept.length !== placedNow.length) {
         placedNow.splice(0, placedNow.length, ...kept);
         setPlaced(kept);
+        savedPlaced.current = kept;
         cleaned = true;
       }
       if (cleaned) void savePage(user.id, placedNow);
@@ -401,14 +404,28 @@ function StickerBook() {
   };
 
   // ── Saving ──────────────────────────────────────────────────────────────
-  const persist = (raw: Placed[]) => {
+  // Undo (2026-12-24): each saved change keeps the page as it was before, up to 30 steps.
+  const savedPlaced = useRef<Placed[] | null>(null);
+  const [undo, setUndo] = useState<Placed[][]>([]);
+  const persist = (raw: Placed[], fromUndo = false) => {
     // Note stickers carry their words, so friends see the message too.
     const next = raw.map((p) => (p.id.startsWith("note:") && !p.note && noteInfo(p.id) ? { ...p, note: noteInfo(p.id) } : p));
+    const before = savedPlaced.current;
+    if (!fromUndo && before && JSON.stringify(before) !== JSON.stringify(next)) setUndo((u) => [...u.slice(-29), before]);
+    savedPlaced.current = next;
     setPlaced(next);
     if (user) {
       void savePage(user.id, next);
       void pushPage(user.id, next, settings);
     }
+  };
+  const undoLast = () => {
+    const prev = undo[undo.length - 1];
+    if (!prev) return;
+    haptic.tap();
+    setUndo(undo.slice(0, -1));
+    setSelected(null);
+    persist(prev, true);
   };
   const updateSettings = (s: BookSettings) => {
     setSettings(s);
@@ -2377,6 +2394,9 @@ function StickerBook() {
               {/* Small icons instead of a row of big buttons (2026-12-11). */}
               <View className="flex-row items-center" style={{ gap: 6 }}>
                 {/* No Full screen on phones (2026-12-21): the page already fills the width, so it changed almost nothing. */}
+                {undo.length > 0 && (
+                  <SmallIcon label="Undo" onPress={undoLast}>↶</SmallIcon>
+                )}
                 <SmallIcon label="More: add pages, all stickers, reset" onPress={() => setSheet({ type: "menu" })}>⋯</SmallIcon>
                 <MailboxButton count={unread} onPress={() => {
                   trackMailboxOpened({ unread });
