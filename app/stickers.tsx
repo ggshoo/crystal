@@ -2277,9 +2277,6 @@ function StickerBook() {
           className="flex-row items-center rounded-full px-4"
           style={{ height: 62, gap: 12, backgroundColor: "rgba(255,250,242,0.97)", shadowColor: "#3C1E3C", shadowOpacity: 0.15, shadowRadius: 10, shadowOffset: { width: 0, height: 3 } }}
         >
-          <Text className="font-body text-xs font-bold" style={{ color: SUB }}>
-            New
-          </Text>
           {trayIds.map((a) => (
             <Pressable
               key={a.id}
