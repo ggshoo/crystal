@@ -118,3 +118,7 @@ Apple works out the age from these answers.
 ## TestFlight public link (2026-12-21)
 - External group "Friends", build 7, link https://testflight.apple.com/join/2qqS1xMf, limit 50 testers. Build 7 was sent to Beta App Review on Dec 21; the link works once it's approved. New builds must be added to the group by hand.
 - Test Information (description, feedback email, review contact, demo sign-in) is filled in under TestFlight > Test Information.
+
+
+## Phone updates without a terminal (2026-12-24)
+`.eas/workflows/phone-update.yml` runs `eas update` (channel production, iOS, production environment) on Expo's servers every time something is pushed to `sdk58`. It needs the GitHub repo linked to the project on expo.dev once (Project settings > GitHub). After that, TestFlight users get each sdk58 push the next time they open Crystal twice; nobody has to run the command on a Mac. Running it by hand still works.

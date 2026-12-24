@@ -1,0 +1,19 @@
+# Sends every push to sdk58 to the phone app on TestFlight (2026-12-24).
+# Same as running on a Mac:
+#   eas update --channel production --platform ios --environment production
+# The update's message is the commit message. Needs the GitHub repo linked to
+# the project on expo.dev (Project settings > GitHub).
+name: Send phone update
+
+on:
+  push:
+    branches: ['sdk58']
+
+jobs:
+  publish_update:
+    name: Send to TestFlight
+    type: update
+    environment: production
+    params:
+      channel: production
+      platform: ios
