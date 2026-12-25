@@ -515,9 +515,14 @@ function StickerBook() {
     const here = placed.filter((p) => (ONE ? p.page === spread * 2 + side : Math.floor(p.page / 2) === spread));
     let id = selected && here.some((p) => p.id === selected) ? selected : "";
     if (!id) {
+      // The sticker under the fingers wins; otherwise the one whose edge is
+      // closest, so a tall thin one like a bottle is easy to catch (2026-12-25).
       let best = Infinity;
       for (const p of here) {
-        const d = Math.hypot(p.x * pageW - fx, p.y * pageH - fy);
+        const b = artBox(p.id, placedSize * (p.size ?? 1), p.w ?? 1);
+        const ex = Math.max(0, Math.abs(p.x * pageW - fx) - b.w / 2);
+        const ey = Math.max(0, Math.abs(p.y * pageH - fy) - b.h / 2);
+        const d = Math.hypot(ex, ey) * 1000 + b.w * b.h / 1000;
         if (d < best) {
           best = d;
           id = p.id;
@@ -551,6 +556,14 @@ function StickerBook() {
     pinchLive.value = Math.max(0, pinchLive.value - 1);
     if (pinchLive.value === 0) runOnJS(endPinch)(pinchScale.value, pinchTurn.value);
   };
+  // Safety net (2026-12-25): when both fingers are off the page, the pinch is over.
+  const pinchDone = () => {
+    "worklet";
+    if (pinchLive.value > 0) {
+      pinchLive.value = 0;
+      runOnJS(endPinch)(pinchScale.value, pinchTurn.value);
+    }
+  };
   const pagePinch = usePinchGesture({
     enabled: IS_PHONE,
     onActivate: pinchStart,
@@ -559,6 +572,7 @@ function StickerBook() {
       pinchScale.value = Math.min(4, Math.max(0.15, e.scale));
     },
     onDeactivate: pinchEnd,
+    onFinalize: pinchDone,
   });
   const pageTurn = useRotationGesture({
     enabled: IS_PHONE,
@@ -568,6 +582,7 @@ function StickerBook() {
       pinchTurn.value = e.rotation;
     },
     onDeactivate: pinchEnd,
+    onFinalize: pinchDone,
   });
   const pageTwoFinger = useSimultaneousGestures(pagePinch, pageTurn);
 
@@ -891,7 +906,7 @@ function StickerBook() {
               <PhoneSticker
                 id={p.id}
                 pinch={pinchShared}
-                locked={!!selected && selected !== p.id}
+                locked={!!selected && selected !== p.id && placed.some((q) => q.id === selected && q.page === p.page)}
                 picked={selected === p.id}
                 rot={p.rot}
                 style={pos}

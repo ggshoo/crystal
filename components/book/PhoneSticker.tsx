@@ -70,20 +70,17 @@ export function PhoneSticker({
     enabled: !locked,
     // A finger resting a moment (0.22 s) on a sticker that isn't picked picks
     // it up; a quick swipe scrolls the book instead (2026-12-24).
-    activateAfterLongPress: picked ? undefined : 220,
+    activateAfterLongPress: picked ? 0 : 220,
     minDistance: 3,
     maxPointers: 1,
     hitSlop: 14,
     onActivate: begin,
     onUpdate: (e) => {
       "worklet";
-      // Two fingers are sizing a sticker: a finger that landed on this one
-      // must not drag it (2026-12-24).
-      if (pinch.target.value !== "") {
-        tx.value = 0;
-        ty.value = 0;
-        return;
-      }
+      // No check on the page's pinch here (removed 2026-12-25): if a pinch
+      // ever failed to clear it, no sticker could move at all. A sticker that
+      // isn't picked needs a short hold before it drags, so pinch fingers
+      // that land on it slide off before it lifts.
       tx.value = e.translationX;
       ty.value = e.translationY;
     },
