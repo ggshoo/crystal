@@ -493,9 +493,9 @@ export default function Done() {
                       </View>
                     </Animated.View>
                   ))}
-                  {/* tomorrow's, still a mystery */}
-                  <Animated.View entering={FadeInView.delay(2100 + earned.specials.length * 350)} className="items-center">
-                    <Sticker kind="checkin" size={44} locked />
+                  {/* Tomorrow's sticker, shown so there's something to come back for (2026-12-26; it was a locked "?"). */}
+                  <Animated.View entering={FadeInView.delay(2100 + earned.specials.length * 350)} className="items-center" style={{ opacity: 0.85 }}>
+                    <ArtSticker id={dailyFor(new Date(new Date().setDate(new Date().getDate() + 1))).id} size={44} />
                     <Text className="font-body text-[10px] font-semibold" style={{ color: scene.subInk }}>
                       tomorrow
                     </Text>

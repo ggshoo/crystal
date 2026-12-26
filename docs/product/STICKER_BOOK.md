@@ -89,3 +89,5 @@ Decided with Gigi on 2026-12-07, updated 2026-12-18. Live at crystal.gigihsu.com
 - Streak challenges show the current streak beside the best-run progress.
 - (2026-12-16) Gifts can carry a note (up to 140 characters, migration `020_gift_notes.sql`). The confirm step warns that the sticker leaves your collection and can't be taken back.
 - A waiting gift shows as a bold banner at the top of home ("Ana sent you a sticker!"), before or after check-in, and at the top of the mailbox. The mailbox count includes unopened gifts.
+
+- Done screen (2026-12-26): next to today's sticker, "tomorrow" now shows tomorrow's real daily sticker (the day's own sticker; on a pick-1-of-3 day you may choose another), slightly faded. It used to be a locked "?".
