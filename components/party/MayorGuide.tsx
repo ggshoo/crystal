@@ -56,13 +56,23 @@ export function MayorGuide({ at, setAt, onDone, day, replay, party }: { at: numb
       ],
     },
     {
+      // 25 welcome points for Boxing Day (2026-12-26, migration 049).
+      title: "A Boxing Day gift",
+      text: (
+        <>
+          December 26 is <B>Boxing Day</B>, a day of giving after all the gifts. So for your kindness, I'm giving you <B>25 points</B> to enjoy the market. Every game costs <B>10 points to play</B>, and you can win more.
+        </>
+      ),
+      art: [{ svg: GIFT_ICON, label: "+25 points" }],
+    },
+    {
       title: "Here's your party card",
       text: "Fill all 9 spots with stickers you earn at the booths, and you win this party's minted edition sticker.",
       give: { svg: CARD_ICON, label: "Party card is yours" },
       prize: true,
     },
     {
-      title: "Play games, win points",
+      title: "Games, fun and prizes",
       text: (
         <>
           Booths are full of <B>games where you earn points or stickers</B>. Trade points for prizes at the <B>Collectors' Cabin</B>. On the last night we <B>crown the top scorers</B>!
@@ -73,16 +83,6 @@ export function MayorGuide({ at, setAt, onDone, day, replay, party }: { at: numb
         ["cabin", "Collectors' Cabin"],
         ["center", "Top scorers 👑"],
       ],
-    },
-    {
-      // 25 welcome points for Boxing Day (2026-12-26, migration 049).
-      title: "A Boxing Day gift",
-      text: (
-        <>
-          December 26 is <B>Boxing Day</B>, a day of giving after all the gifts. So for your kindness, I'm giving you <B>25 points</B> to enjoy the market. Every game costs <B>10 points to play</B>, and you can win more.
-        </>
-      ),
-      art: [{ svg: GIFT_ICON, label: "+25 points" }],
     },
     {
       title: "Give at the Soup Kitchen",
@@ -99,14 +99,14 @@ export function MayorGuide({ at, setAt, onDone, day, replay, party }: { at: numb
       flow: true,
     },
     {
-      title: "Give a little",
+      // Ways we build community (2026-12-26, Gigi): hopes and prayers, gift exchange.
+      title: "Ways we build community",
       text: party && !boothOpen(party.party, "santa", day)
-        ? "Serve soup to a friend and share your hopes and prayers at St. Christmas Cathedral. Secret Santa gifts open on Sunday. It all builds community in the spirit of giving."
-        : "Open your Secret Santa gift, serve soup to a friend, and share your hopes and prayers at St. Christmas Cathedral. It all builds community in the spirit of giving.",
+        ? "Share your hopes and prayers at St. Christmas Cathedral, and exchange gifts with a friend through Secret Santa. Gifts open on Sunday."
+        : "Share your hopes and prayers at St. Christmas Cathedral, and open the gift a friend wrapped for you through Secret Santa.",
       pics: [
-        ["soup", "Serve soup"],
-        ["wish", "Cathedral"],
-        ["santa", "Secret Santa"],
+        ["wish", "Hopes and prayers"],
+        ["santa", "Gift exchange"],
       ],
     },
     {
