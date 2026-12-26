@@ -42,6 +42,11 @@ export function BoothShell({
   const router = useRouter();
   const rule = POINTS_RULE[booth];
   const steps = HOW_TO[booth] ?? [];
+  // The host talks you through it one line at a time; tap the bubble for the
+  // next (back 2026-12-26, first added 2026-12-20).
+  const talk = [HELLO[booth], ...steps].filter((x): x is string => !!x);
+  const [at, setAt] = useState(0);
+  const tapWord = Platform.OS === "web" ? "Click" : "Tap";
   return (
     <SheetScreen
       title={BOOTH_NAME[booth]}
@@ -57,26 +62,40 @@ export function BoothShell({
         const host = h * 0.46;
         const hostLeft = Math.max(4, (w - size) / 2 - host * 0.55);
         const bubbleLeft = hostLeft + host * 0.78;
-        const said = speech(booth, steps);
+        const said = talk[Math.min(at, talk.length - 1)];
+        const last = at >= talk.length - 1;
         return (
           <>
-            <View style={{ position: "absolute", left: (w - size) / 2, top: h - art + 4 }}>
+            <View pointerEvents="none" style={{ position: "absolute", left: (w - size) / 2, top: h - art + 4 }}>
               <BoothLife booth={booth} size={size}>
                 {booth === "craft" ? <CraftTableArt width={size} height={art} /> : PARTY_ICON[booth] ? <SvgXml xml={PARTY_ICON[booth]} width={size} height={art} /> : null}
               </BoothLife>
             </View>
-            <View style={{ position: "absolute", left: hostLeft, bottom: -host * 0.06 }}>
+            <View pointerEvents="none" style={{ position: "absolute", left: hostLeft, bottom: -host * 0.06 }}>
               <Host booth={booth} size={host} />
             </View>
             {!!said && (
-              <View style={{ position: "absolute", left: bubbleLeft, top: 50, width: Math.min(w - bubbleLeft - 10, 340) }}>
+              <Pressable
+                onPress={() => setAt((v) => (v >= talk.length - 1 ? 0 : v + 1))}
+                disabled={talk.length < 2}
+                accessibilityRole="button"
+                accessibilityHint={last ? "Start again" : "Next tip"}
+                style={{ position: "absolute", left: bubbleLeft, top: 50, width: Math.min(w - bubbleLeft - 10, 340) }}
+              >
                 <View style={{ backgroundColor: "#FFF9EE", borderRadius: 18, borderWidth: 2, borderColor: INK, paddingHorizontal: 12, paddingVertical: 9 }}>
                   <Text className="font-display" style={{ color: INK, fontSize: w < 420 ? 14 : 16, lineHeight: w < 420 ? 19 : 22 }}>
                     {said}
                   </Text>
                 </View>
-                <View style={{ position: "absolute", left: 10, bottom: -9, width: 16, height: 16, backgroundColor: "#FFF9EE", borderLeftWidth: 2, borderBottomWidth: 2, borderColor: INK, transform: [{ rotate: "-45deg" }] }} />
-              </View>
+                <View style={{ position: "absolute", left: 10, top: "100%", marginTop: -8, width: 16, height: 16, backgroundColor: "#FFF9EE", borderLeftWidth: 2, borderBottomWidth: 2, borderColor: INK, transform: [{ rotate: "-45deg" }] }} />
+                {talk.length > 1 && (
+                  <View style={{ alignSelf: "flex-end", marginTop: 6, backgroundColor: "rgba(20,18,50,0.85)", borderRadius: 99, paddingHorizontal: 9, paddingVertical: 3 }}>
+                    <Text className="font-body text-xs font-bold" style={{ color: "#FFD86B" }}>
+                      {last ? `↺ ${tapWord} to hear it again` : `${tapWord} for more ▸  ${at + 1}/${talk.length}`}
+                    </Text>
+                  </View>
+                )}
+              </Pressable>
             )}
           </>
         );
@@ -99,11 +118,6 @@ export function BoothShell({
       {children}
     </SheetScreen>
   );
-}
-
-/** What the host says in the picture: their hello, or their first tip (2026-12-26). The rest is under (i). */
-function speech(booth: Booth, steps: string[]): string {
-  return HELLO[booth] ?? steps[0] ?? "";
 }
 
 /** What the host says first: what the booth is, for people who've never heard of it (2026-12-26). */

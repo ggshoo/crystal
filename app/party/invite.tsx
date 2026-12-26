@@ -108,7 +108,7 @@ export default function InviteScreen() {
       art={(w, h) => {
         const size = Math.min(w, (h * 180) / 150);
         return (
-          <View style={{ position: "absolute", left: (w - size) / 2, top: h - (size * 150) / 180 }}>
+          <View pointerEvents="none" style={{ position: "absolute", left: (w - size) / 2, top: h - (size * 150) / 180 }}>
             <BoothLife booth="gifts" size={size}>
               <SvgXml xml={PARTY_ICON.gifts} width={size} height={(size * 150) / 180} />
             </BoothLife>
