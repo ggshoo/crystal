@@ -52,7 +52,12 @@ export function BoothShell({
       art={(w, h) => {
         const size = Math.min(w * 0.96, (h * 180) / 150);
         const art = (size * 150) / 180;
-        const host = h * 0.33;
+        // Bigger hosts who do the talking (2026-12-26): what they say sits in
+        // a speech bubble beside them in the picture, on web and phones.
+        const host = h * 0.46;
+        const hostLeft = Math.max(4, (w - size) / 2 - host * 0.55);
+        const bubbleLeft = hostLeft + host * 0.78;
+        const said = speech(booth, steps);
         return (
           <>
             <View style={{ position: "absolute", left: (w - size) / 2, top: h - art + 4 }}>
@@ -60,9 +65,19 @@ export function BoothShell({
                 {booth === "craft" ? <CraftTableArt width={size} height={art} /> : PARTY_ICON[booth] ? <SvgXml xml={PARTY_ICON[booth]} width={size} height={art} /> : null}
               </BoothLife>
             </View>
-            <View style={{ position: "absolute", left: Math.max(8, (w - size) / 2 - host * 0.7), bottom: -host * 0.08 }}>
+            <View style={{ position: "absolute", left: hostLeft, bottom: -host * 0.06 }}>
               <Host booth={booth} size={host} />
             </View>
+            {!!said && (
+              <View style={{ position: "absolute", left: bubbleLeft, top: 50, width: Math.min(w - bubbleLeft - 10, 340) }}>
+                <View style={{ backgroundColor: "#FFF9EE", borderRadius: 18, borderWidth: 2, borderColor: INK, paddingHorizontal: 12, paddingVertical: 9 }}>
+                  <Text className="font-display" style={{ color: INK, fontSize: w < 420 ? 14 : 16, lineHeight: w < 420 ? 19 : 22 }}>
+                    {said}
+                  </Text>
+                </View>
+                <View style={{ position: "absolute", left: 10, bottom: -9, width: 16, height: 16, backgroundColor: "#FFF9EE", borderLeftWidth: 2, borderBottomWidth: 2, borderColor: INK, transform: [{ rotate: "-45deg" }] }} />
+              </View>
+            )}
           </>
         );
       }}
@@ -81,17 +96,14 @@ export function BoothShell({
         </>
       }
     >
-      {/* The host talks again (2026-12-26): what this booth is and what to
-          do, in their words, above the booth's game. Gone while playing. */}
-      {!playing && (HELLO[booth] || steps.length > 0) && (
-        <View className="mb-3 flex-row items-start" style={{ gap: 8 }}>
-          <Host booth={booth} size={58} />
-          <Bubble>{[HELLO[booth], ...steps.slice(0, SHOW[booth] ?? 2)].filter(Boolean).join(" ")}</Bubble>
-        </View>
-      )}
       {children}
     </SheetScreen>
   );
+}
+
+/** What the host says in the picture: their hello, or their first tip (2026-12-26). The rest is under (i). */
+function speech(booth: Booth, steps: string[]): string {
+  return HELLO[booth] ?? steps[0] ?? "";
 }
 
 /** What the host says first: what the booth is, for people who've never heard of it (2026-12-26). */
