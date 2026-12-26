@@ -74,7 +74,8 @@ const GRID: Station[][] = [
   // The plate shows only at the top now (2026-12-19), so the hatch takes two cells.
   ["bin", "serve", "serve"],
 ];
-const STICKER_ORDERS = 10;
+// 5 orders in one run gets the sticker (2026-12-26; 10 was too hard).
+const STICKER_ORDERS = 5;
 const LIFE: Record<Dish, number> = { potatoes: 22000, baguette: 22000, flamm: 32000 };
 const SPAWN_MS = 6500;
 const MAX_TICKETS = 4;

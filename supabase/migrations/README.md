@@ -57,3 +57,5 @@ supabase secrets set RESEND_API_KEY=your-resend-key
 ```
 
 The function defaults to notifying `zhsu@uci.edu`. Optional server-only overrides are `FEEDBACK_ADMIN_EMAIL`, `FEEDBACK_FROM`, and `APP_URL`. Never put these in `EXPO_PUBLIC_*` client variables.
+
+- `047_raclette_sticker_five_orders.sql` (2026-12-26): Raclette Rush sticker at 5 orders. Edits the live `party_earn` in place like 036. Run live 2026-12-26.
