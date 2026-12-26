@@ -46,7 +46,6 @@ export function BoothShell({
   // next (back 2026-12-26, first added 2026-12-20).
   const talk = [HELLO[booth], ...steps].filter((x): x is string => !!x);
   const [at, setAt] = useState(0);
-  const tapWord = Platform.OS === "web" ? "Click" : "Tap";
   return (
     <SheetScreen
       title={BOOTH_NAME[booth]}
@@ -79,20 +78,25 @@ export function BoothShell({
                 onPress={() => setAt((v) => (v >= talk.length - 1 ? 0 : v + 1))}
                 disabled={talk.length < 2}
                 accessibilityRole="button"
-                accessibilityHint={last ? "Start again" : "Next tip"}
+                accessibilityHint={last ? "Start again" : "Next line"}
                 style={{ position: "absolute", left: bubbleLeft, top: 50, width: Math.min(w - bubbleLeft - 10, 340) }}
               >
-                <View style={{ backgroundColor: "#FFF9EE", borderRadius: 18, borderWidth: 2, borderColor: INK, paddingHorizontal: 12, paddingVertical: 9 }}>
+                <View style={{ backgroundColor: "#FFF9EE", borderRadius: 18, borderWidth: 2, borderColor: INK, paddingHorizontal: 12, paddingVertical: 9, paddingRight: talk.length > 1 ? 26 : 12 }}>
                   <Text className="font-display" style={{ color: INK, fontSize: w < 420 ? 14 : 16, lineHeight: w < 420 ? 19 : 22 }}>
                     {said}
                   </Text>
+                  {/* No words, just a quiet ▸ in the corner, like a storybook page
+                      turn: the bubble itself is the button (2026-12-26). */}
+                  {talk.length > 1 && (
+                    <Text style={{ position: "absolute", right: 9, bottom: 6, color: RED, fontSize: 14, fontWeight: "800" }}>{last ? "↺" : "▸"}</Text>
+                  )}
                 </View>
                 <View style={{ position: "absolute", left: 10, top: "100%", marginTop: -8, width: 16, height: 16, backgroundColor: "#FFF9EE", borderLeftWidth: 2, borderBottomWidth: 2, borderColor: INK, transform: [{ rotate: "-45deg" }] }} />
                 {talk.length > 1 && (
-                  <View style={{ alignSelf: "flex-end", marginTop: 6, backgroundColor: "rgba(20,18,50,0.85)", borderRadius: 99, paddingHorizontal: 9, paddingVertical: 3 }}>
-                    <Text className="font-body text-xs font-bold" style={{ color: "#FFD86B" }}>
-                      {last ? `↺ ${tapWord} to hear it again` : `${tapWord} for more ▸  ${at + 1}/${talk.length}`}
-                    </Text>
+                  <View className="flex-row" style={{ alignSelf: "flex-end", marginTop: 6, marginRight: 8, gap: 4 }}>
+                    {talk.map((_, i) => (
+                      <View key={i} style={{ width: i === at ? 12 : 5, height: 5, borderRadius: 3, backgroundColor: i === at ? GOLD : "rgba(255,255,255,0.45)" }} />
+                    ))}
                   </View>
                 )}
               </Pressable>
