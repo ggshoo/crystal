@@ -381,7 +381,8 @@ export function SoupKitchen() {
   };
 
   const refillOpen = stickerDonatedToday && !refilledToday && points !== null && points < 10;
-  const canGivePoints = !pointsDonated && points !== null && points >= 50 && (stickerDonatedToday || !owned.length);
+  // Giving 50 points (once, $1) shows any time, not only after a sticker (2026-12-26).
+  const canGivePoints = !pointsDonated && points !== null && points >= 50;
   return (
     <BoothShell booth="soup" line={stickerDonatedToday ? "Thank you! Come back tomorrow to give again." : "Give a sticker, get 50 points."}>
       {got && <EarnedSticker slot="soup" />}
@@ -394,7 +395,7 @@ export function SoupKitchen() {
             <View style={{ marginTop: 18 }}><Btn label={busy === "sticker" ? "Giving…" : "Give this sticker"} onPress={() => void giveSticker()} disabled={!selected || !!busy || loadError} /></View>
           </View>
         ) : (
-          <Body>No daily stickers to give right now. Check in to earn one.</Body>
+          <Body>No stickers to give right now. Check in to earn one.</Body>
         )
       )}
       {refillOpen && (
@@ -416,6 +417,7 @@ export function SoupKitchen() {
           {points === null ? " " : " raised for the Warming Center"}
         </Body>
         {canGivePoints && <LinkBtn label={busy === "points" ? "Giving…" : "Give 50 points for $1 more"} onPress={() => void givePoints()} disabled={!!busy || loadError} />}
+        {!pointsDonated && points !== null && points < 50 && <Body center style={{ color: SUB }}>You can also give 50 points for $1 more, once. You have {points}.</Body>}
       </View>
     </BoothShell>
   );
@@ -423,7 +425,7 @@ export function SoupKitchen() {
 
 const dollars = (cents: number) => (cents % 100 ? `$${(cents / 100).toFixed(2)}` : `$${cents / 100}`);
 
-/** Your daily stickers, three across. The first three show; the rest are a tap away. */
+/** Your stickers, three across. The first three show; the rest are a tap away. */
 function StickerPick({ owned, picked, onPick, disabled }: { owned: string[]; picked: string[]; onPick: (id: string) => void; disabled: boolean }) {
   const [all, setAll] = useState(false);
   return (
