@@ -101,10 +101,10 @@ export function MayorGuide({ at, setAt, onDone, day, replay, party }: { at: numb
     {
       title: "Give a little",
       text: party && !boothOpen(party.party, "santa", day)
-        ? "Serve soup to a friend, raise a mug, and share your hopes and prayers at St. Christmas Cathedral. Secret Santa gifts open on Sunday. It all builds community in the spirit of giving."
-        : "Open your Secret Santa gift, serve soup to a friend, raise a mug, and share your hopes and prayers at St. Christmas Cathedral. It all builds community in the spirit of giving.",
+        ? "Serve soup to a friend and share your hopes and prayers at St. Christmas Cathedral. Secret Santa gifts open on Sunday. It all builds community in the spirit of giving."
+        : "Open your Secret Santa gift, serve soup to a friend, and share your hopes and prayers at St. Christmas Cathedral. It all builds community in the spirit of giving.",
       pics: [
-        ["gluhwein", "Raise a mug"],
+        ["soup", "Serve soup"],
         ["wish", "Cathedral"],
         ["santa", "Secret Santa"],
       ],
