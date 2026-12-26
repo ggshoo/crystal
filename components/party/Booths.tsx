@@ -1243,12 +1243,12 @@ export function CommunityCenter() {
       />
     );
   return (
-    <BoothShell booth="center" line={n === null ? "Ahoj! Welcome back!" : n >= 9 ? "You filled your card! Come get your prize." : n ? `You've filled ${n} of 9 on your card.` : "Start at the Soup Kitchen for your first 50 points."}>
-      {/* Start here (2026-12-19): games cost 10 points, and the Soup Kitchen gives the first 50. */}
+    <BoothShell booth="center" line={n === null ? "Ahoj! Welcome back!" : n >= 9 ? "You filled your card! Come get your prize." : n ? `You've filled ${n} of 9 on your card.` : "My guide is right here whenever you want to read it again."}>
+      {/* The Mayor's guide is a storybook you can read again any time (2026-12-26). */}
       <View style={{ gap: 12 }}>
-        <Btn label="Go to the Soup Kitchen" onPress={() => router.push("/party/b/soup")} />
+        <Btn label="📖 Read the Mayor's guide" onPress={() => setGuide(true)} />
         <LinkBtn label="Your party card ›" onPress={() => router.push("/party/card")} />
-        <LinkBtn label="Mayor Vienka's guide ›" onPress={() => setGuide(true)} />
+        <LinkBtn label="Go to the Soup Kitchen ›" onPress={() => router.push("/party/b/soup")} />
       </View>
     </BoothShell>
   );
