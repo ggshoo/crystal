@@ -3,7 +3,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Platform, Pressable, Text, View } from "react-native";
 import { SvgXml } from "react-native-svg";
 
-import { Body, Card, GOLD, Host, INK, LinkBtn, RED, SUB } from "@/components/party/ui";
+import { Body, Bubble, Card, GOLD, Host, INK, LinkBtn, RED, SUB } from "@/components/party/ui";
 import { POINTS_RULE } from "@/components/party/PlayFee";
 import { SheetScreen } from "@/components/party/Sheet";
 import { CraftTableArt } from "@/components/party/CraftTableArt";
@@ -81,10 +81,29 @@ export function BoothShell({
         </>
       }
     >
+      {/* The host talks again (2026-12-26): what this booth is and what to
+          do, in their words, above the booth's game. Gone while playing. */}
+      {!playing && (HELLO[booth] || steps.length > 0) && (
+        <View className="mb-3 flex-row items-start" style={{ gap: 8 }}>
+          <Host booth={booth} size={58} />
+          <Bubble>{[HELLO[booth], ...steps.slice(0, SHOW[booth] ?? 2)].filter(Boolean).join(" ")}</Bubble>
+        </View>
+      )}
       {children}
     </SheetScreen>
   );
 }
+
+/** What the host says first: what the booth is, for people who've never heard of it (2026-12-26). */
+const HELLO: Partial<Record<Booth, string>> = {
+  gluhwein: "Glühwein is warm spiced wine, the drink of German Christmas markets. Help me cook a pot!",
+  cheese: "Raclette is melted cheese scraped onto potatoes or bread, a Swiss winter dish. Help me serve it!",
+  fondue: "Chocolate fondue: dip treats in warm melted chocolate.",
+  soup: "Welcome! Start here. Give one sticker and I'll give you 50 points to play the games.",
+  cabin: "These ornament friends are collectibles. Trade your points for one.",
+};
+/** How many how-to lines the host says out loud; the rest stay behind the (i). */
+const SHOW: Partial<Record<Booth, number>> = { gluhwein: 3, cheese: 1, soup: 2, wish: 3, fondue: 3, booth: 1, craft: 1 };
 
 /** How to play each booth, in the host's words (2026-12-20). Short lines. */
 const HOW_TO: Partial<Record<Booth, string[]>> = {
@@ -102,7 +121,7 @@ const HOW_TO: Partial<Record<Booth, string[]>> = {
     "The cheese takes 4 seconds to melt again. Start the next plate while you wait.",
     "Raclette plate: potatoes, cheese. Baguette: bread, cheese. Flammkuchen: flatbread, cured meat, apple jam, cheese.",
     "4. Tap Serve. Made a mistake? Tap the bin to start over.",
-    "Fill an order before its timer runs out. 10 orders gets the sticker.",
+    "Fill an order before its timer runs out. 5 orders gets the sticker.",
   ],
   rink: [
     `Tap Left and Right to switch lanes${Platform.OS === "web" ? ", or use the arrow keys" : ""}.`,

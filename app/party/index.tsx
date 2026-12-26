@@ -184,15 +184,20 @@ export default function PartyHome() {
         onDone={async () => {
           await markGuideSeen(user.id);
           setStep("map");
-          // First visit (2026-12-19): everyone starts at the Community Center,
-          // which points them to the Soup Kitchen for their first points.
-          router.push("/party/b/center");
+          // First visit: straight to the Soup Kitchen, where the first points
+          // come from (2026-12-26; it was the Community Center before).
+          router.push("/party/b/soup");
         }}
       />
     );
 
   const filled = CARD_SLOTS.filter((s) => card.has(s.slot)).length;
   const P = PLAZAS[plaza];
+  // Newcomers (2026-12-26): until someone has given a sticker at the Soup
+  // Kitchen, the market says loudly that it's where to start: games cost
+  // points, and the first 50 points come from there.
+  const newcomer = !!facts?.soup && !facts.soup.givenAny && points < PARTY_ECONOMY.gameEntry;
+  const soupPlaza = PLAZAS.findIndex((p) => p.center === "soup" || p.ring.includes("soup"));
   // The picture fills the screen down to the bar with the two squares' names.
   const barH = 46 + Math.max(insets.bottom, 8);
 
@@ -211,14 +216,30 @@ export default function PartyHome() {
       <View style={{ height: winH - barH, overflow: "hidden" }}>
         <ZoomIn>
           {/* Keep the plaza scene mounted while StreetWalk crossfades between squares. */}
-          <PlazaMap plaza={plaza} party={st} onBooth={openBooth} reveal me={myLook} tips={mayorTips(st, card, points, facts)} width={winW} height={winH - barH} top={insets.top} />
+          <PlazaMap plaza={plaza} party={st} onBooth={openBooth} reveal me={myLook} tips={mayorTips(st, card, points, facts)} startHere={newcomer ? "soup" : undefined} width={winW} height={winH - barH} top={insets.top} />
         </ZoomIn>
-        {/* Just the way out, the sound and your party card (2026-12-21). */}
+        {/* The way out, your points, the sound and your party card (2026-12-21; points 2026-12-26). */}
         <View pointerEvents="box-none" className="flex-row items-center justify-between" style={{ position: "absolute", left: 0, right: 0, top: insets.top + 4, paddingLeft: 6, paddingRight: 14 }}>
           <Pressable onPress={() => router.replace("/")} accessibilityRole="button" accessibilityLabel="Home" className="items-center justify-center" style={{ width: 44, height: 44 }}>
             <BackIcon />
           </Pressable>
           <View className="flex-row items-center" style={{ gap: 6 }}>
+            {/* Your points, always in view on the market (2026-12-26). Tap for the Soup Kitchen, where more come from. */}
+            <Pressable
+              onPress={() => router.push("/party/b/soup")}
+              accessibilityRole="button"
+              accessibilityLabel={`You have ${points} points. Get more at the Soup Kitchen`}
+              className="flex-row items-center rounded-full"
+              style={{ height: 36, gap: 5, paddingHorizontal: 12, backgroundColor: "rgba(255,216,107,0.95)" }}
+            >
+              <Text style={{ fontSize: 15 }}>⭐</Text>
+              <Text className="font-body font-bold" style={{ color: INK, fontSize: 17 }}>
+                {points}
+              </Text>
+              <Text className="font-body font-semibold" style={{ color: INK, fontSize: 13 }}>
+                pts
+              </Text>
+            </Pressable>
             <SoundButton />
             <Pressable onPress={() => router.push("/party/card")} accessibilityRole="button" accessibilityLabel={`Your party card, ${filled} of 9`} className="flex-row items-center" style={{ height: 44, gap: 7, paddingHorizontal: 6 }}>
               <TicketIcon />
@@ -247,6 +268,40 @@ export default function PartyHome() {
           </Pressable>
         ))}
       </View>
+
+      {newcomer && !toast && (
+        <View pointerEvents="box-none" style={{ position: "absolute", left: 14, right: 14, top: insets.top + 54, alignItems: "center" }}>
+          <Pressable
+            onPress={() => {
+              void startPartySound();
+              router.push("/party/b/soup");
+            }}
+            accessibilityRole="button"
+            accessibilityLabel="Start here: go to the Soup Kitchen. Give one sticker and get 50 points to play."
+            style={{ width: "100%", maxWidth: 440, backgroundColor: "#FFD86B", borderRadius: 20, borderWidth: 2, borderColor: INK, paddingHorizontal: 16, paddingVertical: 12, flexDirection: "row", alignItems: "center", gap: 12 }}
+          >
+            <Text style={{ fontSize: 30 }}>🍲</Text>
+            <View style={{ flex: 1 }}>
+              <Text className="font-body font-extrabold" style={{ color: INK, fontSize: 17, lineHeight: 21 }}>
+                Start at the Soup Kitchen
+              </Text>
+              <Text className="font-body font-semibold" style={{ color: INK, fontSize: 14, lineHeight: 19 }}>
+                Give one sticker, get 50 points to play the games.
+              </Text>
+            </View>
+            <View style={{ backgroundColor: INK, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 8 }}>
+              <Text className="font-body font-bold" style={{ color: "#FFF7EC", fontSize: 15 }}>
+                Go
+              </Text>
+            </View>
+          </Pressable>
+          {plaza !== soupPlaza && soupPlaza >= 0 && (
+            <Text className="mt-1 font-body font-bold" style={{ color: "#FFF7EC", fontSize: 13, textShadowColor: "#000", textShadowRadius: 4 }}>
+              It's in {PLAZAS[soupPlaza].name}
+            </Text>
+          )}
+        </View>
+      )}
 
       {toast && (
         <View style={{ position: "absolute", left: 18, right: 18, top: insets.top + 56, alignItems: "center" }}>

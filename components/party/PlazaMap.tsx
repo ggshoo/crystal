@@ -28,6 +28,7 @@ export function PlazaMap({
   reveal,
   me,
   tips,
+  startHere,
   width,
   height,
   top = 0,
@@ -39,6 +40,8 @@ export function PlazaMap({
   reveal?: boolean;
   me?: Look;
   tips?: string[];
+  /** A booth to mark with a bouncing "Start here" sign (the Soup Kitchen for newcomers). */
+  startHere?: Booth;
   width: number;
   height: number;
   top?: number;
@@ -113,6 +116,7 @@ export function PlazaMap({
             accessibilityLabel={open || !party ? BOOTH_NAME[b] : `A surprise booth. Opens ${day}.`}
             style={{ position: "absolute", left: x * k - box / 2, top: y * k, width: box, alignItems: "center" }}
           >
+            {startHere === b && !still && <StartHereSign k={k} />}
             <Animated.View style={{ opacity: pop, transform: [{ scale: pop.interpolate({ inputRange: [0, 1], outputRange: [0.2, 1] }) }] }}>
               {open ? (
                 <BoothLife booth={b} size={size}>
@@ -480,5 +484,37 @@ function Flake({ x, H, delay, dur }: { x: number; H: number; delay: number; dur:
         transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [0, H + 16] }) }, { translateX: v.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0, 10, 0] }) }],
       }}
     />
+  );
+}
+
+/** A gold sign that bobs over the booth where newcomers start (2026-12-26). */
+function StartHereSign({ k }: { k: number }) {
+  const bob = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(bob, { toValue: 1, duration: 600, useNativeDriver: true }),
+        Animated.timing(bob, { toValue: 0, duration: 600, useNativeDriver: true }),
+      ])
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [bob]);
+  return (
+    <Animated.View
+      pointerEvents="none"
+      style={{
+        position: "absolute",
+        top: -46 * k,
+        zIndex: 5,
+        alignItems: "center",
+        transform: [{ translateY: bob.interpolate({ inputRange: [0, 1], outputRange: [0, -7 * k] }) }],
+      }}
+    >
+      <View style={{ backgroundColor: "#FFD86B", borderRadius: 999, paddingHorizontal: 14 * k, paddingVertical: 6 * k, borderWidth: 2, borderColor: "#2E2416" }}>
+        <Text style={{ fontFamily: "Roboto", fontWeight: "800", fontSize: 16 * k, color: "#2E2416" }}>START HERE</Text>
+      </View>
+      <Text style={{ fontSize: 20 * k, lineHeight: 22 * k, color: "#FFD86B", textShadowColor: "#2E2416", textShadowRadius: 3 }}>▼</Text>
+    </Animated.View>
   );
 }

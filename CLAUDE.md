@@ -2,10 +2,10 @@
 
 Crystal is Gigi's daily emotional check-in app: Mind/Body/Heart, a feelings wheel, optional journal, then streaks, a sticker book, friends and notes. Expo Router + NativeWind + react-native-svg, Supabase for data and auth. Website: crystal.gigihsu.com. Phone: Expo Go.
 
-Last updated 2026-12-15. Keep this file current when the way we work changes.
+Last updated 2026-12-20. Keep this file current when the way we work changes.
 
 ## Read first
-- `docs/product/` holds the current product docs: STICKER_BOOK, STREAKS, EMAILS, ANALYTICS, ACCOUNT_DELETION, APP_STORE, STICKER_PARTIES. When you change a feature, update its doc in the same commit.
+- `docs/product/` holds the current product docs: STICKER_BOOK, STREAKS, EMAILS, NOTIFICATIONS, ANALYTICS, RETENTION, ACCOUNT_DELETION, APP_STORE, STICKER_PARTIES, ANDROID, HISTORY. `docs/ROADMAP.md` says what comes next and links each item to a GitHub issue; update it when you finish one. When you change a feature, update its doc in the same commit.
 - `ai_context/` is the older agent guide. `current_state.md` there was last fully updated Nov 30, so use it for background and trust the code and `docs/product/` when they disagree.
 
 ## How Gigi works (follow these)
@@ -19,6 +19,7 @@ Last updated 2026-12-15. Keep this file current when the way we work changes.
 - **`sdk58`**: Expo SDK 58, the phone version she tests in Expo Go. Do all work here first. Pushing to `sdk58` is fine without asking.
 - **`main`**: SDK 54, the website. Vercel deploys every push to `main` to crystal.gigihsu.com in about 2 minutes.
 - The two branches have different `package.json` / `node_modules`. After switching branches, run `npm ci`.
+- **Android settings go in `app.config.js`, not `app.json`.** A change to `app.json` stops updates from reaching the iPhone build. See `docs/product/ANDROID.md`.
 - **To publish** (only after she says yes): `git fetch origin`, make a branch from `origin/main`, cherry-pick the new commits from `sdk58`, `npm ci`, run the checks below, then push it to `main`. Other Claude sessions also push to both branches, so always fetch first and never force-push.
 
 ## Checks before you say it's done
@@ -30,9 +31,11 @@ Last updated 2026-12-15. Keep this file current when the way we work changes.
 
 ## Supabase
 - Project ref `mtnallsztrulbrmbvbpf` (named "krystal" in the dashboard). Separate from KYNW's project.
-- Migrations live in `supabase/migrations/` and are run by hand in the SQL Editor. The latest is `044`, so the next one is `045`. `044_blocks` (Block and Report) was run 2026-12-21. Write them so they can be run twice safely (`if not exists`, `create or replace`).
+- Migrations live in `supabase/migrations/` and are run by hand in the SQL Editor. The latest is `047`, so the next one is `048`. `047_raclette_sticker_five_orders` was run 2026-12-26. `046_sticker_win_notice` (tells people they earned a physical sticker) was run 2026-12-21, and send-reminders was deployed after it. `045_push_tokens` (phone notifications) was run 2026-12-21, and send-reminders with phone notifications is deployed. `044_blocks` (Block and Report, for App Review) was run 2026-12-21. Applied live through `044` (2026-12-21). `038_feedback_submissions` was the clashing 019; it and `039_mail_tracker` were run on 2026-12-20, and `send-feedback` is deployed. `040_raclette_points` was run 2026-12-20. `041_party_recap` (recap movie totals and awards) was run 2026-12-20. `042_soup_refill` (out-of-points two-sticker refill) was run 2026-12-20. `043_party_two_friends` (2-friend entry, Secret Santa on Dec 23, invite reminders) was run 2026-12-21. `020_candle_wishes.sql` was never run and isn't needed: candle wishes are `party_events` rows. Old numbering clashes are listed in `supabase/migrations/README.md`. Write them so they can be run twice safely (`if not exists`, `create or replace`).
 - Ask before any change that deletes or rewrites data. For analytics, read-only aggregate queries only.
 - Edge Function `send-reminders` (emails): deploy with `supabase functions deploy send-reminders --no-verify-jwt --project-ref mtnallsztrulbrmbvbpf`. Keep `--no-verify-jwt`; the unsubscribe link needs it.
+- Edge Function `send-feedback` emails Gigi when someone uses the feedback button (needs the `feedback_submissions` table from 038).
+- Read-only retention queries: `supabase/analytics/retention.sql` (see `docs/product/RETENTION.md`).
 - Hourly jobs (pg_cron): `crystal-reminders` (emails) and `crystal-posthog-deletions`.
 
 ## Privacy rules
