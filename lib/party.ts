@@ -420,6 +420,15 @@ export async function donatedStickerDays(): Promise<Set<string>> {
   return new Set((data as { sticker: string | null }[]).map((r) => (r.sticker ? stickerDayOf(r.sticker) : null)).filter((x): x is string => !!x));
 }
 
+/** Every sticker I've given at the Soup Kitchen. They leave my book for good (2026-12-26). */
+export async function donatedStickerIds(): Promise<Set<string>> {
+  const me = (await supabase.auth.getUser()).data.user?.id;
+  if (!me) return new Set();
+  const { data, error } = await supabase.from("party_donations").select("sticker").eq("user_id", me).eq("method", "sticker");
+  if (error || !data) return new Set();
+  return new Set((data as { sticker: string | null }[]).map((r) => r.sticker).filter((x): x is string => !!x));
+}
+
 export async function communityDonations(): Promise<number> {
   const { data } = await supabase.rpc("party_community_donations", { p_party: PARTY_ID });
   return Number(data ?? 0);
@@ -432,7 +441,12 @@ export async function donatePoints(): Promise<DonateResult> {
   return error ? { ok: false, message: donationError(error.message) } : { ok: true, totalCents: Number(data) };
 }
 export async function donateSticker(sticker: string): Promise<DonateResult> {
-  const { data, error } = await supabase.rpc("party_donate_sticker", { p_party: PARTY_ID, p_sticker: sticker });
+  // Any sticker (2026-12-26, migration 051). Before 051 runs, daily stickers
+  // still work through the old function.
+  let { data, error } = await supabase.rpc("party_donate_any_sticker", { p_party: PARTY_ID, p_sticker: sticker });
+  if (error && /could not find|does not exist|PGRST202/i.test(`${error.message} ${error.code ?? ""}`) && stickerDayOf(sticker)) {
+    ({ data, error } = await supabase.rpc("party_donate_sticker", { p_party: PARTY_ID, p_sticker: sticker }));
+  }
   return error ? { ok: false, message: donationError(error.message) } : { ok: true, totalCents: Number(data) };
 }
 /** Out of points (under 10): give two daily stickers for 50 points, once a market day. No money. */
