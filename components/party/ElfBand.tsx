@@ -5,7 +5,7 @@
  * still when it's off. Tap the band to turn the music off or on.
  */
 import { useEffect, useRef, useState } from "react";
-import { Animated, Easing, Pressable, View } from "react-native";
+import { Animated, Easing, Pressable, Text, View } from "react-native";
 import { SvgXml } from "react-native-svg";
 
 import { onMusic, onSound, SONG_TITLE, toggleSound } from "@/lib/partySound";
@@ -72,6 +72,16 @@ export function ElfBand({ count, size }: { count: number; size: number }) {
           <SvgXml xml={xml} width={size} height={tall} />
         </Animated.View>
       ))}
+      {/* The band says what it's playing (2026-12-26). */}
+      {music && (
+        <View pointerEvents="none" style={{ position: "absolute", left: 0, top: -26 * k, flexDirection: "row" }}>
+          <View style={{ backgroundColor: "rgba(255,247,236,0.95)", borderRadius: 999, borderWidth: 1.5, borderColor: "#2E2416", paddingHorizontal: 9 * k, paddingVertical: 3 * k }}>
+            <Text numberOfLines={1} style={{ fontFamily: "Roboto", fontWeight: "700", fontSize: 12.5 * k, color: "#2E2416" }}>
+              ♪ Playing… {SONG_TITLE[music]}
+            </Text>
+          </View>
+        </View>
+      )}
     </Pressable>
   );
 }
