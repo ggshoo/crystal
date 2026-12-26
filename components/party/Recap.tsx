@@ -77,7 +77,7 @@ function scenesFor(r: Recap): Scene[] {
             <Stats
               still={still}
               rows={[
-                [Math.round(t.donated_cents / 100), "to the Varwick Warming Center in New Haven", "$"],
+                [Math.round(t.donated_cents / 100), "to the Varick Warming Center in New Haven", "$"],
                 [t.gifts, "stickers given at the Soup Kitchen"],
               ]}
             />

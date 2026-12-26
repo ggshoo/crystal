@@ -53,7 +53,7 @@ export type Booth =
 export const BOOTH_NAME: Record<Booth, string> = {
   gifts: "Gift Tree",
   santa: "Secret Santa",
-  soup: "Varwick Soup Kitchen",
+  soup: "Varick Soup Kitchen",
   gluhwein: "Glühwein Station",
   fondue: "Fondue Fountain",
   cheese: "Vermont Raclette",
@@ -358,7 +358,7 @@ export async function startTrivia(level: "easy" | "hard"): Promise<number | stri
   const { data, error } = await supabase.rpc("party_start_trivia", { p_party: PARTY_ID, p_level: level });
   return error ? error.message : Number(data);
 }
-// ─── Varwick Soup Kitchen donations (2026-12-17, migration 027) ────────────
+// ─── Varick Soup Kitchen donations (2026-12-17, migration 027) ────────────
 
 /** Plain words for the server's donation error codes. Never shows raw errors. */
 export function donationError(raw: string | null | undefined): string {

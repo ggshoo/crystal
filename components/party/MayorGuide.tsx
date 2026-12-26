@@ -15,7 +15,7 @@ const INK = "#2A1E30";
 const GIFT_ICON = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-70 -62 140 112"><circle r="54" fill="#FFD86B" opacity=".25"/><g stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"><rect x="-34" y="-8" width="68" height="50" rx="4" fill="#B5443A"/><rect x="-40" y="-22" width="80" height="16" rx="3" fill="#C8352E"/><rect x="-6" y="-22" width="12" height="64" fill="#FFD86B"/><path d="M0 -22 c-10 -22 -34 -12 -16 0 M0 -22 c10 -22 34 -12 16 0" fill="#FFD86B"/><circle cx="44" cy="-30" r="17" fill="#FFF3DD"/></g><text x="44" y="-24" text-anchor="middle" font-family="Georgia,serif" font-weight="700" font-size="17" fill="${INK}">25</text></svg>`;
 /** One dollar of real money. */
 const DOLLAR_ICON = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-50 -40 100 80"><g stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"><rect x="-38" y="-22" width="76" height="44" rx="6" fill="#9CCB8A"/><circle r="14" fill="#E5F0E6"/></g><text x="0" y="6" text-anchor="middle" font-family="Georgia,serif" font-weight="700" font-size="17" fill="#2F5A3A">$1</text></svg>`;
-/** The Varwick Warming Center: a warm house with a heart on the door. */
+/** The Varick Warming Center: a warm house with a heart on the door. */
 const WARM_ICON = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-60 -62 120 112"><circle r="52" fill="#FFD86B" opacity=".3"/><g stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"><rect x="20" y="-44" width="10" height="20" fill="#8A6446"/><path d="M-44 -6 L0 -40 L44 -6 Z" fill="#7A4A3A"/><rect x="-36" y="-6" width="72" height="46" fill="#E8C49A"/><rect x="-28" y="4" width="14" height="12" rx="2" fill="#FFD86B"/><rect x="14" y="4" width="14" height="12" rx="2" fill="#FFD86B"/><rect x="-8" y="12" width="16" height="28" rx="3" fill="#B5443A"/></g><path d="M0 22 c-6 -6 2 -11 0 -4 c-2 -7 6 -2 0 4z" fill="#FFF3DD"/><path d="M25 -48 q-5 -7 0 -12" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/></svg>`;
 
 type Step = {
@@ -88,7 +88,7 @@ export function MayorGuide({ at, setAt, onDone, day, replay, party }: { at: numb
       title: "Give at the Soup Kitchen",
       text: (
         <>
-          Give one sticker at the <B>Varwick Soup Kitchen</B> and you get <B>50 points</B>. Crystal gives <B>$1 of real money to the Varwick Warming Center in New Haven, CT</B>. Every sticker and point you give there turns into real money that we give away.
+          Give one sticker at the <B>Varick Soup Kitchen</B> and you get <B>50 points</B>. Crystal gives <B>$1 of real money to the Varick Warming Center in New Haven, CT</B>. Every sticker and point you give there turns into real money that we give away.
         </>
       ),
       art: [
