@@ -9,6 +9,8 @@ import { adminMail, type AdminMail, adminSetMailStatus, type MailStatus } from "
 import { currentScene } from "@/lib/scene";
 import { supabase } from "@/lib/supabase";
 import { useAuthStore } from "@/store/useAuthStore";
+import { ArtSticker } from "@/components/ArtSticker";
+import { stickerById } from "@/lib/book";
 
 /**
  * Crystal — admin (2026-12-16). Only for accounts marked admin in the
@@ -266,6 +268,14 @@ export default function AdminScreen() {
                 <Text selectable className="mt-1 font-body text-sm" style={{ color: "#2E2416" }}>
                   {[m.recipient_name, m.address_line1, m.address_line2, `${[m.city, m.region].filter(Boolean).join(", ")} ${m.postal_code}`, m.country].filter((x) => x && String(x).trim()).join("\n")}
                 </Text>
+                {stickerById(m.sticker) && (
+                  <View className="mt-2 flex-row items-center" style={{ gap: 8 }}>
+                    <ArtSticker id={m.sticker} size={56} />
+                    <Text className="font-body text-sm font-bold" style={{ color: "#2E2416" }}>
+                      Mail this one: {stickerById(m.sticker)?.name}
+                    </Text>
+                  </View>
+                )}
                 <Text className="mt-1 font-body text-xs" style={{ color: "#8A7A66" }}>
                   {m.sticker} · added {new Date(m.created_at).toLocaleDateString()}
                   {m.kind === "gift" && m.note ? ` · note: "${m.note}"` : ""}

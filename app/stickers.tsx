@@ -1878,7 +1878,7 @@ function StickerBook() {
                   <Text className="mb-3 font-body text-sm" style={{ color: SUB }}>
                     {c.reward === "shareable" ? "Who should we mail it to?" : "Where should we mail it?"}
                   </Text>
-                  <MailAddressForm userId={user.id} challenge={c} onSent={() => void myMail(user.id).then(setMail)} />
+                  <MailAddressForm userId={user.id} challenge={c} bookStickers={placed.map((x) => x.id)} onSent={() => void myMail(user.id).then(setMail)} />
                 </View>
               );
             return (

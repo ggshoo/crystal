@@ -380,8 +380,12 @@ async function stickerWinNotices(now: Date) {
   for (const w of (data ?? []) as { user_id: string; challenge_id: string; challenge_kind: string; goal: number; reward: string; email: string | null; display_name: string | null; tz: string }[]) {
     const gift = w.reward === "shareable";
     const what = w.challenge_kind === "streak" ? `${w.goal}-day streak` : `${w.goal} check-ins`;
-    const title = gift ? "You earned a real sticker to share!" : "You earned a real sticker!";
-    const line = `Physical Sticker Challenge complete: ${what}. ${gift ? "Tell us who to mail it to." : "Tell us where to mail it."}`;
+    // Party prize (migration 050): the top 3 scorers win a sticker of their choice.
+    const party = w.challenge_id.startsWith("party-");
+    const title = party ? "You're a top 3 scorer at the Christmas Market!" : gift ? "You earned a real sticker to share!" : "You earned a real sticker!";
+    const line = party
+      ? "You win a real sticker. Pick any sticker in your book and tell us where to mail it."
+      : `Physical Sticker Challenge complete: ${what}. ${gift ? "Tell us who to mail it to." : "Tell us where to mail it."}`;
     const phones = await pushTokens(w.user_id);
     let ok = phones.length > 0 && await sendPush(phones, title, line, `/mail?c=${w.challenge_id}`, "sticker_won");
     if (!ok && w.email) ok = (await send(w.email, email(w.display_name, title, line, dayIn(now, w.tz), null, gift ? "Choose who gets it" : "Add my address", "sticker_won"))).ok;

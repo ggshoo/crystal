@@ -1,6 +1,8 @@
 import { useState } from "react";
-import { Pressable, Text, TextInput, View } from "react-native";
+import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
 
+import { ArtSticker } from "@/components/ArtSticker";
+import { stickerById } from "@/lib/book";
 import { type Address, type Challenge, type MailRequest, type MailStatus, reportArrival, requestMail } from "@/lib/challenges";
 
 /**
@@ -140,12 +142,19 @@ export function MailAddressForm({
   userId,
   challenge,
   onSent,
+  bookStickers = [],
 }: {
   userId: string;
   challenge: Challenge;
   onSent: () => void;
+  /** Stickers on their book's pages. They pick which one we mail (2026-12-26). */
+  bookStickers?: string[];
 }) {
   const gift = challenge.reward === "shareable";
+  // Any sticker on their pages can be the one we mail, except notes (private
+  // words) and stretchy decor. Leaving it unpicked mails the challenge's own.
+  const choices = [...new Set(bookStickers)].filter((id) => !id.startsWith("note:") && !id.startsWith("decor:") && !!stickerById(id));
+  const [pick, setPick] = useState<string | null>(null);
   const [addr, setAddr] = useState<Address>({ recipient_name: "", address_line1: "", city: "", postal_code: "", country: "US" });
   const [note, setNote] = useState("Thinking of you");
   const [theirEmail, setTheirEmail] = useState("");
@@ -161,7 +170,7 @@ export function MailAddressForm({
     }
     setSaving(true);
     setError(null);
-    const err = await requestMail(userId, challenge, gift ? "gift" : "self", addr, note, em);
+    const err = await requestMail(userId, challenge, gift ? "gift" : "self", addr, note, em, pick ?? undefined);
     setSaving(false);
     if (err) return setError("That didn't send. Please try again.");
     onSent();
@@ -185,6 +194,34 @@ export function MailAddressForm({
 
   return (
     <View>
+      {choices.length > 0 && (
+        <View className="mb-4">
+          <Text className="mb-1 font-body text-xs font-bold" style={{ color: SUB }}>
+            Which sticker from your book should we mail?
+          </Text>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingVertical: 4 }}>
+            {choices.map((id) => {
+              const on = pick === id;
+              return (
+                <Pressable
+                  key={id}
+                  onPress={() => setPick(on ? null : id)}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: on }}
+                  accessibilityLabel={stickerById(id)?.name ?? "Sticker"}
+                  className="items-center justify-center rounded-2xl"
+                  style={{ width: 68, height: 68, backgroundColor: on ? "#F1E6FA" : "rgba(255,255,255,0.85)", borderWidth: 2, borderColor: on ? PURPLE : "transparent" }}
+                >
+                  <ArtSticker id={id} size={50} />
+                </Pressable>
+              );
+            })}
+          </ScrollView>
+          <Text className="mt-1 font-body text-[11px]" style={{ color: SUB }}>
+            {pick ? `We'll mail your ${stickerById(pick)?.name ?? "sticker"}.` : "Tap one to choose. If you don't, we'll mail this challenge's sticker."}
+          </Text>
+        </View>
+      )}
       <View className="flex-row flex-wrap justify-between">
         {field("recipient_name", gift ? "Their name" : "Your name")}
         {field("address_line1", "Street address")}

@@ -75,7 +75,7 @@ export function MayorGuide({ at, setAt, onDone, day, replay, party }: { at: numb
       title: "Games, fun and prizes",
       text: (
         <>
-          Booths are full of <B>games where you earn points or stickers</B>. Trade points for prizes at the <B>Collectors' Cabin</B>. On the last night we <B>crown the top scorers</B>!
+          Booths are full of <B>games where you earn points or stickers</B>. Trade points for prizes at the <B>Collectors' Cabin</B>. When the market closes, the <B>top 3 scorers win a real sticker</B> mailed to their door, any sticker they pick from their book!
         </>
       ),
       pics: [
