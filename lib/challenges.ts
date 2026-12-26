@@ -18,6 +18,8 @@ export type Challenge = {
   kind: "streak" | "total";
   goal: number;
   reward: "physical" | "shareable" | "digital";
+  /** Hidden prize (like the party top 3), only seen by winners (migration 050). */
+  award?: boolean;
   sticker: string;
   counts_history: boolean;
   starts_at: string;
@@ -154,12 +156,14 @@ export async function requestMail(
   kind: "self" | "gift",
   address: Address,
   note?: string,
-  recipientEmail?: string
+  recipientEmail?: string,
+  /** A sticker from their book to mail instead of the challenge's (2026-12-26). */
+  sticker?: string
 ): Promise<string | null> {
   const { error } = await supabase.from("mail_requests").insert({
     user_id: me,
     challenge_id: c.id,
-    sticker: c.sticker,
+    sticker: sticker ?? c.sticker,
     kind,
     ...address,
     note: kind === "gift" ? (note?.trim() || "Thinking of you") : null,

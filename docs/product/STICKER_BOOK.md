@@ -91,3 +91,4 @@ Decided with Gigi on 2026-12-07, updated 2026-12-18. Live at crystal.gigihsu.com
 - A waiting gift shows as a bold banner at the top of home ("Ana sent you a sticker!"), before or after check-in, and at the top of the mailbox. The mailbox count includes unopened gifts.
 
 - Done screen (2026-12-26): next to today's sticker, "tomorrow" now shows tomorrow's real daily sticker (the day's own sticker; on a pick-1-of-3 day you may choose another), slightly faded. It used to be a locked "?".
+- Physical sticker winners pick the sticker (2026-12-26): the address form shows the stickers on their pages (not notes or decor), and the one they tap is saved as `mail_requests.sticker`. If they don't pick, we mail the challenge's own sticker. Admin shows the picked sticker's picture.
