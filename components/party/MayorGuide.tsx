@@ -11,13 +11,22 @@ import { PARTY_ICON, PARTY_STICKER } from "@/lib/partyArt";
 const MAP_ICON = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 56 56"><path d="M6 14 L20 9 L36 14 L50 9 V42 L36 47 L20 42 L6 47 Z" fill="#FFF3DD" stroke="#2A1E30" stroke-width="2.5" stroke-linejoin="round"/><path d="M20 9 V42 M36 14 V47" stroke="#2A1E30" stroke-width="2"/><path d="M10 34 q8 -10 16 -4 t16 -8" fill="none" stroke="#B5443A" stroke-width="2.4" stroke-dasharray="3 3"/><circle cx="42" cy="21" r="3.5" fill="#4E7E5C" stroke="#2A1E30" stroke-width="1.5"/></svg>`;
 const CARD_ICON = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 56 56"><rect x="6" y="8" width="44" height="40" rx="6" fill="#FFF3DD" stroke="#2A1E30" stroke-width="2.5"/>${[0, 1, 2, 3, 4, 5, 6, 7, 8].map((i) => `<circle cx="${16 + (i % 3) * 12}" cy="${19 + Math.floor(i / 3) * 10}" r="3.6" fill="#E2D7C4"/>`).join("")}</svg>`;
 
-/** The Mayor's guide: 5 steps. She hands you your party card and your map. */
+/** The Mayor's guide: why we party, then the steps. She hands you your party card and your map. */
 export function MayorGuide({ at, setAt, onDone, day, replay, party }: { at: number; setAt: (n: number) => void; onDone: () => void; day: number; replay?: boolean; party?: PartyState | null }) {
   const [peek, setPeek] = useState(false);
   const [plaza, setPlaza] = useState(0);
   const mapW = Math.min(useWindowDimensions().width, 560) - 72;
   const B = ({ children }: { children: React.ReactNode }) => <Text style={{ fontWeight: "800", color: "#2A1E30" }}>{children}</Text>;
   const steps: { title: string; text: React.ReactNode; give?: { svg: string; label: string }; pics?: [string, string][]; isMap?: boolean }[] = [
+    // Why Crystal throws sticker parties (2026-12-26, Gigi's words).
+    {
+      title: "Why we throw sticker parties",
+      text: (
+        <>
+          Crystal hosts sticker parties to celebrate our love of <B>stickers</B> and <B>community</B>. We happen to think both are good for your emotional wholeness and health. After all, stickers are like <B>little works of art you can carry and share</B>.
+        </>
+      ),
+    },
     { title: "First things first. Here's your party card!", text: "Every party will have a minted edition sticker that you can earn by filling the party card with earned stickers.", give: { svg: CARD_ICON, label: "Party card is yours" } },
     {
       title: "Play games, win points",
@@ -126,7 +135,7 @@ export function MayorGuide({ at, setAt, onDone, day, replay, party }: { at: numb
             ))}
           </View>
         )}
-        {at === 0 && (
+        {at === 1 && (
           <View className="mt-4 items-center">
             <SvgXml xml={PARTY_STICKER.prize.svg} width={70} height={84} />
             <Text className="mt-1 text-center font-body text-xs font-bold" style={{ color: "#6B5B44" }}>

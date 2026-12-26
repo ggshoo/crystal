@@ -196,9 +196,10 @@ export async function fetchFriendBook(userId: string): Promise<{ placed: Placed[
 // ─── Notes ──────────────────────────────────────────────────────────────────
 
 /** How many notes I've sent (for pack challenges). */
-export async function notesSentCount(me: string, since?: Date): Promise<number> {
+export async function notesSentCount(me: string, since?: Date, until?: Date): Promise<number> {
   let q = supabase.from("notes").select("id", { count: "exact", head: true }).eq("from_user", me);
   if (since) q = q.gte("created_at", since.toISOString());
+  if (until) q = q.lt("created_at", until.toISOString());
   const { count, error } = await q;
   return error ? 0 : (count ?? 0);
 }
@@ -230,6 +231,17 @@ export async function markNotesRead(ids: string[]): Promise<void> {
 // ─── Invites ────────────────────────────────────────────────────────────────
 
 const PENDING_INVITE = "crystal.pendingInvite";
+
+/** Friends I had before a date (accepted now, asked before then). For the old pack rules (2026-12-26). */
+export async function friendsBefore(me: string, until: Date): Promise<number> {
+  const { count, error } = await supabase
+    .from("friendships")
+    .select("id", { count: "exact", head: true })
+    .eq("status", "accepted")
+    .or(`requester.eq.${me},addressee.eq.${me}`)
+    .lt("created_at", until.toISOString());
+  return error ? 0 : (count ?? 0);
+}
 
 /** Remember an invite opened before signing in, to finish it after. */
 export async function savePendingInvite(path: string) {
