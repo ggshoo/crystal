@@ -1,6 +1,6 @@
 import type React from "react";
 import { useState } from "react";
-import { Platform, Pressable, Text, useWindowDimensions, View } from "react-native";
+import { Pressable, Text, useWindowDimensions, View } from "react-native";
 import { SvgXml } from "react-native-svg";
 
 import { PlazaMap } from "@/components/party/PlazaMap";
@@ -8,8 +8,6 @@ import { Bubble, Btn, Card, GOLD, Host, Kicker, PartyScreen } from "@/components
 import { boothOpen, type PartyState, PLAZAS, PRIZE_NAME } from "@/lib/party";
 import { PARTY_ICON, PARTY_STICKER } from "@/lib/partyArt";
 
-/** Book-style type for the story pages (2026-12-26). */
-const SERIF = Platform.select({ ios: "Georgia", android: "serif", default: "Georgia, 'Times New Roman', serif" });
 const INK = "#2A1E30";
 /** A Boxing Day gift box with 25 points on its tag. */
 const GIFT_ICON = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-70 -62 140 112"><circle r="54" fill="#FFD86B" opacity=".25"/><g stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"><rect x="-34" y="-8" width="68" height="50" rx="4" fill="#B5443A"/><rect x="-40" y="-22" width="80" height="16" rx="3" fill="#C8352E"/><rect x="-6" y="-22" width="12" height="64" fill="#FFD86B"/><path d="M0 -22 c-10 -22 -34 -12 -16 0 M0 -22 c10 -22 34 -12 16 0" fill="#FFD86B"/><circle cx="44" cy="-30" r="17" fill="#FFF3DD"/></g><text x="44" y="-24" text-anchor="middle" font-family="Georgia,serif" font-weight="700" font-size="17" fill="${INK}">25</text></svg>`;
@@ -167,8 +165,8 @@ export function MayorGuide({ at, setAt, onDone, day, replay, party }: { at: numb
             ))}
           </View>
         )}
-        <Text style={{ fontFamily: SERIF, fontSize: 22, lineHeight: 28, fontWeight: "700", color: "#2A1E30", marginBottom: 8 }}>{s.title}</Text>
-        <Text style={{ fontFamily: SERIF, fontSize: 17, lineHeight: 26, color: "#3A2E3E" }}>{s.text}</Text>
+        <Text className="font-display font-bold" style={{ fontSize: 22, lineHeight: 28, color: "#2A1E30", marginBottom: 8 }}>{s.title}</Text>
+        <Text className="font-body" style={{ fontSize: 17, lineHeight: 25, color: "#3A2E3E" }}>{s.text}</Text>
         {s.give && (
           <View className="mt-4 items-center">
             <Pressable
