@@ -1267,7 +1267,8 @@ export function CommunityCenter() {
       <View style={{ gap: 12 }}>
         <Btn label="📖 Read the Mayor's guide" onPress={() => setGuide(true)} />
         <LinkBtn label="Your party card ›" onPress={() => router.push("/party/card")} />
-        <LinkBtn label="Go to the Soup Kitchen ›" onPress={() => router.push("/party/b/soup")} />
+        {/* Replace, so Back from the Soup Kitchen goes to the market, not the Mayor (2026-12-26). */}
+        <LinkBtn label="Go to the Soup Kitchen ›" onPress={() => router.replace("/party/b/soup")} />
       </View>
     </BoothShell>
   );
