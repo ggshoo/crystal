@@ -339,6 +339,11 @@ export async function leaderboard(game: Game, level: "" | "easy" | "hard" = ""):
   return ((data as LeaderRow[]) ?? []).map((r) => ({ ...r, rank: +r.rank, best: +r.best }));
 }
 
+/** Mayor Vienka's 50 starting points, once per guest (2026-12-26, migration 048). Returns 50 the first time, else 0. */
+export async function welcomePoints(): Promise<number> {
+  const { data, error } = await supabase.rpc("party_welcome_points", { p_party: PARTY_ID });
+  return error ? 0 : Number(data) || 0;
+}
 export async function myPoints(): Promise<number> {
   const { data } = await supabase.from("party_points").select("delta").eq("party_id", PARTY_ID);
   return ((data as { delta: number }[]) ?? []).reduce((a, r) => a + r.delta, 0);

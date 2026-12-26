@@ -33,11 +33,11 @@ export function MayorGuide({ at, setAt, onDone, day, replay, party }: { at: numb
       ],
     },
     {
-      // Pay to play (2026-12-19): every game costs 10 points, so the first stop is the Soup Kitchen.
-      title: "Start at the Soup Kitchen",
+      // Pay to play (2026-12-19); Mayor Vienka gives 50 points to start (2026-12-26).
+      title: "50 points from me to start",
       text: (
         <>
-          Every game costs <B>10 points to play</B>. To get your first points, head to the <B>Varwick Soup Kitchen</B> and give a sticker. You get <B>50 points</B>, and Crystal gives <B>$1 of real money to the Varwick Warming Center in New Haven, CT</B>. You can give a sticker every day. Then go play and win more!
+          Every game costs <B>10 points to play</B>, so I'm giving you <B>50 points</B> to start. Win more by playing. Need more? Give a sticker at the <B>Varwick Soup Kitchen</B>: you get <B>50 points</B>, and Crystal gives <B>$1 of real money to the Varwick Warming Center in New Haven, CT</B>. You can give a sticker every day.
         </>
       ),
       pics: [

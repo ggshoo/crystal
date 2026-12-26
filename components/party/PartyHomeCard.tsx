@@ -42,7 +42,9 @@ export function PartyHomeCard({ userId, checkedIn, isGuest }: { userId: string; 
       setFriendsGoing(g.filter((x) => x.user_id !== userId).length);
       // Doors-open fanfare: once per person per device, on the first party day.
       if (s.phase === "open" && s.day === 1 && !(await getFlag(userId, "fanfare"))) setFanfare(true);
-      if (mine && s.phase === "invite") {
+      // Also once the doors are open (2026-12-26): a gift not wrapped yet
+      // still gets a nudge, since wrapping stays open until it's opened.
+      if (mine && (s.phase === "invite" || s.phase === "open")) {
         const sa = await mySanta(s);
         if (!off && sa && !sa.wrapped_at) setSantaToWrap(sa.receiver_name ?? "a friend");
       }
@@ -101,6 +103,13 @@ export function PartyHomeCard({ userId, checkedIn, isGuest }: { userId: string; 
       title = p.name;
       sub = `Until ${fmtShort(p.ends_on)}. Say yes to join.`;
       cta = "Open invitation";
+    } else if (santaToWrap) {
+      kicker = "Your Secret Santa is waiting";
+      title = `Wrap a gift for ${santaToWrap}`;
+      sub = "They'll find it at the party. It only takes a minute.";
+      cta = "Wrap a gift";
+      go = "/party/wrap";
+      icon = "santa";
     } else if (friendsGoing < FRIENDS_NEEDED && !st.admin) {
       const need = FRIENDS_NEEDED - friendsGoing;
       kicker = "Almost there";

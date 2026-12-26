@@ -26,6 +26,7 @@ import {
   myCard,
   myGifts,
   myPoints,
+  welcomePoints,
   soupState,
   type PartyState,
   PLAZAS,
@@ -82,7 +83,13 @@ export default function PartyHome() {
     const s = await loadParty();
     setSt(s);
     if (!s) return;
+    // Mayor Vienka's 50 starting points, the first time a guest opens the market (2026-12-26).
+    const welcome = s.phase === "open" ? await welcomePoints().catch(() => 0) : 0;
     const [g, entries, c, pts] = await Promise.all([guests(), fetchAllEntries(user.id).catch(() => []), myCard(), myPoints()]);
+    if (welcome > 0) {
+      setToast(`Mayor Vienka gave you ${welcome} points to start. Have fun!`);
+      setTimeout(() => setToast(null), 4200);
+    }
     setGs(g);
     const t = new Date();
     setCheckedIn(entries.some((e) => new Date(e.occurred_at).toDateString() === t.toDateString()));
@@ -184,9 +191,10 @@ export default function PartyHome() {
         onDone={async () => {
           await markGuideSeen(user.id);
           setStep("map");
-          // First visit: straight to the Soup Kitchen, where the first points
-          // come from (2026-12-26; it was the Community Center before).
-          router.push("/party/b/soup");
+          // First visit (2026-12-26): stay on the market. Mayor Vienka's 50
+          // points come with the next load, so nobody has to start at the
+          // Soup Kitchen any more.
+          void load();
         }}
       />
     );
