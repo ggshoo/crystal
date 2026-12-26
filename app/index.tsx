@@ -225,7 +225,7 @@ function Home() {
   // this device saw last time. The first look only records a starting point.
   const coveredSig = care ? [...care.covered.keys()].join(",") : "";
   // Streak savers (2026-12-21): no popups. When one is earned, a quiet home
-  // notice shows until tapped; tapping opens the streak panel with the pictures.
+  // notice shows for 7 seconds (or until tapped); tapping opens the streak panel.
   const [saverEarned, setSaverEarnedState] = useState<"seed" | "rain" | null>(null);
   const saverKey = user ? `crystal.saverNotice.${user.id}` : null;
   const setSaverEarned = (v: "seed" | "rain" | null) => {
@@ -233,6 +233,13 @@ function Home() {
     if (!saverKey) return;
     void (v ? AsyncStorage.setItem(saverKey, v) : AsyncStorage.removeItem(saverKey)).catch(() => undefined);
   };
+  // Shown briefly, then gone (2026-12-26, Gigi: it stayed up too long).
+  useEffect(() => {
+    if (!saverEarned) return;
+    const t = setTimeout(() => setSaverEarned(null), 7000);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [saverEarned]);
   useEffect(() => {
     if (!saverKey) return;
     void AsyncStorage.getItem(saverKey)

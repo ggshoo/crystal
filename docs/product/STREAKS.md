@@ -62,3 +62,5 @@ As soon as a check-in saves, the done screen shows the streak going up (`compone
 - On phones, "Skip" in the journal sits left of the ✕ (they overlapped before, so Skip sent people home).
 - Home, first week only: a "Getting started" list after today's check-in (`components/GettingStarted.tsx`): check in, put your sticker in your book, add a friend (not for guests), come back tomorrow. It goes away when all are ticked or after 7 days.
 - Home, before the first check-in: says what a check-in is, and the button says "Start my first check-in".
+
+- The "You earned a seed / R&R day" home notice shows for 7 seconds, then hides (2026-12-26; it used to stay until tapped).
