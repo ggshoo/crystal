@@ -52,6 +52,7 @@ import {
   mergePackPicks,
   ownedPackStickers,
   packsFromOldRules,
+  PACK_RULES_FROM,
   packStats,
   PACKS_START,
   challengeValue,
@@ -98,6 +99,7 @@ import {
   type StickerGift,
   type Note,
   notesForMe,
+  friendsBefore,
   notesSentCount,
   pushPage,
 } from "@/lib/social";
@@ -253,7 +255,10 @@ function StickerBook() {
       giftsForMe(user.id),
       giftsFromMe(user.id),
       donatedStickerDays(),
-    ]).then(([r, local, remote, savedSettings, fs, sent, cs, es, m, ns, gin, gout, donated]) => {
+      // The old pack rules only count friends and notes from before they ended (2026-12-26).
+      friendsBefore(user.id, PACK_RULES_FROM),
+      notesSentCount(user.id, PACKS_START, PACK_RULES_FROM),
+    ]).then(([r, local, remote, savedSettings, fs, sent, cs, es, m, ns, gin, gout, donated, oldFriends, oldSent]) => {
       let st = savedSettings;
       if (cancelled) return;
       setEntries(r);
@@ -311,7 +316,9 @@ function StickerBook() {
       const done = [...st.done, ...nowDone.map((c) => c.id)];
       // First time under the new rules (2026-12-21): packs already finished stay whole.
       const firstTime = !st.opened;
-      const earned = firstTime ? [...new Set([...st.earned, ...packsFromOldRules(r, friends, sent)])] : st.earned;
+      // Friends and notes count as of Dec 22 too, so a friend added later can't
+      // open a whole pack under the old rules (2026-12-26).
+      const earned = firstTime ? [...new Set([...st.earned, ...packsFromOldRules(r, oldFriends, oldSent)])] : st.earned;
       const had = [...earned, ...(st.opened ?? [])];
       const fresh = PACKS.filter((pk) => !had.includes(pk.id) && isUnlocked(pk, p, [], done));
       const next = { ...st, done, earned, opened: [...(st.opened ?? []), ...fresh.map((x) => x.id)] };
