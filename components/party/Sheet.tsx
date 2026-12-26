@@ -78,8 +78,9 @@ export function SheetScreen({
           scrollEventThrottle={16}
           onScroll={Animated.event([{ nativeEvent: { contentOffset: { y } } }], { useNativeDriver: true })}
         >
-          <View pointerEvents="none" style={{ height: insets.top + top, alignItems: "center", overflow: "hidden" }}>
-            {!playing && <View style={{ width: Math.min(width, 640), height: artH, marginTop: insets.top }}>{art(Math.min(width, 640), artH)}</View>}
+          {/* box-none so the host's speech bubble can be tapped (2026-12-26). */}
+          <View pointerEvents="box-none" style={{ height: insets.top + top, alignItems: "center", overflow: "hidden" }}>
+            {!playing && <View pointerEvents="box-none" style={{ width: Math.min(width, 640), height: artH, marginTop: insets.top }}>{art(Math.min(width, 640), artH)}</View>}
           </View>
           <View style={{ flexGrow: 1, backgroundColor: CREAM, borderTopLeftRadius: 34, borderTopRightRadius: 34, paddingTop: playing ? 16 : 28, paddingBottom: insets.bottom + 32 }}>
             <View style={{ width: "100%", maxWidth: 560, alignSelf: "center", paddingHorizontal: playing ? 14 : 24 }}>
