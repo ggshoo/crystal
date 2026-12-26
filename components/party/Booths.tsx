@@ -306,7 +306,7 @@ export function SoupKitchen() {
     const r = await donatePoints();
     if (r.ok) {
       setCommunity(r.totalCents);
-      setMsg({ text: "Your 50 points added $1 from Crystal to the Varwick Warming Center.", good: true });
+      setMsg({ text: "Your 50 points added $1 from Crystal to the Varick Warming Center.", good: true });
     } else setMsg({ text: r.message, good: false });
     await reload();
     setBusy(null);
@@ -323,7 +323,7 @@ export function SoupKitchen() {
       setSelected(null);
       setCommunity(r.totalCents);
       setPoints((v) => (v === null ? v : v + 50));
-      setMsg({ text: "+50 points for you, and Crystal added $1 to the Varwick Warming Center in New Haven. Come back tomorrow to give again. Now go play!", good: true });
+      setMsg({ text: "+50 points for you, and Crystal added $1 to the Varick Warming Center in New Haven. Come back tomorrow to give again. Now go play!", good: true });
     } else setMsg({ text: r.message, good: false });
     await reload();
     setBusy(null);

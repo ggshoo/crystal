@@ -84,6 +84,6 @@ Not planned yet. Write one line each; move the good ones into a stage or an issu
 - Dec 21: cleaner party screens (sdk58): new Market Square and Village Green, Elvis elves, one frame for all booths and the invitation.
 - Dec 21: phone notifications for launch (045, sdk58): nudges, notes and party news go to the phone instead of email.
 - Dec 20 (evening): Glühwein recipe game, Easy and Advanced (035, 037); Sticker Booth takes the 4 photos itself with a 5-second countdown and two named friends jump in; elf band inside the market square and a wider web map; physical sticker tracker (039, sdk58 only); feedback table renumbered to 038.
-- Dec 19-20: every game costs 10 points; Soup Kitchen sticker gives 50 points and $1 to the Varwick Warming Center; Raclette Rush, Chocolate Fondue, Trivia deck (8 of 10 for the sticker), Toy Workshop, elf band, Sticker Craft; emails restyled; phone fixes; App Store listing.
+- Dec 19-20: every game costs 10 points; Soup Kitchen sticker gives 50 points and $1 to the Varick Warming Center; Raclette Rush, Chocolate Fondue, Trivia deck (8 of 10 for the sticker), Toy Workshop, elf band, Sticker Craft; emails restyled; phone fixes; App Store listing.
 - Dec 16-18: the Christmas Sticker Party (map, booths, Mayor Vienka, candles, points economy); streak savers; grapes on the leaderboard.
 - Dec 9-16: PostHog analytics, sticker picks, R&R days, Christmas package seed.
