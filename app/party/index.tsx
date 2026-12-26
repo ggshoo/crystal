@@ -202,8 +202,8 @@ export default function PartyHome() {
   const filled = CARD_SLOTS.filter((s) => card.has(s.slot)).length;
   const P = PLAZAS[plaza];
   // Newcomers (2026-12-26): until someone has given a sticker at the Soup
-  // Kitchen, the market says loudly that it's where to start: games cost
-  // points, and the first 50 points come from there.
+  // Kitchen and they are under 10 points, the market says loudly to go there.
+  // Everyone gets 25 welcome points first (049), so this shows once those run out.
   const newcomer = !!facts?.soup && !facts.soup.givenAny && points < PARTY_ECONOMY.gameEntry;
   const soupPlaza = PLAZAS.findIndex((p) => p.center === "soup" || p.ring.includes("soup"));
   // The picture fills the screen down to the bar with the two squares' names.

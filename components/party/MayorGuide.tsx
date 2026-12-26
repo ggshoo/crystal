@@ -33,11 +33,12 @@ export function MayorGuide({ at, setAt, onDone, day, replay, party }: { at: numb
       ],
     },
     {
-      // Pay to play (2026-12-19); Mayor Vienka gives 50 points to start (2026-12-26).
-      title: "50 points from me to start",
+      // Pay to play (2026-12-19); Mayor Vienka gives 25 points to start, for
+      // Boxing Day (2026-12-26, migration 049).
+      title: "25 points from me to start",
       text: (
         <>
-          Every game costs <B>10 points to play</B>, so I'm giving you <B>50 points</B> to start. Win more by playing. Need more? Give a sticker at the <B>Varwick Soup Kitchen</B>: you get <B>50 points</B>, and Crystal gives <B>$1 of real money to the Varwick Warming Center in New Haven, CT</B>. You can give a sticker every day.
+          December 26 is <B>Boxing Day</B>, a day of giving after all the gifts. So for your kindness, I'm giving you <B>25 points</B> to enjoy the market. Every game costs <B>10 points to play</B>, and you can win more. Want to give too? Give a sticker at the <B>Varwick Soup Kitchen</B>: you get <B>50 points</B>, and Crystal gives <B>$1 of real money to the Varwick Warming Center in New Haven, CT</B>. Every sticker and point you give there turns into real money that we give away.
         </>
       ),
       pics: [
