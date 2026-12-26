@@ -12,10 +12,11 @@ import { GluhweinGame } from "@/components/party/Gluhwein";
 import { PropArt, WearingGrape, type Outfit } from "@/components/WearingGrape";
 import { MayorGuide } from "@/components/party/MayorGuide";
 import { Body, Btn, Card, GOLD, INK, Kicker, LinkBtn, NAVY, PartyScreen, RED, SUB, usePageScroll } from "@/components/party/ui";
-import { earnedDaily, stickerById, stickerDayOf } from "@/lib/book";
-import { giftsFromMe } from "@/lib/social";
+import { earnedDaily, earnedMilestones, mergePackPicks, ownedPackStickers, PACKS, stickerById, stickerDayOf } from "@/lib/book";
+import { loadSettings } from "@/lib/stickerBook";
+import { fetchBook, giftsFromMe } from "@/lib/social";
 import { fetchAllEntries } from "@/lib/history";
-import { addEvent, donatePoints, donateSticker, donationError, refillPoints, events, fondueToday, getMarketLook, hangOrnament, hasCustomStickerToday, loadParty, makeCustomSticker, makeFondue, makeSoupSticker, myCard, myGifts, myPoints, mySanta, myCabinColors, myTrades, openGift, setMarketLook, soupState, treeOrnaments, type PartyEvent, type SantaGift, thankSanta, trade } from "@/lib/party";
+import { addEvent, donatePoints, donateSticker, donatedStickerIds, donationError, myPartyStickers, refillPoints, events, fondueToday, getMarketLook, hangOrnament, hasCustomStickerToday, loadParty, makeCustomSticker, makeFondue, makeSoupSticker, myCard, myGifts, myPoints, mySanta, myCabinColors, myTrades, openGift, setMarketLook, soupState, treeOrnaments, type PartyEvent, type SantaGift, thankSanta, trade } from "@/lib/party";
 import { CRAFT_ACCESSORIES, CRAFT_BASES } from "@/lib/craftBases";
 import { FONDUE_DIPS, FONDUE_ITEMS, FONDUE_MAX, type FondueDip, type FondueItem, fondueSvg } from "@/lib/fondue";
 import { BOOTH_EXPRESSIONS, BOOTH_PROPS, expressionIntensity, packPhotoStrip, PHOTO_EXPRESSIONS, PHOTO_PROPS, type PhotoExpressionId, type PhotoFrame, type PhotoPropId } from "@/lib/photoStrip";
@@ -246,6 +247,8 @@ export function SoupKitchen() {
   const [donatedAny, setDonatedAny] = useState(false);
   const [crafted, setCrafted] = useState(false);
   const [owned, setOwned] = useState<string[]>([]);
+  // Two stickers for 50 points stays daily stickers only (042).
+  const [ownedDaily, setOwnedDaily] = useState<string[]>([]);
   const [selected, setSelected] = useState<string | null>(null);
   const [msg, setMsg] = useState<{ text: string; good: boolean } | null>(null);
   // One action at a time, so a double tap can't send two donations.
@@ -257,11 +260,15 @@ export function SoupKitchen() {
   // or wrapped for Secret Santa don't show.
   const reload = async () => {
     if (!me) return;
-    const [state, entries, gifts, santa] = await Promise.all([
+    const [state, entries, gifts, santa, book, local, partyIds, given] = await Promise.all([
       soupState(),
       fetchAllEntries(me.id).catch(() => []),
       giftsFromMe(me.id).catch(() => []),
       mySanta().catch(() => null),
+      fetchBook(me.id).catch(() => null),
+      loadSettings(me.id).catch(() => null),
+      me.is_anonymous ? Promise.resolve([] as string[]) : myPartyStickers().catch(() => [] as string[]),
+      donatedStickerIds().catch(() => new Set<string>()),
     ]);
     if (!state) {
       setLoadError(true);
@@ -288,9 +295,21 @@ export function SoupKitchen() {
         const d = stickerDayOf(id);
         return !!d && !goneDays.has(d);
       });
-    setOwned(usable);
+    // Every sticker you have can be given (2026-12-26, migration 051): daily,
+    // pack, milestone and party stickers. Not decor (free) or notes (a
+    // friend's words). Ones you already gave are gone for good.
+    const earned = [...new Set([...(book?.settings?.earned ?? []), ...(local?.earned ?? [])])];
+    const picks = mergePackPicks(book?.settings?.packPicks, local?.packPicks);
+    const extra = [
+      ...PACKS.flatMap((pk) => ownedPackStickers(pk.id, earned, picks)).map((x) => x.id),
+      ...earnedMilestones(entries).map((x) => x.id),
+      ...partyIds,
+    ].filter((id) => !given.has(id) && !!stickerById(id));
+    const all = [...usable, ...new Set(extra)];
+    setOwned(all);
+    setOwnedDaily(usable);
     // Only one to give: it's already picked (2026-12-21).
-    setSelected((cur) => (cur && usable.includes(cur) ? cur : usable.length === 1 ? usable[0] : null));
+    setSelected((cur) => (cur && all.includes(cur) ? cur : all.length === 1 ? all[0] : null));
     setRefillPicks((cur) => cur.filter((x) => usable.includes(x)));
   };
   useEffect(() => {
@@ -381,10 +400,10 @@ export function SoupKitchen() {
       {refillOpen && (
         <View>
           <Kicker>Out of points?</Kicker>
-          <Body style={{ marginTop: 4, color: SUB }}>{owned.length < 2 ? "Two daily stickers get you 50 more. Check in to earn some." : "Give 2 stickers for 50 more."}</Body>
-          {owned.length >= 2 && (
+          <Body style={{ marginTop: 4, color: SUB }}>{ownedDaily.length < 2 ? "Two daily stickers get you 50 more. Check in to earn some." : "Give 2 daily stickers for 50 more."}</Body>
+          {ownedDaily.length >= 2 && (
             <>
-              <View style={{ marginTop: 14 }}><StickerPick owned={owned} picked={refillPicks} onPick={toggleRefill} disabled={!!busy} /></View>
+              <View style={{ marginTop: 14 }}><StickerPick owned={ownedDaily} picked={refillPicks} onPick={toggleRefill} disabled={!!busy} /></View>
               <View style={{ marginTop: 18 }}><Btn label={busy === "refill" ? "Giving…" : `Give 2 stickers`} onPress={() => void giveRefill()} disabled={refillPicks.length !== 2 || !!busy || loadError} /></View>
             </>
           )}
@@ -410,7 +429,7 @@ function StickerPick({ owned, picked, onPick, disabled }: { owned: string[]; pic
   return (
     <View>
       <View className="flex-row flex-wrap justify-center" style={{ gap: 6 }}>
-        {owned.slice(0, all ? 12 : 3).map((id) => {
+        {(all ? owned : owned.slice(0, 3)).map((id) => {
           const a = stickerById(id);
           const on = picked.includes(id);
           return (

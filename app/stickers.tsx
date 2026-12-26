@@ -1,4 +1,4 @@
-import { donatedStickerDays, myPartyStickers } from "@/lib/party";
+import { donatedStickerIds, myPartyStickers } from "@/lib/party";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -190,6 +190,8 @@ function StickerBook() {
   const [gotGifts, setGotGifts] = useState<StickerGift[]>([]);
   const [givenIds, setGivenIds] = useState<Set<string>>(new Set());
   const [donatedDays, setDonatedDays] = useState<Set<string>>(new Set());
+  // Pack, milestone and party stickers given at the Soup Kitchen (migration 051).
+  const [goneIds, setGoneIds] = useState<Set<string>>(new Set());
   const [giving, setGiving] = useState(false);
   const [giftNote, setGiftNote] = useState("");
   const [spread, setSpread] = useState(0);
@@ -254,11 +256,13 @@ function StickerBook() {
       notesForMe(user.id),
       giftsForMe(user.id),
       giftsFromMe(user.id),
-      donatedStickerDays(),
+      donatedStickerIds(),
       // The old pack rules only count friends and notes from before they ended (2026-12-26).
       friendsBefore(user.id, PACK_RULES_FROM),
       notesSentCount(user.id, PACKS_START, PACK_RULES_FROM),
-    ]).then(([r, local, remote, savedSettings, fs, sent, cs, es, m, ns, gin, gout, donated, oldFriends, oldSent]) => {
+          ]).then(([r, local, remote, savedSettings, fs, sent, cs, es, m, ns, gin, gout, donatedIds, oldFriends, oldSent]) => {
+      // Given at the Soup Kitchen: daily stickers by day, others by id (2026-12-26).
+      const donated = new Set([...donatedIds].map((x) => stickerDayOf(x)).filter((x): x is string => !!x));
       let st = savedSettings;
       if (cancelled) return;
       setEntries(r);
@@ -268,7 +272,9 @@ function StickerBook() {
       // A daily sticker given to a friend, or donated at the Soup Kitchen
       // (2026-12-17), leaves this book, page included.
       const gave = new Set(gout.map((g) => g.sticker));
+      setGoneIds(donatedIds);
       const isDonated = (id: string) => {
+        if (donatedIds.has(id)) return true;
         const d = stickerDayOf(id);
         return !!d && donated.has(d);
       };
@@ -370,7 +376,7 @@ function StickerBook() {
   useEffect(() => {
     if (user && !user.is_anonymous) void myPartyStickers().then(setPartyIds).catch(() => {});
   }, [user]);
-  const partyArts = useMemo(() => partyIds.map((id) => stickerById(id)).filter((a): a is NonNullable<typeof a> => !!a), [partyIds]);
+  const partyArts = useMemo(() => partyIds.filter((id) => !goneIds.has(id)).map((id) => stickerById(id)).filter((a): a is NonNullable<typeof a> => !!a), [partyIds, goneIds]);
   const curStreak = useMemo(() => computeStreak(entries ?? []), [entries]);
   // Decor, letters and numbers are earned through rare special reward choices.
   const ownedDecor = useMemo(() => new Set(earnedUnlocks(entries ?? [], settings?.picks).map((u) => u.kind)), [entries, settings?.picks]);
@@ -379,11 +385,11 @@ function StickerBook() {
     t.setDate(t.getDate() + 1);
     return unlockFor(entries ?? [], settings?.picks, t);
   }, [entries, settings?.picks]);
-  const milestones = useMemo(() => earnedMilestones(entries ?? []), [entries]);
+  const milestones = useMemo(() => earnedMilestones(entries ?? []).filter((x) => !goneIds.has(x.id)), [entries, goneIds]);
   const onPage = new Set(placed.map((p) => p.id));
   const unlocked = (pk: Pack) => isUnlocked(pk, progressNow, settings?.earned ?? [], settings?.done ?? [], settings?.opened ?? []);
   // Pack stickers are picked one at a time (2026-12-21), except in packs earned whole before that.
-  const owned = (packId: string) => ownedPackStickers(packId, settings?.earned ?? [], settings?.packPicks);
+  const owned = (packId: string) => ownedPackStickers(packId, settings?.earned ?? [], settings?.packPicks).filter((x) => !goneIds.has(x.id));
   const canPickFrom = (pk: Pack) => unlocked(pk) && owned(pk.id).length < packStickers(pk.id).length;
   const toNextPick = checkinsToNextPick(progressNow?.total ?? 0, settings?.packPicks);
   const pickReady = !!progressNow && toNextPick === 0 && PACKS.some(canPickFrom);
