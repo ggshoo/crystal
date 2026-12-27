@@ -40,20 +40,12 @@ export const HAND_SNOWMEN: string[] = [
 ];
 /** A snowy mountain spruce: tall, dark and narrow, snow on every tier. Base at y=0. */
 const SPRUCE = `<g stroke="#2A1E30" stroke-width="1.6" stroke-linejoin="round"><rect x="-2.5" y="-6" width="5" height="7" fill="#6B4E3A"/><path d="M0-62L10-44H6L15-28H9L19-10H-19L-9-28H-15L-6-44H-10Z" fill="#2F5A44"/></g><g fill="#fff"><path d="M0-62L5-53Q0-50-5-53Z"/><path d="M-6-44Q0-40 6-44L8-41Q0-37-8-41Z"/><path d="M-9-28Q0-24 9-28L12-25Q0-20-12-25Z"/><path d="M-19-10Q0-6 19-10L17-7Q0-3-17-7Z"/></g>`;
-/** A bare white birch with its dark marks. Base at y=0. */
-const BIRCH = `<g stroke="#2A1E30" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"><path d="M-3 0V-52Q-2-58 0-60Q2-58 3-52V0Z" fill="#F4F1EA"/><path d="M0-40L-12-52M-12-52L-15-58M-6-46L-10-48M1-30L12-42M12-42L14-49M7-36L12-35M0-50L6-58" fill="none" stroke="#5A4A44" stroke-width="1.4"/></g><g fill="#2A1E30"><rect x="-3" y="-12" width="3" height="1.6"/><rect x="0" y="-22" width="3" height="1.4"/><rect x="-3" y="-34" width="2.5" height="1.4"/><rect x="0.5" y="-44" width="2.5" height="1.2"/></g>`;
 /** A skier standing with skis and poles. Feet at y=0. */
 const SKIER = `<g stroke="#2A1E30" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"><path d="M-14 0H14" stroke-width="2.4" stroke="#C8372F"/><path d="M-4-14L-5-1M4-14L5-1" stroke-width="3" stroke="#3A3436"/><rect x="-6" y="-28" width="12" height="15" rx="4" fill="#8FC1E3"/><circle cy="-33" r="5.5" fill="#E8C49A"/><path d="M-6-35q6-9 12 0z" fill="#C8372F"/><path d="M-8-24L-12-1M8-24L12-1" stroke="#5A4A44"/></g>`;
 
 /** A skier walking with skis over one shoulder, facing right. 40 x 48, feet at the bottom. */
 export const SKIER_WALKING = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-20 -44 40 48"><g stroke="#2A1E30" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"><path d="M-17-30L17-38" stroke="#C8372F" stroke-width="2.6"/><path d="M-3-12L-7 1M3-12L6 1" stroke="#3A3436" stroke-width="3"/><path d="M-9 2h5M3 2h6" stroke="#3A3436" stroke-width="2.6"/><rect x="-6" y="-26" width="12" height="15" rx="4" fill="#B5D68E"/><circle cx="1" cy="-31" r="5.5" fill="#E8C49A"/><path d="M-5-33q6-9 12 0z" fill="#4E7E5C"/><circle cx="1" cy="-40" r="2" fill="#FFF3DD"/><path d="M4-23L9-34" fill="none"/></g></svg>`;
 
-/** A little stack of presents, base at y=0 (2026-12-26). */
-const PRESENTS = `<g stroke="#2A1E30" stroke-width="1.6" stroke-linejoin="round"><rect x="-17" y="-16" width="20" height="16" rx="2" fill="#C8372F"/><path d="M-7 -16V0" stroke="#FFD86B" stroke-width="3"/><rect x="1" y="-11" width="16" height="11" rx="2" fill="#4E7E5C"/><path d="M9 -11V0" stroke="#FFF3DD" stroke-width="2.5"/><rect x="-11" y="-27" width="14" height="11" rx="2" fill="#8FC1E3"/><path d="M-4 -27V-16" stroke="#C8372F" stroke-width="2.5"/></g>`;
-/** A red sled, runners at y=0. */
-const SLED = `<g stroke="#2A1E30" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><path d="M-20 -8H16Q20 -8 20 -12" fill="none"/><rect x="-18" y="-15" width="32" height="7" rx="2" fill="#C8372F"/><path d="M-22 0H18Q24 0 24 -6" fill="none" stroke-width="2.2"/><path d="M-12 -8V0M8 -8V0" /></g>`;
-/** A wooden bench with snow on it. */
-const BENCH = `<g stroke="#2A1E30" stroke-width="1.6" stroke-linejoin="round"><rect x="-20" y="-14" width="40" height="5" rx="2" fill="#A8764E"/><rect x="-20" y="-22" width="40" height="5" rx="2" fill="#A8764E"/><path d="M-16 -9V0M16 -9V0" /><path d="M-21 -23q10 -5 21 -2q11 -3 21 2" fill="#fff"/></g>`;
 
 export const ELVIS_ELVES: string[] = [
   `<svg viewBox="0 0 64 88"><g stroke="#2A1E30" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"> <path d="M24 66L17 80H29L32 70L35 80H47L40 66z" fill="#fff"/><path d="M17 80q-7 0 -8 -4q-1 8 5 9h15v-5zM47 80q7 0 8 -4q1 8 -5 9H35v-5z" fill="#C8372F"/> <path d="M22 48Q32 44 42 48L41 68H23z" fill="#fff"/><path d="M28.5 47L32 57L35.5 47z" fill="#F9D7BC" stroke-width="1.5"/> <path d="M22 49L13 58L17 63L24 57M42 49L51 58L47 63L40 57" fill="#fff"/><path d="M13 58l-3 6l7 1z" fill="#C8372F" stroke-width="1.4"/><path d="M51 58l3 6l-7 1z" fill="#C8372F" stroke-width="1.4"/> <rect x="22" y="63" width="20" height="5.5" rx="1" fill="#C8372F"/><circle cx="32" cy="65.7" r="4" fill="#FFD86B" stroke-width="1.5"/> <path d="M21 51L19 41L30 47zM43 51L45 41L34 47z" fill="#C8372F"/> <path d="M19 29L6 21L18 37zM45 29L58 21L46 37z" fill="#F6C9A8"/> <path d="M18 28Q18 46 32 46Q46 46 46 28Q46 20 32 20Q18 20 18 28z" fill="#F9D7BC"/> <path d="M17 30Q12 12 26 11Q29 3 41 7Q53 11 47 30L45 37L42 36L42.5 25Q35 27 29 21Q26 25 21.5 25L22 36L19 37z" fill="#3A2C52"/><path d="M27 14Q34 8 42 13" fill="none" stroke="#6B5F96" stroke-width="2.4"/> <path d="M22 28h9v3.5q0 4 -4.5 4t-4.5 -4zM33 28h9v3.5q0 4 -4.5 4t-4.5 -4zM31 29.5h2" fill="#6A4A2A" stroke="#D69B2D" stroke-width="1.8"/> <path d="M27.5 40Q32 43 37.5 38.5" fill="none" stroke-width="1.7"/></g> <g stroke="#2A1E30" stroke-width="1.7" stroke-linejoin="round"><path d="M38 9Q42 -1 55 3Q49 6 52 14Q45 8 38 9z" fill="#C8372F"/><circle cx="55.5" cy="4" r="3" fill="#FFD86B"/></g><g transform="rotate(-28 32 62)" stroke="#2A1E30" stroke-width="1.7"><rect x="36" y="58.5" width="25" height="4.5" fill="#6A4A2A"/><rect x="58" y="56.5" width="6" height="8" rx="1.5" fill="#6A4A2A"/><path d="M15 61Q13 52 21 53Q26 55 29 54Q37 52 37 60.5Q37 70 29 68Q26 66 21 69Q13 70 15 61z" fill="#D9853B"/><circle cx="29" cy="61" r="3.2" fill="#2A1E30"/></g></svg>`,
@@ -174,34 +166,27 @@ ${sides(s, f)}${at(TREE, 38, H - 54, 1.1)}${at(TREE, W - 38, H - 54, 1.1)}${at(H
 }
 
 /**
- * Snow on both sides of the green, past the booths (2026-12-26, Gigi: the web
- * looked empty). Trees, snowmen, presents, sleds, benches and lamps, laid out
- * in a loose grid with a little jitter. On a phone there's no room, so none.
+ * A few things on both sides of the green, past the booths (2026-12-26, Gigi:
+ * at most two of each on the page). Two snowy spruce, one handmade snowman
+ * (the other sits in the corner) and one skier resting (the other walks the
+ * far hill). Kept low on the left so the elf band's stage stays clear. On a
+ * phone there's no room, so none.
  */
 function sides(s: Scene, fence: number): string {
   const { W, G, cx, sx } = s;
   const clear = 119 * sx + 100; // half the width the booths take up
-  // Mountain woods (2026-12-26): snowy spruce and birch, handmade snowmen,
-  // skiers resting with their skis, a sled, a bench and a lamp.
-  const props: [string, number][] = [[SPRUCE, 1], [HAND_SNOWMEN[0], 0.95], [BIRCH, 0.9], [SKIER, 1], [SPRUCE, 0.75], [HAND_SNOWMEN[1], 0.9], [SLED, 1.1], [SPRUCE, 1.15], [BENCH, 1.1], [BIRCH, 0.75], [HAND_SNOWMEN[2], 0.9], [LAMP, 0.8], [SKIER, 0.9], [PRESENTS, 1.05]];
-  let out = "";
-  for (const side of [-1, 1]) {
-    const inner = cx + side * clear;
-    const outer = side < 0 ? 18 : W - 18;
-    const width = Math.abs(outer - inner);
-    if (width < 70) continue;
-    const cols = Math.max(1, Math.floor(width / 72));
-    for (let r = 0, y = G + 88; y < fence - 50; r++, y += 82) {
-      for (let c = 0; c < cols; c++) {
-        const k = r * 7 + c * 3 + (side > 0 ? 5 : 0);
-        if (k % 6 === 5) continue; // leave some snow bare
-        const x = inner + side * ((c + 0.5) * (width / cols)) + ((k * 13) % 21) - 10;
-        const [art, scale] = props[k % props.length];
-        out += at(art, x, y + ((k * 17) % 26), scale);
-      }
-    }
-  }
-  return out;
+  const leftW = cx - clear - 18;
+  const rightW = W - 18 - (cx + clear);
+  if (leftW < 70 || rightW < 70) return "";
+  const lx = 18 + leftW / 2;
+  const rx = cx + clear + rightW / 2;
+  const span = fence - G;
+  return (
+    at(SPRUCE, lx - 16, G + span * 0.55, 1.15) +
+    at(SKIER, lx + 22, G + span * 0.8, 1) +
+    at(SPRUCE, rx + 14, G + span * 0.42, 1.05) +
+    at(HAND_SNOWMEN[1], rx - 18, G + span * 0.68, 1)
+  );
 }
 
 /** The whole picture behind the booths. */
