@@ -669,3 +669,10 @@ export async function myPartyStickers(): Promise<string[]> {
   for (const t of trades) ids.push(partyStickerId(`cabin-${t}`) + (colors[t] ? `:${colors[t]}` : ""));
   return ids;
 }
+
+/** What each game has paid you today and how many plays (migration 056). */
+export async function gameToday(): Promise<Record<string, { plays: number; points: number }> | null> {
+  const { data, error } = await supabase.rpc("party_game_today", { p_party: PARTY_ID });
+  if (error || !data) return null;
+  return Object.fromEntries((data as { game: string; plays: number; points: number }[]).map((r) => [r.game, { plays: r.plays, points: r.points }]));
+}

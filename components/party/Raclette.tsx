@@ -461,7 +461,7 @@ export function Raclette() {
           <BestRows rows={board} unit={(n) => `${n} orders`} top="Top chef" />
           <View>
             <Btn label={playLabel(!!over)} onPress={() => void start()} />
-            <PlayFee points={points} />
+            <PlayFee points={points} game="cheese" />
             <AllScores rows={board} unit={(n) => `${n} orders`} />
           </View>
         </>

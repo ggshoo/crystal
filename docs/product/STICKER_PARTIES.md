@@ -61,7 +61,7 @@ The Mayor's answers are stored in Supabase for admins only, never in PostHog. Pa
 
 ## Market point economy (2026-12-17)
 
-Points are a shared market currency, not a separate jackpot for each game. New game rewards are capped at 120 points per rolling 24-hour period across all four games. This keeps the three-day market playable while making room for trivia fees, donations, and Collectors' Cabin choices. Existing ledger entries are preserved when the balance is recalibrated.
+Points are a shared market currency. Each game costs 10 to play. Per game, per day in your time zone (migration 056, 2026-12-26): your first 3 plays pay full points, later plays pay half, and each game pays up to 100 points a day. Glühwein level points are separate. (Before 056: every game together paid at most 120 points in any 24 hours, and nothing on screen said so.)
 
 - Skating Pond: 1 point per 25 rink score, up to 60 points per run; the 300-point card threshold is still unchanged.
 - Toy Workshop (2026-12-20, migration 034): every day has a 60-second clock; day 1 has 8 pairs, day 2 has 10, the final day 12. A finished match earns 20 points plus 1 for every 2 seconds left, so 20 to 49 points (after the 10-point fee, +10 to +39). An unfinished match earns nothing. The 12 grape colors are picked to look clearly different; the old final-day deck had two dark blues that looked the same, so four grapes seemed to match but only paired up two by two.
@@ -212,5 +212,5 @@ Becky asked for less wording, no pills, bigger type and more of the screen used.
 - Market Square sides (2026-12-26): grape people with a beer, two with Belgian fries, and a cheers at a high table fill the wide-screen sides. None on a phone (no room).
 - Toy Workshop levels (2026-12-26): Level 1 to 3 chips (8, 10, 12 pairs) above the scores, today's outlined in its color; "Play Level N" button in that color; "Level N of 3 · X pairs" while playing. The host explains the levels.
 - Trivia Tent (2026-12-26): buttons say "Easy: 5 points each correct answer" and "Hard: 10 points each correct answer", with one line "Easy gives 20 seconds a question, Hard 12." While playing: "Easy · 3 of 10 · 2 right". Scores read "7 of 10 right". When the shared 120-point daily game limit cuts the points, the result says so.
-- Game results (2026-12-26): when the shared 120-point daily game limit cuts the points, the result says "No points: you hit today's 120-point limit for games. More tomorrow."
+- Game points on screen (2026-12-26, migration 056): under each Play button, "Today: 58 points left here · full points for 2 more plays" (or "half points now", or "No more points here today. Try another booth!"). Results explain lower points the same way. The (i) sheet states the rule.
 - Gift Tree (2026-12-26): the six ornaments are hand-drawn glass baubles (star, bell, heart, snowflake, candy stripes, moon) in the market style, not emoji. Same ids.

@@ -8,7 +8,7 @@ import { View } from "react-native";
 
 import { Body, Btn, INK, RED, SUB } from "@/components/party/ui";
 import type { Booth } from "@/lib/party";
-import { myPoints } from "@/lib/party";
+import { gameToday, myPoints } from "@/lib/party";
 import { PARTY_ECONOMY } from "@/lib/partyEconomy";
 
 /** Your points, refreshed after each payment. */
@@ -23,14 +23,28 @@ export function usePoints() {
 
 /** Under a game's Play button: your points, or where to get more. showCost is
  *  for a booth whose buttons don't say the price. */
-export function PlayFee({ points, cost = PARTY_ECONOMY.gameEntry, showCost }: { points: number | null; cost?: number; showCost?: boolean }) {
+export function PlayFee({ points, cost = PARTY_ECONOMY.gameEntry, showCost, game }: { points: number | null; cost?: number; showCost?: boolean; game?: "rink" | "match" | "cheese" | "trivia" }) {
   const router = useRouter();
   const low = points !== null && points < cost;
+  // What this game can still pay today, in one short line (2026-12-26).
+  const [today, setToday] = useState<{ plays: number; points: number } | null>(null);
+  useEffect(() => {
+    if (game) void gameToday().then((t) => setToday(t ? t[game] ?? { plays: 0, points: 0 } : null)).catch(() => {});
+  }, [game, points]);
+  const left = today ? Math.max(0, PARTY_ECONOMY.gameDailyMax - today.points) : null;
+  const fullLeft = today ? Math.max(0, PARTY_ECONOMY.fullPlaysPerDay - today.plays) : 0;
   return (
     <View style={{ marginTop: 14, gap: 14 }}>
       <Body center style={{ color: low ? RED : SUB }}>
         {points === null ? " " : low ? `You need ${cost} points. You have ${points}.` : showCost ? `${cost} points to play. You have ${points}.` : `You have ${points} points`}
       </Body>
+      {game && today && left !== null && (
+        <Body center style={{ color: left === 0 ? RED : SUB, marginTop: -8 }}>
+          {left === 0
+            ? "No more points here today. Try another booth!"
+            : `Today: ${left} points left here · ${fullLeft ? `full points for ${fullLeft} more ${fullLeft === 1 ? "play" : "plays"}` : "half points now"}`}
+        </Body>
+      )}
       {low && <Btn label={`Get ${PARTY_ECONOMY.stickerDonationPoints} points`} color="#fff" text={INK} onPress={() => router.push("/party/b/soup")} />}
     </View>
   );
@@ -63,7 +77,7 @@ export const POINTS_RULE: Partial<Record<Booth, { earn: string; more: string }>>
   },
   gluhwein: {
     earn: "30 points for each level you pass: Easy, then Advanced",
-    more: "These points don't count toward the daily game limit.",
+    more: "",
   },
   soup: {
     earn: `Give a sticker: +${E.stickerDonationPoints} points, once a day`,
