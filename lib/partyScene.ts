@@ -112,9 +112,9 @@ const STEIN = (x: number, y: number) =>
   `<path d="M${x - 4} ${y + 4}l-6 6" fill="none"/><rect x="${x}" y="${y - 6}" width="9" height="12" rx="1.5" fill="#F2B632"/><path d="M${x + 9} ${y - 3}q5 0 5 4t-5 4" fill="none"/><path d="M${x - 1} ${y - 6}q2 -4 5.5 -2q3 -3 5.5 1q1 2 -1 1h-9z" fill="#fff"/>`;
 const FRIES = (x: number, y: number) =>
   `<path d="M${x + 6} ${y + 6}l6 4" fill="none"/><path d="M${x - 3} ${y - 9}l2 -6M${x} ${y - 9}l0 -8M${x + 3} ${y - 9}l-1 -6M${x + 6} ${y - 9}l2 -7" stroke="#F2C14E" stroke-width="2.6"/><path d="M${x - 5} ${y - 9}h13l-6.5 15z" fill="#fff"/><path d="M${x - 2} ${y - 9}l4.5 10M${x + 3} ${y - 9}l-1.5 12" stroke="#C8372F" stroke-width="1.6"/>`;
-const BEER_FOLK = folk("#4E7E5C", STEIN(12, -24));
+const BEER_FOLK = folk("#4E7E5C", STEIN(12, -24), `<path d="M-11 -44q0 -13 11 -13t11 13z" fill="#C8372F"/><path d="M-12 -45h24" stroke-width="4" stroke="#F5F1E6"/><circle cy="-59" r="3" fill="#F5F1E6"/>`);
 const CHEERS_FOLK = folk("#B5443A", STEIN(-21, -36).replace("l-6 6", "l6 6"), `<path d="M-10 -47q10 -12 20 0z" fill="#3A5A8C"/><circle cy="-59" r="2.5" fill="#fff"/>`);
-const FRIES_FOLK = folk("#3A5A8C", FRIES(-17, -22));
+const FRIES_FOLK = folk("#3A5A8C", FRIES(-17, -22), `<path d="M-12 -43q1 -15 12 -15t12 15" fill="none" stroke="#5A4A44" stroke-width="2.2"/><circle cx="-11" cy="-41" r="4.5" fill="#F28FA6"/><circle cx="11" cy="-41" r="4.5" fill="#F28FA6"/><path d="M-8 -47q4 -6 8 -4q4 -3 8 3" fill="#6B4E3A"/>`);
 const FRIES_FOLK2 = folk("#C98A3E", FRIES(13, -22), `<path d="M-9 -48h18l-2 -6h-14z" fill="#B5443A"/>`);
 const HIGH_TABLE = `<g stroke="#2A1E30" stroke-width="1.6" stroke-linejoin="round"><path d="M0 -26V0M-8 0h16" fill="none" stroke-width="3"/><ellipse cy="-27" rx="16" ry="4" fill="#A8764E"/>${STEIN(-10, -36)}<path d="M4 -31h10l-5 -1z" fill="#fff"/><path d="M5 -31l1 -5M8 -31v-6M11 -31l1 -5" stroke="#F2C14E" stroke-width="2.4"/></g>`;
 
