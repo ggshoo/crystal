@@ -93,3 +93,7 @@ Decided with Gigi on 2026-12-07, updated 2026-12-18. Live at crystal.gigihsu.com
 - Done screen (2026-12-26): next to today's sticker, "tomorrow" now shows tomorrow's real daily sticker (the day's own sticker; on a pick-1-of-3 day you may choose another), slightly faded. It used to be a locked "?".
 - Physical sticker winners pick the sticker (2026-12-26): the address form shows the stickers on their pages (not notes or decor), and the one they tap is saved as `mail_requests.sticker`. If they don't pick, we mail the challenge's own sticker. Admin shows the picked sticker's picture.
 - Home challenge row (2026-12-26, Gigi picked option A): the physical sticker challenge on home is one slim row (★, name, done/goal, ▾). Tap it to open a progress bar and See challenge; it remembers open or folded (`components/ChallengeRow.tsx`).
+
+
+## Give your prize (2026-12-26, migration 054)
+When someone wins a sticker we mail to them, the address form offers **Keep it** or **Give it to a friend**. Giving: they pick a sticker from their book for the friend, type the friend's address, a note and the friend's email (optional), then their own address. `claim_prize_gift` writes two mail rows at once: the friend's gift with the note, and the winner's surprise (the prize sticker, note "Surprise for giving"). The tracker shows both, the second as "Your surprise".

@@ -3,7 +3,7 @@ import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
 
 import { ArtSticker } from "@/components/ArtSticker";
 import { stickerById } from "@/lib/book";
-import { type Address, type Challenge, type MailRequest, type MailStatus, reportArrival, requestMail } from "@/lib/challenges";
+import { type Address, type Challenge, type MailRequest, type MailStatus, givePrize, reportArrival, requestMail } from "@/lib/challenges";
 
 /**
  * Physical sticker tracker (2026-12-19, migration 039, GitHub issue #5).
@@ -63,7 +63,7 @@ export function MailTrackerView({ mail, onChange }: { mail: MailRequest; onChang
   return (
     <View className="mt-3 rounded-2xl px-4 py-3" style={{ backgroundColor: "rgba(255,255,255,0.7)" }}>
       <Text className="mb-2 font-body text-xs font-bold uppercase tracking-widest" style={{ color: SUB }}>
-        {gift ? `Your sticker to ${mail.recipient_name.split(" ")[0]}` : "Your sticker"}
+        {gift ? `Your sticker to ${mail.recipient_name.split(" ")[0]}` : mail.note === "Surprise for giving" ? "Your surprise" : "Your sticker"}
       </Text>
       {STEPS.map((s, i) => {
         const done = i <= step;
@@ -150,7 +150,11 @@ export function MailAddressForm({
   /** Stickers on their book's pages. They pick which one we mail (2026-12-26). */
   bookStickers?: string[];
 }) {
-  const gift = challenge.reward === "shareable";
+  // A mailed-to-you prize can be kept or given away (2026-12-26). Giving
+  // mails the friend a sticker you pick, and you get a surprise one too.
+  const canGive = challenge.reward === "physical";
+  const [giving, setGiving] = useState(false);
+  const gift = challenge.reward === "shareable" || giving;
   // Any sticker on their pages can be the one we mail, except notes (private
   // words) and stretchy decor. Leaving it unpicked mails the challenge's own.
   const choices = [...new Set(bookStickers)].filter((id) => !id.startsWith("note:") && !id.startsWith("decor:") && !!stickerById(id));
@@ -158,6 +162,7 @@ export function MailAddressForm({
   const [addr, setAddr] = useState<Address>({ recipient_name: "", address_line1: "", city: "", postal_code: "", country: "US" });
   const [note, setNote] = useState("Thinking of you");
   const [theirEmail, setTheirEmail] = useState("");
+  const [mine, setMine] = useState<Address>({ recipient_name: "", address_line1: "", city: "", postal_code: "", country: "US" });
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -168,8 +173,17 @@ export function MailAddressForm({
     if (gift && em && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) {
       return setError("That email doesn't look right. You can also leave it blank.");
     }
+    if (giving && (!mine.recipient_name.trim() || !mine.address_line1.trim() || !mine.city.trim() || !mine.postal_code.trim())) {
+      return setError("Please fill in your own address too, so we can mail your surprise.");
+    }
     setSaving(true);
     setError(null);
+    if (giving) {
+      const e2 = await givePrize(challenge, addr, mine, note, em, pick ?? undefined);
+      setSaving(false);
+      if (e2) return setError("That didn't send. Please try again.");
+      return onSent();
+    }
     const err = await requestMail(userId, challenge, gift ? "gift" : "self", addr, note, em, pick ?? undefined);
     setSaving(false);
     if (err) return setError("That didn't send. Please try again.");
@@ -177,14 +191,14 @@ export function MailAddressForm({
   };
 
   const input = { backgroundColor: "rgba(255,255,255,0.85)", color: INK };
-  const field = (key: keyof Address, label: string, opts?: { half?: boolean }) => (
-    <View style={{ width: opts?.half ? "48%" : "100%" }} className="mb-3">
+  const field = (key: keyof Address, label: string, opts?: { half?: boolean; mine?: boolean }) => (
+    <View key={`${opts?.mine ? "m" : "a"}-${key}`} style={{ width: opts?.half ? "48%" : "100%" }} className="mb-3">
       <Text className="mb-1 font-body text-xs font-bold" style={{ color: SUB }}>
         {label}
       </Text>
       <TextInput
-        value={(addr[key] as string) ?? ""}
-        onChangeText={(v) => setAddr({ ...addr, [key]: v })}
+        value={((opts?.mine ? mine : addr)[key] as string) ?? ""}
+        onChangeText={(v) => (opts?.mine ? setMine({ ...mine, [key]: v }) : setAddr({ ...addr, [key]: v }))}
         placeholderTextColor="#9A8B76"
         className="rounded-xl px-3 py-2 font-body text-base"
         style={input}
@@ -194,10 +208,36 @@ export function MailAddressForm({
 
   return (
     <View>
+      {canGive && (
+        <View className="mb-4 flex-row rounded-full p-1" style={{ backgroundColor: "rgba(142,92,184,0.1)" }}>
+          {[
+            { on: !giving, label: "Keep it", go: () => setGiving(false) },
+            { on: giving, label: "Give it to a friend", go: () => setGiving(true) },
+          ].map((b) => (
+            <Pressable
+              key={b.label}
+              onPress={b.go}
+              accessibilityRole="button"
+              accessibilityState={{ selected: b.on }}
+              className="flex-1 items-center rounded-full py-2"
+              style={{ backgroundColor: b.on ? "#FFFFFF" : "transparent" }}
+            >
+              <Text className="font-body text-sm font-bold" style={{ color: b.on ? PURPLE : SUB }}>
+                {b.label}
+              </Text>
+            </Pressable>
+          ))}
+        </View>
+      )}
+      {giving && (
+        <Text className="mb-3 font-body text-sm" style={{ color: SUB }}>
+          Pick a sticker for your friend and add a note. Give us your address too: there's a surprise in it for you.
+        </Text>
+      )}
       {choices.length > 0 && (
         <View className="mb-4">
           <Text className="mb-1 font-body text-xs font-bold" style={{ color: SUB }}>
-            Which sticker from your book should we mail?
+            {giving ? "Which sticker should your friend get?" : "Which sticker from your book should we mail?"}
           </Text>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingVertical: 4 }}>
             {choices.map((id) => {
@@ -257,8 +297,24 @@ export function MailAddressForm({
           />
         </View>
       )}
+      {giving && (
+        <>
+          <Text className="mb-2 mt-1 font-display text-lg font-medium" style={{ color: INK }}>
+            Your address, for your surprise
+          </Text>
+          <View className="flex-row flex-wrap justify-between">
+            {field("recipient_name", "Your name", { mine: true })}
+            {field("address_line1", "Street address", { mine: true })}
+            {field("address_line2", "Apt, suite (optional)", { mine: true })}
+            {field("city", "City", { half: true, mine: true })}
+            {field("region", "State", { half: true, mine: true })}
+            {field("postal_code", "ZIP / postal code", { half: true, mine: true })}
+            {field("country", "Country", { half: true, mine: true })}
+          </View>
+        </>
+      )}
       <Text className="mb-3 font-body text-[11px]" style={{ color: SUB }}>
-        {gift ? "This address and email are used only for this sticker." : "This address is used only to mail this sticker."}
+        {giving ? "These addresses are used only for these stickers." : gift ? "This address and email are used only for this sticker." : "This address is used only to mail this sticker."}
       </Text>
       {error && (
         <Text className="mb-3 font-body text-sm font-semibold" style={{ color: "#B4493A" }}>

@@ -65,3 +65,5 @@ The function defaults to notifying `zhsu@uci.edu`. Optional server-only override
 - `052_party_top_scorers.sql` (2026-12-26): the Top 3 board (read-only function). Run live 2026-12-26.
 - `053_party_activity.sql` (2026-12-26): today's activity board and the profile opt-out column. Run live 2026-12-26.
 - `048_party_welcome_points.sql` (2026-12-26): 50 starting points from Mayor Vienka. Run live 2026-12-26.
+
+- `054_prize_give.sql`: give a won sticker to a friend; the winner gets a surprise (2026-12-26).
