@@ -67,8 +67,11 @@ export async function myFriends(): Promise<Friend[]> {
   }));
 }
 
-export async function sendFriendRequest(target: string): Promise<string> {
-  const { data, error } = await supabase.rpc("send_friend_request", { target });
+export async function sendFriendRequest(target: string, note?: string): Promise<string> {
+  // With a note (migration 059): up to 8 words. Without one, the old call.
+  const { data, error } = note?.trim()
+    ? await supabase.rpc("send_friend_request", { target, note: note.trim() })
+    : await supabase.rpc("send_friend_request", { target });
   return error ? "error" : (data as string);
 }
 
@@ -429,3 +432,13 @@ export async function friendNameChanges(): Promise<NameChange[]> {
     at: r.changed_at,
   }));
 }
+
+/** Notes on friend requests waiting for you (migration 059). */
+export async function friendRequestNotes(): Promise<Map<string, string>> {
+  const { data, error } = await supabase.rpc("friend_request_notes");
+  if (error || !data) return new Map();
+  return new Map((data as { friend_id: string; message: string }[]).map((r) => [r.friend_id, r.message]));
+}
+/** A friend request note: at most 8 words and 60 characters. */
+export const NOTE_WORDS = 8;
+export const trimNote = (t: string) => t.replace(/\s+/g, " ").split(" ").slice(0, NOTE_WORDS).join(" ").slice(0, 60);

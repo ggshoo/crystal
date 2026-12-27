@@ -163,6 +163,9 @@ export function BoothShell({
 
 /** What the host says first: what the booth is, for people who've never heard of it (2026-12-26). */
 const HELLO: Partial<Record<Booth, string>> = {
+  // New booths (2026-12-26, Gigi).
+  fries: "Frites! In Belgium we fry them twice. That's the secret.",
+  ski: "What a storm last night! The whole mountain is fresh snow. Grab your skis!",
   // The lore (2026-12-26, Gigi): an old Glühwein maker needs an apprentice to keep the old taste alive.
   gluhwein: "For fifty winters I have made this market's Glühwein, warm spiced wine. My hands are getting old. I need an apprentice to keep the old taste alive.",
   cheese: "Raclette is melted cheese scraped onto potatoes or bread, a Swiss winter dish. Help me serve it!",
@@ -175,6 +178,17 @@ const SHOW: Partial<Record<Booth, number>> = { gluhwein: 3, cheese: 1, soup: 2, 
 
 /** How to play each booth, in the host's words (2026-12-20). Short lines. */
 const HOW_TO: Partial<Record<Booth, string[]>> = {
+  fries: [
+    "First fry, low heat: lift the basket when the fries are soft and pale.",
+    "They rest a moment. Then the second fry, high heat: lift when golden.",
+    "Too soon is soggy, too late is burnt. Then add the sauce they ask for.",
+    "Make as many good cones as you can in 60 seconds.",
+  ],
+  ski: [
+    "Tap Left and Right to steer between the tracks.",
+    "Snowflakes are 1, hot cocoa is 3, presents are 5.",
+    "Hit a tree or a rock and you lose 3 and slow down. You have 45 seconds.",
+  ],
   gluhwein: [
     "Show me you know the old recipe. Put the right spices and fruit in the pot.",
     `Tap to add an ingredient, tap again to take it out. ${Platform.OS === "web" ? "Hover over" : "Press and hold"} one to see what it is.`,

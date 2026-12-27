@@ -67,7 +67,9 @@ export function PlazaMap({
   // wide screens draw a little smaller and get more square on the sides.
   const k = Math.min(width / 390, height / 700);
   const s = useMemo(() => sceneFor(width / k, height / k, still ? 104 : top / k + 143), [width, height, k, still, top]);
-  const bg = useMemo(() => sceneSvg(s, plaza), [s, plaza]);
+  // After the big storm the mountain shows up behind the Village Green (2026-12-26).
+  const snow = !!party && boothOpen(party.party, "ski", party.day);
+  const bg = useMemo(() => sceneSvg(s, plaza, snow), [s, plaza, snow]);
   const U = 390 * k;
   const lane = (t: number) => {
     const q = pathAt(s, t);
@@ -292,6 +294,8 @@ const FX: Record<Booth, Fx[]> = {
   trivia: ["wave"],
   rink: ["glide"],
   craft: ["twinkle"],
+  fries: ["steam"],
+  ski: ["glide"],
 };
 
 function useLoop(ms: number, delay = 0) {

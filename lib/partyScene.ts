@@ -85,8 +85,8 @@ export const pathAt = (s: Scene, t: number) => {
 
 /** Each booth: x and top on a phone picture, and how wide it is. */
 const SPOTS: Partial<Record<Booth, [number, number, number]>>[] = [
-  { santa: [195, 206, 132], cabin: [80, 298, 148], soup: [310, 298, 148], gifts: [195, 382, 174], cheese: [80, 498, 152], gluhwein: [310, 498, 152], fondue: [195, 614, 132] },
-  { match: [195, 206, 128], trivia: [76, 296, 146], wish: [314, 296, 146], rink: [195, 396, 180], craft: [80, 500, 146], center: [310, 490, 146], booth: [195, 606, 122] },
+  { santa: [195, 206, 132], cabin: [80, 298, 148], soup: [310, 298, 148], gifts: [195, 382, 174], cheese: [80, 498, 152], gluhwein: [310, 498, 152], fondue: [128, 614, 124], fries: [262, 614, 124] },
+  { match: [195, 206, 128], trivia: [76, 296, 146], wish: [314, 296, 146], rink: [195, 396, 180], craft: [80, 500, 146], center: [310, 490, 146], booth: [128, 606, 118], ski: [262, 606, 118] },
 ];
 export function spotFor(s: Scene, plaza: number, b: Booth): { x: number; y: number; size: number } {
   const [x, top, size] = SPOTS[plaza]?.[b] ?? [195, 400, 140];
@@ -169,7 +169,12 @@ ${more}${at(VRIJTHOF, cx - 195, G - 236)}<path d="M0 ${G}H${W}" stroke="#2A1E30"
 ${at(LAMP, W - 24, G + 80)}${at(PARASOL.replaceAll("COLOR", "#B5443A"), 40, H - 36, k)}${at(PARASOL.replaceAll("COLOR", "#4E7E5C"), W - 40, H - 36, k)}${marketSides(s)}`;
 }
 
-function villageGreen(s: Scene): string {
+/** The snowy mountain that rises behind the Village Green once the slopes
+ *  open after the big storm (2026-12-26, Gigi). Drawn on the phone's 390 grid. */
+const MOUNTAIN = (s: Scene, y0: number, wide: number) =>
+  `<g transform="translate(0 ${y0 + 46}) scale(${wide} 0.8)" stroke="#2A1E30" stroke-width="1.6" stroke-linejoin="round"><path d="M-10 172L70 70L112 112L170 38L238 120L290 82L400 172Z" fill="#DDE7F0"/><path d="M170 38L150 64L162 70L172 58L184 72L196 66Z" fill="#fff"/><path d="M70 70L58 86L68 90L76 82L86 88Z" fill="#fff"/><path d="M290 82L278 98L290 100L300 94Z" fill="#fff"/><path d="M170 40q-26 56 -10 128M190 70q30 40 14 100" fill="none" stroke="#B8CCDD" stroke-width="1.4" stroke-dasharray="4 4"/><path d="M236 96L120 150" fill="none" stroke="#5A4A44" stroke-width="1.2"/><g fill="#C8372F" stroke-width="1"><rect x="198" y="106" width="6" height="5"/><rect x="164" y="122" width="6" height="5"/><rect x="132" y="137" width="6" height="5"/></g></g>`;
+
+function villageGreen(s: Scene, snow = false): string {
   const { W, H, G, cx } = s;
   const wide = W / 390;
   const y0 = G - 190;
@@ -191,12 +196,7 @@ function villageGreen(s: Scene): string {
     .join("");
   return `<defs><linearGradient id="dusk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1E2B4F"/><stop offset="1" stop-color="#4C6A97"/></linearGradient></defs>
 <rect width="${W}" height="${G + 10}" fill="url(#dusk)"/>${stars(s)}
-<g transform="translate(0 ${y0}) scale(${wide} 1)">
-  <path d="M0 155L25 122 48 129 88 55 123 108 153 90 196 151 227 108 250 117 303 38 335 95 351 84 390 143V208H0Z" fill="#788EB0" stroke="#556E94" stroke-width="1.6" vector-effect="non-scaling-stroke"/>
-  <path d="M57 112L88 55 123 108 105 98 99 105 86 85 78 100 68 98ZM271 85L303 38 335 95 316 82 309 89 301 68 289 88 283 82Z" fill="#EAF3FA"/>
-  <path d="M88 55L123 108 153 90 196 151 164 143 143 118 109 127ZM303 38L335 95 351 84 390 143 365 139 339 114 318 125Z" fill="#415E87" opacity=".34"/>
-</g>
-<g transform="translate(0 ${y0}) scale(${wide} 1)"><path d="M0 170Q60 140 130 152T270 148T390 168V260H0z" fill="#C9D9E8"/></g>
+${snow ? MOUNTAIN(s, y0, wide) : ""}<g transform="translate(0 ${y0}) scale(${wide} 1)"><path d="M0 170Q60 140 130 152T270 148T390 168V260H0z" fill="#C9D9E8"/></g>
 ${at(FORT, cx - 195, y0 + 14)}
 <g transform="translate(0 ${y0}) scale(${wide} 1)"><path d="M0 188Q90 170 195 180T390 186V260H0z" fill="#E3ECF4"/><path d="M0 224Q120 198 230 210T390 206V260H0z" fill="#F5F8FB"/></g>
 <rect y="${G + 60}" width="${W}" height="${H - G - 60}" fill="#F5F8FB"/>
@@ -232,8 +232,8 @@ function sides(s: Scene, fence: number): string {
 }
 
 /** The whole picture behind the booths. */
-export const sceneSvg = (s: Scene, plaza: number) =>
-  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${s.W} ${s.H}">${plaza === 0 ? marketSquare(s) : villageGreen(s)}</svg>`;
+export const sceneSvg = (s: Scene, plaza: number, snow = false) =>
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${s.W} ${s.H}">${plaza === 0 ? marketSquare(s) : villageGreen(s, snow)}</svg>`;
 
 /** The soft glow behind booth names, so they read over the path. */
 export const GROUND = ["#E4DFD5", "#F5F8FB"];

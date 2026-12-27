@@ -23,7 +23,7 @@ export function usePoints() {
 
 /** Under a game's Play button: your points, or where to get more. showCost is
  *  for a booth whose buttons don't say the price. */
-export function PlayFee({ points, cost = PARTY_ECONOMY.gameEntry, showCost, game }: { points: number | null; cost?: number; showCost?: boolean; game?: "rink" | "match" | "cheese" | "trivia" }) {
+export function PlayFee({ points, cost = PARTY_ECONOMY.gameEntry, showCost, game }: { points: number | null; cost?: number; showCost?: boolean; game?: "rink" | "match" | "cheese" | "trivia" | "ski" | "fries" }) {
   const router = useRouter();
   const low = points !== null && points < cost;
   // What this game can still pay today, in one short line (2026-12-26).
@@ -59,6 +59,8 @@ export const playLabel = (again = false, cost: number = PARTY_ECONOMY.gameEntry)
  */
 const E = PARTY_ECONOMY;
 export const POINTS_RULE: Partial<Record<Booth, { earn: string; more: string }>> = {
+  fries: { earn: "2 points for every good cone, up to 30 a shift", more: "" },
+  ski: { earn: "1 point for every 2 you score, up to 50 a run", more: "" },
   rink: {
     earn: `1 point for every 25 you score, up to ${E.rinkRunCap} a run`,
     more: "",

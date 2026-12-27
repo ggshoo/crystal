@@ -48,7 +48,9 @@ export type Booth =
   | "booth"
   | "craft"
   | "trivia"
-  | "rink";
+  | "rink"
+  | "fries"
+  | "ski";
 
 export const BOOTH_NAME: Record<Booth, string> = {
   gifts: "Gift Tree",
@@ -65,6 +67,8 @@ export const BOOTH_NAME: Record<Booth, string> = {
   craft: "Christmas Sticker Craft",
   trivia: "Trivia Tent",
   rink: "Skating Pond",
+  fries: "Belgian Frites",
+  ski: "Snow Day Slopes",
 };
 
 /** Short names for the map only, where each booth gets one plain line. Inside a
@@ -77,12 +81,14 @@ export const BOOTH_SHORT: Record<Booth, string> = {
   cabin: "Cabin",
   wish: "Cathedral",
   craft: "Sticker Craft",
+  fries: "Frites",
+  ski: "Slopes",
 };
 
 /** The two plazas, flipped between on the map. Center first, then the ring. */
 export const PLAZAS: { name: string; center: Booth; ring: Booth[] }[] = [
-  { name: "Market Square", center: "gifts", ring: ["santa", "soup", "gluhwein", "fondue", "cheese", "cabin"] },
-  { name: "Village Green", center: "rink", ring: ["match", "wish", "center", "booth", "craft", "trivia"] },
+  { name: "Market Square", center: "gifts", ring: ["santa", "soup", "gluhwein", "fondue", "cheese", "cabin", "fries"] },
+  { name: "Village Green", center: "rink", ring: ["match", "wish", "center", "booth", "craft", "trivia", "ski"] },
 ];
 
 /** Party card: one sticker per booth (9), then the prize. */
@@ -325,7 +331,7 @@ export async function events(limit = 200): Promise<PartyEvent[]> {
   return (data as PartyEvent[]) ?? [];
 }
 
-export type Game = "rink" | "match" | "cheese" | "trivia";
+export type Game = "rink" | "match" | "cheese" | "trivia" | "ski" | "fries";
 export async function submitScore(game: Game, level: "" | "easy" | "hard", result: number): Promise<{ best: number; points_earned: number; points_total: number } | null> {
   const { data, error } = await supabase.rpc("party_submit_score", { p_party: PARTY_ID, p_game: game, p_level: level, p_result: result });
   if (error || !data) return null;
@@ -350,7 +356,7 @@ export async function myPoints(): Promise<number> {
 }
 /** Pay 10 points to play a game (2026-12-19, migration 032). Returns the new
  *  balance, or the server's error text ("not enough points"). */
-export async function startGame(game: "rink" | "match" | "cheese"): Promise<number | string> {
+export async function startGame(game: "rink" | "match" | "cheese" | "ski" | "fries"): Promise<number | string> {
   const { data, error } = await supabase.rpc("party_start_game", { p_party: PARTY_ID, p_game: game });
   return error ? error.message : Number(data);
 }
