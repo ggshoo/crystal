@@ -102,7 +102,10 @@ export function TextTabs<T extends string>({ value, onChange, options }: { value
 }
 
 /** How the last game went. The Play button under it starts the next one. */
-export function ResultCard({ title, sub, pointsEarned }: { title: string; sub?: string; pointsEarned: number | null }) {
+/** expected: what the game would pay without the shared daily limit. When the
+ *  points came in lower, say why (2026-12-26, Gigi: "+0 points makes no sense"). */
+export function ResultCard({ title, sub, pointsEarned, expected }: { title: string; sub?: string; pointsEarned: number | null; expected?: number }) {
+  const capped = pointsEarned !== null && !!expected && pointsEarned < expected;
   return (
     <Card style={{ alignItems: "center" }}>
       <Text accessibilityLiveRegion="polite" className="text-center font-display font-bold" style={{ color: INK, fontSize: 28, lineHeight: 34 }}>
@@ -114,6 +117,11 @@ export function ResultCard({ title, sub, pointsEarned }: { title: string; sub?: 
         </Text>
       )}
       {!!sub && <Body center style={{ marginTop: 6, color: SUB }}>{sub}</Body>}
+      {capped && (
+        <Body center style={{ marginTop: 6, color: SUB }}>
+          {pointsEarned === 0 ? "No points: you" : "You"} hit today's {PARTY_ECONOMY.dailyGameCap}-point limit for games. More tomorrow.
+        </Body>
+      )}
     </Card>
   );
 }
@@ -279,7 +287,8 @@ export function OrnamentMatch() {
           {result && (
             <ResultCard
               title={result.win ? `Done in ${result.secs} seconds!` : "Time's up!"}
-              sub={!result.win ? "No points this time." : result.pts !== null && result.pts < matchPoints(result.secs) ? `You reached today's ${PARTY_ECONOMY.dailyGameCap}-point game limit.` : undefined}
+              sub={!result.win ? "No points this time." : undefined}
+              expected={result.win ? matchPoints(result.secs) : undefined}
               pointsEarned={result.pts}
             />
           )}
@@ -426,8 +435,7 @@ export function TriviaTent() {
       {done && done.right >= 0 && (
         <ResultCard
           title={`${done.right} of ${qs.length} right${done.right >= TRIVIA_STICKER_AT ? "!" : ""}`}
-          // Games share a 120-point daily limit; say so when it cut the points (2026-12-26).
-          sub={done.right > 0 && done.pts !== null && done.pts < done.right * (doneLevel === "hard" ? PARTY_ECONOMY.triviaHardPerAnswer : PARTY_ECONOMY.triviaEasyPerAnswer) ? `You reached today's ${PARTY_ECONOMY.dailyGameCap}-point game limit. Come back tomorrow for more.` : undefined}
+          expected={done.right * (doneLevel === "hard" ? PARTY_ECONOMY.triviaHardPerAnswer : PARTY_ECONOMY.triviaEasyPerAnswer)}
           pointsEarned={done.pts}
         />
       )}
@@ -593,7 +601,7 @@ export function RinkRun() {
       ) : (
         <>
           {got && <EarnedSticker slot="rink" />}
-          {over && <ResultCard title={`You scored ${over.score}!`} pointsEarned={over.pts} />}
+          {over && <ResultCard title={`You scored ${over.score}!`} pointsEarned={over.pts} expected={Math.floor(Math.min(over.score, 1500) / 25)} />}
           <BestRows rows={rows} unit={(n) => `${n}`} top="Top skater" />
           <View>
             <Btn label={playLabel(!!over)} onPress={() => void start()} />

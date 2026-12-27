@@ -201,3 +201,5 @@ Becky asked for less wording, no pills, bigger type and more of the screen used.
 - Market Square sides (2026-12-26): grape people with a beer, two with Belgian fries, and a cheers at a high table fill the wide-screen sides. None on a phone (no room).
 - Toy Workshop levels (2026-12-26): Level 1 to 3 chips (8, 10, 12 pairs) above the scores, today's outlined in its color; "Play Level N" button in that color; "Level N of 3 · X pairs" while playing. The host explains the levels.
 - Trivia Tent (2026-12-26): buttons say "Easy: 5 points a right answer" and "Hard: 10 points a right answer", with one line "Easy gives 20 seconds a question, Hard 12." While playing: "Easy · 3 of 10 · 2 right". Scores read "7 of 10 right". When the shared 120-point daily game limit cuts the points, the result says so.
+- Game results (2026-12-26): when the shared 120-point daily game limit cuts the points, the result says "No points: you hit today's 120-point limit for games. More tomorrow."
+- Gift Tree (2026-12-26): the six ornaments are hand-drawn glass baubles (star, bell, heart, snowflake, candy stripes, moon) in the market style, not emoji. Same ids.

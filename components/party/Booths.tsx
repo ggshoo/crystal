@@ -40,8 +40,17 @@ function useBoothEvents(kind: string) {
 }
 
 // ─── Gift Tree: place an ornament, then open the community gift ──────────────
+// Hand-drawn glass baubles in the market's style (2026-12-26, Gigi: the
+// emoji didn't match and weren't ornaments). The ids are saved, so keep them.
+const bauble = (ball: string, motif: string) =>
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 72"><g stroke="#2A1E30" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"><circle cx="30" cy="6" r="3.5" fill="none"/><rect x="23" y="9" width="14" height="8" rx="2" fill="#E8B94A"/><circle cx="30" cy="44" r="25" fill="${ball}"/>${motif}<path d="M16 34q4 -10 13 -13" fill="none" stroke="#fff" stroke-opacity="0.7" stroke-width="3"/></g></svg>`;
 const sizeS = [
-  ["star", "⭐"], ["bell", "🔔"], ["heart", "❤️"], ["snowflake", "❄️"], ["candy", "🍭"], ["moon", "🌙"],
+  ["star", bauble("#3A5A8C", `<path d="M30 30l4.1 8.4 9.2 1.3-6.7 6.5 1.6 9.2-8.2-4.3-8.2 4.3 1.6-9.2-6.7-6.5 9.2-1.3z" fill="#F7D038"/>`)],
+  ["bell", bauble("#4E7E5C", `<path d="M30 30q-9 0-9 11v7l-3 4h24l-3-4v-7q0-11-9-11z" fill="#F7D038"/><circle cx="30" cy="55" r="2.6" fill="#E8B94A"/>`)],
+  ["heart", bauble("#F2C4CE", `<path d="M30 56s-13-8-13-16a6.5 6.5 0 0 1 13-2a6.5 6.5 0 0 1 13 2c0 8-13 16-13 16z" fill="#D7263D"/>`)],
+  ["snowflake", bauble("#8FC1E3", `<g stroke="#fff" stroke-width="2.6"><path d="M30 31v26M19 37.5l22 13M19 50.5l22-13"/><path d="M27 34l3 3 3-3M27 54l3-3 3 3" fill="none"/></g>`)],
+  ["candy", bauble("#fff", `<g stroke="none" fill="#D7263D"><path d="M12 30l8-6 30 30-6 8z"/><path d="M8 44l4-8 26 26-8 4z"/><path d="M22 21l8-2 20 20-2 8z"/></g><circle cx="30" cy="44" r="25" fill="none"/>`)],
+  ["moon", bauble("#2B3A8C", `<path d="M35 31a13 13 0 1 0 6 22a11 11 0 1 1 -6 -22z" fill="#F7D038"/><circle cx="21" cy="36" r="1.4" fill="#fff" stroke="none"/><circle cx="41" cy="38" r="1.2" fill="#fff" stroke="none"/>`)],
 ] as const;
 export function GiftTree() {
   const { got, claim } = useEarn();
@@ -71,7 +80,7 @@ export function GiftTree() {
           <View className="flex-row flex-wrap justify-center" style={{ gap: 12 }}>
             {sizeS.map(([id, icon]) => (
               <Pressable key={id} onPress={() => setSelected(id)} accessibilityRole="button" accessibilityLabel={id} accessibilityState={{ selected: selected === id }} className="items-center justify-center" style={{ width: 92, height: 88, borderRadius: 24, borderWidth: 4, borderColor: selected === id ? GOLD : "transparent" }}>
-                <Text style={{ fontSize: 52, lineHeight: 64 }}>{icon}</Text>
+                <SvgXml xml={icon} width={60} height={72} />
               </Pressable>
             ))}
           </View>
@@ -84,7 +93,7 @@ export function GiftTree() {
           <View className="mt-2 flex-row flex-wrap justify-center" style={{ gap: 4 }}>
             {tree.map((o) => (
               <Pressable key={o.id} onPress={() => setRevealed(revealed === o.id ? null : o.id)} accessibilityRole="button" accessibilityLabel={`${o.first_name}'s ornament`} className="items-center" style={{ minWidth: 60, paddingVertical: 6 }}>
-                <Text style={{ fontSize: 34, lineHeight: 42 }}>{sizeS.find(([id]) => id === o.ornament)?.[1] ?? "✨"}</Text>
+                {sizeS.find(([id]) => id === o.ornament) ? <SvgXml xml={sizeS.find(([id]) => id === o.ornament)![1]} width={38} height={46} /> : <Text style={{ fontSize: 30 }}>✨</Text>}
                 {revealed === o.id && <Text className="font-body font-bold" style={{ color: INK, fontSize: 16 }}>{o.first_name}</Text>}
               </Pressable>
             ))}
