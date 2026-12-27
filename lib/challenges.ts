@@ -173,6 +173,29 @@ export async function requestMail(
   return error ? error.message : null;
 }
 
+/**
+ * Give your prize (migration 054): the friend gets the sticker they picked
+ * with a note, and the winner gets a surprise sticker. One call writes both.
+ */
+export async function givePrize(
+  c: Challenge,
+  friend: Address,
+  me: Address,
+  note: string,
+  friendEmail: string,
+  sticker?: string
+): Promise<string | null> {
+  const { error } = await supabase.rpc("claim_prize_gift", {
+    p_challenge: c.id,
+    p_sticker: sticker ?? c.sticker,
+    p_note: note,
+    p_friend_email: friendEmail,
+    p_friend: friend,
+    p_me: me,
+  });
+  return error ? error.message : null;
+}
+
 // ─── Progress ───────────────────────────────────────────────────────────────
 
 const dayKey = (d: Date) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;

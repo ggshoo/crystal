@@ -63,3 +63,5 @@ The function defaults to notifying `zhsu@uci.edu`. Optional server-only override
 - `050_party_top3_sticker.sql` (2026-12-26): top 3 party scorers win a physical sticker (hidden award challenge, hourly job). Not run yet.
 - `051_donate_any_sticker.sql` (2026-12-26): give pack, milestone and party stickers at the Soup Kitchen too. Not run yet.
 - `048_party_welcome_points.sql` (2026-12-26): 50 starting points from Mayor Vienka. Run live 2026-12-26.
+
+- `054_prize_give.sql`: give a won sticker to a friend; the winner gets a surprise (2026-12-26).

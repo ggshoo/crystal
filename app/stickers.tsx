@@ -1651,8 +1651,16 @@ function StickerBook() {
             // The tracker (2026-12-19, migration 039): address first, then where it is.
             const m = mailFor(c.id);
             const done = !!entryFor(c.id)?.completed_at || (!!entryFor(c.id) && !!prog.get(c.id)?.done);
+            // A given prize has two: the friend's and your surprise (054).
+            const all = mail.filter((x) => x.challenge_id === c.id);
             if (m)
-              return <MailTrackerView mail={m} onChange={(next) => setMail((all) => all.map((x) => (x.id === next.id ? next : x)))} />;
+              return (
+                <View>
+                  {all.map((x) => (
+                    <MailTrackerView key={x.id} mail={x} onChange={(next) => setMail((rows) => rows.map((y) => (y.id === next.id ? next : y)))} />
+                  ))}
+                </View>
+              );
             if (done && user)
               return (
                 <View className="mt-3">
