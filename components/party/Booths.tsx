@@ -17,12 +17,13 @@ import { earnedDaily, earnedMilestones, mergePackPicks, ownedPackStickers, PACKS
 import { loadSettings } from "@/lib/stickerBook";
 import { fetchBook, giftsFromMe } from "@/lib/social";
 import { fetchAllEntries } from "@/lib/history";
-import { addEvent, donatePoints, donateSticker, donatedStickerIds, donationError, myPartyStickers, refillPoints, events, fondueToday, getMarketLook, hangOrnament, hasCustomStickerToday, loadParty, makeCustomSticker, makeFondue, makeSoupSticker, myCard, myGifts, myPoints, mySanta, myCabinColors, myTrades, openGift, setMarketLook, soupState, treeOrnaments, type PartyEvent, type SantaGift, thankSanta, trade } from "@/lib/party";
+import { addEvent, donatePoints, donateSticker, donatedStickerIds, donationError, myPartyStickers, refillPoints, events, fondueToday, getMarketLook, hangOnTree, hasCustomStickerToday, loadParty, makeCustomSticker, makeFondue, makeSoupSticker, myCard, myGifts, myPoints, mySanta, myCabinColors, myTrades, openGift, setMarketLook, soupState, treeHangs, type TreeHang, type PartyEvent, type SantaGift, thankSanta, trade } from "@/lib/party";
 import { CRAFT_ACCESSORIES, CRAFT_BASES } from "@/lib/craftBases";
 import { FONDUE_DIPS, FONDUE_ITEMS, FONDUE_MAX, type FondueDip, type FondueItem, fondueSvg } from "@/lib/fondue";
 import { BOOTH_EXPRESSIONS, BOOTH_PROPS, expressionIntensity, packPhotoStrip, PHOTO_EXPRESSIONS, PHOTO_PROPS, type PhotoExpressionId, type PhotoFrame, type PhotoPropId } from "@/lib/photoStrip";
 import { CABIN_COLORS, cabinSticker, type CabinColor, swatchSvg } from "@/lib/cabinArt";
 import { CABIN_SHOP } from "@/lib/partyEconomy";
+import { BIG_TREE, onTree, ornamentArt, ornamentsForDay } from "@/lib/treeOrnaments";
 import { setQuiet } from "@/lib/partySound";
 import { friendGrapes, myGrape, type Grape } from "@/lib/grape";
 import { useAuthStore } from "@/store/useAuthStore";
@@ -40,66 +41,126 @@ function useBoothEvents(kind: string) {
 }
 
 // ─── Gift Tree: place an ornament, then open the community gift ──────────────
-// Hand-drawn glass baubles in the market's style (2026-12-26, Gigi: the
-// emoji didn't match and weren't ornaments). The ids are saved, so keep them.
-const bauble = (ball: string, motif: string) =>
-  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 72"><g stroke="#2A1E30" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"><circle cx="30" cy="6" r="3.5" fill="none"/><rect x="23" y="9" width="14" height="8" rx="2" fill="#E8B94A"/><circle cx="30" cy="44" r="25" fill="${ball}"/>${motif}<path d="M16 34q4 -10 13 -13" fill="none" stroke="#fff" stroke-opacity="0.7" stroke-width="3"/></g></svg>`;
-const sizeS = [
-  ["star", bauble("#3A5A8C", `<path d="M30 30l4.1 8.4 9.2 1.3-6.7 6.5 1.6 9.2-8.2-4.3-8.2 4.3 1.6-9.2-6.7-6.5 9.2-1.3z" fill="#F7D038"/>`)],
-  ["bell", bauble("#4E7E5C", `<path d="M30 30q-9 0-9 11v7l-3 4h24l-3-4v-7q0-11-9-11z" fill="#F7D038"/><circle cx="30" cy="55" r="2.6" fill="#E8B94A"/>`)],
-  ["heart", bauble("#F2C4CE", `<path d="M30 56s-13-8-13-16a6.5 6.5 0 0 1 13-2a6.5 6.5 0 0 1 13 2c0 8-13 16-13 16z" fill="#D7263D"/>`)],
-  ["snowflake", bauble("#8FC1E3", `<g stroke="#fff" stroke-width="2.6"><path d="M30 31v26M19 37.5l22 13M19 50.5l22-13"/><path d="M27 34l3 3 3-3M27 54l3-3 3 3" fill="none"/></g>`)],
-  ["candy", bauble("#fff", `<g stroke="none" fill="#D7263D"><path d="M12 30l8-6 30 30-6 8z"/><path d="M8 44l4-8 26 26-8 4z"/><path d="M22 21l8-2 20 20-2 8z"/></g><circle cx="30" cy="44" r="25" fill="none"/>`)],
-  ["moon", bauble("#2B3A8C", `<path d="M35 31a13 13 0 1 0 6 22a11 11 0 1 1 -6 -22z" fill="#F7D038"/><circle cx="21" cy="36" r="1.4" fill="#fff" stroke="none"/><circle cx="41" cy="38" r="1.2" fill="#fff" stroke="none"/>`)],
-] as const;
+/**
+ * The big Gift Tree (2026-12-26, Gigi, migration 057): pick today's ornament,
+ * tap a spot on the tree to hang it, and see everyone's. A new set each party
+ * day, one ornament per person per day. Tap any ornament to see who hung it.
+ */
 export function GiftTree() {
   const { got, claim } = useEarn();
   const [had, setHad] = useState<boolean | null>(null);
-  const [tree, setTree] = useState<Awaited<ReturnType<typeof treeOrnaments>>>([]);
-  const [mine, setMine] = useState<string | null>(null);
+  const [hangs, setHangs] = useState<TreeHang[]>([]);
+  const [day, setDay] = useState(1);
   const [selected, setSelected] = useState<string | null>(null);
+  const [spot, setSpot] = useState<{ x: number; y: number } | null>(null);
   const [revealed, setRevealed] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [boxW, setBoxW] = useState(320);
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const treeRef = useRef<any>(null);
   const me = useMe();
   const reload = async () => {
     if (!me) return;
-    const [c, ornaments] = await Promise.all([myCard(), treeOrnaments()]);
+    const [c, list, st] = await Promise.all([myCard(), treeHangs(), loadParty()]);
     setHad(c.has("gifts"));
-    setTree(ornaments);
-    setMine(ornaments.find((o) => o.user_id === me.id)?.id ?? null);
+    if (list) setHangs(list);
+    setDay(st?.day ?? 1);
   };
   useEffect(() => { void reload(); }, [me]);
+  const set = ornamentsForDay(day);
+  const hungToday = hangs.some((h) => h.user_id === me?.id && h.today);
+  const everHung = hangs.some((h) => h.user_id === me?.id);
+  const W = Math.min(boxW, 420);
+  const H = W * 1.2;
+  const size = Math.max(30, W * 0.1);
   const hang = async () => {
-    if (!selected) return;
-    const id = await hangOrnament(selected);
-    if (id) { setMine(id); setSelected(null); await reload(); }
+    if (!selected || !spot || busy) return;
+    setBusy(true);
+    const ok = await hangOnTree(selected, spot.x, spot.y);
+    setBusy(false);
+    if (ok) {
+      setSelected(null);
+      setSpot(null);
+      await reload();
+    }
   };
+  // Old ornaments (before spots) sit in a ring near the bottom of the tree.
+  const placed = hangs.map((h, i) => (h.x !== null && h.y !== null ? h : { ...h, x: 0.22 + ((i * 0.137) % 0.56), y: 0.7 + ((i * 0.071) % 0.12) }));
   return (
-    <BoothShell booth="gifts" line={got || had ? "Merry Christmas!" : mine ? "Your gift is ready." : "Hang an ornament to get your gift."}>
-      {got || had ? <EarnedSticker slot="gifts" /> : mine ? <Btn label="Open my gift" onPress={() => void claim("gifts")} /> : had === null ? null : (
-        <Card>
-          <View className="flex-row flex-wrap justify-center" style={{ gap: 12 }}>
-            {sizeS.map(([id, icon]) => (
-              <Pressable key={id} onPress={() => setSelected(id)} accessibilityRole="button" accessibilityLabel={id} accessibilityState={{ selected: selected === id }} className="items-center justify-center" style={{ width: 92, height: 88, borderRadius: 24, borderWidth: 4, borderColor: selected === id ? GOLD : "transparent" }}>
-                <SvgXml xml={icon} width={60} height={72} />
-              </Pressable>
-            ))}
-          </View>
-          <View style={{ marginTop: 20 }}><Btn label="Hang it" onPress={() => void hang()} disabled={!selected} /></View>
-        </Card>
-      )}
-      {!!tree.length && (
-        <Card>
-          <Kicker>On the tree</Kicker>
-          <View className="mt-2 flex-row flex-wrap justify-center" style={{ gap: 4 }}>
-            {tree.map((o) => (
-              <Pressable key={o.id} onPress={() => setRevealed(revealed === o.id ? null : o.id)} accessibilityRole="button" accessibilityLabel={`${o.first_name}'s ornament`} className="items-center" style={{ minWidth: 60, paddingVertical: 6 }}>
-                {sizeS.find(([id]) => id === o.ornament) ? <SvgXml xml={sizeS.find(([id]) => id === o.ornament)![1]} width={38} height={46} /> : <Text style={{ fontSize: 30 }}>✨</Text>}
-                {revealed === o.id && <Text className="font-body font-bold" style={{ color: INK, fontSize: 16 }}>{o.first_name}</Text>}
-              </Pressable>
-            ))}
-          </View>
-        </Card>
-      )}
+    <BoothShell booth="gifts" line={hungToday ? "New ornaments tomorrow!" : "Tap the tree to hang today's ornament."}>
+      {(got || had) && <EarnedSticker slot="gifts" />}
+      {!got && had === false && everHung && <Btn label="Open my gift" onPress={() => void claim("gifts")} />}
+      <Card>
+        <View onLayout={(e) => setBoxW(e.nativeEvent.layout.width)} style={{ alignItems: "center" }}>
+          <Pressable
+            disabled={!selected || hungToday}
+            ref={treeRef}
+            onPress={(e) => {
+              // Page coordinates work the same on phones and the web (a tap's
+              // locationX is relative to whatever piece of the drawing was hit).
+              const { pageX, pageY } = e.nativeEvent;
+              treeRef.current?.measure((_x: number, _y: number, _w: number, _h: number, px: number, py: number) => setSpot(onTree((pageX - px) / W, (pageY - py) / H)));
+            }}
+            accessibilityLabel="The Gift Tree. Tap where to hang your ornament."
+            style={{ width: W, height: H }}
+          >
+            <View pointerEvents="none">
+              <SvgXml xml={BIG_TREE} width={W} height={H} />
+            </View>
+            {placed.map((h) => {
+              const art = ornamentArt(h.ornament);
+              if (!art) return null;
+              return (
+                <Pressable
+                  key={h.id}
+                  onPress={() => setRevealed(revealed === h.id ? null : h.id)}
+                  accessibilityLabel={`${h.first_name}'s ${art.name}`}
+                  style={{ position: "absolute", left: h.x! * W - size / 2, top: h.y! * H - size * 0.35, alignItems: "center" }}
+                >
+                  <SvgXml xml={art.svg} width={size} height={size * 1.2} />
+                  {revealed === h.id && (
+                    <View style={{ position: "absolute", top: size * 1.15, backgroundColor: "#fff", borderRadius: 8, paddingHorizontal: 6, paddingVertical: 2, borderWidth: 1.5, borderColor: INK }}>
+                      <Text className="font-body font-bold" style={{ color: INK, fontSize: 12 }} numberOfLines={1}>{h.user_id === me?.id ? "You" : h.first_name}</Text>
+                    </View>
+                  )}
+                </Pressable>
+              );
+            })}
+            {selected && spot && (
+              <View pointerEvents="none" style={{ position: "absolute", left: spot.x * W - size / 2, top: spot.y * H - size * 0.35 }}>
+                <SvgXml xml={ornamentArt(selected)!.svg} width={size} height={size * 1.2} />
+              </View>
+            )}
+          </Pressable>
+        </View>
+        {hungToday ? (
+          <Body center style={{ color: SUB, marginTop: 10 }}>You hung today's ornament. New ones tomorrow!</Body>
+        ) : (
+          <>
+            <Text className="mt-3 text-center font-body font-bold" style={{ color: INK, fontSize: 15 }}>
+              {selected ? (spot ? "Looks good? Hang it." : "Now tap a spot on the tree.") : "Pick today's ornament"}
+            </Text>
+            <View className="mt-2 flex-row flex-wrap justify-center" style={{ gap: 8 }}>
+              {set.map((o) => (
+                <Pressable
+                  key={o.id}
+                  onPress={() => setSelected(o.id)}
+                  accessibilityRole="button"
+                  accessibilityLabel={o.name}
+                  accessibilityState={{ selected: selected === o.id }}
+                  className="items-center justify-center"
+                  style={{ width: 64, height: 72, borderRadius: 18, borderWidth: 3, borderColor: selected === o.id ? GOLD : "transparent" }}
+                >
+                  <SvgXml xml={o.svg} width={46} height={55} />
+                </Pressable>
+              ))}
+            </View>
+            <View style={{ marginTop: 12 }}>
+              <Btn label={busy ? "Hanging…" : "Hang it"} onPress={() => void hang()} disabled={!selected || !spot || busy} />
+            </View>
+          </>
+        )}
+      </Card>
     </BoothShell>
   );
 }
@@ -432,7 +493,7 @@ export function SoupKitchen() {
           <Text accessibilityLiveRegion="polite" style={{ color: INK, fontWeight: "700" }}>{points === null ? "" : dollars(community)}</Text>
           {points === null ? " " : " raised for the Warming Center"}
         </Body>
-        {canGivePoints && <LinkBtn label={busy === "points" ? "Giving…" : "Give 50 points for $1 more"} onPress={() => void givePoints()} disabled={!!busy || loadError} />}
+        {canGivePoints && <Btn label={busy === "points" ? "Giving…" : "Give 50 points for $1 more"} color="#fff" text={INK} onPress={() => void givePoints()} disabled={!!busy || loadError} />}
         {!pointsDonated && points !== null && points < 50 && <Body center style={{ color: SUB }}>You can also give 50 points for $1 more, once. You have {points}.</Body>}
       </View>
     </BoothShell>

@@ -233,11 +233,12 @@ export default function PartyHome() {
             <BackIcon />
           </Pressable>
           <View className="flex-row items-center" style={{ gap: 6 }}>
-            {/* Your points, always in view on the market (2026-12-26). Tap for the Soup Kitchen, where more come from. */}
+            {/* Your points, always in view on the market (2026-12-26). Tap for the
+                Community Center and its Top 3 board (Gigi: points lead to the leaderboard). */}
             <Pressable
-              onPress={() => router.push("/party/b/soup")}
+              onPress={() => router.push("/party/b/center")}
               accessibilityRole="button"
-              accessibilityLabel={`You have ${points} points. Get more at the Soup Kitchen`}
+              accessibilityLabel={`You have ${points} points. See the Top 3 at the Community Center`}
               className="flex-row items-center rounded-full"
               style={{ height: 36, gap: 5, paddingHorizontal: 12, backgroundColor: "rgba(255,216,107,0.95)" }}
             >

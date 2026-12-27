@@ -71,3 +71,5 @@ The function defaults to notifying `zhsu@uci.edu`. Optional server-only override
 - `055_name_changes.sql`: name changes once per 30 days; friends see the old name for 14 days (2026-12-26).
 
 - `056_game_points_per_booth.sql`: per-game daily points (3 full plays, then half, up to 100 a game a day) replacing the shared 120 cap (2026-12-26).
+
+- `057_tree_hangs.sql`: Gift Tree ornaments hung at a spot, one per person per day, daily sets (2026-12-26).
