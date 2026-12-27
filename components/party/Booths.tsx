@@ -1056,12 +1056,23 @@ export function StickerCraft() {
     if (!me || made || saving) return;
     setSaving(true);
     setMessage(null);
-    const compactStrokes = strokes.slice(-6).map((stroke) => ({
-      color: stroke.color,
-      width: stroke.width,
-      points: stroke.points.slice(-24).map((point) => [Math.round(point.x * 10) / 10, Math.round(point.y * 10) / 10]),
-    }));
-    const result = await makeCustomSticker({ base: selectedBase, strokes: compactStrokes, extras: extras.map((e) => ({ k: e.k, x: Math.round(e.x), y: Math.round(e.y) })) });
+    // The saved row has to stay under 2000 bytes (2026-12-26). Each stroke is
+    // thinned to evenly spaced points and packed as base-36 pairs; if it's
+    // still too big, keep fewer points until it fits. Nothing reads the
+    // drawing back yet, so the packed form is safe to change later.
+    const thin = <T,>(pts: T[], n: number) => (pts.length <= n ? pts : Array.from({ length: n }, (_, i) => pts[Math.round((i * (pts.length - 1)) / (n - 1))]));
+    const b36 = (v: number) => Math.max(0, Math.min(1295, Math.round(v))).toString(36).padStart(2, "0");
+    const pack = (n: number) => ({
+      base: selectedBase,
+      strokes: strokes.slice(-12).map((st) => ({ c: st.color, w: Math.round(st.width), p: thin(st.points, n).map((pt) => b36(pt.x) + b36(pt.y)).join("") })),
+      extras: extras.slice(-16).map((ex) => ({ k: ex.k, x: Math.round(ex.x), y: Math.round(ex.y) })),
+    });
+    let payload = pack(40);
+    for (const n of [30, 22, 16, 10, 6]) {
+      if (JSON.stringify(payload).length < 1500) break;
+      payload = pack(n);
+    }
+    const result = await makeCustomSticker(payload);
     setSaving(false);
     if (result === true) {
       setMade(true);

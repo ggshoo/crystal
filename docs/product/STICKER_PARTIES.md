@@ -208,3 +208,4 @@ Becky asked for less wording, no pills, bigger type and more of the screen used.
 
 - Glühwein (2026-12-26): title line "Test your Glühwein skills and earn the apprenticeship." A WANTED poster (apprentice to keep the old recipe alive) is pinned by the stall in the picture.
 - Glühwein levels (2026-12-26): both levels always show above the pot with their own color (Level 1 red, the apprentice test: the right ingredients; Level 2 purple, the master's test: the right amount of each). The one you are on is outlined, cleared ones get a ✓, and the Play and Taste buttons take the level's color ("Play Level 2 for 5 points"). The host's how-to lines explain both levels.
+- Sticker Craft save fix (2026-12-26): party_events rows must stay under 2000 bytes, so the drawing is packed small (each stroke thinned to evenly spaced points stored as base-36 pairs, fewer points if needed). Nothing reads the drawing back yet.
