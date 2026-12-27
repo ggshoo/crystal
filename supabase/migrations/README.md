@@ -62,4 +62,5 @@ The function defaults to notifying `zhsu@uci.edu`. Optional server-only override
 - `049_party_welcome_25.sql` (2026-12-26): starting points 50 to 25. Run live 2026-12-26.
 - `050_party_top3_sticker.sql` (2026-12-26): top 3 party scorers win a physical sticker (hidden award challenge, hourly job). Run live 2026-12-26.
 - `051_donate_any_sticker.sql` (2026-12-26): give pack, milestone and party stickers at the Soup Kitchen too. Run live 2026-12-26.
+- `052_party_top_scorers.sql` (2026-12-26): the Top 3 board (read-only function). Not run yet.
 - `048_party_welcome_points.sql` (2026-12-26): 50 starting points from Mayor Vienka. Run live 2026-12-26.
