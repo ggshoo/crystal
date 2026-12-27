@@ -1,4 +1,5 @@
 import { Redirect, useRouter } from "expo-router";
+import { PHONE_LAYOUT } from "@/lib/phoneLayout";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { hasCelebration } from "@/lib/celebration";
 import { useEffect, useState, type ReactNode } from "react";
@@ -749,7 +750,7 @@ function Prompt({
   );
 }
 
-const IS_PHONE = (Platform.OS as string) !== "web";
+const IS_PHONE = PHONE_LAYOUT;
 
 type JournalKey =
   | "journal_reflection"

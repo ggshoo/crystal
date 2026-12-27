@@ -1,4 +1,5 @@
 import { donatedStickerIds, myPartyStickers } from "@/lib/party";
+import { PHONE_LAYOUT } from "@/lib/phoneLayout";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -130,7 +131,7 @@ function moreText(c: { kind: string }, n: number) {
   return `${n} more ${unit}`;
 }
 // Bigger collection stickers on phones, easier to grab (2026-12-11).
-const TRAY = (Platform.OS as string) === "web" ? 46 : 58;
+const TRAY = PHONE_LAYOUT ? 58 : 46;
 const PURPLE = "#8E5CB8";
 const INK = "#2E2416";
 const SUB = "#6B5B44";
@@ -3014,9 +3015,9 @@ function noteInfoFor(n: Note, from?: string) {
 }
 
 /** Page-turn arrows: a bit smaller on phones, where swiping also works (2026-12-09). */
-const ARROW = (Platform.OS as string) === "web" ? 64 : 40;
+const ARROW = PHONE_LAYOUT ? 40 : 64;
 
-const IS_PHONE = (Platform.OS as string) !== "web";
+const IS_PHONE = PHONE_LAYOUT;
 /** Phones show one page at a time (2026-12-11). */
 const ONE = IS_PHONE;
 
