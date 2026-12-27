@@ -279,7 +279,7 @@ export default function PartyHome() {
       </View>
 
       {/* Today at the market (2026-12-26, migration 053). */}
-      {st.phase === "open" && <ActivityBoard top={insets.top + (newcomer ? 140 : 64)} />}
+      {st.phase === "open" && <ActivityBoard top={insets.top + (newcomer ? 140 : 60)} />}
       {newcomer && !toast && (
         <View pointerEvents="box-none" style={{ position: "absolute", left: 14, right: 14, top: insets.top + 54, alignItems: "center" }}>
           <Pressable
