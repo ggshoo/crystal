@@ -133,11 +133,11 @@ function marketSides(s: Scene): string {
   const rx = cx + clear + rightW / 2;
   const span = H - 40 - G;
   return (
-    at(BEER_FOLK, lx - 26, G + span * 0.5, 1.7) +
-    at(FRIES_FOLK, lx + 30, G + span * 0.8, 1.7) +
-    at(HIGH_TABLE, rx + 24, G + span * 0.46, 1.7) +
-    at(CHEERS_FOLK, rx - 30, G + span * 0.48, 1.7) +
-    at(FRIES_FOLK2, rx + 10, G + span * 0.82, 1.7)
+    at(BEER_FOLK, lx - 18, G + span * 0.5, 1.1) +
+    at(FRIES_FOLK, lx + 20, G + span * 0.8, 1.1) +
+    at(HIGH_TABLE, rx + 16, G + span * 0.46, 1.1) +
+    at(CHEERS_FOLK, rx - 20, G + span * 0.48, 1.1) +
+    at(FRIES_FOLK2, rx + 10, G + span * 0.82, 1.1)
   );
 }
 
