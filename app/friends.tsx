@@ -17,6 +17,9 @@ import {
   type Friend,
   friendStats,
   friendNameChanges,
+  friendRequestNotes,
+  NOTE_WORDS,
+  trimNote,
   type NameChange,
   liveStreak,
   blockUser,
@@ -53,6 +56,10 @@ function Friends() {
 
   const [friends, setFriends] = useState<Friend[] | null>(null);
   const [nameChanges, setNameChanges] = useState<NameChange[]>([]);
+  // A short note with a friend request (migration 059).
+  const [noteFor, setNoteFor] = useState<string | null>(null);
+  const [note, setNote] = useState("");
+  const [notes, setNotes] = useState<Map<string, string>>(new Map());
   const [stats, setStats] = useState<Stats[]>([]);
   const [findable, setFindable] = useState(false);
   const [q, setQ] = useState("");
@@ -67,6 +74,7 @@ function Friends() {
     if (!user || !user.email) return;
     const [fs, st, d, all, mine, nc] = await Promise.all([myFriends(), friendStats(), getDiscoverable(user.id), listPeople(), myCode(user.id), friendNameChanges()]);
     setNameChanges(nc);
+    void friendRequestNotes().then(setNotes);
     setCode(mine);
     setPeople(all);
     setFriends(fs);
@@ -225,6 +233,11 @@ function Friends() {
                         </Text>
                       ) : null}
                     </Text>
+                    {notes.has(f.id) && (
+                      <Text className="font-body text-sm italic" style={{ color: "#2E2416", marginTop: -6 }}>
+                        “{notes.get(f.id)}”
+                      </Text>
+                    )}
                     {!!f.code && (
                       <Text className="font-body text-[11px]" style={{ color: "#6B5B44", marginTop: -6 }}>
                         Not sure it's them? Ask for their ID. Names can repeat, IDs can't.
@@ -374,17 +387,49 @@ function Friends() {
                     ) : (
                       <Btn
                         label="Add friend"
-                        onPress={() =>
-                          sendFriendRequest(p.id).then(() => {
-                            setSent(new Set([...sent, p.id]));
-                            void load();
-                          })
-                        }
+                        onPress={() => {
+                          setNoteFor(p.id);
+                          setNote("");
+                        }}
                       />
                     )
                   }
                 />
               ))}
+              {noteFor && (
+                <View className="mb-3 rounded-2xl p-3" style={{ backgroundColor: "rgba(255,255,255,0.9)" }}>
+                  <Text className="mb-1 font-body text-sm font-bold" style={{ color: "#2E2416" }}>
+                    Add a note? (optional, {NOTE_WORDS} words max)
+                  </Text>
+                  <TextInput
+                    value={note}
+                    onChangeText={(t) => setNote(trimNote(t))}
+                    placeholder="Hi! It's Becky from yoga"
+                    placeholderTextColor="#9A8B76"
+                    maxLength={60}
+                    className="rounded-xl px-3 py-2 font-body text-sm"
+                    style={{ backgroundColor: "#fff", borderWidth: 1.5, borderColor: "#E2D7C4", color: "#2E2416" }}
+                  />
+                  <View className="mt-2 flex-row" style={{ gap: 8 }}>
+                    <View style={{ flex: 1 }}>
+                      <Btn
+                        label="Send request"
+                        onPress={() => {
+                          const id = noteFor;
+                          setNoteFor(null);
+                          void sendFriendRequest(id, note).then(() => {
+                            setSent(new Set([...sent, id]));
+                            void load();
+                          });
+                        }}
+                      />
+                    </View>
+                    <Pressable onPress={() => setNoteFor(null)} accessibilityRole="button" className="justify-center px-3">
+                      <Text className="font-body text-sm font-bold" style={{ color: "#6B5B44" }}>Cancel</Text>
+                    </Pressable>
+                  </View>
+                </View>
+              )}
               {results.length === 0 && (
                 <Text className="mb-2 font-body text-xs" style={{ color: scene.subInk }}>
                   {q.trim() ? "No one by that name." : "No one else here yet."}

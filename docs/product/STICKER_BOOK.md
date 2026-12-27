@@ -102,3 +102,5 @@ When someone wins a sticker we mail to them, the address form offers **Keep it**
 - Every name on the friends page shows its #ID: requests, friends, pending and search. A request also says "Not sure it's them? Ask for their ID. Names can repeat, IDs can't."
 - A name can change once every 30 days (the first time is free). The profile page says so, and if you try too soon it tells you the date you can change it again.
 - For 14 days after a friend changes their name, the friends page shows a "Name changes" card ("Becky is now Rebecca") and "New name, was Becky" under their name.
+
+- Friend request note (2026-12-26, migration 059): tapping Add friend opens an optional note box, up to 8 words and 60 characters. The person asked sees it in quotes under the request.
