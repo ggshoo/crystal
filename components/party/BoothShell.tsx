@@ -73,6 +73,32 @@ export function BoothShell({
                 {booth === "craft" ? <CraftTableArt width={size} height={art} /> : PARTY_ICON[booth] ? <SvgXml xml={PARTY_ICON[booth]} width={size} height={art} /> : null}
               </BoothLife>
             </View>
+            {/* A Wanted poster pinned by the Glühwein stall (2026-12-26, Gigi). */}
+            {booth === "gluhwein" && (
+              <View
+                pointerEvents="none"
+                style={{
+                  position: "absolute",
+                  right: Math.max(10, (w - size) / 2 + size * 0.03),
+                  bottom: 16,
+                  width: Math.min(104, Math.max(80, size * 0.24)),
+                  transform: [{ rotate: "4deg" }],
+                  backgroundColor: "#F3E2BF",
+                  borderWidth: 2,
+                  borderColor: INK,
+                  borderRadius: 4,
+                  paddingVertical: 6,
+                  paddingHorizontal: 6,
+                  alignItems: "center",
+                }}
+              >
+                <View style={{ position: "absolute", top: -5, width: 9, height: 9, borderRadius: 5, backgroundColor: RED, borderWidth: 1.5, borderColor: INK }} />
+                <Text className="font-display" style={{ color: RED, fontSize: 15, fontWeight: "900", letterSpacing: 0.5 }}>WANTED</Text>
+                <Text className="font-body" style={{ color: INK, fontSize: 10, fontWeight: "700", textAlign: "center", lineHeight: 13 }}>
+                  Apprentice to keep the old recipe alive
+                </Text>
+              </View>
+            )}
             <Pressable
               onPress={() => {
                 setAt(0);
