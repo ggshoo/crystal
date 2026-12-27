@@ -67,3 +67,5 @@ The function defaults to notifying `zhsu@uci.edu`. Optional server-only override
 - `048_party_welcome_points.sql` (2026-12-26): 50 starting points from Mayor Vienka. Run live 2026-12-26.
 
 - `054_prize_give.sql`: give a won sticker to a friend; the winner gets a surprise (2026-12-26).
+
+- `055_name_changes.sql`: name changes once per 30 days; friends see the old name for 14 days (2026-12-26).
