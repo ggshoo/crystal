@@ -314,6 +314,10 @@ async function partyMailFor(party: Party, userId: string, today: string, checked
   if (me && today === party.starts_on && !checkedInToday) {
     return { mail: { subject: "The party's open. Check in to walk in.", extra: "Your friends are at The Christmas Sticker Party. Check in today, then walk right in.", button: "Check in", path: "/", kind: "party_open" } };
   }
+  // Day 2 (2026-12-26, Gigi): tell everyone about the top 3 prize and where the board is.
+  if (me && today === addDay(party.starts_on, 1) && today < party.ends_on) {
+    return { mail: { subject: "The top 3 win a real sticker", extra: "The 3 guests with the most game points when the market closes each get a real sticker in the mail. Tap your points (the ⭐ at the top of the market) to see the Top 3 board.", button: "See the Top 3", path: "/party/b/center", kind: "party_top3" } };
+  }
   if (me && today === party.ends_on) {
     const { count } = await SB.from("party_card").select("slot", { count: "exact", head: true }).eq("party_id", party.id).eq("user_id", userId).neq("slot", "prize");
     return { mail: { subject: `Last day: your party card is ${count ?? 0} of 9`, extra: "2 more booths just opened. Points and the card close at midnight, your time.", button: "Back to the party", path: "/party", kind: "party_last" } };
@@ -322,6 +326,7 @@ async function partyMailFor(party: Party, userId: string, today: string, checked
 }
 
 const PARTY_SAMPLES: PartyMail[] = [
+  { subject: "The top 3 win a real sticker", extra: "The 3 guests with the most game points when the market closes each get a real sticker in the mail. Tap your points (the ⭐ at the top of the market) to see the Top 3 board.", button: "See the Top 3", path: "/party/b/center", kind: "party_top3" },
   { subject: "Come to my Christmas sticker party?", extra: "I'm hosting a Christmas Sticker Party in Crystal, Sat, Dec 26 to Mon, Dec 28. There are games, gifts and a Secret Santa swap. Ana and Sam are already going.", button: "See the invitation", path: "/party/invite", kind: "party_invite" },
   { subject: "Ana wants you at the party", extra: 'Ana invited you to the Christmas Sticker Party in Crystal, Sat, Dec 26 to Mon, Dec 28. Ana says: "Come join me at The Christmas Sticker Party! I\'ll be there!" It takes 3 friends together to get in, so your yes helps.', button: "See the invitation", path: "/party/invite", kind: "party_invited" },
   { subject: "Ana and Sam are going. Are you?", extra: "They said yes to the Christmas Sticker Party in Crystal, Sat, Dec 26 to Mon, Dec 28. It takes 3 friends together to get in, so I hope you'll come too.", button: "See the invitation", path: "/party/invite", kind: "party_nudge" },

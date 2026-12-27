@@ -1,4 +1,5 @@
 import { useFocusEffect, useRouter } from "expo-router";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Animated, Easing, Pressable, Text, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -52,6 +53,15 @@ export default function PartyHome() {
   const insets = useSafeAreaInsets();
   const user = useAuthStore((s) => s.user);
   const [st, setSt] = useState<PartyState | null | undefined>(undefined);
+  // Day 2: tell everyone about the top 3 prize, once a day until closed (2026-12-26, Gigi).
+  const [top3Seen, setTop3Seen] = useState(true);
+  useEffect(() => {
+    void AsyncStorage.getItem("crystal.party.top3Notice").then((d) => setTop3Seen(d === new Date().toDateString())).catch(() => setTop3Seen(false));
+  }, []);
+  const closeTop3 = () => {
+    setTop3Seen(true);
+    void AsyncStorage.setItem("crystal.party.top3Notice", new Date().toDateString()).catch(() => {});
+  };
   const [gs, setGs] = useState<Guest[]>([]);
   const [checkedIn, setCheckedIn] = useState<boolean | null>(null);
   const [step, setStep] = useState<"movie" | "guide" | "map">("map");
@@ -281,6 +291,32 @@ export default function PartyHome() {
 
       {/* Today at the market (2026-12-26, migration 053). */}
       {st.phase === "open" && <ActivityBoard top={insets.top + (newcomer ? 140 : 60)} />}
+      {st.phase === "open" && st.day === 2 && !newcomer && !top3Seen && !toast && (
+        <View pointerEvents="box-none" style={{ position: "absolute", left: 14, right: 14, top: insets.top + 54, alignItems: "center" }}>
+          <Pressable
+            onPress={() => {
+              closeTop3();
+              router.push("/party/b/center");
+            }}
+            accessibilityRole="button"
+            accessibilityLabel="The top 3 win a real sticker. See the Top 3 board."
+            style={{ width: "100%", maxWidth: 440, backgroundColor: "#FFD86B", borderRadius: 20, borderWidth: 2, borderColor: INK, paddingHorizontal: 16, paddingVertical: 12, flexDirection: "row", alignItems: "center", gap: 12 }}
+          >
+            <Text style={{ fontSize: 30 }}>🏆</Text>
+            <View style={{ flex: 1 }}>
+              <Text className="font-body font-extrabold" style={{ color: INK, fontSize: 17, lineHeight: 21 }}>
+                Top 3 win a real sticker!
+              </Text>
+              <Text className="font-body font-semibold" style={{ color: INK, fontSize: 14, lineHeight: 19 }}>
+                Most game points when the market closes. Tap ⭐ any time to see the board.
+              </Text>
+            </View>
+            <Pressable onPress={closeTop3} accessibilityRole="button" accessibilityLabel="Close" hitSlop={10}>
+              <Text style={{ color: INK, fontSize: 20, fontWeight: "800" }}>✕</Text>
+            </Pressable>
+          </Pressable>
+        </View>
+      )}
       {newcomer && !toast && (
         <View pointerEvents="box-none" style={{ position: "absolute", left: 14, right: 14, top: insets.top + 54, alignItems: "center" }}>
           <Pressable
