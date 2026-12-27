@@ -136,6 +136,43 @@ const MATCH_DAYS = [
 /** Points for a finished match (migration 034): 20, plus 1 for every 2 seconds left. */
 export const matchPoints = (secs: number) => PARTY_ECONOMY.matchFinish + Math.floor(Math.max(0, MATCH_SECONDS - secs) / 2);
 
+const MATCH_LEVEL_COLOR = ["#4E7E5C", "#C98A1E", "#B5443A"];
+/** Which Toy Workshop level is on today, and how the three differ (2026-12-26, Gigi). */
+function MatchLevels({ day, compact }: { day: number; compact?: boolean }) {
+  const now = Math.min(Math.max(day, 1), MATCH_DAYS.length);
+  if (compact)
+    return (
+      <Text className="font-body font-bold" style={{ color: MATCH_LEVEL_COLOR[now - 1], fontSize: 15 }}>
+        Level {now} of {MATCH_DAYS.length} · {MATCH_DAYS[now - 1].pairs.length} pairs
+      </Text>
+    );
+  return (
+    <View style={{ marginBottom: 12 }}>
+      <View style={{ flexDirection: "row", gap: 6 }}>
+        {MATCH_DAYS.map((d, i) => {
+          const on = d.day === now;
+          return (
+            <View
+              key={d.day}
+              style={{ flex: 1, alignItems: "center", borderRadius: 12, paddingVertical: 6, borderWidth: 2, borderColor: on ? MATCH_LEVEL_COLOR[i] : "transparent", backgroundColor: on ? "#fff" : "rgba(0,0,0,0.04)", opacity: on || d.day < now ? 1 : 0.55 }}
+            >
+              <Text className="font-body font-bold" style={{ color: on ? MATCH_LEVEL_COLOR[i] : INK, fontSize: 14 }}>
+                {d.day < now ? "✓ " : ""}Level {d.day}
+              </Text>
+              <Text className="font-body" style={{ color: SUB, fontSize: 12 }}>
+                {d.pairs.length} pairs
+              </Text>
+            </View>
+          );
+        })}
+      </View>
+      <Text className="mt-2 text-center font-body" style={{ color: SUB, fontSize: 13 }}>
+        Today is Level {now}. Each day of the market adds more pairs; the clock stays at {MATCH_SECONDS} seconds.
+      </Text>
+    </View>
+  );
+}
+
 export function OrnamentMatch() {
   const { got, claim } = useEarn();
   const [partyDay, setPartyDay] = useState(1);
@@ -221,6 +258,7 @@ export function OrnamentMatch() {
     <BoothShell booth="match" line="Match the pairs before time runs out." playing={playing}>
       {playing ? (
         <View className="items-center">
+          <MatchLevels day={partyDay} compact />
           <Text className="font-display font-bold" style={{ color: left <= 10 ? RED : INK, fontSize: 28 }}>
             {left} seconds
           </Text>
@@ -245,9 +283,10 @@ export function OrnamentMatch() {
               pointsEarned={result.pts}
             />
           )}
+          <MatchLevels day={partyDay} />
           <BestRows rows={rows} unit={(n) => `${n} seconds`} top="Fastest" />
           <View>
-            <Btn label={playLabel(!!result)} onPress={() => void start()} />
+            <Btn label={`Play Level ${config.day}${result ? " again" : ""} for ${PARTY_ECONOMY.gameEntry} points`} color={MATCH_LEVEL_COLOR[config.day - 1]} onPress={() => void start()} />
             <PlayFee points={points} />
             <AllScores rows={rows} unit={(n) => `${n} seconds`} />
           </View>
@@ -343,7 +382,7 @@ export function TriviaTent() {
           <Card style={{ padding: 22 }}>
             <View className="flex-row items-center justify-between">
               <Text className="font-body" style={{ color: SUB, fontSize: 19 }}>
-                {q + 1} of {qs.length}
+                <Text style={{ color: level === "hard" ? RED : "#4E7E5C", fontWeight: "800" }}>{level === "hard" ? "Hard" : "Easy"}</Text> · {q + 1} of {qs.length} · {right} right
               </Text>
               <Text className="font-body font-bold" style={{ color: left <= 5 ? RED : INK, fontSize: 21 }}>
                 {left} seconds
@@ -385,11 +424,21 @@ export function TriviaTent() {
       {done && done.right >= 0 && <ResultCard title={`${done.right} of ${qs.length} right${done.right >= TRIVIA_STICKER_AT ? "!" : ""}`} pointsEarned={done.pts} />}
       <View>
         <View style={{ gap: 12 }}>
-          <Btn label="Easy" color="#4E7E5C" onPress={() => begin("easy")} />
-          <Btn label="Hard" color={RED} onPress={() => begin("hard")} />
+          {/* What's different about Easy and Hard, right by the buttons (2026-12-26, Gigi). */}
+          {([
+            ["easy", "Easy", "#4E7E5C", 20, PARTY_ECONOMY.triviaEasyPerAnswer],
+            ["hard", "Hard", RED, 12, PARTY_ECONOMY.triviaHardPerAnswer],
+          ] as const).map(([lv, name, color, s, per]) => (
+            <View key={lv} style={{ gap: 4 }}>
+              <Btn label={`Play ${name}`} color={color} onPress={() => begin(lv)} />
+              <Text className="text-center font-body" style={{ color: SUB, fontSize: 13 }}>
+                {s} seconds a question · {per} points a right answer (up to {per * TRIVIA_PER_GAME})
+              </Text>
+            </View>
+          ))}
         </View>
         <PlayFee points={points} cost={PARTY_ECONOMY.triviaEntry} showCost />
-        <AllScores rows={rows} unit={(n) => `${n * (board === "hard" ? PARTY_ECONOMY.triviaHardPerAnswer : PARTY_ECONOMY.triviaEasyPerAnswer)} points`}>
+        <AllScores rows={rows} unit={(n) => `${n} of ${TRIVIA_PER_GAME} right · ${n * (board === "hard" ? PARTY_ECONOMY.triviaHardPerAnswer : PARTY_ECONOMY.triviaEasyPerAnswer)} points`}>
           <TextTabs value={board} onChange={setBoard} options={[["easy", "Easy"], ["hard", "Hard"]]} />
         </AllScores>
       </View>

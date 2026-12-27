@@ -104,6 +104,43 @@ const stars = (s: Scene) =>
 
 const ellipse = (s: Scene, cy: number, rx: number, ry: number, paint: string) => `<ellipse cx="${s.cx}" cy="${down(s, cy).toFixed(1)}" rx="${(rx * s.sx).toFixed(1)}" ry="${(ry * s.sy).toFixed(1)}" ${paint}/>`;
 
+/** Market folk (2026-12-26, Gigi): grape people with a beer or a cone of
+ *  Belgian fries, and a high table. Feet at y=0. */
+const folk = (coat: string, prop: string, hat = "") =>
+  `<g stroke="#2A1E30" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><path d="M-5 0v-11M5 0v-11" stroke="#3A3436" stroke-width="3.5"/><path d="M-11 -10q-1 -19 11 -21q12 2 11 21z" fill="${coat}"/><path d="M-8 -29q8 4 16 0" stroke="#C8372F" stroke-width="4"/><circle cy="-40" r="11" fill="#9A6BC9"/><circle cx="-6" cy="-36" r="2" fill="#F2A7B8" stroke="none"/><circle cx="6" cy="-36" r="2" fill="#F2A7B8" stroke="none"/><circle cx="-3.5" cy="-41" r="1.3" fill="#2A1E30" stroke="none"/><circle cx="3.5" cy="-41" r="1.3" fill="#2A1E30" stroke="none"/><path d="M-3 -36q3 3 6 0" fill="none"/>${hat || `<path d="M0 -51q2 -5 6 -6" fill="none" stroke="#4E7E5C" stroke-width="2"/>`}${prop}</g>`;
+const STEIN = (x: number, y: number) =>
+  `<path d="M${x - 4} ${y + 4}l-6 6" fill="none"/><rect x="${x}" y="${y - 6}" width="9" height="12" rx="1.5" fill="#F2B632"/><path d="M${x + 9} ${y - 3}q5 0 5 4t-5 4" fill="none"/><path d="M${x - 1} ${y - 6}q2 -4 5.5 -2q3 -3 5.5 1q1 2 -1 1h-9z" fill="#fff"/>`;
+const FRIES = (x: number, y: number) =>
+  `<path d="M${x + 6} ${y + 6}l6 4" fill="none"/><path d="M${x - 3} ${y - 9}l2 -6M${x} ${y - 9}l0 -8M${x + 3} ${y - 9}l-1 -6M${x + 6} ${y - 9}l2 -7" stroke="#F2C14E" stroke-width="2.6"/><path d="M${x - 5} ${y - 9}h13l-6.5 15z" fill="#fff"/><path d="M${x - 2} ${y - 9}l4.5 10M${x + 3} ${y - 9}l-1.5 12" stroke="#C8372F" stroke-width="1.6"/>`;
+const BEER_FOLK = folk("#4E7E5C", STEIN(12, -24));
+const CHEERS_FOLK = folk("#B5443A", STEIN(-21, -36).replace("l-6 6", "l6 6"), `<path d="M-10 -47q10 -12 20 0z" fill="#3A5A8C"/><circle cy="-59" r="2.5" fill="#fff"/>`);
+const FRIES_FOLK = folk("#3A5A8C", FRIES(-17, -22));
+const FRIES_FOLK2 = folk("#C98A3E", FRIES(13, -22), `<path d="M-9 -48h18l-2 -6h-14z" fill="#B5443A"/>`);
+const HIGH_TABLE = `<g stroke="#2A1E30" stroke-width="1.6" stroke-linejoin="round"><path d="M0 -26V0M-8 0h16" fill="none" stroke-width="3"/><ellipse cy="-27" rx="16" ry="4" fill="#A8764E"/>${STEIN(-10, -36)}<path d="M4 -31h10l-5 -1z" fill="#fff"/><path d="M5 -31l1 -5M8 -31v-6M11 -31l1 -5" stroke="#F2C14E" stroke-width="2.4"/></g>`;
+
+/**
+ * People on both sides of the Market Square, past the booths (2026-12-26):
+ * someone with a beer and someone with fries on the left, a high table with
+ * a cheers and more fries on the right. At most two of each. None on a phone.
+ */
+function marketSides(s: Scene): string {
+  const { W, H, G, cx, sx } = s;
+  const clear = 119 * sx + 100;
+  const leftW = cx - clear - 18;
+  const rightW = W - 18 - (cx + clear);
+  if (leftW < 70 || rightW < 70) return "";
+  const lx = 18 + leftW / 2;
+  const rx = cx + clear + rightW / 2;
+  const span = H - 40 - G;
+  return (
+    at(BEER_FOLK, lx - 26, G + span * 0.5, 1.7) +
+    at(FRIES_FOLK, lx + 30, G + span * 0.8, 1.7) +
+    at(HIGH_TABLE, rx + 24, G + span * 0.46, 1.7) +
+    at(CHEERS_FOLK, rx - 30, G + span * 0.48, 1.7) +
+    at(FRIES_FOLK2, rx + 10, G + span * 0.82, 1.7)
+  );
+}
+
 function marketSquare(s: Scene): string {
   const { W, H, G, cx } = s;
   // Big round cobbles, laid like bricks.
@@ -129,7 +166,7 @@ ${ellipse(s, 476, 191, 282, 'fill="#CEC7BB"')}<g clip-path="url(#plaza)">${stone
 ${ellipse(s, 464, 124, 204, 'fill="none" stroke="#B3A896" stroke-width="28"')}
 ${more}${at(VRIJTHOF, cx - 195, G - 236)}<path d="M0 ${G}H${W}" stroke="#2A1E30" stroke-width="2"/>
 <path d="M0 ${G + 2}Q${cx} ${G + 34} ${W} ${G + 2}" fill="none" stroke="#2A1E30" stroke-width="2"/>${flags}
-${at(LAMP, W - 24, G + 80)}${at(PARASOL.replaceAll("COLOR", "#B5443A"), 40, H - 36, k)}${at(PARASOL.replaceAll("COLOR", "#4E7E5C"), W - 40, H - 36, k)}`;
+${at(LAMP, W - 24, G + 80)}${at(PARASOL.replaceAll("COLOR", "#B5443A"), 40, H - 36, k)}${at(PARASOL.replaceAll("COLOR", "#4E7E5C"), W - 40, H - 36, k)}${marketSides(s)}`;
 }
 
 function villageGreen(s: Scene): string {

@@ -199,6 +199,7 @@ const HOW_TO: Partial<Record<Booth, string[]>> = {
   match: [
     "Tap two cards to flip them over.",
     "Same grape color? They stay. Match them all before the clock runs out.",
+    "There are 3 levels, one for each day of the market: 8 pairs, then 10, then 12.",
   ],
   trivia: ["Pick Easy or Hard.", "Get 8 of 10 right for the Trivia Star! Easy gives you 20 seconds a question, Hard gives you 12."],
   gifts: ["Pick an ornament and hang it on the tree. It stays there for everyone to see.", "Tap one that's already hanging to see who placed it.", "Then open your gift!"],
