@@ -6,7 +6,7 @@ import { ArtSticker } from "@/components/ArtSticker";
 import { Scene } from "@/components/Scene";
 import { WearingGrape } from "@/components/WearingGrape";
 import { earnedDaily, earnedMilestones, stickerById, stickerDayOf } from "@/lib/book";
-import { donatedStickerDays, isAdmin } from "@/lib/party";
+import { donatedStickerDays, isAdmin, myActivityShown, setMyActivityShown } from "@/lib/party";
 import { isDecor } from "@/lib/decor";
 import { DEFAULT_SPOT, GRAPE_COLORS, myGrape, saveGrape } from "@/lib/grape";
 import { fetchAllEntries } from "@/lib/history";
@@ -38,6 +38,11 @@ export default function ProfileScreen() {
   const [saved, setSaved] = useState<null | boolean>(null);
   // Names can change once a month (migration 055): the date it can change again.
   const [nameLimit, setNameLimit] = useState<string | null>(null);
+  // Show my activity on the party's market board (2026-12-26, migration 053).
+  const [activity, setActivity] = useState(true);
+  useEffect(() => {
+    if (user && !user.is_anonymous) void myActivityShown().then(setActivity).catch(() => {});
+  }, [user]);
 
   useEffect(() => {
     if (!user) return;
@@ -295,6 +300,31 @@ export default function ProfileScreen() {
                   <Text className="font-body text-sm font-extrabold" style={{ color: "#F4C542" }}>
                     Open →
                   </Text>
+                </Pressable>
+              )}
+              {!user?.is_anonymous && (
+                <Pressable
+                  onPress={() => {
+                    const next = !activity;
+                    setActivity(next);
+                    void setMyActivityShown(next).then((ok) => !ok && setActivity(!next));
+                  }}
+                  accessibilityRole="switch"
+                  accessibilityState={{ checked: activity }}
+                  className="flex-row items-center rounded-2xl px-4 py-3"
+                  style={{ backgroundColor: "rgba(255,255,255,0.7)", gap: 12 }}
+                >
+                  <View className="flex-1">
+                    <Text className="font-body text-sm font-bold" style={{ color: "#2E2416" }}>
+                      Show my party activity
+                    </Text>
+                    <Text className="mt-0.5 font-body text-xs font-semibold" style={{ color: "#6B5B44" }}>
+                      Guests see things like "Gigi lit a candle." Your first name only.
+                    </Text>
+                  </View>
+                  <View style={{ width: 44, height: 26, borderRadius: 13, backgroundColor: activity ? "#8E5CB8" : "#D6CCBE", justifyContent: "center", paddingHorizontal: 3 }}>
+                    <View style={{ width: 20, height: 20, borderRadius: 10, backgroundColor: "#fff", alignSelf: activity ? "flex-end" : "flex-start" }} />
+                  </View>
                 </Pressable>
               )}
               <Pressable

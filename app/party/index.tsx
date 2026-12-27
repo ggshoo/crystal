@@ -37,6 +37,7 @@ import { GLUHWEIN_COST, gluhweinPassed } from "@/lib/gluhwein";
 import { onSound, setQuiet, startPartySound, toggleSound } from "@/lib/partySound";
 import { shareInvite } from "@/lib/share";
 import { useAuthStore } from "@/store/useAuthStore";
+import { ActivityBoard } from "@/components/party/ActivityBoard";
 
 const dayName = (n: number) => (n === 2 ? "Sunday" : n === 3 ? "Monday" : `day ${n}`);
 
@@ -277,6 +278,8 @@ export default function PartyHome() {
         ))}
       </View>
 
+      {/* Today at the market (2026-12-26, migration 053). */}
+      {st.phase === "open" && <ActivityBoard top={insets.top + (newcomer ? 140 : 64)} />}
       {newcomer && !toast && (
         <View pointerEvents="box-none" style={{ position: "absolute", left: 14, right: 14, top: insets.top + 54, alignItems: "center" }}>
           <Pressable
