@@ -1,4 +1,4 @@
-import { useRouter } from "expo-router";
+import { useNavigation, useRouter } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { Animated, Easing, PanResponder, Platform, Pressable, Text, TextInput, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
@@ -24,7 +24,7 @@ import { BOOTH_EXPRESSIONS, BOOTH_PROPS, expressionIntensity, packPhotoStrip, PH
 import { CABIN_COLORS, cabinSticker, type CabinColor, swatchSvg } from "@/lib/cabinArt";
 import { CABIN_SHOP } from "@/lib/partyEconomy";
 import { setQuiet } from "@/lib/partySound";
-import { myGrape, type Grape } from "@/lib/grape";
+import { friendGrapes, myGrape, type Grape } from "@/lib/grape";
 import { useAuthStore } from "@/store/useAuthStore";
 
 const useMe = () => useAuthStore((s) => s.user);
@@ -682,6 +682,10 @@ export function Fondue() {
 // ─── Sticker Booth: pose 4 photos, then your friends jump in (2026-12-20) ───
 const BACKS = ["#B5443A", "#4E7E5C", "#2B2A5E", "#F2D27A"];
 const SNAP_SECONDS = 5;
+const PARTY_GUEST_GRAPES: Grape[] = [
+  { id: "guest:holly", name: "Holly", color: "#4E9E7C", sticker: null, x: 0.5, y: 0.6 },
+  { id: "guest:jingle", name: "Jingle", color: "#E0903C", sticker: null, x: 0.5, y: 0.6 },
+];
 const joinNames = (list: { name?: string }[]) => list.map((g) => g.name || "A friend").join(" and ");
 export function StickerBooth() {
   const me = useMe();
@@ -700,6 +704,7 @@ export function StickerBooth() {
   const [capturedFriends, setCapturedFriends] = useState<string[]>([]);
   const [countdown, setCountdown] = useState<number | null>(null);
   const [keepLook, setKeepLook] = useState<boolean | null>(null);
+  const [allFriends, setAllFriends] = useState<Grape[]>([]);
   const [joining, setJoining] = useState<Grape[]>([]);
   const shooting = useRef(false);
   // A camera flash over the booth each time a photo is taken (2026-12-20).
@@ -714,6 +719,7 @@ export function StickerBooth() {
   useEffect(() => {
     if (!me) return;
     void myGrape(me.id).then(setProfile);
+    void friendGrapes().then((map) => setAllFriends([...map.values()].filter((g) => g.id !== me.id))).catch(() => {});
     void getMarketLook(me.id).then((look) => {
       if (!look) return;
       const savedProps = look.outfit.flatMap((outfit) => BOOTH_PROPS.filter((item) => item.outfit.includes(outfit as Outfit)).map((item) => item.id));
@@ -752,12 +758,15 @@ export function StickerBooth() {
   // Friends mostly smile: the two less happy faces are left out of their picks.
   const FRIEND_FACES = BOOTH_EXPRESSIONS.filter((item) => item.id !== "nervous" && item.id !== "grumpy");
   const randomExpression = () => FRIEND_FACES[Math.floor(Math.random() * FRIEND_FACES.length)].id;
-  const randomFriends = () => {
-    const pool = [...(friends ?? [])];
-    return Array.from({ length: Math.min(2, pool.length) }, () =>
-      pool.splice(Math.floor(Math.random() * pool.length), 1)[0]
-    );
+  // Always two friends: first friends at the party, then any other friend,
+  // then a party guest grape so nobody's strip is left with an empty spot.
+  const pickTwo = (pool: Grape[], taken: Grape[]) => {
+    const left = pool.filter((g) => !taken.some((t) => t.id === g.id));
+    const picked: Grape[] = [];
+    while (taken.length + picked.length < 2 && left.length) picked.push(left.splice(Math.floor(Math.random() * left.length), 1)[0]);
+    return [...taken, ...picked];
   };
+  const randomFriends = () => pickTwo(PARTY_GUEST_GRAPES, pickTwo(allFriends, pickTwo(friends ?? [], [])));
 
   const saveStrip = async (frames: PhotoFrame[], friendIds: string[]) => {
     setSaving(true);
@@ -783,17 +792,15 @@ export function StickerBooth() {
 
   // Your four poses are done: friends jump into every photo, then it's saved.
   const addFriends = async (mine: PhotoFrame[]) => {
+    setPhase("friends");
     const stripFriends = randomFriends();
     setJoining(stripFriends);
-    if (stripFriends.length) {
-      setPhase("friends");
-      await new Promise((resolve) => setTimeout(resolve, 1800));
-    }
+    await new Promise((resolve) => setTimeout(resolve, 1800));
     const full = mine.map((photo) => ({
       ...photo,
       friends: stripFriends.map(({ name, color, sticker, x, y }) => ({ name, color, sticker, x, y, props: randomProps(), expression: randomExpression() })),
     }));
-    const friendIds = stripFriends.map(({ id }) => id);
+    const friendIds = stripFriends.map(({ id }) => id).filter((id) => !id.startsWith("guest:"));
     setPhotos(full);
     setCapturedFriends(friendIds);
     setPhase("done");
@@ -944,6 +951,13 @@ export function StickerCraft() {
   const [tool, setTool] = useState<"pen" | "eraser" | "stamp">("pen");
   const [stamp, setStamp] = useState<string | null>(null);
   const [tab, setTab] = useState<CraftTab>("base");
+  // iPhone swipe-back left the booth mid-stroke (2026-12-21): turn it off
+  // while the drawing screen is open.
+  const navigation = useNavigation();
+  useEffect(() => {
+    navigation.setOptions({ gestureEnabled: tab !== "draw" });
+    return () => navigation.setOptions({ gestureEnabled: true });
+  }, [navigation, tab]);
   const pickTab = (k: CraftTab) => {
     setTab(k);
     if (k === "draw" && tool === "stamp") setTool("pen");
