@@ -129,7 +129,7 @@ const HELLO: Partial<Record<Booth, string>> = {
   gluhwein: "Glühwein is warm spiced wine, the drink of German Christmas markets. Help me cook a pot!",
   cheese: "Raclette is melted cheese scraped onto potatoes or bread, a Swiss winter dish. Help me serve it!",
   fondue: "Chocolate fondue: dip treats in warm melted chocolate.",
-  soup: "Need more points? Give one sticker and I'll give you 50. Crystal gives $1 to the Varick Warming Center too.",
+  soup: "Give me one sticker a day and I'll give you 50 points. Crystal gives $1 to the Varick Warming Center every time.",
   cabin: "These ornament friends are collectibles. Trade your points for one.",
 };
 /** How many how-to lines the host says out loud; the rest stay behind the (i). */

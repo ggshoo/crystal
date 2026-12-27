@@ -86,7 +86,7 @@ export function MayorGuide({ at, setAt, onDone, day, replay, party }: { at: numb
       title: "Give at the Soup Kitchen",
       text: (
         <>
-          Give one sticker at the <B>Varick Soup Kitchen</B> and you get <B>50 points</B>. Crystal gives <B>$1 of real money to the Varick Warming Center in New Haven, CT</B>. Every sticker and point you give there turns into real money that we give away.
+          Give one sticker at the <B>Varick Soup Kitchen</B> and you get <B>50 points</B>. Crystal gives <B>$1 of real money to the Varick Warming Center in New Haven, CT</B>. You can give one <B>every day</B>, and every sticker and point you give there turns into real money that we give away.
         </>
       ),
       art: [

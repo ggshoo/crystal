@@ -384,7 +384,7 @@ export function SoupKitchen() {
   // Giving 50 points (once, $1) shows any time, not only after a sticker (2026-12-26).
   const canGivePoints = !pointsDonated && points !== null && points >= 50;
   return (
-    <BoothShell booth="soup" line={stickerDonatedToday ? "Thank you! Come back tomorrow to give again." : "Give a sticker, get 50 points."}>
+    <BoothShell booth="soup" line={stickerDonatedToday ? "Thank you! Come back tomorrow to give again." : "Give a sticker every day, get 50 points."}>
       {got && <EarnedSticker slot="soup" />}
       {!!msg && <Body center style={{ color: msg.good ? "#3F6B4C" : RED, fontWeight: "700" }}>{msg.text}</Body>}
       {loadError && <Body style={{ color: RED }}>{donationError("schema cache")}</Body>}
