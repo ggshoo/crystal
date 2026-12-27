@@ -219,7 +219,16 @@ export function GluhweinGame({ onPlaying }: { onPlaying?: (v: boolean) => void }
         {phase === "tasting" && <Text className="mt-1 font-body text-[19px] font-bold" style={{ color: SUB }}>Sip…</Text>}
         {phase === "said" && result && (
           <View style={{ marginTop: 8, alignSelf: "stretch" }}>
+            {/* A clear verdict first, so nobody wonders if they won (2026-12-26). */}
+            <Text className="mb-2 text-center font-display font-bold" style={{ fontSize: 26, lineHeight: 31, color: result.ok ? "#3F6B4C" : RED }}>
+              {result.ok ? (result.level === "advanced" ? "You passed the master's test!" : "You're hired!") : "Not quite yet"}
+            </Text>
             <Bubble>{managerLine(result.ok, result.faults, result.level)}</Bubble>
+            {!result.ok && (
+              <Text className="mt-2 text-center font-body text-[15px]" style={{ color: SUB }}>
+                Change what's in the pot and try again.
+              </Text>
+            )}
             {result.ok && (
               <Text className="mt-2 text-center font-body text-[21px] font-bold" style={{ color: "#3F6B4C" }}>
                 +{result.pts} points
