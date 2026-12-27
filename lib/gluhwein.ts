@@ -130,11 +130,11 @@ export function managerLine(ok: boolean, all: Fault[], level: GluhLevel = "easy"
   // comes up when nothing wrong went in.
   const faults = all.length > 1 ? all.filter((f) => f !== "missing") : all;
   if (ok && level === "advanced") return "Perfekt! Every amount iz just right. You are a true Glühwein master!";
-  if (ok) return "Wunderbar! Zat iz classic German Glühwein. You are mijn apprentice!";
+  if (ok) return "Wunderbar! Zat iz classic German Glühwein. You are mein apprentice!";
   if (faults.length === 1) {
     const only: Record<Fault, string> = {
       bitter: "Ooh, zat iz too bitter. Sorry, not quite.",
-      seeds: "Ooh, I hev some zeeds in mijn mouth. Not quite how I like it.",
+      seeds: "Ooh, I hev some zeeds in mein mouth. Not quite how I like it.",
       watery: "Ooh, it's too watery.",
       odd: "Ooh, zat tastes very strange. Not quite.",
       missing: "Hmm, something iz missing. Not quite.",
@@ -149,7 +149,7 @@ export function managerLine(ok: boolean, all: Fault[], level: GluhLevel = "easy"
     return only[faults[0]];
   }
   const part: Record<Fault, string> = {
-    seeds: "I hev some zeeds in mijn mouth",
+    seeds: "I hev some zeeds in mein mouth",
     bitter: "it iz too bitter",
     watery: "it iz too watery",
     odd: "zat tastes very strange",

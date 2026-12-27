@@ -73,6 +73,32 @@ export function BoothShell({
                 {booth === "craft" ? <CraftTableArt width={size} height={art} /> : PARTY_ICON[booth] ? <SvgXml xml={PARTY_ICON[booth]} width={size} height={art} /> : null}
               </BoothLife>
             </View>
+            {/* A Wanted poster pinned by the Glühwein stall (2026-12-26, Gigi). */}
+            {booth === "gluhwein" && (
+              <View
+                pointerEvents="none"
+                style={{
+                  position: "absolute",
+                  right: Math.max(10, (w - size) / 2 + size * 0.03),
+                  bottom: 16,
+                  width: Math.min(104, Math.max(80, size * 0.24)),
+                  transform: [{ rotate: "4deg" }],
+                  backgroundColor: "#F3E2BF",
+                  borderWidth: 2,
+                  borderColor: INK,
+                  borderRadius: 4,
+                  paddingVertical: 6,
+                  paddingHorizontal: 6,
+                  alignItems: "center",
+                }}
+              >
+                <View style={{ position: "absolute", top: -5, width: 9, height: 9, borderRadius: 5, backgroundColor: RED, borderWidth: 1.5, borderColor: INK }} />
+                <Text className="font-display" style={{ color: RED, fontSize: 15, fontWeight: "900", letterSpacing: 0.5 }}>WANTED</Text>
+                <Text className="font-body" style={{ color: INK, fontSize: 10, fontWeight: "700", textAlign: "center", lineHeight: 13 }}>
+                  Apprentice to keep the old recipe alive
+                </Text>
+              </View>
+            )}
             <Pressable
               onPress={() => {
                 setAt(0);
@@ -137,7 +163,8 @@ export function BoothShell({
 
 /** What the host says first: what the booth is, for people who've never heard of it (2026-12-26). */
 const HELLO: Partial<Record<Booth, string>> = {
-  gluhwein: "Glühwein is warm spiced wine, the drink of German Christmas markets. Help me cook a pot!",
+  // The lore (2026-12-26, Gigi): an old Glühwein maker needs an apprentice to keep the old taste alive.
+  gluhwein: "For fifty winters I have made this market's Glühwein, warm spiced wine. My hands are getting old. I need an apprentice to keep the old taste alive.",
   cheese: "Raclette is melted cheese scraped onto potatoes or bread, a Swiss winter dish. Help me serve it!",
   fondue: "Chocolate fondue: dip treats in warm melted chocolate.",
   soup: "Give me one sticker a day and I'll give you 50 points. Crystal gives $1 to the Varick Warming Center every time.",
@@ -149,10 +176,10 @@ const SHOW: Partial<Record<Booth, number>> = { gluhwein: 3, cheese: 1, soup: 2, 
 /** How to play each booth, in the host's words (2026-12-20). Short lines. */
 const HOW_TO: Partial<Record<Booth, string[]>> = {
   gluhwein: [
-    "Tap an ingredient to throw it in the pot. Tap it again to take it out.",
-    `${Platform.OS === "web" ? "Hover over" : "Press and hold"} an ingredient to see what it is.`,
-    "You have 1 minute. Then I taste it!",
-    "Get Easy right, then try Advanced: the right amount of each.",
+    "Show me you know the old recipe. Put the right spices and fruit in the pot.",
+    `Tap to add an ingredient, tap again to take it out. ${Platform.OS === "web" ? "Hover over" : "Press and hold"} one to see what it is.`,
+    "You have 1 minute, then I taste it. Each try is 5 points.",
+    "Get it right and the job is yours, plus 30 points. Then I'll give you the master's test.",
   ],
   cheese: [
     "Orders pop up at the top. Each one shows what goes on the plate.",

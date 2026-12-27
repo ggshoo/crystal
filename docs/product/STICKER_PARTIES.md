@@ -194,3 +194,5 @@ Becky asked for less wording, no pills, bigger type and more of the screen used.
 - Welcome points cut to 25 (2026-12-26, migration 049). The guide's points page explains it: December 26 is Boxing Day, a day of giving after all the gifts, so Mayor Vienka gives 25 points, and every sticker or point given at the Soup Kitchen becomes real money for the Varick Warming Center. Guests who already got 50 keep them. The Start at the Soup Kitchen banner only shows once someone is under 10 points and hasn't given a sticker.
 - Secret Santa after the doors open (2026-12-26): wrapping stays open until the gift is opened, so the home card keeps saying "Wrap a gift for <friend>" during the party for anyone who hasn't wrapped.
 - The elf band shows "♪ Playing… Jingle Bells" (or "Christmas music") over the stage while music plays (2026-12-26).
+
+- Glühwein (2026-12-26): title line "Test your Glühwein skills and earn the apprenticeship." A WANTED poster (apprentice to keep the old recipe alive) is pinned by the stall in the picture.
