@@ -1,3 +1,4 @@
+import { PARTY_ECONOMY } from "@/lib/partyEconomy";
 import { useEffect, useRef, useState } from "react";
 import { Animated, Easing, Platform, Pressable, Text, useWindowDimensions, View } from "react-native";
 import Svg, { Circle, Ellipse, G, Path, Rect } from "react-native-svg";
@@ -454,6 +455,7 @@ export function Raclette() {
               title={`${Math.max(0, over.n - over.wrong)} orders served`}
               sub={[over.wrong ? `${over.wrong} wrong` : "", over.missed ? `${over.missed} ran out of time` : ""].filter(Boolean).join(", ") || undefined}
               pointsEarned={over.pts}
+              expected={Math.min(Math.max(0, over.n - over.wrong) * PARTY_ECONOMY.raclettePerOrder, PARTY_ECONOMY.racletteRunCap)}
             />
           )}
           <BestRows rows={board} unit={(n) => `${n} orders`} top="Top chef" />
