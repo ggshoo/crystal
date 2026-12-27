@@ -429,6 +429,26 @@ export async function topScorers(): Promise<TopScorers | null> {
   return { top: d.top ?? [], myRank: d.my_rank ?? null, myPts: Number(d.my_pts ?? 0), thirdPts: d.third_pts ?? null, players: Number(d.players ?? 0) };
 }
 
+/** Today's market activity: the latest 5, first names, actions only (2026-12-26, migration 053). */
+export type Activity = { first_name: string; what: string; at: string; mine: boolean };
+export async function activityToday(): Promise<Activity[]> {
+  const { data, error } = await supabase.rpc("party_activity_today", { p_party: PARTY_ID });
+  return error || !data ? [] : (data as Activity[]);
+}
+/** Whether my activity shows on the market board (on unless turned off). */
+export async function myActivityShown(): Promise<boolean> {
+  const me = (await supabase.auth.getUser()).data.user?.id;
+  if (!me) return true;
+  const { data } = await supabase.from("profiles").select("party_activity").eq("id", me).maybeSingle();
+  return (data as { party_activity?: boolean } | null)?.party_activity ?? true;
+}
+export async function setMyActivityShown(on: boolean): Promise<boolean> {
+  const me = (await supabase.auth.getUser()).data.user?.id;
+  if (!me) return false;
+  const { error } = await supabase.from("profiles").update({ party_activity: on }).eq("id", me);
+  return !error;
+}
+
 /** Every sticker I've given at the Soup Kitchen. They leave my book for good (2026-12-26). */
 export async function donatedStickerIds(): Promise<Set<string>> {
   const me = (await supabase.auth.getUser()).data.user?.id;
