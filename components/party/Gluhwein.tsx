@@ -168,7 +168,7 @@ export function GluhweinGame({ onPlaying }: { onPlaying?: (v: boolean) => void }
     <Card style={{ overflow: "hidden" }}>
       {phase === "idle" && !done && passed !== null && (
         <Body style={{ color: SUB }}>
-          {level === "advanced" ? `Advanced: pick the right amount of each. Get it right for ${GLUHWEIN_WIN} points.` : `Get the recipe right for ${GLUHWEIN_WIN} points.`}
+          {level === "advanced" ? `You are my apprentice now. The master's test: the right amount of each, for ${GLUHWEIN_WIN} more points.` : `Make the old recipe right to become my apprentice, plus ${GLUHWEIN_WIN} points.`}
         </Body>
       )}
 
