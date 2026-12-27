@@ -191,6 +191,11 @@ function villageGreen(s: Scene): string {
     .join("");
   return `<defs><linearGradient id="dusk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1E2B4F"/><stop offset="1" stop-color="#4C6A97"/></linearGradient></defs>
 <rect width="${W}" height="${G + 10}" fill="url(#dusk)"/>${stars(s)}
+<g transform="translate(0 ${y0}) scale(${wide} 1)">
+  <path d="M0 155L25 122 48 129 88 55 123 108 153 90 196 151 227 108 250 117 303 38 335 95 351 84 390 143V208H0Z" fill="#788EB0" stroke="#556E94" stroke-width="1.6" vector-effect="non-scaling-stroke"/>
+  <path d="M57 112L88 55 123 108 105 98 99 105 86 85 78 100 68 98ZM271 85L303 38 335 95 316 82 309 89 301 68 289 88 283 82Z" fill="#EAF3FA"/>
+  <path d="M88 55L123 108 153 90 196 151 164 143 143 118 109 127ZM303 38L335 95 351 84 390 143 365 139 339 114 318 125Z" fill="#415E87" opacity=".34"/>
+</g>
 <g transform="translate(0 ${y0}) scale(${wide} 1)"><path d="M0 170Q60 140 130 152T270 148T390 168V260H0z" fill="#C9D9E8"/></g>
 ${at(FORT, cx - 195, y0 + 14)}
 <g transform="translate(0 ${y0}) scale(${wide} 1)"><path d="M0 188Q90 170 195 180T390 186V260H0z" fill="#E3ECF4"/><path d="M0 224Q120 198 230 210T390 206V260H0z" fill="#F5F8FB"/></g>
