@@ -179,7 +179,8 @@ const HOW_TO: Partial<Record<Booth, string[]>> = {
     "Show me you know the old recipe. Put the right spices and fruit in the pot.",
     `Tap to add an ingredient, tap again to take it out. ${Platform.OS === "web" ? "Hover over" : "Press and hold"} one to see what it is.`,
     "You have 1 minute, then I taste it. Each try is 5 points.",
-    "Get it right and the job is yours, plus 30 points. Then I'll give you the master's test.",
+    "Level 1, the apprentice test: put the right ingredients in the pot. Get it right and the job is yours, plus 30 points.",
+    "Level 2, the master's test: the same recipe, but you pick the right amount of each. 30 more points.",
   ],
   cheese: [
     "Orders pop up at the top. Each one shows what goes on the plate.",
