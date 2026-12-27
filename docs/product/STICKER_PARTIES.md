@@ -203,3 +203,7 @@ Becky asked for less wording, no pills, bigger type and more of the screen used.
 - Trivia Tent (2026-12-26): buttons say "Easy: 5 points each correct answer" and "Hard: 10 points each correct answer", with one line "Easy gives 20 seconds a question, Hard 12." While playing: "Easy · 3 of 10 · 2 right". Scores read "7 of 10 right". When the shared 120-point daily game limit cuts the points, the result says so.
 - Game results (2026-12-26): when the shared 120-point daily game limit cuts the points, the result says "No points: you hit today's 120-point limit for games. More tomorrow."
 - Gift Tree (2026-12-26): the six ornaments are hand-drawn glass baubles (star, bell, heart, snowflake, candy stripes, moon) in the market style, not emoji. Same ids.
+
+## Gift Tree
+
+Pick an ornament from the day’s six designs, tap a spot on the tree, and choose Hang it. Each guest can place one per party day. Hover over or tap an ornament to see the person’s first name. Older ornaments appear near the bottom. The Gift Tree uses migration 057.

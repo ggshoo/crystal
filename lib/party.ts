@@ -669,3 +669,16 @@ export async function myPartyStickers(): Promise<string[]> {
   for (const t of trades) ids.push(partyStickerId(`cabin-${t}`) + (colors[t] ? `:${colors[t]}` : ""));
   return ids;
 }
+
+/** Ornaments on the big Gift Tree with their spots (migration 057). x and y
+ *  are null for ornaments hung before spots existed. */
+export type TreeHang = { id: string; ornament: string; x: number | null; y: number | null; first_name: string; user_id: string; today: boolean };
+export async function treeHangs(): Promise<TreeHang[] | null> {
+  const { data, error } = await supabase.rpc("party_tree_hangs_list", { p_party: PARTY_ID });
+  if (error) return null;
+  return (data as TreeHang[]) ?? [];
+}
+export async function hangOnTree(ornament: string, x: number, y: number): Promise<boolean> {
+  const { error } = await supabase.rpc("party_hang_on_tree", { p_party: PARTY_ID, p_ornament: ornament, p_x: x, p_y: y });
+  return !error;
+}
