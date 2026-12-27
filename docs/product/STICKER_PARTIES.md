@@ -204,3 +204,6 @@ Becky asked for less wording, no pills, bigger type and more of the screen used.
 - Game points on screen (2026-12-26, migration 056): under each Play button, "Today: 58 points left here · full points for 2 more plays" (or "half points now", or "No more points here today. Try another booth!"). Results explain lower points the same way. The (i) sheet states the rule.
 - Gift Tree (2026-12-26): the six ornaments are hand-drawn glass baubles (star, bell, heart, snowflake, candy stripes, moon) in the market style, not emoji. Same ids.
 - Activity board moved to the top left (2026-12-26): bigger 15 pt text on darker bubbles, and a clearer "Today" tab on the left edge.
+- Gift Tree (2026-12-26, migration 057): a big tree in the booth. Pick today's ornament, tap a spot on the tree, then Hang it. One per person per day; a new set of six each party day (day 1: star, bell, heart, snowflake, candy stripes, moon; day 2: little tree, gift, mitten, candy cane, snowman, gingerbread; day 3: holly, cocoa, dove, lantern, pinecone, sled). Tap any ornament to see who hung it. Older ornaments without a spot sit near the bottom.
+- Market points chip opens the Community Center (Top 3) (2026-12-26). The Top 3 card says it ranks points won in games, and tells hosts they are not ranked.
+- Soup Kitchen: "Give 50 points for $1 more" is a full button (2026-12-26).

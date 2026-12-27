@@ -55,7 +55,6 @@ export function GiftTree() {
   const [spot, setSpot] = useState<{ x: number; y: number } | null>(null);
   const [revealed, setRevealed] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [treeError, setTreeError] = useState(false);
   const [boxW, setBoxW] = useState(320);
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const treeRef = useRef<any>(null);
@@ -64,7 +63,6 @@ export function GiftTree() {
     if (!me) return;
     const [c, list, st] = await Promise.all([myCard(), treeHangs(), loadParty()]);
     setHad(c.has("gifts"));
-    setTreeError(list === null);
     if (list) setHangs(list);
     setDay(st?.day ?? 1);
   };
@@ -76,7 +74,7 @@ export function GiftTree() {
   const H = W * 1.2;
   const size = Math.max(30, W * 0.1);
   const hang = async () => {
-    if (!selected || !spot || busy || treeError) return;
+    if (!selected || !spot || busy) return;
     setBusy(true);
     const ok = await hangOnTree(selected, spot.x, spot.y);
     setBusy(false);
@@ -84,8 +82,6 @@ export function GiftTree() {
       setSelected(null);
       setSpot(null);
       await reload();
-    } else {
-      setTreeError(true);
     }
   };
   // Old ornaments (before spots) sit in a ring near the bottom of the tree.
@@ -96,9 +92,9 @@ export function GiftTree() {
       {!got && had === false && everHung && <Btn label="Open my gift" onPress={() => void claim("gifts")} />}
       <Card>
         <View onLayout={(e) => setBoxW(e.nativeEvent.layout.width)} style={{ alignItems: "center" }}>
-          <View ref={treeRef} style={{ width: W, height: H }}>
-            <Pressable
+          <Pressable
             disabled={!selected || hungToday}
+            ref={treeRef}
             onPress={(e) => {
               // Page coordinates work the same on phones and the web (a tap's
               // locationX is relative to whatever piece of the drawing was hit).
@@ -111,7 +107,6 @@ export function GiftTree() {
             <View pointerEvents="none">
               <SvgXml xml={BIG_TREE} width={W} height={H} />
             </View>
-            </Pressable>
             {placed.map((h) => {
               const art = ornamentArt(h.ornament);
               if (!art) return null;
@@ -119,8 +114,6 @@ export function GiftTree() {
                 <Pressable
                   key={h.id}
                   onPress={() => setRevealed(revealed === h.id ? null : h.id)}
-                  onHoverIn={() => setRevealed(h.id)}
-                  onHoverOut={() => setRevealed((current) => current === h.id ? null : current)}
                   accessibilityLabel={`${h.first_name}'s ${art.name}`}
                   style={{ position: "absolute", left: h.x! * W - size / 2, top: h.y! * H - size * 0.35, alignItems: "center" }}
                 >
@@ -138,9 +131,8 @@ export function GiftTree() {
                 <SvgXml xml={ornamentArt(selected)!.svg} width={size} height={size * 1.2} />
               </View>
             )}
-          </View>
+          </Pressable>
         </View>
-        {treeError && <Body center style={{ color: RED, marginTop: 10 }}>We couldn’t update the tree. <Text onPress={() => void reload()} style={{ textDecorationLine: "underline" }}>Try again</Text></Body>}
         {hungToday ? (
           <Body center style={{ color: SUB, marginTop: 10 }}>You hung today's ornament. New ones tomorrow!</Body>
         ) : (
@@ -164,7 +156,7 @@ export function GiftTree() {
               ))}
             </View>
             <View style={{ marginTop: 12 }}>
-              <Btn label={busy ? "Hanging…" : "Hang it"} onPress={() => void hang()} disabled={!selected || !spot || busy || treeError} />
+              <Btn label={busy ? "Hanging…" : "Hang it"} onPress={() => void hang()} disabled={!selected || !spot || busy} />
             </View>
           </>
         )}
@@ -501,7 +493,7 @@ export function SoupKitchen() {
           <Text accessibilityLiveRegion="polite" style={{ color: INK, fontWeight: "700" }}>{points === null ? "" : dollars(community)}</Text>
           {points === null ? " " : " raised for the Warming Center"}
         </Body>
-        {canGivePoints && <LinkBtn label={busy === "points" ? "Giving…" : "Give 50 points for $1 more"} onPress={() => void givePoints()} disabled={!!busy || loadError} />}
+        {canGivePoints && <Btn label={busy === "points" ? "Giving…" : "Give 50 points for $1 more"} color="#fff" text={INK} onPress={() => void givePoints()} disabled={!!busy || loadError} />}
         {!pointsDonated && points !== null && points < 50 && <Body center style={{ color: SUB }}>You can also give 50 points for $1 more, once. You have {points}.</Body>}
       </View>
     </BoothShell>
