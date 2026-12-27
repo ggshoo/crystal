@@ -11,6 +11,7 @@ import { PhotoStrip } from "@/components/party/PhotoStrip";
 import { GluhweinGame } from "@/components/party/Gluhwein";
 import { PropArt, WearingGrape, type Outfit } from "@/components/WearingGrape";
 import { MayorGuide } from "@/components/party/MayorGuide";
+import { TopScorers } from "@/components/party/TopScorers";
 import { Body, Btn, Card, GOLD, INK, Kicker, LinkBtn, NAVY, PartyScreen, RED, SUB, usePageScroll } from "@/components/party/ui";
 import { earnedDaily, earnedMilestones, mergePackPicks, ownedPackStickers, PACKS, stickerById, stickerDayOf } from "@/lib/book";
 import { loadSettings } from "@/lib/stickerBook";
@@ -1284,6 +1285,7 @@ export function CommunityCenter() {
     <BoothShell booth="center" line={n === null ? "Ahoj! Welcome back!" : n >= 9 ? "You filled your card! Come get your prize." : n ? `You've filled ${n} of 9 on your card.` : "My guide is right here whenever you want to read it again."}>
       {/* The Mayor's guide is a storybook you can read again any time (2026-12-26). */}
       <View style={{ gap: 12 }}>
+        <TopScorers />
         <Btn label="📖 Read the Mayor's guide" onPress={() => setGuide(true)} />
         <LinkBtn label="Your party card ›" onPress={() => router.push("/party/card")} />
         {/* Replace, so Back from the Soup Kitchen goes to the market, not the Mayor (2026-12-26). */}

@@ -420,6 +420,15 @@ export async function donatedStickerDays(): Promise<Set<string>> {
   return new Set((data as { sticker: string | null }[]).map((r) => (r.sticker ? stickerDayOf(r.sticker) : null)).filter((x): x is string => !!x));
 }
 
+/** The top 3 by points won in games, and where I stand (2026-12-26, migration 052). */
+export type TopScorers = { top: { rank: number; first_name: string; pts: number; mine: boolean }[]; myRank: number | null; myPts: number; thirdPts: number | null; players: number };
+export async function topScorers(): Promise<TopScorers | null> {
+  const { data, error } = await supabase.rpc("party_top_scorers", { p_party: PARTY_ID });
+  if (error || !data) return null;
+  const d = data as { top: TopScorers["top"]; my_rank: number | null; my_pts: number; third_pts: number | null; players: number };
+  return { top: d.top ?? [], myRank: d.my_rank ?? null, myPts: Number(d.my_pts ?? 0), thirdPts: d.third_pts ?? null, players: Number(d.players ?? 0) };
+}
+
 /** Every sticker I've given at the Soup Kitchen. They leave my book for good (2026-12-26). */
 export async function donatedStickerIds(): Promise<Set<string>> {
   const me = (await supabase.auth.getUser()).data.user?.id;
