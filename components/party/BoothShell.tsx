@@ -46,6 +46,9 @@ export function BoothShell({
   // next (back 2026-12-26, first added 2026-12-20).
   const talk = [HELLO[booth], ...steps].filter((x): x is string => !!x);
   const [at, setAt] = useState(0);
+  // After the last line the bubble goes away; tap the host to hear it all
+  // again (2026-12-26, Gigi).
+  const [quiet, setQuiet] = useState(false);
   return (
     <SheetScreen
       title={BOOTH_NAME[booth]}
@@ -70,25 +73,33 @@ export function BoothShell({
                 {booth === "craft" ? <CraftTableArt width={size} height={art} /> : PARTY_ICON[booth] ? <SvgXml xml={PARTY_ICON[booth]} width={size} height={art} /> : null}
               </BoothLife>
             </View>
-            <View pointerEvents="none" style={{ position: "absolute", left: hostLeft, bottom: -host * 0.06 }}>
+            <Pressable
+              onPress={() => {
+                setAt(0);
+                setQuiet(false);
+              }}
+              disabled={!quiet || !talk.length}
+              accessibilityRole="button"
+              accessibilityLabel="Hear the host again"
+              style={{ position: "absolute", left: hostLeft, bottom: -host * 0.06 }}
+            >
               <Host booth={booth} size={host} />
-            </View>
-            {!!said && (
+            </Pressable>
+            {!!said && !quiet && (
               <Pressable
-                onPress={() => setAt((v) => (v >= talk.length - 1 ? 0 : v + 1))}
-                disabled={talk.length < 2}
+                onPress={() => (last ? setQuiet(true) : setAt((v) => v + 1))}
                 accessibilityRole="button"
-                accessibilityHint={last ? "Start again" : "Next line"}
+                accessibilityHint={last ? "Close" : "Next line"}
                 style={{ position: "absolute", left: bubbleLeft, top: 50, width: Math.min(w - bubbleLeft - 10, 340) }}
               >
-                <View style={{ backgroundColor: "#FFF9EE", borderRadius: 18, borderWidth: 2, borderColor: INK, paddingHorizontal: 12, paddingVertical: 9, paddingRight: talk.length > 1 ? 26 : 12 }}>
+                <View style={{ backgroundColor: "#FFF9EE", borderRadius: 18, borderWidth: 2, borderColor: INK, paddingHorizontal: 12, paddingVertical: 9, paddingRight: 26 }}>
                   <Text className="font-display" style={{ color: INK, fontSize: w < 420 ? 14 : 16, lineHeight: w < 420 ? 19 : 22 }}>
                     {said}
                   </Text>
                   {/* No words, just a quiet ▸ in the corner, like a storybook page
                       turn: the bubble itself is the button (2026-12-26). */}
-                  {talk.length > 1 && (
-                    <Text style={{ position: "absolute", right: 9, bottom: 6, color: RED, fontSize: 14, fontWeight: "800" }}>{last ? "↺" : "▸"}</Text>
+                  {talk.length > 0 && (
+                    <Text style={{ position: "absolute", right: 9, bottom: 6, color: RED, fontSize: 14, fontWeight: "800" }}>{last ? "✓" : "▸"}</Text>
                   )}
                 </View>
                 <View style={{ position: "absolute", left: 10, top: "100%", marginTop: -8, width: 16, height: 16, backgroundColor: "#FFF9EE", borderLeftWidth: 2, borderBottomWidth: 2, borderColor: INK, transform: [{ rotate: "-45deg" }] }} />
