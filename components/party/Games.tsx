@@ -119,7 +119,7 @@ export function ResultCard({ title, sub, pointsEarned, expected }: { title: stri
       {!!sub && <Body center style={{ marginTop: 6, color: SUB }}>{sub}</Body>}
       {capped && (
         <Body center style={{ marginTop: 6, color: SUB }}>
-          {pointsEarned === 0 ? "No points: you" : "You"} hit today's {PARTY_ECONOMY.dailyGameCap}-point limit for games. More tomorrow.
+          {pointsEarned === 0 ? "No more points here today. Try another booth!" : pointsEarned! * 2 >= expected! ? `Half points after ${PARTY_ECONOMY.fullPlaysPerDay} plays a day.` : `That's today's ${PARTY_ECONOMY.gameDailyMax} points here.`}
         </Body>
       )}
     </Card>
@@ -296,7 +296,7 @@ export function OrnamentMatch() {
           <BestRows rows={rows} unit={(n) => `${n} seconds`} top="Fastest" />
           <View>
             <Btn label={`Play Level ${config.day}${result ? " again" : ""} for ${PARTY_ECONOMY.gameEntry} points`} color={MATCH_LEVEL_COLOR[config.day - 1]} onPress={() => void start()} />
-            <PlayFee points={points} />
+            <PlayFee points={points} game="match" />
             <AllScores rows={rows} unit={(n) => `${n} seconds`} />
           </View>
         </>
@@ -448,7 +448,7 @@ export function TriviaTent() {
             Easy gives 20 seconds a question, Hard 12.
           </Text>
         </View>
-        <PlayFee points={points} cost={PARTY_ECONOMY.triviaEntry} showCost />
+        <PlayFee points={points} cost={PARTY_ECONOMY.triviaEntry} showCost game="trivia" />
         <AllScores rows={rows} unit={(n) => `${n} of ${TRIVIA_PER_GAME} right`}>
           <TextTabs value={board} onChange={setBoard} options={[["easy", "Easy"], ["hard", "Hard"]]} />
         </AllScores>
@@ -605,7 +605,7 @@ export function RinkRun() {
           <BestRows rows={rows} unit={(n) => `${n}`} top="Top skater" />
           <View>
             <Btn label={playLabel(!!over)} onPress={() => void start()} />
-            <PlayFee points={points} />
+            <PlayFee points={points} game="rink" />
             <AllScores rows={rows} unit={(n) => `${n}`} />
           </View>
         </>

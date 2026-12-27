@@ -4,7 +4,10 @@
  * values here keeps the reward copy and shop UI in sync with it.
  */
 export const PARTY_ECONOMY = {
-  dailyGameCap: 120,
+  /** Each game, each day (migration 056): full points for the first 3 plays,
+   *  half after, up to 100 points a day per game. Glühwein levels are separate. */
+  fullPlaysPerDay: 3,
+  gameDailyMax: 100,
   /** Every game costs this to play (migration 032). */
   gameEntry: 10,
   /** A sticker donation at the Soup Kitchen gives this many points, plus $1 from Crystal. */
