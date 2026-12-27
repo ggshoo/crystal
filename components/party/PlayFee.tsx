@@ -58,7 +58,7 @@ export const POINTS_RULE: Partial<Record<Booth, { earn: string; more: string }>>
     more: "An unfinished match pays nothing.",
   },
   trivia: {
-    earn: `${E.triviaEasyPerAnswer} points a right answer on Easy, ${E.triviaHardPerAnswer} on Hard`,
+    earn: `${E.triviaEasyPerAnswer} points each correct answer on Easy, ${E.triviaHardPerAnswer} on Hard`,
     more: "",
   },
   gluhwein: {
