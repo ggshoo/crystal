@@ -306,6 +306,7 @@ export function TriviaTent() {
   const [picked, setPicked] = useState<number | null>(null);
   const [left, setLeft] = useState(20);
   const [done, setDone] = useState<{ right: number; pts: number | null } | null>(null);
+  const [doneLevel, setDoneLevel] = useState<"easy" | "hard">("easy");
   const [key, setKey] = useState(0);
   const [board, setBoard] = useState<"easy" | "hard">("easy");
   const [qs, setQs] = useState<TriviaQuestion[]>([]);
@@ -317,6 +318,7 @@ export function TriviaTent() {
     async (n: number, lv: "easy" | "hard") => {
       const r = await submitScore("trivia", lv, n);
       setDone({ right: n, pts: r?.points_earned ?? null });
+      setDoneLevel(lv);
       if (r) setPoints(r.points_total);
       if (n >= TRIVIA_STICKER_AT) await claim("trivia");
       setBoard(lv);
@@ -421,24 +423,25 @@ export function TriviaTent() {
   return (
     <BoothShell booth="trivia" line={`Get ${TRIVIA_STICKER_AT} of ${TRIVIA_PER_GAME} right for the sticker.`}>
       {got && <EarnedSticker slot="trivia" />}
-      {done && done.right >= 0 && <ResultCard title={`${done.right} of ${qs.length} right${done.right >= TRIVIA_STICKER_AT ? "!" : ""}`} pointsEarned={done.pts} />}
+      {done && done.right >= 0 && (
+        <ResultCard
+          title={`${done.right} of ${qs.length} right${done.right >= TRIVIA_STICKER_AT ? "!" : ""}`}
+          // Games share a 120-point daily limit; say so when it cut the points (2026-12-26).
+          sub={done.right > 0 && done.pts !== null && done.pts < done.right * (doneLevel === "hard" ? PARTY_ECONOMY.triviaHardPerAnswer : PARTY_ECONOMY.triviaEasyPerAnswer) ? `You reached today's ${PARTY_ECONOMY.dailyGameCap}-point game limit. Come back tomorrow for more.` : undefined}
+          pointsEarned={done.pts}
+        />
+      )}
       <View>
         <View style={{ gap: 12 }}>
-          {/* What's different about Easy and Hard, right by the buttons (2026-12-26, Gigi). */}
-          {([
-            ["easy", "Easy", "#4E7E5C", 20, PARTY_ECONOMY.triviaEasyPerAnswer],
-            ["hard", "Hard", RED, 12, PARTY_ECONOMY.triviaHardPerAnswer],
-          ] as const).map(([lv, name, color, s, per]) => (
-            <View key={lv} style={{ gap: 4 }}>
-              <Btn label={`Play ${name}`} color={color} onPress={() => begin(lv)} />
-              <Text className="text-center font-body" style={{ color: SUB, fontSize: 13 }}>
-                {s} seconds a question · {per} points a right answer (up to {per * TRIVIA_PER_GAME})
-              </Text>
-            </View>
-          ))}
+          {/* Easy vs Hard in the buttons themselves, few words (2026-12-26, Gigi). */}
+          <Btn label={`Easy: ${PARTY_ECONOMY.triviaEasyPerAnswer} points a right answer`} color="#4E7E5C" onPress={() => begin("easy")} />
+          <Btn label={`Hard: ${PARTY_ECONOMY.triviaHardPerAnswer} points a right answer`} color={RED} onPress={() => begin("hard")} />
+          <Text className="text-center font-body" style={{ color: SUB, fontSize: 13 }}>
+            Easy gives 20 seconds a question, Hard 12.
+          </Text>
         </View>
         <PlayFee points={points} cost={PARTY_ECONOMY.triviaEntry} showCost />
-        <AllScores rows={rows} unit={(n) => `${n} of ${TRIVIA_PER_GAME} right · ${n * (board === "hard" ? PARTY_ECONOMY.triviaHardPerAnswer : PARTY_ECONOMY.triviaEasyPerAnswer)} points`}>
+        <AllScores rows={rows} unit={(n) => `${n} of ${TRIVIA_PER_GAME} right`}>
           <TextTabs value={board} onChange={setBoard} options={[["easy", "Easy"], ["hard", "Hard"]]} />
         </AllScores>
       </View>
