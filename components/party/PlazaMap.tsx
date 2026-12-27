@@ -8,7 +8,7 @@ import { ElfBand } from "@/components/party/ElfBand";
 import { type Outfit, WearingGrape } from "@/components/WearingGrape";
 import { BOOTH_NAME, BOOTH_SHORT, type Booth, boothDay, boothOpen, type PartyState, PLAZAS } from "@/lib/party";
 import { PARTY_HOST, PARTY_ICON, PARTY_ICON_GREY } from "@/lib/partyArt";
-import { GROUND, pathAt, sceneFor, sceneSvg, spotFor, stageFor } from "@/lib/partyScene";
+import { GROUND, pathAt, sceneFor, sceneSvg, SKIER_WALKING, spotFor, stageFor } from "@/lib/partyScene";
 
 export const dayName = (n: number) => (n === 2 ? "Sunday" : n === 3 ? "Monday" : `day ${n}`);
 
@@ -92,6 +92,7 @@ export function PlazaMap({
     <View style={{ width, height, alignSelf: "center", overflow: "hidden" }} pointerEvents={still ? "none" : "auto"}>
       <SvgXml xml={bg} width={width} height={height} style={{ position: "absolute" }} />
       {!still && <Walkers lane={lane} W={U} />}
+      {!still && plaza === 1 && <Skiers W={width} y={(s.G - 6) * k} size={30 * k} />}
       {!still && (
         // The band plays on its stage in the top left corner of the square:
         // one elf on Saturday, two on Sunday, all three on Monday.
@@ -427,6 +428,50 @@ function Walker({ lane, size, color, dur, delay, sticker, reverse, outfit }: { l
       }}
     >
       <WearingGrape color={color} sticker={sticker} size={size} outfit={outfit} />
+    </Animated.View>
+  );
+}
+
+/** Skiers walking across the far hill on the Village Green, skis on their shoulders (2026-12-26). */
+function Skiers({ W, y, size }: { W: number; y: number; size: number }) {
+  return (
+    <>
+      <Skier W={W} y={y} size={size} dur={26000} delay={2000} />
+      <Skier W={W} y={y + size * 0.15} size={size * 0.9} dur={32000} delay={14000} reverse />
+    </>
+  );
+}
+
+function Skier({ W, y, size, dur, delay, reverse }: { W: number; y: number; size: number; dur: number; delay: number; reverse?: boolean }) {
+  const t = useRef(new Animated.Value(0)).current;
+  const step = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    const a = Animated.loop(Animated.sequence([Animated.delay(delay), Animated.timing(t, { toValue: 1, duration: dur, easing: Easing.linear, useNativeDriver: true }), Animated.timing(t, { toValue: 0, duration: 0, useNativeDriver: true })]));
+    const b = Animated.loop(Animated.sequence([Animated.timing(step, { toValue: 1, duration: 380, useNativeDriver: true }), Animated.timing(step, { toValue: 0, duration: 380, useNativeDriver: true })]));
+    a.start();
+    b.start();
+    return () => {
+      a.stop();
+      b.stop();
+    };
+  }, [t, step, dur, delay]);
+  const from = reverse ? W + size : -size;
+  const to = reverse ? -size : W + size;
+  return (
+    <Animated.View
+      pointerEvents="none"
+      style={{
+        position: "absolute",
+        left: 0,
+        top: y - size * 1.2,
+        transform: [
+          { translateX: t.interpolate({ inputRange: [0, 1], outputRange: [from, to] }) },
+          { translateY: step.interpolate({ inputRange: [0, 1], outputRange: [0, -1.5] }) },
+          { scaleX: reverse ? -1 : 1 },
+        ],
+      }}
+    >
+      <SvgXml xml={SKIER_WALKING} width={size} height={size * 1.2} />
     </Animated.View>
   );
 }
