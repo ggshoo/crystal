@@ -137,7 +137,8 @@ export function BoothShell({
 
 /** What the host says first: what the booth is, for people who've never heard of it (2026-12-26). */
 const HELLO: Partial<Record<Booth, string>> = {
-  gluhwein: "Glühwein is warm spiced wine, the drink of German Christmas markets. Help me cook a pot!",
+  // The lore (2026-12-26, Gigi): an old Glühwein maker needs an apprentice to keep the old taste alive.
+  gluhwein: "For fifty winters I have made this market's Glühwein, warm spiced wine. My hands are getting old. I need an apprentice to keep the old taste alive.",
   cheese: "Raclette is melted cheese scraped onto potatoes or bread, a Swiss winter dish. Help me serve it!",
   fondue: "Chocolate fondue: dip treats in warm melted chocolate.",
   soup: "Give me one sticker a day and I'll give you 50 points. Crystal gives $1 to the Varick Warming Center every time.",
@@ -149,10 +150,10 @@ const SHOW: Partial<Record<Booth, number>> = { gluhwein: 3, cheese: 1, soup: 2, 
 /** How to play each booth, in the host's words (2026-12-20). Short lines. */
 const HOW_TO: Partial<Record<Booth, string[]>> = {
   gluhwein: [
-    "Tap an ingredient to throw it in the pot. Tap it again to take it out.",
-    `${Platform.OS === "web" ? "Hover over" : "Press and hold"} an ingredient to see what it is.`,
-    "You have 1 minute. Then I taste it!",
-    "Get Easy right, then try Advanced: the right amount of each.",
+    "Show me you know the old recipe. Put the right spices and fruit in the pot.",
+    `Tap to add an ingredient, tap again to take it out. ${Platform.OS === "web" ? "Hover over" : "Press and hold"} one to see what it is.`,
+    "You have 1 minute, then I taste it. Each try is 5 points.",
+    "Get it right and the job is yours, plus 30 points. Then I'll give you the master's test.",
   ],
   cheese: [
     "Orders pop up at the top. Each one shows what goes on the plate.",

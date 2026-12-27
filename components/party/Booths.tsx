@@ -561,7 +561,7 @@ export function Gluhwein() {
   return (
     <ForAFriend
       booth="gluhwein"
-      line="Fill the pot, and I'll taste it."
+      line="Wanted: an apprentice to keep the old recipe alive."
       top={<GluhweinGame onPlaying={setPlaying} />}
       playing={playing}
       kind="toast"
