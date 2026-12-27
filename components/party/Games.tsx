@@ -442,8 +442,8 @@ export function TriviaTent() {
       <View>
         <View style={{ gap: 12 }}>
           {/* Easy vs Hard in the buttons themselves, few words (2026-12-26, Gigi). */}
-          <Btn label={`Easy: ${PARTY_ECONOMY.triviaEasyPerAnswer} points a right answer`} color="#4E7E5C" onPress={() => begin("easy")} />
-          <Btn label={`Hard: ${PARTY_ECONOMY.triviaHardPerAnswer} points a right answer`} color={RED} onPress={() => begin("hard")} />
+          <Btn label={`Easy: ${PARTY_ECONOMY.triviaEasyPerAnswer} points each correct answer`} color="#4E7E5C" onPress={() => begin("easy")} />
+          <Btn label={`Hard: ${PARTY_ECONOMY.triviaHardPerAnswer} points each correct answer`} color={RED} onPress={() => begin("hard")} />
           <Text className="text-center font-body" style={{ color: SUB, fontSize: 13 }}>
             Easy gives 20 seconds a question, Hard 12.
           </Text>
