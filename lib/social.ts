@@ -416,3 +416,16 @@ export async function openStickerGift(id: string): Promise<void> {
 
 /** The sticker id a received gift uses in my book: "gift:<gift id>:<daily id>". */
 export const giftStickerId = (g: Pick<StickerGift, "id" | "sticker">) => `gift:${g.id}:${g.sticker}`;
+
+/** Friends who changed their name in the last 14 days (migration 055). */
+export type NameChange = { id: string; name: string; was: string; at: string };
+export async function friendNameChanges(): Promise<NameChange[]> {
+  const { data, error } = await supabase.rpc("friend_name_changes");
+  if (error || !data) return [];
+  return (data as { friend_id: string; display_name: string; previous_name: string; changed_at: string }[]).map((r) => ({
+    id: r.friend_id,
+    name: r.display_name,
+    was: r.previous_name,
+    at: r.changed_at,
+  }));
+}

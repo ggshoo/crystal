@@ -36,6 +36,8 @@ export default function ProfileScreen() {
   const [picking, setPicking] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState<null | boolean>(null);
+  // Names can change once a month (migration 055): the date it can change again.
+  const [nameLimit, setNameLimit] = useState<string | null>(null);
 
   useEffect(() => {
     if (!user) return;
@@ -85,6 +87,13 @@ export default function ProfileScreen() {
     setSaving(true);
     const ok = await saveGrape(user.id, { name, color, sticker, x: spot.x, y: spot.y });
     setSaving(false);
+    if (typeof ok === "string") {
+      const d = ok.slice(6);
+      setNameLimit(d ? new Date(`${d}T12:00:00`).toLocaleDateString(undefined, { month: "long", day: "numeric" }) : "next month");
+      setSaved(false);
+      return;
+    }
+    setNameLimit(null);
     setSaved(ok);
   };
 
@@ -140,6 +149,9 @@ export default function ProfileScreen() {
                 className="mt-2 rounded-2xl px-3 py-2.5 font-body text-base font-semibold"
                 style={{ backgroundColor: "#fff", borderWidth: 1.5, borderColor: "#E2D7C4", color: "#2E2416" }}
               />
+              <Text className="mt-1.5 font-body text-[11px]" style={{ color: "#8A7A66" }}>
+                You can change your name once a month. Your friends will see your old name next to the new one for two weeks.
+              </Text>
 
               <Text className="mt-4 font-body text-xs font-bold uppercase tracking-widest" style={{ color: "#8A7A66" }}>
                 Grape color
@@ -261,7 +273,7 @@ export default function ProfileScreen() {
               </Pressable>
               {saved === false && (
                 <Text className="mt-2 text-center font-body text-xs font-semibold" style={{ color: "#B5443A" }}>
-                  That didn't save. Please try again.
+                  {nameLimit ? `You changed your name in the last month. You can change it again on ${nameLimit}.` : "That didn't save. Please try again."}
                 </Text>
               )}
             </View>

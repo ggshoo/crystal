@@ -16,6 +16,8 @@ import {
   acceptFriend,
   type Friend,
   friendStats,
+  friendNameChanges,
+  type NameChange,
   liveStreak,
   blockUser,
   getDiscoverable,
@@ -50,6 +52,7 @@ function Friends() {
   }, [user]);
 
   const [friends, setFriends] = useState<Friend[] | null>(null);
+  const [nameChanges, setNameChanges] = useState<NameChange[]>([]);
   const [stats, setStats] = useState<Stats[]>([]);
   const [findable, setFindable] = useState(false);
   const [q, setQ] = useState("");
@@ -62,7 +65,8 @@ function Friends() {
   const load = useCallback(async () => {
     // Guests don't see other people, so there is nothing to load for them.
     if (!user || !user.email) return;
-    const [fs, st, d, all, mine] = await Promise.all([myFriends(), friendStats(), getDiscoverable(user.id), listPeople(), myCode(user.id)]);
+    const [fs, st, d, all, mine, nc] = await Promise.all([myFriends(), friendStats(), getDiscoverable(user.id), listPeople(), myCode(user.id), friendNameChanges()]);
+    setNameChanges(nc);
     setCode(mine);
     setPeople(all);
     setFriends(fs);
@@ -85,14 +89,9 @@ function Friends() {
   const needle = q.trim().toLowerCase().replace(/^#/, "");
   const results = people.filter((p) => !needle || p.name.toLowerCase().includes(needle) || (p.code ?? "").toLowerCase() === needle);
 
-  // IDs stay off the lists, except to tell apart two people with the same name (2026-12-21).
-  const seen = new Set<string>();
-  const twins = new Set<string>();
-  for (const p of people) {
-    const n = p.name.trim().toLowerCase();
-    if (seen.has(n)) twins.add(n);
-    seen.add(n);
-  }
+  // IDs show next to every name, so a copied name can't pass as someone
+  // else (2026-12-26). Recent name changes show as "was …" for 14 days.
+  const changes = new Map(nameChanges.map((c) => [c.id, c]));
 
   const names = new Map<string, string>([[user.id, "You"], ...accepted.map((f) => [f.id, f.name] as [string, string])]);
   // Leaderboards (2026-12-15): current streak, longest streak ever, all check-ins.
@@ -144,7 +143,7 @@ function Friends() {
       </Text>
     </Pressable>
   );
-  const Row = ({ name, code, right, onPress, grape }: { name: string; code?: string | null; right?: React.ReactNode; onPress?: () => void; grape?: Grape | null }) => (
+  const Row = ({ name, code, was, right, onPress, grape }: { name: string; code?: string | null; was?: string; right?: React.ReactNode; onPress?: () => void; grape?: Grape | null }) => (
     <Pressable
       onPress={onPress}
       disabled={!onPress}
@@ -162,6 +161,11 @@ function Friends() {
             </Text>
           ) : null}
         </Text>
+        {!!was && (
+          <Text className="font-body text-[11px] font-semibold" style={{ color: "#B5443A" }} numberOfLines={1}>
+            New name, was {was}
+          </Text>
+        )}
       </View>
       {right}
     </Pressable>
@@ -190,6 +194,20 @@ function Friends() {
           <ActivityIndicator color="#E97451" />
         ) : (
           <FadeIn delay={60}>
+            {nameChanges.length > 0 && (
+              <Card title="Name changes">
+                {nameChanges.map((c) => (
+                  <Text key={c.id} className="mb-1 font-body text-sm" style={{ color: "#2E2416" }}>
+                    <Text style={{ fontWeight: "800" }}>{c.was}</Text> is now <Text style={{ fontWeight: "800" }}>{c.name}</Text>
+                    <Text style={{ color: "#6B5B44" }}> · {new Date(c.at).toLocaleDateString(undefined, { month: "short", day: "numeric" })}</Text>
+                  </Text>
+                ))}
+                <Text className="mt-1 font-body text-[11px]" style={{ color: "#6B5B44" }}>
+                  If that doesn't sound right, you can unfriend or block them from their page.
+                </Text>
+              </Card>
+            )}
+
             {incoming.length > 0 && (
               <Card title="Requests">
                 <Text className="mb-2 font-body text-xs font-semibold" style={{ color: scene.subInk }}>
@@ -200,7 +218,18 @@ function Friends() {
                   <View key={f.id} className="mb-2 rounded-2xl px-3 py-3" style={{ backgroundColor: "rgba(255,255,255,0.6)", gap: 10 }}>
                     <Text className="font-body text-sm font-bold" style={{ color: "#2E2416" }} numberOfLines={1}>
                       {f.name}
+                      {f.code ? (
+                        <Text className="font-body text-xs font-semibold" style={{ color: "#9A8B76" }}>
+                          {"  "}
+                          {tag(f.code)}
+                        </Text>
+                      ) : null}
                     </Text>
+                    {!!f.code && (
+                      <Text className="font-body text-[11px]" style={{ color: "#6B5B44", marginTop: -6 }}>
+                        Not sure it's them? Ask for their ID. Names can repeat, IDs can't.
+                      </Text>
+                    )}
                     <View className="flex-row flex-wrap gap-2">
                       <Btn label="Accept" onPress={() => {
                           trackFriendAdded();
@@ -269,6 +298,8 @@ function Friends() {
                 <Row
                   key={f.id}
                   name={f.name}
+                  code={f.code}
+                  was={changes.get(f.id)?.was}
                     grape={grapes.get(f.id) ?? null}
                   onPress={() => router.push(`/friend/${f.id}`)}
                   right={
@@ -288,6 +319,7 @@ function Friends() {
                 <Row
                   key={f.id}
                   name={f.name}
+                  code={f.code}
                   right={
                     <View className="flex-row items-center gap-2">
                       <Text className="font-body text-xs" style={{ color: "#6B5B44" }}>
@@ -333,7 +365,7 @@ function Friends() {
                 <Row
                   key={p.id}
                   name={p.name}
-                  code={twins.has(p.name.trim().toLowerCase()) ? p.code : null}
+                  code={p.code}
                   right={
                     known.has(p.id) || sent.has(p.id) ? (
                       <Text className="font-body text-xs font-bold" style={{ color: "#6B5B44" }}>

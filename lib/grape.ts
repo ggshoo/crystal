@@ -62,7 +62,8 @@ export async function myGrape(me: string): Promise<Grape | null> {
   return toGrape(data as Row);
 }
 
-export async function saveGrape(me: string, g: { name: string; color: string | null; sticker: string | null; x: number; y: number }): Promise<boolean> {
+/** True when saved; "limit:<date>" when the name was changed in the last 30 days (migration 055). */
+export async function saveGrape(me: string, g: { name: string; color: string | null; sticker: string | null; x: number; y: number }): Promise<boolean | string> {
   const name = g.name.trim().slice(0, 40);
   const [a, b] = await Promise.all([
     name ? supabase.from("profiles").update({ display_name: name }).eq("id", me) : Promise.resolve({ error: null }),
@@ -71,6 +72,7 @@ export async function saveGrape(me: string, g: { name: string; color: string | n
       .update({ grape_color: g.color, grape_sticker: g.sticker, grape_x: clamp(g.x), grape_y: clamp(g.y) })
       .eq("id", me),
   ]);
+  if (a.error?.message?.includes("name_change_limit")) return `limit:${(a.error as { hint?: string }).hint ?? ""}`;
   return !a.error && !b.error;
 }
 
