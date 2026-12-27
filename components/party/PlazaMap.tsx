@@ -432,12 +432,12 @@ function Walker({ lane, size, color, dur, delay, sticker, reverse, outfit }: { l
   );
 }
 
-/** Skiers walking across the far hill on the Village Green, skis on their shoulders (2026-12-26). */
+/** A skier walking across the far hill on the Village Green, skis on their shoulders (2026-12-26). */
 function Skiers({ W, y, size }: { W: number; y: number; size: number }) {
   return (
     <>
+      {/* One walker; the other skier stands at the side (max two on the page). */}
       <Skier W={W} y={y} size={size} dur={26000} delay={2000} />
-      <Skier W={W} y={y + size * 0.15} size={size * 0.9} dur={32000} delay={14000} reverse />
     </>
   );
 }
