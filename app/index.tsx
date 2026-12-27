@@ -1,4 +1,5 @@
 import { useFocusEffect, useRouter } from "expo-router";
+import { PHONE_LAYOUT } from "@/lib/phoneLayout";
 import { ChallengeRow } from "@/components/ChallengeRow";
 import { Circle, Path, Svg } from "react-native-svg";
 import { SeedIcon } from "@/components/SeedIcon";
@@ -411,7 +412,7 @@ function Home() {
   const primaryOnPress = startCheckIn;
 
   const winWidth = Dimensions.get("window").width;
-  const onPhone = Platform.OS !== "web";
+  const onPhone = PHONE_LAYOUT;
   // When today's (first) check-in happened, shown under "All done".
   const todaysFirst = (entries ?? [])
     .filter((e) => new Date(e.occurred_at).toDateString() === new Date().toDateString())

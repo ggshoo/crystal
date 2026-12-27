@@ -1,4 +1,5 @@
 import { useRouter } from "expo-router";
+import { PHONE_LAYOUT } from "@/lib/phoneLayout";
 import { roboto } from "@/lib/fonts";
 import { ReactNode, useEffect, useRef, useState } from "react";
 import { PanResponder, Platform, Pressable, Text, View, useWindowDimensions } from "react-native";
@@ -343,4 +344,4 @@ function ScaleEnd({
   );
 }
 
-const IS_PHONE = (Platform.OS as string) !== "web";
+const IS_PHONE = PHONE_LAYOUT;

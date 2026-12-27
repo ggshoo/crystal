@@ -1,4 +1,5 @@
 import "react-native-gesture-handler";
+import { PHONE_LAYOUT } from "@/lib/phoneLayout";
 import "../global.css";
 
 import { Roboto_400Regular } from "@expo-google-fonts/roboto/400Regular";
@@ -226,9 +227,9 @@ export default function RootLayout() {
       />
       </View>
       {/* Phone app: tabs along the bottom of the four main screens. */}
-      {Platform.OS !== "web" && signedIn && TAB_ROUTES.includes(pathname) && <TabBar />}
+      {PHONE_LAYOUT && signedIn && TAB_ROUTES.includes(pathname) && <TabBar />}
       {/* Not on the party squares or in the booths: it sat on their buttons (2026-12-21). */}
-      {signedIn && pathname !== "/party" && !pathname.startsWith("/party/b/") && <FeedbackButton aboveTabBar={Platform.OS !== "web" && TAB_ROUTES.includes(pathname)} />}
+      {signedIn && pathname !== "/party" && !pathname.startsWith("/party/b/") && <FeedbackButton aboveTabBar={PHONE_LAYOUT && TAB_ROUTES.includes(pathname)} />}
       {/* Cover whatever screen mounted first while a signed-out visitor is
           being sent to /sign-in. The Stack must stay mounted for that. */}
       {!signedIn && !onAuthScreen && (
