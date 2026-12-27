@@ -1,4 +1,5 @@
 import { useFocusEffect, useRouter } from "expo-router";
+import { ChallengeRow } from "@/components/ChallengeRow";
 import { Circle, Path, Svg } from "react-native-svg";
 import { SeedIcon } from "@/components/SeedIcon";
 import { SaverCard } from "@/components/StreakSavers";
@@ -740,17 +741,23 @@ function Home() {
                     )}
                     {/* A real sticker in the mail, if one is under way (2026-12-15). */}
                     {mailGoal && (
-                      <HomeSlot
-                        kind="mail_goal"
-                        icon="★"
-                        title={`Physical Sticker Challenge (${mailGoal.kind === "total" ? `${mailGoal.goal} check-ins` : `${mailGoal.goal}-day streak`})`}
-                        sub={
+                      // One slim row that opens to a progress bar (2026-12-26, option A).
+                      <ChallengeRow
+                        width={Math.min(420, winWidth - 48) - 48}
+                        label={`Physical sticker: ${mailGoal.kind === "total" ? `${mailGoal.goal} check-ins` : `${mailGoal.goal}-day streak`}`}
+                        value={mailGoal.kind === "total" ? mailGoal.value : streak}
+                        goal={mailGoal.goal}
+                        detail={
                           mailGoal.kind === "total"
-                            ? `${Math.min(mailGoal.value, mailGoal.goal)} of ${mailGoal.goal} · ${Math.max(0, mailGoal.goal - mailGoal.value)} to go`
-                            : `Current streak: ${streak} ${streak === 1 ? "day" : "days"} · ${Math.max(0, mailGoal.goal - streak)} to go`
+                            ? `${Math.max(0, mailGoal.goal - mailGoal.value)} check-ins to go`
+                            : `${Math.max(0, mailGoal.goal - streak)} more days in a row`
                         }
-                        tint="#C9962E"
-                        onPress={() => router.push(`/stickers?challenge=${mailGoal.id}`)}
+                        ink={scene.ink}
+                        subInk={scene.subInk}
+                        onOpen={() => {
+                          trackHomeSlotTapped("mail_goal");
+                          router.push(`/stickers?challenge=${mailGoal.id}`);
+                        }}
                       />
                     )}
                     {saverSlot}
