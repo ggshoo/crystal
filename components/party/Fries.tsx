@@ -13,7 +13,7 @@ import { SvgXml } from "react-native-svg";
 import { BoothShell } from "@/components/party/BoothShell";
 import { AllScores, BestRows, ResultCard, useBoard } from "@/components/party/Games";
 import { PlayFee, playLabel, usePoints } from "@/components/party/PlayFee";
-import { Body, Btn, Card, INK, RED, SUB } from "@/components/party/ui";
+import { Btn, Card, INK, RED, SUB } from "@/components/party/ui";
 import { startGame, submitScore } from "@/lib/party";
 
 const SECONDS = 60;
@@ -208,19 +208,32 @@ export function FritesStand() {
                 ))}
               </View>
             ) : (
-              <Btn label="Lift the basket" onPress={lift} disabled={!fry} />
+              <Btn label="Lift" onPress={lift} disabled={!fry} />
             )}
           </View>
         </Card>
       ) : (
         <>
           {over && <ResultCard title={`${over.good} good ${over.good === 1 ? "cone" : "cones"}`} sub={over.served > over.good ? `${over.served - over.good} not quite right.` : undefined} pointsEarned={over.pts} expected={Math.min(over.good, 15) * 2} />}
+          {/* How it works as three pictures, few words (2026-12-26, Gigi: the list was confusing). */}
           <Card>
-            <Body>
-              <Text style={{ fontWeight: "800" }}>1.</Text> First fry, low heat: lift when soft and pale.{"\n"}
-              <Text style={{ fontWeight: "800" }}>2.</Text> Second fry, high heat: lift when golden.{"\n"}
-              <Text style={{ fontWeight: "800" }}>3.</Text> Add the sauce they ask for.
-            </Body>
+            <View className="flex-row justify-between">
+              {[
+                { svg: basketSvg(0.55, false), top: "1", text: "Fry until pale" },
+                { svg: basketSvg(0.7, true), top: "2", text: "Fry again until golden" },
+                { svg: CONE("#FFF3C4"), top: "3", text: "Add their sauce" },
+              ].map((st) => (
+                <View key={st.top} className="items-center" style={{ flex: 1 }}>
+                  <SvgXml xml={st.svg} width={st.top === "3" ? 46 : 84} height={56} />
+                  <Text className="mt-1 text-center font-body font-bold" style={{ color: INK, fontSize: 14, lineHeight: 18 }}>
+                    {st.top}. {st.text}
+                  </Text>
+                </View>
+              ))}
+            </View>
+            <Text className="mt-3 text-center font-body" style={{ color: SUB, fontSize: 14 }}>
+              Tap Lift when the bar is in the green.
+            </Text>
           </Card>
           <BestRows rows={rows} unit={(n) => `${n} cones`} top="Top frite cook" />
           <View>
