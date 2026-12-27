@@ -7,7 +7,7 @@ import { type Activity, activityToday } from "@/lib/party";
 /**
  * Today at the market (2026-12-26, Gigi picked see-through bubbles and a
  * small pale tab). The first visit each day, the latest 5 float in on the
- * right and fade after 8 seconds. After that it's a tiny "Today" tab: tap it
+ * left (moved top left, bigger, 2026-12-26) and fade after 8 seconds. After that it's a tiny "Today" tab: tap it
  * to float them again. Something new pops in as one bubble for 5 seconds.
  * No scrolling back: only the latest 5, today only.
  */
@@ -74,23 +74,24 @@ export function ActivityBoard({ top }: { top: number }) {
 
   if (!items.length) return null;
   return (
-    <View pointerEvents="box-none" style={{ position: "absolute", right: 0, top, alignItems: "flex-end" }}>
+    // Top left, bigger and easier to read (2026-12-26, Gigi).
+    <View pointerEvents="box-none" style={{ position: "absolute", left: 0, top, alignItems: "flex-start" }}>
       <Pressable
         onPress={() => float(items, SHOW_MS)}
         accessibilityRole="button"
         accessibilityLabel="Today at the market"
         hitSlop={10}
-        style={{ width: 16, height: 44, borderTopLeftRadius: 8, borderBottomLeftRadius: 8, backgroundColor: "rgba(255,255,255,0.22)", alignItems: "center", justifyContent: "center" }}
+        style={{ width: 24, height: 64, borderTopRightRadius: 10, borderBottomRightRadius: 10, backgroundColor: "rgba(20,18,50,0.6)", alignItems: "center", justifyContent: "center" }}
       >
-        <Text style={{ color: "rgba(255,255,255,0.75)", fontSize: 9, transform: [{ rotate: "-90deg" }], width: 40, textAlign: "center" }}>Today</Text>
+        <Text style={{ color: "#fff", fontSize: 12, fontWeight: "700", transform: [{ rotate: "90deg" }], width: 56, textAlign: "center" }}>Today</Text>
       </Pressable>
       {shown.length > 0 && (
-        <Animated.View pointerEvents="none" style={{ opacity: fade, marginTop: -44, marginRight: 22, width: 170, gap: 5 }}>
+        <Animated.View pointerEvents="none" style={{ opacity: fade, marginTop: -64, marginLeft: 32, width: 250, gap: 6 }}>
           {shown.map((a, i) => (
-            <View key={`${a.at}-${i}`} style={{ backgroundColor: "rgba(20,18,50,0.45)", borderRadius: 12, paddingHorizontal: 9, paddingVertical: 5, opacity: shown.length > 1 ? [1, 1, 0.72, 0.48, 0.28][i] ?? 0.28 : 1 }}>
-              <Text className="font-body" style={{ color: "#fff", fontSize: 12, lineHeight: 16 }}>
-                <Text style={{ fontWeight: "700" }}>{a.mine ? "You" : a.first_name}</Text> {a.what}
-                <Text style={{ color: "rgba(255,255,255,0.6)", fontSize: 11 }}>  {ago(a.at)}</Text>
+            <View key={`${a.at}-${i}`} style={{ backgroundColor: "rgba(20,18,50,0.78)", borderRadius: 14, paddingHorizontal: 12, paddingVertical: 8, opacity: shown.length > 1 ? [1, 1, 0.85, 0.7, 0.55][i] ?? 0.55 : 1 }}>
+              <Text className="font-body" style={{ color: "#fff", fontSize: 15, lineHeight: 20 }}>
+                <Text style={{ fontWeight: "800" }}>{a.mine ? "You" : a.first_name}</Text> {a.what}
+                <Text style={{ color: "rgba(255,255,255,0.7)", fontSize: 13 }}>  {ago(a.at)}</Text>
               </Text>
             </View>
           ))}

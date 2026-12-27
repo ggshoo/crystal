@@ -203,7 +203,4 @@ Becky asked for less wording, no pills, bigger type and more of the screen used.
 - Trivia Tent (2026-12-26): buttons say "Easy: 5 points each correct answer" and "Hard: 10 points each correct answer", with one line "Easy gives 20 seconds a question, Hard 12." While playing: "Easy · 3 of 10 · 2 right". Scores read "7 of 10 right". When the shared 120-point daily game limit cuts the points, the result says so.
 - Game points on screen (2026-12-26, migration 056): under each Play button, "Today: 58 points left here · full points for 2 more plays" (or "half points now", or "No more points here today. Try another booth!"). Results explain lower points the same way. The (i) sheet states the rule.
 - Gift Tree (2026-12-26): the six ornaments are hand-drawn glass baubles (star, bell, heart, snowflake, candy stripes, moon) in the market style, not emoji. Same ids.
-
-## Gift Tree
-
-Pick an ornament from the day’s six designs, tap a spot on the tree, and choose Hang it. Each guest can place one per party day. Hover over or tap an ornament to see the person’s first name. Older ornaments appear near the bottom. The Gift Tree uses migration 057.
+- Activity board moved to the top left (2026-12-26): bigger 15 pt text on darker bubbles, and a clearer "Today" tab on the left edge.
