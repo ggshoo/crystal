@@ -181,8 +181,14 @@ function ForAFriend({
 }) {
   const me = useMe();
   const friends = useFriendsHere(me?.id) ?? [];
-  const { got, claim } = useEarn();
+  const { got, claim, clear } = useEarn();
   const { list, reload } = useBoothEvents(kind);
+  // The "you got a sticker" card belongs to this section. Starting a booth
+  // game clears it, so it never sits on top of a game result (2026-12-26).
+  useEffect(() => {
+    if (playing) clear();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [playing]);
   const [pick, setPick] = useState<string | null>(null);
   const [text, setText] = useState("");
   const [msg, setMsg] = useState<string | null>(null);
@@ -206,7 +212,6 @@ function ForAFriend({
   const forMe = list.filter((e) => e.target === me.id);
   return (
     <BoothShell booth={booth} line={line} playing={playing}>
-      {got && !playing && <EarnedSticker slot={slot} />}
       {top}
       {!playing && <Card>
         <Kicker color={RED}>{verb}</Kicker>
@@ -218,6 +223,7 @@ function ForAFriend({
           <Btn label={btn ?? verb} onPress={() => void go()} disabled={!pick} />
         </View>
         {!!msg && <Body center style={{ marginTop: 8, color: "#3F6B4C", fontWeight: "700" }}>{msg}</Body>}
+        {got && <View style={{ marginTop: 12 }}><EarnedSticker slot={slot} /></View>}
       </Card>}
       {forMe.length > 0 && !playing && (
         <Card>
