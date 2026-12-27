@@ -88,7 +88,7 @@ export const BOOTH_SHORT: Record<Booth, string> = {
 /** The two plazas, flipped between on the map. Center first, then the ring. */
 export const PLAZAS: { name: string; center: Booth; ring: Booth[] }[] = [
   { name: "Market Square", center: "gifts", ring: ["santa", "soup", "gluhwein", "fondue", "cheese", "cabin"] },
-  { name: "Village Green", center: "rink", ring: ["match", "wish", "center", "booth", "craft", "trivia", "ski"] },
+  { name: "Village Green", center: "rink", ring: ["match", "wish", "center", "booth", "craft", "trivia"] },
 ];
 
 /** Party card: one sticker per booth (9), then the prize. */
