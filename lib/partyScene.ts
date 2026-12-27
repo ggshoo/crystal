@@ -31,13 +31,6 @@ const TREE = `<g><rect x="-3.5" y="22" width="7" height="9" fill="#8A6446" strok
 const PARASOL = `<g stroke="#2A1E30" stroke-width="1.8" stroke-linejoin="round"><ellipse cx="0" cy="4" rx="15" ry="5" fill="#A8764E"/><path d="M0 4v17M-8 21h16" fill="none"/><path d="M0 2V-38" fill="none"/><path d="M-27 -22Q-22 -46 0 -48Q22 -46 27 -22Q20 -27 13.5 -22Q7 -27 0 -22Q-7 -27 -13.5 -22Q-20 -27 -27 -22z" fill="COLOR"/><path d="M-13.5 -22Q-10 -44 0 -48Q10 -44 13.5 -22Q7 -27 0 -22Q-7 -27 -13.5 -22z" fill="#FFF3DD"/><rect x="-9" y="-6" width="5" height="8" rx="1" fill="#FFD86B"/><rect x="4" y="-6" width="5" height="8" rx="1" fill="#FFD86B"/></g>`;
 
 /** The band: three elves dressed as Elvis (the jumpsuit, the gold suit, the leather suit). viewBox 64 x 88. */
-/** A little stack of presents, base at y=0 (2026-12-26). */
-const PRESENTS = `<g stroke="#2A1E30" stroke-width="1.6" stroke-linejoin="round"><rect x="-17" y="-16" width="20" height="16" rx="2" fill="#C8372F"/><path d="M-7 -16V0" stroke="#FFD86B" stroke-width="3"/><rect x="1" y="-11" width="16" height="11" rx="2" fill="#4E7E5C"/><path d="M9 -11V0" stroke="#FFF3DD" stroke-width="2.5"/><rect x="-11" y="-27" width="14" height="11" rx="2" fill="#8FC1E3"/><path d="M-4 -27V-16" stroke="#C8372F" stroke-width="2.5"/></g>`;
-/** A red sled, runners at y=0. */
-const SLED = `<g stroke="#2A1E30" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><path d="M-20 -8H16Q20 -8 20 -12" fill="none"/><rect x="-18" y="-15" width="32" height="7" rx="2" fill="#C8372F"/><path d="M-22 0H18Q24 0 24 -6" fill="none" stroke-width="2.2"/><path d="M-12 -8V0M8 -8V0" /></g>`;
-/** A wooden bench with snow on it. */
-const BENCH = `<g stroke="#2A1E30" stroke-width="1.6" stroke-linejoin="round"><rect x="-20" y="-14" width="40" height="5" rx="2" fill="#A8764E"/><rect x="-20" y="-22" width="40" height="5" rx="2" fill="#A8764E"/><path d="M-16 -9V0M16 -9V0" /><path d="M-21 -23q10 -5 21 -2q11 -3 21 2" fill="#fff"/></g>`;
-
 export const ELVIS_ELVES: string[] = [
   `<svg viewBox="0 0 64 88"><g stroke="#2A1E30" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"> <path d="M24 66L17 80H29L32 70L35 80H47L40 66z" fill="#fff"/><path d="M17 80q-7 0 -8 -4q-1 8 5 9h15v-5zM47 80q7 0 8 -4q1 8 -5 9H35v-5z" fill="#C8372F"/> <path d="M22 48Q32 44 42 48L41 68H23z" fill="#fff"/><path d="M28.5 47L32 57L35.5 47z" fill="#F9D7BC" stroke-width="1.5"/> <path d="M22 49L13 58L17 63L24 57M42 49L51 58L47 63L40 57" fill="#fff"/><path d="M13 58l-3 6l7 1z" fill="#C8372F" stroke-width="1.4"/><path d="M51 58l3 6l-7 1z" fill="#C8372F" stroke-width="1.4"/> <rect x="22" y="63" width="20" height="5.5" rx="1" fill="#C8372F"/><circle cx="32" cy="65.7" r="4" fill="#FFD86B" stroke-width="1.5"/> <path d="M21 51L19 41L30 47zM43 51L45 41L34 47z" fill="#C8372F"/> <path d="M19 29L6 21L18 37zM45 29L58 21L46 37z" fill="#F6C9A8"/> <path d="M18 28Q18 46 32 46Q46 46 46 28Q46 20 32 20Q18 20 18 28z" fill="#F9D7BC"/> <path d="M17 30Q12 12 26 11Q29 3 41 7Q53 11 47 30L45 37L42 36L42.5 25Q35 27 29 21Q26 25 21.5 25L22 36L19 37z" fill="#3A2C52"/><path d="M27 14Q34 8 42 13" fill="none" stroke="#6B5F96" stroke-width="2.4"/> <path d="M22 28h9v3.5q0 4 -4.5 4t-4.5 -4zM33 28h9v3.5q0 4 -4.5 4t-4.5 -4zM31 29.5h2" fill="#6A4A2A" stroke="#D69B2D" stroke-width="1.8"/> <path d="M27.5 40Q32 43 37.5 38.5" fill="none" stroke-width="1.7"/></g> <g stroke="#2A1E30" stroke-width="1.7" stroke-linejoin="round"><path d="M38 9Q42 -1 55 3Q49 6 52 14Q45 8 38 9z" fill="#C8372F"/><circle cx="55.5" cy="4" r="3" fill="#FFD86B"/></g><g transform="rotate(-28 32 62)" stroke="#2A1E30" stroke-width="1.7"><rect x="36" y="58.5" width="25" height="4.5" fill="#6A4A2A"/><rect x="58" y="56.5" width="6" height="8" rx="1.5" fill="#6A4A2A"/><path d="M15 61Q13 52 21 53Q26 55 29 54Q37 52 37 60.5Q37 70 29 68Q26 66 21 69Q13 70 15 61z" fill="#D9853B"/><circle cx="29" cy="61" r="3.2" fill="#2A1E30"/></g></svg>`,
   `<svg viewBox="0 0 64 88"><g stroke="#2A1E30" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"> <path d="M24 66L17 80H29L32 70L35 80H47L40 66z" fill="#F2C14E"/><path d="M17 80q-7 0 -8 -4q-1 8 5 9h15v-5zM47 80q7 0 8 -4q1 8 -5 9H35v-5z" fill="#4E7E5C"/> <path d="M22 48Q32 44 42 48L41 68H23z" fill="#F2C14E"/><path d="M28.5 47L32 57L35.5 47z" fill="#F9D7BC" stroke-width="1.5"/> <path d="M22 49L13 58L17 63L24 57M41 49L53 41L57 46L43 57" fill="#F2C14E"/><path d="M13 58l-3 6l7 1z" fill="#4E7E5C" stroke-width="1.4"/><path d="M53 41l5 -3l1.5 6.5z" fill="#4E7E5C" stroke-width="1.4"/> <circle cx="59.5" cy="38" r="2.8" fill="#F9D7BC" stroke-width="1.5"/><path d="M60 36L61.5 30" stroke="#2A1E30" stroke-width="4"/><path d="M60 36L61.5 30" stroke="#F9D7BC" stroke-width="1.8"/><rect x="22" y="63" width="20" height="5.5" rx="1" fill="#4E7E5C"/><circle cx="32" cy="65.7" r="4" fill="#FFD86B" stroke-width="1.5"/> <path d="M21 51L19 41L30 47zM43 51L45 41L34 47z" fill="#4E7E5C"/> <path d="M19 29L6 21L18 37zM45 29L58 21L46 37z" fill="#F6C9A8"/> <path d="M18 28Q18 46 32 46Q46 46 46 28Q46 20 32 20Q18 20 18 28z" fill="#F9D7BC"/> <path d="M19.5 39L17 29Q14 20 19 14Q11 5 24 3Q39 0 45 9Q50 18 47 29L44.5 39L41.5 36L42 25Q38 19 31 20Q24 20.5 22 26L22.5 36z" fill="#2F2342"/><path d="M20 9Q30 4 40 10M23 15Q32 10 42 17" fill="none" stroke="#75679F" stroke-width="2"/><path d="M29 20q6 1 4 5.5q-1 2 -3 .8" fill="none" stroke="#2F2342" stroke-width="2.6"/><path d="M22.5 27Q26 24.4 30 26.6M34.5 25.6Q38 23.2 41.5 26" fill="none" stroke-width="2.2"/><path d="M23.5 31Q26.5 28.5 29.5 31M34.5 31Q37.5 28.5 40.5 31" fill="none" stroke-width="1.7"/><circle cx="26.8" cy="32" r="1.9" fill="#2A1E30" stroke="none"/><circle cx="37.5" cy="32" r="1.9" fill="#2A1E30" stroke="none"/><path d="M27 40.5Q33 42.5 38 37.5" fill="none" stroke-width="1.7"/></g> <g stroke="#2A1E30" stroke-width="1.7" stroke-linejoin="round"><path d="M38 9Q42 -1 55 3Q49 6 52 14Q45 8 38 9z" fill="#4E7E5C"/><circle cx="55.5" cy="4" r="3" fill="#FFD86B"/></g><g stroke="#2A1E30" stroke-width="1.6"><path d="M14 60L22 46" stroke-width="5.5" stroke-linecap="round"/><path d="M14 60L22 46" stroke="#8B8798" stroke-width="2.8" stroke-linecap="round"/><circle cx="23" cy="44" r="4.3" fill="#D7D3E0"/></g></svg>`,
@@ -153,42 +146,7 @@ ${at(FORT, cx - 195, y0 + 14)}
 ${ellipse(s, 464, 124, 204, 'fill="none" stroke="#fff" stroke-width="36"')}${ellipse(s, 464, 124, 204, 'fill="none" stroke="#E2D4BD" stroke-width="28"')}
 ${at(TREE, W - 28, G + 30, 0.95)}${at(TREE, W - 72, G + 48, 0.62)}
 <path d="M0 ${f + 6}H${W}M0 ${f + 16}H${W}" stroke="#C9D5DF" stroke-width="4"/>${pickets}${garland}${ribbons}
-${sides(s, f)}${at(TREE, 38, H - 54, 1.1)}${at(TREE, W - 38, H - 54, 1.1)}${at(SNOWMAN, W - 96, H - 54)}`;
-}
-
-/**
- * Snow on both sides of the green, past the booths (2026-12-26, Gigi: the web
- * looked empty). Trees, snowmen, presents, sleds, benches and lamps, laid out
- * in a loose grid with a little jitter. On a phone there's no room, so none.
- */
-function sides(s: Scene, fence: number): string {
-  const { W, G, cx, sx } = s;
-  const clear = 119 * sx + 100; // half the width the booths take up
-  const props: [string, number][] = [[TREE, 0.75], [SNOWMAN, 0.8], [PRESENTS, 1.1], [TREE, 0.55], [SLED, 1.1], [LAMP, 0.8], [BENCH, 1.1], [TREE, 0.9]];
-  let out = "";
-  for (const side of [-1, 1]) {
-    const inner = cx + side * clear;
-    const outer = side < 0 ? 18 : W - 18;
-    const width = Math.abs(outer - inner);
-    if (width < 70) continue;
-    const cols = Math.max(1, Math.floor(width / 72));
-    for (let r = 0, y = G + 88; y < fence - 50; r++, y += 82) {
-      for (let c = 0; c < cols; c++) {
-        const k = r * 7 + c * 3 + (side > 0 ? 5 : 0);
-        if (k % 6 === 5) continue; // leave some snow bare
-        const x = inner + side * ((c + 0.5) * (width / cols)) + ((k * 13) % 21) - 10;
-        const [art, scale] = props[k % props.length];
-        out += at(art, x, y + ((k * 17) % 26), scale);
-      }
-    }
-  }
-  // Inside the ring, around the pond, when there's room (web).
-  if (sx > 1.6) {
-    const d = (y: number) => s.G + (y - 190) * s.sy;
-    out += at(BENCH, cx - 68 * sx, d(350), 1.2) + at(PRESENTS, cx + 68 * sx, d(355), 1.2);
-    out += at(SNOWMAN, cx - 70 * sx, d(575), 0.9) + at(SLED, cx + 70 * sx, d(585), 1.2);
-  }
-  return out;
+${at(TREE, 38, H - 54, 1.1)}${at(TREE, W - 38, H - 54, 1.1)}${at(SNOWMAN, W - 96, H - 54)}`;
 }
 
 /** The whole picture behind the booths. */
