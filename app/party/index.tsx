@@ -320,7 +320,12 @@ export default function PartyHome() {
       </View>
 
       {/* Today at the market (2026-12-26, migration 053). */}
-      {st.phase === "open" && <ActivityBoard top={insets.top + (newcomer ? 140 : 60)} />}
+      {/* Below any banner at the top, so a banner never hides it on a phone (2026-12-28). */}
+      {st.phase === "open" && (
+        <ActivityBoard
+          top={insets.top + (newcomer ? 140 : 60) + ((raised !== null && !matchSeen) || (st.day === 2 && !top3Seen) ? 112 : 0)}
+        />
+      )}
       {st.phase === "open" && raised !== null && !newcomer && !matchSeen && !toast && (
         <View pointerEvents="box-none" style={{ position: "absolute", left: 14, right: 14, top: insets.top + 54, alignItems: "center" }}>
           <Pressable

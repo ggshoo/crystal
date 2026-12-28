@@ -261,3 +261,4 @@ Becky asked for less wording, no pills, bigger type and more of the screen used.
 - Trail signs (2026-12-27): green triangle, blue square, black diamond, on the run buttons and badges (white on the run color) and on a post at the top of the mountain in the lift movie.
 - Recap movie (2026-12-28, migration 067): a Snow Day Slopes scene after the games: "Then a snowstorm brought a perfect ski day!", how many runs everyone skied and finished, the Top skier award, your beer sticker if you earned it, and your best run.
 - Admin page: "Replay the snow day movie" forgets that this device saw the movie and walks you into the market (it plays on the day the Slopes open, or with that pretend day).
+- Activity board (2026-12-28): it sits below any banner at the top of the market (the Mayor's matching-gift news, the day 2 Top 3 news), because on a phone those banners span the full width and covered it.
