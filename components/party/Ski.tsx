@@ -22,7 +22,7 @@ import { PlayFee, usePoints } from "@/components/party/PlayFee";
 import { Btn, INK, SUB } from "@/components/party/ui";
 import { WearingGrape } from "@/components/WearingGrape";
 import { PARTY_ECONOMY } from "@/lib/partyEconomy";
-import { addEvent, partyStickerId, startGame, submitScore } from "@/lib/party";
+import { addEvent, claimLiftPass, hasLiftPass, partyStickerId, startGame, submitScore } from "@/lib/party";
 import { ArtSticker } from "@/components/ArtSticker";
 import { useAuthStore } from "@/store/useAuthStore";
 import { type Grape, myGrape } from "@/lib/grape";
@@ -239,6 +239,11 @@ export function SkiSlopes() {
 
   const rows = useBoard("ski", "", key);
   const user = useAuthStore((st) => st.user);
+  // The Ski Lift Pass: free rides (065). Anyone who missed the snow day movie gets one here.
+  const [pass, setPass] = useState(false);
+  useEffect(() => {
+    void hasLiftPass().then(async (has) => setPass(has || (await claimLiftPass())));
+  }, []);
   // Your own grape rides the lift and skis down (2026-12-27).
   const [look, setLook] = useState<Grape | null>(null);
   useEffect(() => {
@@ -459,14 +464,21 @@ export function SkiSlopes() {
           <View style={{ gap: 10 }}>
             {ORDER.map((r) => (
               <View key={r}>
-                <Btn label={`${RUNS[r].name} run: ${PARTY_ECONOMY.gameEntry} points`} color={RUNS[r].color} onPress={() => void start(r)} />
+                <Btn label={pass ? `${RUNS[r].name} run: free with your lift pass` : `${RUNS[r].name} run: ${PARTY_ECONOMY.gameEntry} points`} color={RUNS[r].color} onPress={() => void start(r)} />
                 <Text className="mt-1 text-center font-body" style={{ color: SUB, fontSize: 13 }}>
                   {RUNS[r].what} Finish for {RUNS[r].finish / 2} points.
                 </Text>
               </View>
             ))}
             {!!err && <Text className="text-center font-body" style={{ color: "#B5443A" }}>{err}</Text>}
-            <PlayFee points={points} game="ski" />
+            {pass ? (
+              <View className="flex-row items-center justify-center" style={{ gap: 8 }}>
+                <ArtSticker id={partyStickerId("lift-pass")} size={40} />
+                <Text className="font-body font-bold" style={{ color: INK, fontSize: 15 }}>Your lift pass gives you free rides.</Text>
+              </View>
+            ) : (
+              <PlayFee points={points} game="ski" />
+            )}
             <AllScores rows={rows} unit={(n) => `${n}`} />
           </View>
         </>

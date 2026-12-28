@@ -16,6 +16,7 @@ import {
   type Booth,
   boothDay,
   boothOpen,
+  claimLiftPass,
   communityDonations,
   CARD_SLOTS,
   fmtDay,
@@ -87,6 +88,8 @@ export default function PartyHome() {
   }, []);
   const closeSnow = () => {
     setSnowSeen(true);
+    // Skipping the movie still gets you the lift pass (065).
+    void claimLiftPass();
     void AsyncStorage.setItem("crystal.party.snowDay", "seen").catch(() => {});
   };
   const [gs, setGs] = useState<Guest[]>([]);
