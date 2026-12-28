@@ -16,6 +16,7 @@ import {
   type Booth,
   boothDay,
   boothOpen,
+  communityDonations,
   CARD_SLOTS,
   fmtDay,
   FRIENDS_NEEDED,
@@ -39,6 +40,7 @@ import { onSound, setQuiet, startPartySound, toggleSound } from "@/lib/partySoun
 import { shareInvite } from "@/lib/share";
 import { useAuthStore } from "@/store/useAuthStore";
 import { ActivityBoard } from "@/components/party/ActivityBoard";
+import { MATCH_GOAL_CENTS, matchLine } from "@/components/party/MatchGoal";
 
 const dayName = (n: number) => (n === 2 ? "Sunday" : n === 3 ? "Monday" : `day ${n}`);
 
@@ -61,6 +63,21 @@ export default function PartyHome() {
   const closeTop3 = () => {
     setTop3Seen(true);
     void AsyncStorage.setItem("crystal.party.top3Notice", new Date().toDateString()).catch(() => {});
+  };
+  // Mayor Vienka's matching-gift news (2026-12-27, Gigi): once a day until the
+  // goal is reached, then one "we did it" note.
+  const [raised, setRaised] = useState<number | null>(null);
+  const [matchSeen, setMatchSeen] = useState(true);
+  const matchKey = (cents: number) => (cents >= MATCH_GOAL_CENTS ? "done" : new Date().toDateString());
+  useEffect(() => {
+    void communityDonations().then((c) => {
+      setRaised(c);
+      void AsyncStorage.getItem("crystal.party.matchNotice").then((d) => setMatchSeen(d === matchKey(c))).catch(() => setMatchSeen(false));
+    });
+  }, []);
+  const closeMatch = () => {
+    setMatchSeen(true);
+    if (raised !== null) void AsyncStorage.setItem("crystal.party.matchNotice", matchKey(raised)).catch(() => {});
   };
   const [gs, setGs] = useState<Guest[]>([]);
   const [checkedIn, setCheckedIn] = useState<boolean | null>(null);
@@ -291,7 +308,36 @@ export default function PartyHome() {
 
       {/* Today at the market (2026-12-26, migration 053). */}
       {st.phase === "open" && <ActivityBoard top={insets.top + (newcomer ? 140 : 60)} />}
-      {st.phase === "open" && st.day === 2 && !newcomer && !top3Seen && !toast && (
+      {st.phase === "open" && raised !== null && !newcomer && !matchSeen && !toast && (
+        <View pointerEvents="box-none" style={{ position: "absolute", left: 14, right: 14, top: insets.top + 54, alignItems: "center" }}>
+          <Pressable
+            onPress={() => {
+              closeMatch();
+              router.push("/party/b/soup");
+            }}
+            accessibilityRole="button"
+            accessibilityLabel={`${matchLine(raised).title} ${matchLine(raised).sub} Go to Varick.`}
+            style={{ width: "100%", maxWidth: 440, backgroundColor: raised >= MATCH_GOAL_CENTS ? "#CFE8C6" : "#FFD86B", borderRadius: 20, borderWidth: 2, borderColor: INK, paddingHorizontal: 12, paddingVertical: 10, flexDirection: "row", alignItems: "center", gap: 10 }}
+          >
+            <Host booth="mayor" size={54} />
+            <View style={{ flex: 1 }}>
+              <Text className="font-body font-bold" style={{ color: INK, fontSize: 12, letterSpacing: 0.5 }}>
+                MAYOR VIENKA SAYS
+              </Text>
+              <Text className="font-body font-extrabold" style={{ color: INK, fontSize: 16, lineHeight: 20 }}>
+                {matchLine(raised).title}
+              </Text>
+              <Text className="font-body font-semibold" style={{ color: INK, fontSize: 13, lineHeight: 18 }}>
+                {matchLine(raised).sub}
+              </Text>
+            </View>
+            <Pressable onPress={closeMatch} accessibilityRole="button" accessibilityLabel="Close" hitSlop={10}>
+              <Text style={{ color: INK, fontSize: 20, fontWeight: "800" }}>✕</Text>
+            </Pressable>
+          </Pressable>
+        </View>
+      )}
+      {st.phase === "open" && st.day === 2 && !newcomer && matchSeen && !top3Seen && !toast && (
         <View pointerEvents="box-none" style={{ position: "absolute", left: 14, right: 14, top: insets.top + 54, alignItems: "center" }}>
           <Pressable
             onPress={() => {
