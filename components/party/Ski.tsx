@@ -1,227 +1,471 @@
 /**
- * Snow Day Slopes (2026-12-26, Gigi): last night's big storm means ski time.
- * Ski down the mountain for 45 seconds. Steer between 5 tracks to pick up
- * snowflakes (1), hot cocoa (3) and presents (5), and miss the trees and
- * rocks: a crash costs 3 points and slows you down for a moment.
- * Opens on Monday (booth_days.ski = 3). Points come from party_game_points
- * ('ski', migration 058).
+ * Snow Day Slopes (2026-12-27, Gigi's design). Pick a run: green (easy),
+ * blue (medium) or black (hard). A short ski-lift movie takes you up: green
+ * is short with light snow, blue longer and snowier, black the longest and
+ * snowiest. Then ski down a winding path, one screen at a time: green has
+ * 1 screen, blue 2, black 3. Your grape moves slowly wherever you steer
+ * (like Neopets' Dubloon Disaster) and can't leave the path. Dodge the other
+ * skiers, who come down at different speeds, and the trees. One crash ends
+ * the run. Points come from party_game_points ('ski', migration 058):
+ * the score is 40 / 70 / 100 for finishing green / blue / black, less for a
+ * crash, and pays half that in points, under the usual daily rule.
  */
-import { memo, useCallback, useEffect, useRef, useState } from "react";
-import { Platform, Text, useWindowDimensions, View } from "react-native";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Platform, Pressable, Text, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import Svg, { Circle, G, Line, Path, Polygon, Rect } from "react-native-svg";
 import { SvgXml } from "react-native-svg";
 
 import { BoothShell } from "@/components/party/BoothShell";
 import { AllScores, BestRows, ResultCard, useBoard } from "@/components/party/Games";
-import { PlayFee, playLabel, usePoints } from "@/components/party/PlayFee";
-import { Btn, INK, NAVY } from "@/components/party/ui";
+import { PlayFee, usePoints } from "@/components/party/PlayFee";
+import { Btn, INK, SUB } from "@/components/party/ui";
 import { WearingGrape } from "@/components/WearingGrape";
-import { startGame, submitScore } from "@/lib/party";
+import { PARTY_ECONOMY } from "@/lib/partyEconomy";
+import { addEvent, partyStickerId, startGame, submitScore } from "@/lib/party";
+import { ArtSticker } from "@/components/ArtSticker";
+import { useAuthStore } from "@/store/useAuthStore";
+import { type Grape, myGrape } from "@/lib/grape";
 
-const SECONDS = 45;
-const TRACKS = 5;
-const ART = 46;
-const H = 420;
-
-const g = (body: string) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-24 -24 48 48"><g stroke="#2A1E30" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round">${body}</g></svg>`;
-type Kind = "flake" | "cocoa" | "gift" | "tree" | "rock";
-const ITEMS: Record<Kind, { svg: string; pts: number }> = {
-  flake: { pts: 1, svg: g(`<circle r="15" fill="#E6F2FA" stroke="none"/><g stroke="#5B9BD5" stroke-width="2.6"><path d="M0 -13V13M-11 -6.5L11 6.5M-11 6.5L11 -6.5"/><path d="M-3 -10l3 3 3-3M-3 10l3-3 3 3" fill="none"/></g>`) },
-  cocoa: { pts: 3, svg: g(`<rect x="-11" y="-6" width="18" height="18" rx="3" fill="#fff"/><path d="M7 -2q7 0 7 6t-7 6" fill="none"/><path d="M-10 -3h16" stroke="#6B4E3A" stroke-width="3"/><path d="M-5 -10q2 -3 0 -6M2 -10q2 -3 0 -6" fill="none" stroke="#B8B0C4" stroke-width="2"/>`) },
-  gift: { pts: 5, svg: g(`<rect x="-13" y="-6" width="26" height="18" fill="#D7263D"/><rect x="-15" y="-11" width="30" height="6" fill="#D7263D"/><path d="M0 -11V12" stroke="#F7D038" stroke-width="3.5"/><path d="M0 -11q-8 -9 -10 -3q2 3 10 3q8 -9 10 -3q-2 3 -10 3" fill="none" stroke="#F7D038" stroke-width="2.4"/>`) },
-  tree: { pts: 0, svg: g(`<rect x="-3" y="12" width="6" height="8" fill="#6B4E3A"/><path d="M0 -20l12 16h-6l10 16h-32l10 -16h-6z" fill="#2F5A44"/><path d="M-4 -12l4 -6 4 6M-8 2q8 4 16 0" fill="none" stroke="#fff" stroke-width="2.4"/>`) },
-  rock: { pts: 0, svg: g(`<path d="M-17 12q-3 -14 8 -20q8 -6 15 0q12 4 10 20z" fill="#8E8A96"/><path d="M-9 -6q6 -4 12 0" fill="none" stroke="#fff" stroke-width="2.6"/>`) },
+type Run = "green" | "blue" | "black";
+const RUNS: Record<Run, {
+  name: string; color: string; what: string;
+  screens: number; skiers: number; trees: number; pathW: number;
+  speed: [number, number]; liftSec: number; snow: number; sky: [string, string]; finish: number;
+}> = {
+  green: { name: "Green", color: "#3F8F55", what: "Easy: 1 screen, a few slow skiers.", screens: 1, skiers: 5, trees: 5, pathW: 0.6, speed: [0.5, 1.5], liftSec: 4, snow: 18, sky: ["#BFE0F5", "#EAF5FB"], finish: 40 },
+  blue: { name: "Blue", color: "#2F66B8", what: "Medium: 2 screens, more skiers, more snow.", screens: 2, skiers: 8, trees: 8, pathW: 0.5, speed: [0.6, 2.0], liftSec: 6, snow: 45, sky: ["#A9C4DB", "#DCE7F0"], finish: 70 },
+  black: { name: "Black", color: "#2A1E30", what: "Hard: 3 screens, fast skiers, a snowstorm.", screens: 3, skiers: 11, trees: 11, pathW: 0.42, speed: [0.7, 2.6], liftSec: 8, snow: 90, sky: ["#8C9DB0", "#C9D3DD"], finish: 100 },
 };
-type Thing = { id: number; track: number; y: number; kind: Kind };
+const ORDER: Run[] = ["green", "blue", "black"];
 
-const Art = memo(function Art({ kind }: { kind: Kind }) {
-  return <SvgXml xml={ITEMS[kind].svg} width={ART} height={ART} />;
+const MOVE = 1.7; // how fast you steer (px a frame at 30 fps): slow, like Dubloon Disaster
+const GLIDE = 0.45; // how fast you drift downhill with no steering
+const ME_R = 11;
+const SKIER_R = 10;
+const TREE_R = 11;
+const JACKETS = ["#D7263D", "#F2A541", "#5B9BD5", "#7BC47F", "#C3A8E8", "#F08AA0", "#45B5AA"];
+
+type Skier = { id: number; y: number; u0: number; amp: number; w: number; p: number; v: number; color: string };
+type Course = { A: number; k: number; ph: number; hw: number; trees: { x: number; y: number }[] };
+
+const rnd = (a: number, b: number) => a + Math.random() * (b - a);
+
+function makeCourse(W: number, H: number, run: Run, screen: number): Course {
+  const R = RUNS[run];
+  const hw = (W * R.pathW) / 2 * (1 - screen * 0.06);
+  const A = Math.min(W * 0.22, W / 2 - hw - 8);
+  const k = rnd(0.8, 1.4) + screen * 0.2;
+  const ph = rnd(0, Math.PI * 2);
+  const c: Course = { A, k, ph, hw, trees: [] };
+  const n = R.trees + screen * 2;
+  for (let i = 0; i < n; i++) {
+    const y = rnd(90, H - 60);
+    const side = Math.random() < 0.5 ? -1 : 1;
+    c.trees.push({ x: cxAt(c, W, H, y) + side * rnd(0.15, 0.7) * hw, y });
+  }
+  return c;
+}
+function cxAt(c: Course, W: number, H: number, y: number) {
+  return W / 2 + c.A * Math.sin((y / H) * Math.PI * 2 * c.k + c.ph);
+}
+function makeSkiers(run: Run, screen: number, H: number): Skier[] {
+  const R = RUNS[run];
+  const n = R.skiers + screen * 2;
+  const [lo, hi] = R.speed;
+  return Array.from({ length: n }, (_, i) => ({
+    id: i,
+    // None start near the top, where you start.
+    y: rnd(-H * 0.6, H) + (i % 2 ? 0 : H * 0.15),
+    u0: rnd(-0.7, 0.7),
+    amp: rnd(0.1, 0.45),
+    w: rnd(0.02, 0.06),
+    p: rnd(0, Math.PI * 2),
+    v: rnd(lo, hi) * MOVE * (1 + screen * 0.12),
+    color: JACKETS[i % JACKETS.length],
+  })).map((s) => (s.y > -10 && s.y < 110 ? { ...s, y: s.y + 160 } : s));
+}
+
+/** Another skier, seen from above-ish: jacket, hat, skis. */
+const OtherSkier = memo(function OtherSkier({ color }: { color: string }) {
+  return (
+    <Svg width={28} height={30} viewBox="-14 -16 28 30">
+      <G stroke="#2A1E30" strokeWidth={1.4} strokeLinecap="round" strokeLinejoin="round">
+        <Line x1={-6} y1={2} x2={-7} y2={13} stroke="#3A3436" strokeWidth={2.4} />
+        <Line x1={6} y1={2} x2={7} y2={13} stroke="#3A3436" strokeWidth={2.4} />
+        <Rect x={-7} y={-6} width={14} height={11} rx={4} fill={color} />
+        <Circle cx={0} cy={-10} r={5} fill="#F2D3B5" />
+        <Path d="M-5 -11 Q0 -18 5 -11 Z" fill={color} />
+        <Line x1={-10} y1={-2} x2={-12} y2={10} strokeWidth={1.1} />
+        <Line x1={10} y1={-2} x2={12} y2={10} strokeWidth={1.1} />
+      </G>
+    </Svg>
+  );
 });
+
+const TREE = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-14 -20 28 34"><g stroke="#2A1E30" stroke-width="1.5" stroke-linejoin="round"><rect x="-2.5" y="8" width="5" height="6" fill="#6B4E3A"/><path d="M0 -19l9 12h-4l8 12h-26l8 -12h-4z" fill="#2F5A44"/><path d="M-4 -11l4 -5 4 5M-7 1q7 3 14 0" fill="none" stroke="#fff" stroke-width="1.8"/></g></svg>`;
+const Tree = memo(function Tree() {
+  return <SvgXml xml={TREE} width={28} height={34} />;
+});
+
+/** The snowy hill with the path, drawn once a screen. */
+const Hill = memo(function Hill({ course, W, H, color, last }: { course: Course; W: number; H: number; color: string; last: boolean }) {
+  const d = useMemo(() => {
+    const L: string[] = [];
+    const R: string[] = [];
+    for (let y = -10; y <= H + 10; y += 8) {
+      const cx = cxAt(course, W, H, y);
+      L.push(`${(cx - course.hw).toFixed(1)} ${y}`);
+      R.push(`${(cx + course.hw).toFixed(1)} ${y}`);
+    }
+    return `M${L.join(" L")} L${R.reverse().join(" L")} Z`;
+  }, [course, W, H]);
+  const edgeTrees = useMemo(() => {
+    const out: { x: number; y: number }[] = [];
+    for (let y = 20; y < H; y += 46) {
+      const cx = cxAt(course, W, H, y);
+      if (cx - course.hw > 26) out.push({ x: rnd(10, cx - course.hw - 14), y });
+      if (cx + course.hw < W - 26) out.push({ x: rnd(cx + course.hw + 14, W - 10), y: y + 20 });
+    }
+    return out;
+  }, [course, W, H]);
+  const fy = H - 22;
+  const fx = cxAt(course, W, H, fy);
+  return (
+    <Svg width={W} height={H} style={{ position: "absolute", left: 0, top: 0 }}>
+      <Rect x={0} y={0} width={W} height={H} fill="#DCE8EF" />
+      <Path d={d} fill="#FFFFFF" stroke="#9FB9C9" strokeWidth={2} />
+      <Path d={d} fill="none" stroke={color} strokeWidth={4} strokeOpacity={0.35} strokeDasharray="10 8" />
+      {edgeTrees.map((t, i) => (
+        <G key={i} transform={`translate(${t.x} ${t.y})`}>
+          <Rect x={-2} y={6} width={4} height={5} fill="#6B4E3A" />
+          <Polygon points="0,-14 9,7 -9,7" fill="#3F7A55" stroke="#2A1E30" strokeWidth={1.2} />
+        </G>
+      ))}
+      {/* The line at the bottom: the next screen, or the end of the slope. */}
+      <Line x1={fx - course.hw} y1={fy} x2={fx + course.hw} y2={fy} stroke={last ? "#D7263D" : color} strokeWidth={4} strokeDasharray="8 6" />
+    </Svg>
+  );
+});
+
+/** The ride up on the ski lift. Longer and snowier for harder runs. */
+function LiftMovie({ run, W, H, me, onDone }: { run: Run; W: number; H: number; me: { color?: string | null; sticker?: string | null } | null; onDone: () => void }) {
+  const R = RUNS[run];
+  const [t, setT] = useState(0);
+  const flakes = useMemo(() => Array.from({ length: R.snow }, () => ({ x: rnd(0, W), y: rnd(0, H), s: rnd(1.4, 3.4), v: rnd(0.6, 1.6), d: rnd(0, 6) })), [R.snow, W, H]);
+  useEffect(() => {
+    const start = Date.now();
+    const id = setInterval(() => {
+      const e = (Date.now() - start) / 1000;
+      setT(e);
+      if (e >= R.liftSec) {
+        clearInterval(id);
+        onDone();
+      }
+    }, 33);
+    return () => clearInterval(id);
+  }, [R.liftSec, onDone]);
+  const p = Math.min(1, t / R.liftSec);
+  const x0 = W * 0.08, y0 = H * 0.86, x1 = W * 0.86, y1 = H * 0.2;
+  const ease = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
+  const cx = x0 + (x1 - x0) * ease;
+  const cy = y0 + (y1 - y0) * ease;
+  const towers = [0.25, 0.5, 0.75].map((q) => ({ x: x0 + (x1 - x0) * q, y: y0 + (y1 - y0) * q }));
+  return (
+    <Pressable onPress={onDone} accessibilityRole="button" accessibilityLabel="Skip the ski lift ride" style={{ width: W, height: H, alignSelf: "center", borderRadius: 22, overflow: "hidden" }}>
+      <Svg width={W} height={H} style={{ position: "absolute" }}>
+        <Rect x={0} y={0} width={W} height={H} fill={R.sky[0]} />
+        <Rect x={0} y={H * 0.45} width={W} height={H * 0.55} fill={R.sky[1]} opacity={0.6} />
+        {/* Far peaks, then the slope we ride up. */}
+        <Polygon points={`0,${H * 0.5} ${W * 0.2},${H * 0.22} ${W * 0.4},${H * 0.42} ${W * 0.62},${H * 0.12} ${W},${H * 0.38} ${W},${H} 0,${H}`} fill="#B9C7D8" stroke="#2A1E30" strokeWidth={1.4} />
+        <Polygon points={`0,${H} 0,${H * 0.92} ${W * 0.95},${H * 0.15} ${W},${H * 0.16} ${W},${H}`} fill="#FFFFFF" stroke="#2A1E30" strokeWidth={1.6} />
+        {[0.2, 0.45, 0.7].map((q, i) => (
+          <G key={i} transform={`translate(${W * q - 26} ${H * (0.92 - q * 0.8) + 30})`}>
+            <Polygon points="0,-16 10,8 -10,8" fill="#3F7A55" stroke="#2A1E30" strokeWidth={1.2} />
+          </G>
+        ))}
+        {towers.map((tw, i) => (
+          <G key={i}>
+            <Line x1={tw.x} y1={tw.y - 4} x2={tw.x} y2={tw.y + 56} stroke="#5E5A66" strokeWidth={4} />
+            <Line x1={tw.x - 10} y1={tw.y - 4} x2={tw.x + 10} y2={tw.y - 4} stroke="#5E5A66" strokeWidth={3} />
+          </G>
+        ))}
+        <Line x1={x0} y1={y0 - 6} x2={x1} y2={y1 - 6} stroke="#2A1E30" strokeWidth={2} />
+        {/* The chair hanging from the cable. */}
+        <Line x1={cx} y1={cy - 6} x2={cx} y2={cy + 22} stroke="#2A1E30" strokeWidth={2} />
+        <Rect x={cx - 22} y={cy + 22} width={44} height={6} rx={3} fill={R.color} stroke="#2A1E30" strokeWidth={1.4} />
+        <Rect x={cx - 22} y={cy + 6} width={5} height={20} rx={2} fill={R.color} stroke="#2A1E30" strokeWidth={1.2} />
+        {flakes.map((f, i) => (
+          <Circle key={i} cx={(f.x + Math.sin(t * 1.5 + f.d) * 12 + t * (run === "black" ? 40 : 12)) % W} cy={(f.y + t * 60 * f.v) % H} r={f.s} fill="#FFFFFF" opacity={0.9} />
+        ))}
+      </Svg>
+      <View pointerEvents="none" style={{ position: "absolute", left: cx - 18, top: cy - 8 }}>
+        <WearingGrape color={me?.color ?? undefined} sticker={me?.sticker ?? undefined} size={36} outfit={["scarf"]} />
+      </View>
+      <View pointerEvents="none" style={{ position: "absolute", left: 12, top: 12, right: 12, flexDirection: "row", justifyContent: "space-between" }}>
+        <View style={{ backgroundColor: R.color, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 }}>
+          <Text className="font-body font-extrabold" style={{ color: "#fff", fontSize: 15 }}>Up to the {R.name} run</Text>
+        </View>
+        <Text className="font-body font-bold" style={{ color: INK, fontSize: 13, backgroundColor: "rgba(255,255,255,0.7)", borderRadius: 999, paddingHorizontal: 10, paddingVertical: 6, overflow: "hidden" }}>
+          Tap to skip
+        </Text>
+      </View>
+    </Pressable>
+  );
+}
 
 export function SkiSlopes() {
   const { points, setPoints, refresh } = usePoints();
   const paying = useRef(false);
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
-  const W = Math.min(width, 560) - 28;
-  const tall = Math.max(360, Math.min(640, height - insets.top - insets.bottom - 48 - 190));
-  const f = tall / H;
-  const [track, setTrack] = useState(2);
-  const [things, setThings] = useState<Thing[]>([]);
-  const [score, setScore] = useState(0);
-  const [left, setLeft] = useState(SECONDS);
-  const [crash, setCrash] = useState(false);
-  const [pop, setPop] = useState<{ text: string; good: boolean } | null>(null);
-  const [playing, setPlaying] = useState(false);
-  const [over, setOver] = useState<{ score: number; pts: number | null } | null>(null);
+  const W = Math.min(width, 520) - 28;
+  const H = Math.max(380, Math.min(640, height - insets.top - insets.bottom - 48 - 150));
+  const [phase, setPhase] = useState<"pick" | "lift" | "ski" | "next" | "over">("pick");
+  const [run, setRun] = useState<Run>("green");
+  const [screen, setScreen] = useState(0);
+  const [course, setCourse] = useState<Course | null>(null);
+  const [frame, setFrame] = useState<{ x: number; y: number; skiers: { x: number; y: number; color: string; id: number }[] } | null>(null);
+  const [over, setOver] = useState<{ score: number; pts: number | null; won: boolean } | null>(null);
   const [key, setKey] = useState(0);
-  const st = useRef({ track: 2, things: [] as Thing[], score: 0, id: 0, t: 0, slowUntil: 0, started: 0 });
-  const trackX = (i: number) => (W / TRACKS) * i + W / (TRACKS * 2);
-  const skierY = 96;
+  const [err, setErr] = useState<string | null>(null);
+  const me = useRef({ x: W / 2, y: 40 });
+  const skiers = useRef<Skier[]>([]);
+  const keys = useRef<Record<string, boolean>>({});
+  const touch = useRef<{ x: number; y: number } | null>(null);
+  const area = useRef<any>(null);
+  const areaAt = useRef({ x: 0, y: 0 });
+  const t = useRef(0);
 
-  const end = useCallback(
-    async (s: number) => {
-      setPlaying(false);
-      const r = await submitScore("ski", "", s);
-      setOver({ score: s, pts: r?.points_earned ?? null });
+  const rows = useBoard("ski", "", key);
+  const user = useAuthStore((st) => st.user);
+  // Your own grape rides the lift and skis down (2026-12-27).
+  const [look, setLook] = useState<Grape | null>(null);
+  useEffect(() => {
+    if (user) void myGrape(user.id).then(setLook).catch(() => {});
+  }, [user]);
+
+  const finish = useCallback(
+    async (won: boolean, screensDone: number, progress: number) => {
+      const R = RUNS[run];
+      const score = won ? R.finish : Math.max(1, Math.round(R.finish * ((screensDone + progress) / R.screens) * 0.6));
+      setPhase("over");
+      // Finish any run: the après-ski beer sticker (2026-12-27, Gigi).
+      if (won && user) await addEvent(user.id, "ski_finish", "ski", null, { run });
+      const r = await submitScore("ski", "", score);
+      setOver({ score, pts: r?.points_earned ?? null, won });
       if (r) setPoints(r.points_total);
       setKey((k) => k + 1);
     },
-    [setPoints]
+    [run, setPoints, user]
   );
 
-  useEffect(() => {
-    if (!playing) return;
-    let popTimer: ReturnType<typeof setTimeout> | null = null;
-    const say = (text: string, good: boolean) => {
-      setPop({ text, good });
-      if (popTimer) clearTimeout(popTimer);
-      popTimer = setTimeout(() => setPop(null), 600);
-    };
-    const tick = setInterval(() => {
-      const s = st.current;
-      const now = Date.now();
-      const secs = Math.max(0, SECONDS - Math.floor((now - s.started) / 1000));
-      setLeft(secs);
-      if (secs <= 0) {
-        clearInterval(tick);
-        void end(s.score);
-        return;
-      }
-      s.t++;
-      const slow = now < s.slowUntil;
-      const speed = (slow ? 2 : 4.2) + s.t / 420;
-      // New things come up the slope. Pick-ups more often than trees and rocks.
-      if (s.t % Math.max(9, 20 - Math.floor(s.t / 150)) === 0) {
-        const r = Math.random();
-        const kind: Kind = r < 0.38 ? "flake" : r < 0.52 ? "cocoa" : r < 0.62 ? "gift" : r < 0.84 ? "tree" : "rock";
-        s.things.push({ id: s.id++, track: Math.floor(Math.random() * TRACKS), y: H + 30, kind });
-      }
-      const next: Thing[] = [];
-      for (const th of s.things) {
-        const y = th.y - speed;
-        if (th.track === s.track && y < skierY + 26 && y > skierY - 26) {
-          const it = ITEMS[th.kind];
-          if (it.pts) {
-            s.score += it.pts;
-            say(`+${it.pts}`, true);
-          } else if (!slow) {
-            s.score = Math.max(0, s.score - 3);
-            s.slowUntil = now + 900;
-            setCrash(true);
-            setTimeout(() => setCrash(false), 900);
-            say("Oof! -3", false);
-          }
-          continue;
-        }
-        if (y > -40) next.push({ ...th, y });
-      }
-      s.things = next;
-      setThings(next);
-      setScore(s.score);
-    }, 33);
-    return () => {
-      clearInterval(tick);
-      if (popTimer) clearTimeout(popTimer);
-    };
-  }, [playing, end]);
+  const beginScreen = useCallback(
+    (r: Run, s: number) => {
+      const c = makeCourse(W, H, r, s);
+      setCourse(c);
+      me.current = { x: cxAt(c, W, H, 34), y: 34 };
+      skiers.current = makeSkiers(r, s, H);
+      t.current = 0;
+      setScreen(s);
+      setPhase("ski");
+    },
+    [W, H]
+  );
 
-  const start = useCallback(async () => {
+  const start = async (r: Run) => {
     if (paying.current) return;
     paying.current = true;
+    setErr(null);
     const paid = await startGame("ski");
     paying.current = false;
-    if (typeof paid === "string") return refresh();
+    if (typeof paid === "string") {
+      setErr(paid.includes("not enough") ? null : "That didn't work. Try again.");
+      return refresh();
+    }
     setPoints(paid);
-    st.current = { track: 2, things: [], score: 0, id: 0, t: 0, slowUntil: 0, started: Date.now() };
-    setTrack(2);
-    setThings([]);
-    setScore(0);
-    setLeft(SECONDS);
+    setRun(r);
     setOver(null);
-    setPlaying(true);
-  }, [refresh, setPoints]);
-  const move = useCallback((d: number) => {
-    const t = Math.max(0, Math.min(TRACKS - 1, st.current.track + d));
-    st.current.track = t;
-    setTrack(t);
-  }, []);
+    setPhase("lift");
+  };
+
+  // The game loop: about 30 frames a second.
+  useEffect(() => {
+    if (phase !== "ski" || !course) return;
+    const R = RUNS[run];
+    const id = setInterval(() => {
+      t.current++;
+      const m = me.current;
+      // Steering: arrow keys, or hold a finger or the mouse where you want to go.
+      let dx = 0, dy = 0;
+      const k = keys.current;
+      if (k.ArrowLeft || k.a) dx -= 1;
+      if (k.ArrowRight || k.d) dx += 1;
+      if (k.ArrowUp || k.w) dy -= 1;
+      if (k.ArrowDown || k.s) dy += 1;
+      if (touch.current) {
+        dx = touch.current.x - m.x;
+        dy = touch.current.y - m.y;
+      }
+      const len = Math.hypot(dx, dy);
+      if (len > 4) {
+        m.x += (dx / len) * MOVE;
+        m.y += (dy / len) * MOVE;
+      } else {
+        m.y += GLIDE; // drift downhill
+      }
+      // Stay on the path.
+      m.y = Math.max(16, Math.min(H - 8, m.y));
+      const cx = cxAt(course, W, H, m.y);
+      m.x = Math.max(cx - course.hw + ME_R, Math.min(cx + course.hw - ME_R, m.x));
+
+      // The other skiers come down at their own speed and weave a little.
+      const shown: { x: number; y: number; color: string; id: number }[] = [];
+      let hit = false;
+      for (const s of skiers.current) {
+        s.y += s.v;
+        if (s.y > H + 30) {
+          s.y = -30;
+          s.u0 = rnd(-0.7, 0.7);
+        }
+        const u = Math.max(-0.85, Math.min(0.85, s.u0 + Math.sin(t.current * s.w + s.p) * s.amp));
+        const sx = cxAt(course, W, H, s.y) + u * course.hw;
+        shown.push({ x: sx, y: s.y, color: s.color, id: s.id });
+        // A second and a half to get going at the top of each screen.
+        if (t.current > 45 && Math.hypot(sx - m.x, s.y + 2 - m.y) < ME_R + SKIER_R - 2) hit = true;
+      }
+      for (const tr of course.trees) if (Math.hypot(tr.x - m.x, tr.y - m.y) < ME_R + TREE_R - 3) hit = true;
+
+      setFrame({ x: m.x, y: m.y, skiers: shown });
+      if (hit) {
+        clearInterval(id);
+        void finish(false, screen, Math.max(0, (m.y - 34) / (H - 56)));
+        return;
+      }
+      // Reached the line at the bottom: the next screen, or the end of the slope.
+      if (m.y >= H - 24) {
+        clearInterval(id);
+        if (screen + 1 < R.screens) {
+          setPhase("next");
+          setTimeout(() => beginScreen(run, screen + 1), 1100);
+        } else void finish(true, R.screens, 0);
+      }
+    }, 33);
+    return () => clearInterval(id);
+  }, [phase, course, run, screen, W, H, finish, beginScreen]);
+
+  // Arrow keys on the web.
   useEffect(() => {
     if (Platform.OS !== "web") return;
-    const onKeyDown = (event: KeyboardEvent) => {
-      const k = event.key.toLowerCase();
-      if (k === "arrowleft" || k === "a") {
-        event.preventDefault();
-        if (playing) move(-1);
-      } else if (k === "arrowright" || k === "d") {
-        event.preventDefault();
-        if (playing) move(1);
-      }
+    const down = (e: KeyboardEvent) => {
+      if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(e.key) && phase === "ski") e.preventDefault();
+      keys.current[e.key.length === 1 ? e.key.toLowerCase() : e.key] = true;
     };
-    document.addEventListener("keydown", onKeyDown);
-    return () => document.removeEventListener("keydown", onKeyDown);
-  }, [move, playing]);
-  const rows = useBoard("ski", "", key);
+    const up = (e: KeyboardEvent) => {
+      keys.current[e.key.length === 1 ? e.key.toLowerCase() : e.key] = false;
+    };
+    document.addEventListener("keydown", down);
+    document.addEventListener("keyup", up);
+    return () => {
+      document.removeEventListener("keydown", down);
+      document.removeEventListener("keyup", up);
+    };
+  }, [phase]);
+
+  const toLocal = (e: { nativeEvent: { pageX: number; pageY: number } }) => ({ x: e.nativeEvent.pageX - areaAt.current.x, y: e.nativeEvent.pageY - areaAt.current.y });
+  const measure = () => area.current?.measure((_x: number, _y: number, _w: number, _h: number, px: number, py: number) => (areaAt.current = { x: px, y: py }));
+
+  const R = RUNS[run];
+  const playing = phase === "lift" || phase === "ski" || phase === "next";
 
   return (
-    <BoothShell booth="ski" line="Big storm last night. It's ski time!" playing={playing}>
-      {playing ? (
+    <BoothShell booth="ski" line="Pick a run, ride the lift, then ski down without a crash." playing={playing}>
+      {phase === "lift" && <LiftMovie run={run} W={W} H={H} me={look} onDone={() => beginScreen(run, 0)} />}
+
+      {(phase === "ski" || phase === "next") && course && (
         <View>
-          <View className="flex-row items-center justify-between" style={{ paddingHorizontal: 4 }}>
-            <Text className="font-display font-bold" style={{ color: INK, fontSize: 26 }}>
-              {score}
-            </Text>
-            <Text className="font-body font-bold" style={{ color: left <= 10 ? "#B5443A" : INK, fontSize: 20 }}>
-              {left} seconds
+          <View className="flex-row items-center justify-between" style={{ marginBottom: 8 }}>
+            <View style={{ backgroundColor: R.color, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 5 }}>
+              <Text className="font-body font-extrabold" style={{ color: "#fff", fontSize: 15 }}>{R.name} run</Text>
+            </View>
+            <Text className="font-body font-bold" style={{ color: INK, fontSize: 16 }}>
+              Screen {screen + 1} of {R.screens}
             </Text>
           </View>
-          <View style={{ marginTop: 8, width: W, height: tall, borderRadius: 22, overflow: "hidden", backgroundColor: "#F4F8FC", alignSelf: "center", borderWidth: 2, borderColor: "#DCE6EE" }}>
-            {Array.from({ length: TRACKS - 1 }, (_, i) => (
-              <View key={i} style={{ position: "absolute", left: (W / TRACKS) * (i + 1) - 1, top: 0, bottom: 0, width: 2, backgroundColor: "rgba(170,195,215,0.35)" }} />
-            ))}
-            {things.map((t) => (
-              <View key={t.id} style={{ position: "absolute", left: trackX(t.track) - ART / 2, top: t.y * f - ART / 2 }}>
-                <Art kind={t.kind} />
+          <View
+            ref={area}
+            onLayout={measure}
+            onStartShouldSetResponder={() => true}
+            onMoveShouldSetResponder={() => true}
+            onResponderGrant={(e) => {
+              measure();
+              touch.current = toLocal(e);
+            }}
+            onResponderMove={(e) => (touch.current = toLocal(e))}
+            onResponderRelease={() => (touch.current = null)}
+            onResponderTerminate={() => (touch.current = null)}
+            style={{ width: W, height: H, borderRadius: 22, overflow: "hidden", alignSelf: "center" }}
+          >
+            <Hill course={course} W={W} H={H} color={R.color} last={screen + 1 === R.screens} />
+            {course.trees.map((tr, i) => (
+              <View key={i} pointerEvents="none" style={{ position: "absolute", left: tr.x - 14, top: tr.y - 20 }}>
+                <Tree />
               </View>
             ))}
-            <View style={{ position: "absolute", left: trackX(track) - 28, top: skierY * f - 34, transform: [{ rotate: crash ? "25deg" : "0deg" }] }}>
-              <WearingGrape size={56} outfit={["skates"]} />
-            </View>
-            {pop && (
-              <Text className="font-display font-bold" style={{ position: "absolute", left: trackX(track) - 40, width: 80, textAlign: "center", top: skierY * f - 64, color: pop.good ? "#3F6B4C" : "#B5443A", fontSize: 20 }}>
-                {pop.text}
-              </Text>
+            {frame?.skiers.map((s) => (
+              <View key={s.id} pointerEvents="none" style={{ position: "absolute", left: s.x - 14, top: s.y - 16 }}>
+                <OtherSkier color={s.color} />
+              </View>
+            ))}
+            {frame && (
+              <View pointerEvents="none" style={{ position: "absolute", left: frame.x - 17, top: frame.y - 22, opacity: t.current <= 45 && t.current % 8 < 4 ? 0.45 : 1 }}>
+                <WearingGrape color={look?.color ?? undefined} sticker={look?.sticker ?? undefined} size={34} outfit={["scarf"]} />
+                <View style={{ position: "absolute", left: 3, right: 3, bottom: -3, height: 4, borderRadius: 2, backgroundColor: R.color === "#2A1E30" ? "#C8372F" : R.color }} />
+              </View>
+            )}
+            {phase === "next" && (
+              <View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, top: H * 0.38, alignItems: "center" }}>
+                <Text className="font-display font-bold" style={{ fontSize: 28, color: "#fff", backgroundColor: R.color, paddingHorizontal: 18, paddingVertical: 8, borderRadius: 18, overflow: "hidden" }}>
+                  Nice! On to screen {screen + 2}
+                </Text>
+              </View>
             )}
           </View>
-          <View className="mt-3 flex-row" style={{ gap: 12 }}>
-            <View style={{ flex: 1 }}>
-              <Btn label="Left" color={NAVY} onPress={() => move(-1)} />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Btn label="Right" color={NAVY} onPress={() => move(1)} />
-            </View>
-          </View>
+          <Text className="mt-2 text-center font-body" style={{ color: SUB, fontSize: 14 }}>
+            {Platform.OS === "web" ? "Arrow keys, or hold the mouse where you want to go." : "Hold your finger where you want to go."} Stay away from the skiers and trees.
+          </Text>
         </View>
-      ) : (
+      )}
+
+      {(phase === "pick" || phase === "over") && (
         <>
-          {over && <ResultCard title={`You scored ${over.score}!`} pointsEarned={over.pts} expected={Math.floor(Math.min(over.score, 100) / 2)} />}
-          <View className="mb-1 flex-row justify-center" style={{ gap: 14 }}>
-            {(["flake", "cocoa", "gift"] as const).map((k) => (
-              <View key={k} className="items-center">
-                <SvgXml xml={ITEMS[k].svg} width={38} height={38} />
-                <Text className="font-body font-bold" style={{ color: INK, fontSize: 13 }}>+{ITEMS[k].pts}</Text>
-              </View>
-            ))}
-            {(["tree", "rock"] as const).map((k) => (
-              <View key={k} className="items-center">
-                <SvgXml xml={ITEMS[k].svg} width={38} height={38} />
-                <Text className="font-body font-bold" style={{ color: "#B5443A", fontSize: 13 }}>−3</Text>
-              </View>
-            ))}
-          </View>
+          {over?.won && (
+            <View style={{ alignItems: "center", marginBottom: 6 }}>
+              <ArtSticker id={partyStickerId("ski-beer")} size={96} />
+              <Text className="mt-1 text-center font-body font-bold" style={{ color: INK, fontSize: 16 }}>
+                Après-ski! Your beer sticker is in your sticker book.
+              </Text>
+            </View>
+          )}
+          {over && (
+            <ResultCard
+              title={over.won ? `You made it down the ${R.name} run!` : "Crash! Run over."}
+              sub={`Score: ${over.score}`}
+              pointsEarned={over.pts}
+              expected={Math.floor(Math.min(over.score, 100) / 2)}
+            />
+          )}
           <BestRows rows={rows} unit={(n) => `${n}`} top="Top skier" />
-          <View>
-            <Btn label={playLabel(!!over)} onPress={() => void start()} />
+          <View style={{ gap: 10 }}>
+            {ORDER.map((r) => (
+              <View key={r}>
+                <Btn label={`${RUNS[r].name} run: ${PARTY_ECONOMY.gameEntry} points`} color={RUNS[r].color} onPress={() => void start(r)} />
+                <Text className="mt-1 text-center font-body" style={{ color: SUB, fontSize: 13 }}>
+                  {RUNS[r].what} Finish for {RUNS[r].finish / 2} points.
+                </Text>
+              </View>
+            ))}
+            {!!err && <Text className="text-center font-body" style={{ color: "#B5443A" }}>{err}</Text>}
             <PlayFee points={points} game="ski" />
             <AllScores rows={rows} unit={(n) => `${n}`} />
           </View>

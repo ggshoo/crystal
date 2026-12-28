@@ -88,7 +88,7 @@ export const BOOTH_SHORT: Record<Booth, string> = {
 /** The two plazas, flipped between on the map. Center first, then the ring. */
 export const PLAZAS: { name: string; center: Booth; ring: Booth[] }[] = [
   { name: "Market Square", center: "gifts", ring: ["santa", "soup", "gluhwein", "fondue", "cheese", "cabin"] },
-  { name: "Village Green", center: "rink", ring: ["match", "wish", "center", "booth", "craft", "trivia"] },
+  { name: "Village Green", center: "rink", ring: ["match", "wish", "center", "booth", "craft", "trivia", "ski"] },
 ];
 
 /** Party card: one sticker per booth (9), then the prize. */
@@ -159,7 +159,7 @@ export function phaseOf(p: Party, today: string): { phase: Phase; day: number; d
 }
 
 /** The day of the party a booth opens (1 unless it's a surprise booth). */
-/** True if the booth is on the market map now. Frites and the Slopes were taken off (2026-12-26). */
+/** True if the booth is on the market map now. Frites was taken off (2026-12-26); the Slopes came back with a new game (2026-12-27). */
 export const onMap = (b: Booth) => PLAZAS.some((pl) => pl.center === b || pl.ring.includes(b));
 export const boothDay = (p: Party, b: Booth) => p.booth_days?.[b] ?? 1;
 export const boothOpen = (p: Party, b: Booth, day: number) => onMap(b) && day >= boothDay(p, b);
@@ -692,6 +692,14 @@ async function myFondueIds(): Promise<string[]> {
     .map((r) => `${partyStickerId("fondue-stick")}:${fondueTail(r.data.items!, r.data.dip!, r.data.fondue_day!)}`);
 }
 
+/** Snow Day Slopes (2026-12-27): did I finish a run? Saved as a 'ski_finish' event. */
+export async function skiedDown(): Promise<boolean> {
+  const me = (await supabase.auth.getUser()).data.user?.id;
+  if (!me) return false;
+  const { data } = await supabase.from("party_events").select("id").eq("party_id", PARTY_ID).eq("user_id", me).eq("kind", "ski_finish").limit(1);
+  return !!data?.length;
+}
+
 /** Every party sticker I've earned: card slots, the prize and Collectors' Cabin trades. */
 export async function myPartyStickers(): Promise<string[]> {
   const [card, trades, sticks, colors] = await Promise.all([myCard(), myTrades(), myFondueIds(), myCabinColors()]);
@@ -702,6 +710,8 @@ export async function myPartyStickers(): Promise<string[]> {
   if (sticks.length) ids = [...ids.filter((x) => x !== partyStickerId("fondue-stick")), ...sticks];
   // The color you picked for a collectible is part of its id (2026-12-21).
   for (const t of trades) ids.push(partyStickerId(`cabin-${t}`) + (colors[t] ? `:${colors[t]}` : ""));
+  // Finished a run at Snow Day Slopes: the après-ski beer (2026-12-27).
+  if (await skiedDown()) ids.push(partyStickerId("ski-beer"));
   return ids;
 }
 
