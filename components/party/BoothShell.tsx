@@ -155,7 +155,7 @@ export function BoothShell({
             <Body>
               <Text style={{ fontWeight: "700" }}>Points: </Text>
               {rule.earn}.{rule.more ? ` ${rule.more}` : ""}
-              {booth === "soup" || booth === "gluhwein" ? "" : ` Each game costs ${PARTY_ECONOMY.gameEntry} to play. Your first ${PARTY_ECONOMY.fullPlaysPerDay} plays a day pay full points, then half, up to ${PARTY_ECONOMY.gameDailyMax} a day here.`}
+              {booth === "soup" || booth === "gluhwein" || booth === "ski" ? "" : ` Each game costs ${PARTY_ECONOMY.gameEntry} to play. Your first ${PARTY_ECONOMY.fullPlaysPerDay} plays a day pay full points, then half, up to ${PARTY_ECONOMY.gameDailyMax} a day here.`}
             </Body>
           )}
         </>
