@@ -421,10 +421,11 @@ export const NOTE_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10
 
 export function stickerById(id: string): ArtSticker | null {
   if (id.startsWith("note:")) return { id, name: "A note from a friend", svg: NOTE_SVG, scale: 1.1 };
-  // A daily sticker a friend gave me (2026-12-16): "gift:<gift id>:daily:…".
+  // A sticker a friend gave me (2026-12-16): "gift:<gift id>:<their sticker id>".
+  // Since 2026-12-28 any kind but notes, milestones and decor, and a gift can be given on.
   if (id.startsWith("gift:")) {
     const inner = id.split(":").slice(2).join(":");
-    const a = inner.startsWith("daily:") ? stickerById(inner) : null;
+    const a = /^(daily|pack|party|survey|gift):/.test(inner) ? stickerById(inner) : null;
     return a ? { ...a, id, how: "A gift from a friend" } : null;
   }
   if (id.startsWith("daily:")) {

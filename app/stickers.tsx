@@ -358,6 +358,8 @@ function StickerBook() {
     };
   }, [authInitialized, user]);
 
+  // Stickers that left my book: donated at the party, or given to a friend (2026-12-28).
+  const gone = useMemo(() => new Set([...goneIds, ...givenIds]), [goneIds, givenIds]);
   const progressNow: PackProgress | null = useMemo(() => (entries ? { ...packStats(entries), ...social } : null), [entries, social]);
   const daily = useMemo(
     () =>
@@ -369,8 +371,8 @@ function StickerBook() {
   );
   // Gifts from friends: opened ones are stickers like any other.
   const giftArts = useMemo(
-    () => gotGifts.filter((g) => g.opened_at).map((g) => stickerById(giftStickerId(g))).filter((a): a is NonNullable<typeof a> => !!a),
-    [gotGifts]
+    () => gotGifts.filter((g) => g.opened_at).map((g) => stickerById(giftStickerId(g))).filter((a): a is NonNullable<typeof a> => !!a && !givenIds.has(a.id)),
+    [gotGifts, givenIds]
   );
   const wrappedGifts = gotGifts.filter((g) => !g.opened_at);
   // Sticker Party stickers (2026-12-16): earned at the party, kept like any other.
@@ -378,13 +380,13 @@ function StickerBook() {
   useEffect(() => {
     if (user && !user.is_anonymous) void myPartyStickers().then(setPartyIds).catch(() => {});
   }, [user]);
-  const partyArts = useMemo(() => partyIds.filter((id) => !goneIds.has(id)).map((id) => stickerById(id)).filter((a): a is NonNullable<typeof a> => !!a), [partyIds, goneIds]);
+  const partyArts = useMemo(() => partyIds.filter((id) => !gone.has(id)).map((id) => stickerById(id)).filter((a): a is NonNullable<typeof a> => !!a), [partyIds, gone]);
   // The survey thank-you sticker (2026-12-28), guests included.
   const [surveyDone, setSurveyDone] = useState(false);
   useEffect(() => {
     if (user) void answeredSurvey().then((d) => setSurveyDone(!!d)).catch(() => {});
   }, [user]);
-  const surveyArts = useMemo(() => (surveyDone && !goneIds.has(SURVEY_STICKER_ID) ? [stickerById(SURVEY_STICKER_ID)].filter((a): a is NonNullable<typeof a> => !!a) : []), [surveyDone, goneIds]);
+  const surveyArts = useMemo(() => (surveyDone && !gone.has(SURVEY_STICKER_ID) ? [stickerById(SURVEY_STICKER_ID)].filter((a): a is NonNullable<typeof a> => !!a) : []), [surveyDone, gone]);
   const curStreak = useMemo(() => computeStreak(entries ?? []), [entries]);
   // Decor, letters and numbers are earned through rare special reward choices.
   const ownedDecor = useMemo(() => new Set(earnedUnlocks(entries ?? [], settings?.picks).map((u) => u.kind)), [entries, settings?.picks]);
@@ -397,7 +399,15 @@ function StickerBook() {
   const onPage = new Set(placed.map((p) => p.id));
   const unlocked = (pk: Pack) => isUnlocked(pk, progressNow, settings?.earned ?? [], settings?.done ?? [], settings?.opened ?? []);
   // Pack stickers are picked one at a time (2026-12-21), except in packs earned whole before that.
-  const owned = (packId: string) => ownedPackStickers(packId, settings?.earned ?? [], settings?.packPicks).filter((x) => !goneIds.has(x.id));
+  const owned = (packId: string) => ownedPackStickers(packId, settings?.earned ?? [], settings?.packPicks).filter((x) => !gone.has(x.id));
+  // What I can give a friend (2026-12-28): every sticker that is mine alone. Not
+  // notes, milestones or decor (decor is reusable, so it can't move).
+  const giftable = useMemo(
+    () => [...daily, ...PACKS.flatMap((pk) => owned(pk.id)), ...partyArts, ...surveyArts, ...giftArts],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [daily, partyArts, surveyArts, giftArts, settings?.earned, settings?.packPicks, gone]
+  );
+  const canGive = (id: string) => /^(daily|pack|party|survey|gift):/.test(id);
   const canPickFrom = (pk: Pack) => unlocked(pk) && owned(pk.id).length < packStickers(pk.id).length;
   const toNextPick = checkinsToNextPick(progressNow?.total ?? 0, settings?.packPicks);
   const pickReady = !!progressNow && toNextPick === 0 && PACKS.some(canPickFrom);
@@ -955,7 +965,7 @@ function StickerBook() {
                 const tools: { icon: string; label: string; on: () => void; danger?: boolean }[] = [
                   ...(strip ? [{ icon: "↔", label: "Wider", on: () => setWide(p.id, 0.4) }, { icon: "↕", label: "Narrower", on: () => setWide(p.id, -0.4) }] : []),
                   ...(deco ? [{ icon: "⧉", label: "Copy", on: () => copyDecor(p.id) }] : []),
-                  ...(p.id.startsWith("daily:") ? [{ icon: "🎁", label: "Give to a friend", on: () => setSheet({ type: "give", sticker: p.id }) }] : []),
+                  ...(canGive(p.id) ? [{ icon: "🎁", label: "Give to a friend", on: () => setSheet({ type: "give", sticker: p.id }) }] : []),
                   { icon: "🗑", label: deco ? "Remove" : "Take off the page", on: () => removePlaced(p.id), danger: true },
                   { icon: "✓", label: "Done", on: () => setSelected(null) },
                 ];
@@ -1098,7 +1108,7 @@ function StickerBook() {
     setSelected(null);
   };
 
-  // Give one of my daily stickers to a friend (2026-12-16). It leaves my book.
+  // Give one of my stickers to a friend (2026-12-16; any kind but notes, milestones and decor since 2026-12-28). It leaves my book.
   const give = async (sticker: string, friend: string) => {
     if (!user || giving) return;
     setGiving(true);
@@ -1775,15 +1785,15 @@ function StickerBook() {
       const friend = sheet.friend ? friendList.find((f) => f.id === sheet.friend) : null;
       if (!friendList.length) {
         return sheetFrame("Give a sticker", (
-          <Text className="font-body text-sm" style={{ color: SUB }}>Add a friend first. Then you can give them one of your daily stickers.</Text>
+          <Text className="font-body text-sm" style={{ color: SUB }}>Add a friend first. Then you can give them one of your stickers.</Text>
         ));
       }
       if (!chosen) {
         return sheetFrame(friend ? `Give ${friend.name} a sticker` : "Give a sticker", (
           <View>
-            <Text className="mb-3 font-body text-sm" style={{ color: SUB }}>Pick one of your daily stickers. It leaves your book and goes to your friend.</Text>
+            <Text className="mb-3 font-body text-sm" style={{ color: SUB }}>Pick a sticker. It leaves your book and goes to your friend. Notes, milestones and decor stay with you.</Text>
             <View className="flex-row flex-wrap" style={{ gap: 10 }}>
-              {daily.map((a) => (
+              {giftable.map((a) => (
                 <Pressable key={a.id} onPress={() => setSheet({ type: "give", sticker: a.id, friend: sheet.friend })} className="items-center hover:scale-105" style={{ width: 72 }}>
                   <ArtSticker id={a.id} size={52} />
                   <Text className="mt-1 text-center font-body text-xs font-semibold" style={{ color: INK }} numberOfLines={2}>{a.name}</Text>
@@ -2737,7 +2747,7 @@ function StickerBook() {
                   <Text className="font-body text-xs font-semibold" style={{ color: scene.ink }} numberOfLines={1}>
                     {stickerById(selected)?.name ?? stickerName(selected as StickerKind)}
                   </Text>
-                  {selected.startsWith("daily:") && (
+                  {canGive(selected) && (
                     <Pressable onPress={() => setSheet({ type: "give", sticker: selected })} className="rounded-full px-3 py-1.5 hover:opacity-80" style={{ backgroundColor: "#FBEAE4" }}>
                       <Text className="font-body text-xs font-bold" style={{ color: "#B5443A" }}>Give to a friend</Text>
                     </Pressable>

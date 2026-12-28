@@ -380,7 +380,7 @@ export async function mailSeenAt(me: string): Promise<number> {
   }
 }
 
-// ─── Giving a daily sticker to a friend (2026-12-16, migration 019) ────────
+// ─── Giving a sticker to a friend (2026-12-16, migration 019; any kind since 070) ────
 
 export type StickerGift = { id: string; from_user: string; to_user: string; sticker: string; created_at: string; opened_at: string | null; note?: string | null };
 
@@ -403,7 +403,7 @@ export async function giftsFromMe(me: string): Promise<StickerGift[]> {
   return error || !data ? [] : (data as StickerGift[]);
 }
 
-/** Give one of my daily stickers to a friend. Returns an error message, or null. */
+/** Give one of my stickers to a friend (not notes, milestones or decor). Returns an error message, or null. */
 export async function giveSticker(me: string, to: string, sticker: string, note?: string): Promise<string | null> {
   const clean = note?.trim().slice(0, 140);
   const { error } = await supabase.from("sticker_gifts").insert({ from_user: me, to_user: to, sticker, ...(clean ? { note: clean } : {}) });
