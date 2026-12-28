@@ -1,0 +1,36 @@
+# Sends every push to sdk58 to the phone app on TestFlight (2026-12-27).
+# Runs on GitHub's free minutes, so it keeps working when Expo's free build
+# minutes run out (the EAS workflow in .eas/workflows/phone-update.yml does the
+# same thing on Expo's minutes). Same as running on a Mac:
+#   eas update --channel production --platform ios --environment production
+# Needs the repo secret EXPO_TOKEN (expo.dev > Account settings > Access tokens),
+# added in GitHub > Settings > Secrets and variables > Actions.
+name: Send phone update
+
+on:
+  push:
+    branches: [sdk58]
+  workflow_dispatch:
+
+concurrency:
+  group: phone-update
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+      - run: npm ci
+      - name: Send the update
+        env:
+          MSG: ${{ github.event.head_commit.message || 'Manual phone update' }}
+        run: eas update --channel production --platform ios --environment production --message "$(printf '%s' "$MSG" | head -n 1)" --non-interactive
