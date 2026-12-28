@@ -6,9 +6,9 @@ The first party, written up after the fact as a worked example of the template.
 
 **Crystal’s vision (from the PRD):** help busy young adults answer “how am I actually feeling?” in the 30 seconds they can spare, so a daily check-in grows into emotional fluency over time.
 
-A party is only worth building if it pulls people back to that daily check-in. Every party decision is checked against this table first, then against the party’s own vision below.
+Gigi’s goal for the party was more engagement: bring people back to check in with their emotions, give them a reason to, and get them interested in Patterns. Stickers are there to drive engagement too. This table was written after the party; the goal wasn’t tied to features before building (see the post-mortem).
 
-| Crystal’s goal | How the Christmas party was built to serve it | What to watch |
+| Crystal’s goal | How the Christmas party relates to it | What to watch |
 | --- | --- | --- |
 | A daily check-in habit | The market door opens only after you check in that day | Does the party bring check-ins up, or do people skip the check-in and leave? |
 | A small reward for showing up | Party stickers land in the same sticker book as daily stickers | Do party stickers crowd out the daily sticker? |
