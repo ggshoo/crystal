@@ -86,7 +86,7 @@ export const pathAt = (s: Scene, t: number) => {
 /** Each booth: x and top on a phone picture, and how wide it is. */
 const SPOTS: Partial<Record<Booth, [number, number, number]>>[] = [
   { santa: [195, 206, 132], cabin: [80, 298, 148], soup: [310, 298, 148], gifts: [195, 382, 174], cheese: [80, 498, 152], gluhwein: [310, 498, 152], fondue: [195, 614, 132] },
-  { match: [195, 206, 128], trivia: [76, 296, 146], wish: [314, 296, 146], rink: [195, 396, 180], craft: [80, 500, 146], center: [310, 490, 146], booth: [195, 606, 122], ski: [322, 194, 108] },
+  { match: [178, 206, 128], trivia: [76, 296, 146], wish: [314, 296, 146], rink: [195, 396, 180], craft: [80, 500, 146], center: [310, 490, 146], booth: [195, 606, 122], ski: [300, 148, 142] },
 ];
 export function spotFor(s: Scene, plaza: number, b: Booth): { x: number; y: number; size: number } {
   const [x, top, size] = SPOTS[plaza]?.[b] ?? [195, 400, 140];
