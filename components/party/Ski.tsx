@@ -308,12 +308,16 @@ export function SkiSlopes() {
       if (k.ArrowRight || k.d) dx += 1;
       if (k.ArrowUp || k.w) dy -= 1;
       if (k.ArrowDown || k.s) dy += 1;
+      // A finger or mouse only counts when it's a few pixels away (no jitter);
+      // the arrow keys always count (2026-12-27: they were ignored before).
+      let min = 0;
       if (touch.current) {
         dx = touch.current.x - m.x;
         dy = touch.current.y - m.y;
+        min = 4;
       }
       const len = Math.hypot(dx, dy);
-      if (len > 4) {
+      if (len > min) {
         m.x += (dx / len) * MOVE;
         m.y += (dy / len) * MOVE;
       } else {
@@ -384,7 +388,7 @@ export function SkiSlopes() {
   const playing = phase === "lift" || phase === "ski" || phase === "next";
 
   return (
-    <BoothShell booth="ski" line="Pick a run, ride the lift, then ski down without a crash." playing={playing}>
+    <BoothShell booth="ski" line="Pick a run." playing={playing}>
       {phase === "lift" && <LiftMovie run={run} W={W} H={H} me={look} onDone={() => beginScreen(run, 0)} />}
 
       {(phase === "ski" || phase === "next") && course && (
@@ -437,7 +441,7 @@ export function SkiSlopes() {
             )}
           </View>
           <Text className="mt-2 text-center font-body" style={{ color: SUB, fontSize: 14 }}>
-            {Platform.OS === "web" ? "Arrow keys, or hold the mouse where you want to go." : "Hold your finger where you want to go."} Stay away from the skiers and trees.
+            {Platform.OS === "web" ? "Use the arrow keys." : "Hold your finger where you want to go."}
           </Text>
         </View>
       )}
@@ -463,22 +467,10 @@ export function SkiSlopes() {
           <BestRows rows={rows} unit={(n) => `${n}`} top="Top skier" />
           <View style={{ gap: 10 }}>
             {ORDER.map((r) => (
-              <View key={r}>
-                <Btn label={pass ? `${RUNS[r].name} run: free with your lift pass` : `${RUNS[r].name} run: ${PARTY_ECONOMY.gameEntry} points`} color={RUNS[r].color} onPress={() => void start(r)} />
-                <Text className="mt-1 text-center font-body" style={{ color: SUB, fontSize: 13 }}>
-                  {RUNS[r].what} Finish for {RUNS[r].finish / 2} points.
-                </Text>
-              </View>
+              <Btn key={r} label={`${RUNS[r].name} run`} color={RUNS[r].color} onPress={() => void start(r)} />
             ))}
             {!!err && <Text className="text-center font-body" style={{ color: "#B5443A" }}>{err}</Text>}
-            {pass ? (
-              <View className="flex-row items-center justify-center" style={{ gap: 8 }}>
-                <ArtSticker id={partyStickerId("lift-pass")} size={40} />
-                <Text className="font-body font-bold" style={{ color: INK, fontSize: 15 }}>Your lift pass gives you free rides.</Text>
-              </View>
-            ) : (
-              <PlayFee points={points} game="ski" />
-            )}
+            {!pass && <PlayFee points={points} game="ski" />}
             <AllScores rows={rows} unit={(n) => `${n}`} />
           </View>
         </>
