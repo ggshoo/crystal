@@ -41,6 +41,7 @@ import { shareInvite } from "@/lib/share";
 import { useAuthStore } from "@/store/useAuthStore";
 import { ActivityBoard } from "@/components/party/ActivityBoard";
 import { MATCH_GOAL_CENTS, matchLine } from "@/components/party/MatchGoal";
+import { SnowDayIntro } from "@/components/party/SnowDayIntro";
 
 const dayName = (n: number) => (n === 2 ? "Sunday" : n === 3 ? "Monday" : `day ${n}`);
 
@@ -78,6 +79,15 @@ export default function PartyHome() {
   const closeMatch = () => {
     setMatchSeen(true);
     if (raised !== null) void AsyncStorage.setItem("crystal.party.matchNotice", matchKey(raised)).catch(() => {});
+  };
+  // The snow day movie (2026-12-27, Gigi): once, the day the Slopes open.
+  const [snowSeen, setSnowSeen] = useState(true);
+  useEffect(() => {
+    void AsyncStorage.getItem("crystal.party.snowDay").then((d) => setSnowSeen(d === "seen")).catch(() => setSnowSeen(false));
+  }, []);
+  const closeSnow = () => {
+    setSnowSeen(true);
+    void AsyncStorage.setItem("crystal.party.snowDay", "seen").catch(() => {});
   };
   const [gs, setGs] = useState<Guest[]>([]);
   const [checkedIn, setCheckedIn] = useState<boolean | null>(null);
@@ -416,6 +426,17 @@ export default function PartyHome() {
         onDone={() => setWalking(null)}
       />
     )}
+      {/* The snow day movie, the day Snow Day Slopes opens (2026-12-27). */}
+      {st.phase === "open" && !snowSeen && boothDay(st.party, "ski") === st.day && boothOpen(st.party, "ski", st.day) && (
+        <SnowDayIntro
+          onGo={() => {
+            closeSnow();
+            void startPartySound();
+            router.push("/party/b/ski");
+          }}
+          onClose={closeSnow}
+        />
+      )}
     </View>
   );
 }
