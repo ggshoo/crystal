@@ -17,7 +17,7 @@ import { earnedDaily, earnedMilestones, mergePackPicks, ownedPackStickers, PACKS
 import { loadSettings } from "@/lib/stickerBook";
 import { fetchBook, giftsFromMe } from "@/lib/social";
 import { fetchAllEntries } from "@/lib/history";
-import { addEvent, donatePoints, donateSticker, donatedStickerIds, donationError, myPartyStickers, refillPoints, events, fondueToday, getMarketLook, hangOnTree, hasCustomStickerToday, loadParty, makeCustomSticker, makeFondue, makeSoupSticker, myCard, myGifts, myPoints, mySanta, myCabinColors, myTrades, openGift, setMarketLook, soupState, treeHangs, type TreeHang, type PartyEvent, type SantaGift, thankSanta, trade } from "@/lib/party";
+import { addEvent, donatePoints, donateSticker, donatedStickerIds, donationError, myPartyStickers, refillPoints, events, fondueToday, getMarketLook, hangOnTree, hasCustomStickerToday, loadParty, makeCustomSticker, makeFondue, makeSoupSticker, myCard, myGifts, myPoints, mySanta, myCabinColors, myTrades, openGift, setMarketLook, soupState, soupDonors, type SoupDonor, cabinBuyers, type CabinBuyer, myThanks, type MyThanks, treeHangs, type TreeHang, type PartyEvent, type SantaGift, thankSanta, trade } from "@/lib/party";
 import { CRAFT_ACCESSORIES, CRAFT_BASES } from "@/lib/craftBases";
 import { FONDUE_DIPS, FONDUE_ITEMS, FONDUE_MAX, type FondueDip, type FondueItem, fondueSvg } from "@/lib/fondue";
 import { BOOTH_EXPRESSIONS, BOOTH_PROPS, expressionIntensity, packPhotoStrip, PHOTO_EXPRESSIONS, PHOTO_PROPS, type PhotoExpressionId, type PhotoFrame, type PhotoPropId } from "@/lib/photoStrip";
@@ -170,10 +170,18 @@ export function SecretSanta() {
   const { got, claim } = useEarn();
   const [gifts, setGifts] = useState<SantaGift[] | null>(null);
   const [opened, setOpened] = useState<SantaGift | null>(null);
+  const [thanks, setThanks] = useState("");
+  const [mine, setMine] = useState<MyThanks | null>(null);
   const reload = async () => setGifts(await myGifts());
   useEffect(() => {
     void reload();
+    void myThanks().then(setMine);
   }, []);
+  const sayThanks = (g: SantaGift) => {
+    void thankSanta(g.giver, thanks).then(reload);
+    setThanks("");
+    setOpened(null);
+  };
   const open = async (g: SantaGift) => {
     await openGift(g.giver);
     setOpened({ ...g, opened_at: new Date().toISOString() });
@@ -182,6 +190,14 @@ export function SecretSanta() {
   };
   return (
     <BoothShell booth="santa" line={gifts?.length === 0 ? "No gift for you yet. Check back later!" : "Somebody left you a gift."}>
+      {mine?.thanked_at && (
+        <Card style={{ alignItems: "center" }}>
+          <Text className="text-center font-display text-[21px] font-bold" style={{ color: INK }}>
+            {mine.receiver_name} said thank you!
+          </Text>
+          {!!mine.note && <Body center style={{ marginTop: 6, fontStyle: "italic" }}>{`"${mine.note}"`}</Body>}
+        </Card>
+      )}
       {opened && (
         <Card style={{ alignItems: "center" }}>
           <ArtSticker id={opened.sticker} size={150} />
@@ -193,13 +209,8 @@ export function SecretSanta() {
             It's in your sticker book now.
           </Body>
           <View style={{ marginTop: 10, alignSelf: "stretch" }}>
-            <Btn
-              label="Say thank you"
-              onPress={() => {
-                void thankSanta(opened.giver);
-                setOpened(null);
-              }}
-            />
+            <ThanksNote value={thanks} onChange={setThanks} name={opened.giver_name} />
+            <Btn label={thanks.trim() ? "Send thank you" : "Say thank you"} onPress={() => sayThanks(opened)} />
           </View>
         </Card>
       )}
@@ -213,6 +224,14 @@ export function SecretSanta() {
               <>
                 <Text className="text-center font-body text-[21px] font-bold" style={{ color: INK }}>From {g.giver_name ?? "a friend"}</Text>
                 {!!g.note && <Body style={{ marginTop: 4, color: SUB }}>"{g.note}"</Body>}
+                {g.thanked_at ? (
+                  <Body center style={{ marginTop: 6, color: SUB }}>You said thank you.</Body>
+                ) : (
+                  <View style={{ marginTop: 10, alignSelf: "stretch" }}>
+                    <ThanksNote value={thanks} onChange={setThanks} name={g.giver_name} />
+                    <Btn label={thanks.trim() ? "Send thank you" : "Say thank you"} onPress={() => sayThanks(g)} />
+                  </View>
+                )}
               </>
             ) : (
               <View style={{ marginTop: 14, alignSelf: "stretch" }}><Btn label="Open your gift" onPress={() => void open(g)} /></View>
@@ -496,6 +515,7 @@ export function SoupKitchen() {
         {canGivePoints && <Btn label={busy === "points" ? "Giving…" : "Give 50 points for $1 more"} color="#fff" text={INK} onPress={() => void givePoints()} disabled={!!busy || loadError} />}
         {!pointsDonated && points !== null && points < 50 && <Body center style={{ color: SUB }}>You can also give 50 points for $1 more, once. You have {points}.</Body>}
       </View>
+      <SoupDonors refresh={msg?.text ?? null} />
     </BoothShell>
   );
 }
@@ -1339,6 +1359,7 @@ export function CollectorsCabin() {
           );
         })}
       </View>
+      <CabinBuyers refresh={pts} />
     </BoothShell>
   );
 }
@@ -1376,5 +1397,106 @@ export function CommunityCenter() {
         <LinkBtn label="Go to the Soup Kitchen ›" onPress={() => router.replace("/party/b/soup")} />
       </View>
     </BoothShell>
+  );
+}
+
+// ─── Who gave and who bought (2026-12-27, migration 061) ────────────────────
+function GaveList({ title, empty, children, count }: { title: string; empty: string; count: number; children: React.ReactNode }) {
+  return (
+    <Card style={{ marginTop: 4 }}>
+      <Text className="font-display font-bold" style={{ fontSize: 21, color: INK }}>
+        {title}
+      </Text>
+      {count === 0 ? <Body style={{ marginTop: 4, color: SUB }}>{empty}</Body> : <View style={{ marginTop: 6, gap: 8 }}>{children}</View>}
+    </Card>
+  );
+}
+
+function GaveRow({ name, mine, what, art }: { name: string; mine: boolean; what: string; art?: React.ReactNode }) {
+  return (
+    <View className="flex-row items-center" style={{ gap: 10, minHeight: 40 }}>
+      {art}
+      <Text className="font-body" style={{ flex: 1, fontSize: 17, lineHeight: 23, color: INK }}>
+        <Text style={{ fontWeight: "700" }}>{mine ? "You" : name}</Text> {what}
+      </Text>
+    </View>
+  );
+}
+
+/** Varick Soup Kitchen: who donated and what, newest first. */
+function SoupDonors({ refresh }: { refresh: string | null }) {
+  const [rows, setRows] = useState<SoupDonor[] | null>(null);
+  useEffect(() => {
+    void soupDonors().then(setRows);
+  }, [refresh]);
+  if (!rows) return null;
+  return (
+    <GaveList title="Who gave" empty="No one has given yet. Be the first!" count={rows.length}>
+      {rows.map((r, i) => (
+        <GaveRow
+          key={i}
+          name={r.first_name}
+          mine={r.mine}
+          what={r.method === "points" ? "gave 50 points ($1)" : r.stickers.length > 1 ? `gave ${r.stickers.length} stickers` : "gave a sticker"}
+          art={
+            r.method === "points" ? (
+              <Text style={{ width: 40, textAlign: "center", fontSize: 26 }}>🪙</Text>
+            ) : (
+              <View className="flex-row" style={{ width: r.stickers.length > 1 ? 64 : 40 }}>
+                {r.stickers.slice(0, 2).map((id, j) => (
+                  <View key={id} style={{ marginLeft: j ? -16 : 0 }}>
+                    <ArtSticker id={id} size={40} />
+                  </View>
+                ))}
+              </View>
+            )
+          }
+        />
+      ))}
+    </GaveList>
+  );
+}
+
+/** Collectors' Cabin: who bought which item, newest first. */
+function CabinBuyers({ refresh }: { refresh: number | null }) {
+  const [rows, setRows] = useState<CabinBuyer[] | null>(null);
+  useEffect(() => {
+    void cabinBuyers().then(setRows);
+  }, [refresh]);
+  if (!rows) return null;
+  return (
+    <GaveList title="Who bought" empty="No one has bought a collector's item yet." count={rows.length}>
+      {rows.map((r, i) => {
+        const a = cabinSticker(r.item, r.color ?? undefined);
+        return (
+          <GaveRow
+            key={i}
+            name={r.first_name}
+            mine={r.mine}
+            what={`bought ${a?.name ?? "a collector's item"}`}
+            art={a ? <SvgXml xml={a.svg} width={40} height={40} /> : undefined}
+          />
+        );
+      })}
+    </GaveList>
+  );
+}
+
+/** An optional note with the Secret Santa thank you (061): up to 140 characters. */
+function ThanksNote({ value, onChange, name }: { value: string; onChange: (v: string) => void; name: string | null }) {
+  return (
+    <View style={{ marginBottom: 8 }}>
+      <TextInput
+        value={value}
+        onChangeText={onChange}
+        maxLength={140}
+        multiline
+        placeholder={`Add a note for ${name ?? "your Santa"} (optional)`}
+        placeholderTextColor="#A89A8C"
+        className="rounded-2xl px-4 py-3 font-body text-[17px]"
+        style={{ minHeight: 70, lineHeight: 23, backgroundColor: "#fff", borderWidth: 1.5, borderColor: "#E2D7C4", color: INK, textAlignVertical: "top" }}
+      />
+      {value.length > 100 && <Text className="mt-1 text-right font-body text-[13px]" style={{ color: SUB }}>{140 - value.length} left</Text>}
+    </View>
   );
 }

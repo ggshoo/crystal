@@ -104,3 +104,4 @@ When someone wins a sticker we mail to them, the address form offers **Keep it**
 - For 14 days after a friend changes their name, the friends page shows a "Name changes" card ("Becky is now Rebecca") and "New name, was Becky" under their name.
 
 - Friend request note (2026-12-26, migration 059): tapping Add friend opens an optional note box, up to 8 words and 60 characters. The person asked sees it in quotes under the request.
+- Done screen (2026-12-27): on a pick day, tapping a choice opens it big first, with its name and date, arrows to the other choices, "Keep this one" and "Back to all 3". It used to keep the sticker on the first tap.

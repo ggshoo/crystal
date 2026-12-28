@@ -309,8 +309,28 @@ export async function openGift(giver: string): Promise<string | null> {
   const { data, error } = await supabase.rpc("party_open_gift", { p_party: PARTY_ID, p_giver: giver });
   return error ? null : (data as string);
 }
-export async function thankSanta(giver: string): Promise<void> {
-  await supabase.rpc("party_thank", { p_party: PARTY_ID, p_giver: giver });
+/** Say thank you, with an optional note up to 140 characters (061). */
+export async function thankSanta(giver: string, note?: string): Promise<void> {
+  const { error } = await supabase.rpc("party_thank", { p_party: PARTY_ID, p_giver: giver, p_note: note?.trim() || null });
+  if (error) await supabase.rpc("party_thank", { p_party: PARTY_ID, p_giver: giver });
+}
+/** The thank you for the gift I gave, if any (061). */
+export type MyThanks = { receiver_name: string; thanked_at: string | null; note: string | null; opened_at: string | null };
+export async function myThanks(): Promise<MyThanks | null> {
+  const { data, error } = await supabase.rpc("party_my_thanks", { p_party: PARTY_ID });
+  return error || !data ? null : (data as MyThanks);
+}
+
+// ─── Who gave and who bought (2026-12-27, migration 061) ────────────────────
+export type SoupDonor = { first_name: string; method: "sticker" | "points"; refill: boolean; stickers: string[]; cents: number; at: string; mine: boolean };
+export async function soupDonors(): Promise<SoupDonor[] | null> {
+  const { data, error } = await supabase.rpc("party_soup_donors", { p_party: PARTY_ID });
+  return error || !data ? null : (data as SoupDonor[]);
+}
+export type CabinBuyer = { first_name: string; item: string; color: string | null; at: string; mine: boolean };
+export async function cabinBuyers(): Promise<CabinBuyer[] | null> {
+  const { data, error } = await supabase.rpc("party_cabin_buyers", { p_party: PARTY_ID });
+  return error || !data ? null : (data as CabinBuyer[]);
 }
 
 // ─── At the party ───────────────────────────────────────────────────────────
