@@ -19,7 +19,7 @@ import { SvgXml } from "react-native-svg";
 import { BoothShell } from "@/components/party/BoothShell";
 import { AllScores, BestRows, ResultCard, useBoard } from "@/components/party/Games";
 import { PlayFee, usePoints } from "@/components/party/PlayFee";
-import { Btn, INK, SUB } from "@/components/party/ui";
+import { INK, SUB } from "@/components/party/ui";
 import { WearingGrape } from "@/components/WearingGrape";
 import { PARTY_ECONOMY } from "@/lib/partyEconomy";
 import { addEvent, claimLiftPass, hasLiftPass, partyStickerId, startGame, submitScore } from "@/lib/party";
@@ -38,6 +38,20 @@ const RUNS: Record<Run, {
   black: { name: "Black", color: "#2A1E30", what: "Hard: 3 screens, fast skiers, a snowstorm.", screens: 3, skiers: 11, trees: 11, pathW: 0.42, speed: [0.7, 2.6], liftSec: 8, snow: 90, sky: ["#8C9DB0", "#C9D3DD"], finish: 100 },
 };
 const ORDER: Run[] = ["green", "blue", "black"];
+
+/** Each run's trail sign (2026-12-27, Gigi): green triangle, blue square, black diamond. */
+function RunSign({ run, size = 20, stroke = "#fff", white = true }: { run: Run; size?: number; stroke?: string; white?: boolean }) {
+  // On a button of the run's own color the shape is white so it shows.
+  const c = white ? "#FFFFFF" : RUNS[run].color;
+  if (white) stroke = "none";
+  return (
+    <Svg width={size} height={size} viewBox="0 0 20 20">
+      {run === "green" && <Polygon points="10,2 19,18 1,18" fill={c} stroke={stroke} strokeWidth={1.6} strokeLinejoin="round" />}
+      {run === "blue" && <Rect x={2.5} y={2.5} width={15} height={15} fill={c} stroke={stroke} strokeWidth={1.6} />}
+      {run === "black" && <Polygon points="10,1 19,10 10,19 1,10" fill={c} stroke={stroke} strokeWidth={1.6} strokeLinejoin="round" />}
+    </Svg>
+  );
+}
 
 const MOVE = 1.7; // how fast you steer (px a frame at 30 fps): slow, like Dubloon Disaster
 const GLIDE = 0.45; // how fast you drift downhill with no steering
@@ -276,6 +290,11 @@ function LiftMovie({ run, W, H, me, onDone }: { run: Run; W: number; H: number; 
         <Line x1={cx} y1={cy - 6} x2={cx} y2={cy + 22} stroke="#2A1E30" strokeWidth={2} />
         <Rect x={cx - 22} y={cy + 22} width={44} height={6} rx={3} fill={R.color} stroke="#2A1E30" strokeWidth={1.4} />
         <Rect x={cx - 22} y={cy + 6} width={5} height={20} rx={2} fill={R.color} stroke="#2A1E30" strokeWidth={1.2} />
+        {/* The run's trail sign on a post at the top of the mountain. */}
+        <Line x1={x1 + 18} y1={y1 + 8} x2={x1 + 18} y2={y1 - 30} stroke="#6B4E3A" strokeWidth={3} />
+        {run === "green" && <Polygon points={`${x1 + 18},${y1 - 58} ${x1 + 34},${y1 - 30} ${x1 + 2},${y1 - 30}`} fill={R.color} stroke="#fff" strokeWidth={2.4} strokeLinejoin="round" />}
+        {run === "blue" && <Rect x={x1 + 5} y={y1 - 56} width={26} height={26} fill={R.color} stroke="#fff" strokeWidth={2.4} />}
+        {run === "black" && <Polygon points={`${x1 + 18},${y1 - 60} ${x1 + 34},${y1 - 44} ${x1 + 18},${y1 - 28} ${x1 + 2},${y1 - 44}`} fill={R.color} stroke="#fff" strokeWidth={2.4} strokeLinejoin="round" />}
         {flakes.map((f, i) => (
           <Circle key={i} cx={(f.x + Math.sin(t * 1.5 + f.d) * 12 + t * (run === "black" ? 40 : 12)) % W} cy={(f.y + t * 60 * f.v) % H} r={f.s} fill="#FFFFFF" opacity={0.9} />
         ))}
@@ -284,7 +303,8 @@ function LiftMovie({ run, W, H, me, onDone }: { run: Run; W: number; H: number; 
         <WearingGrape color={me?.color ?? undefined} sticker={me?.sticker ?? undefined} size={36} outfit={["scarf"]} />
       </View>
       <View pointerEvents="none" style={{ position: "absolute", left: 12, top: 12, right: 12, flexDirection: "row", justifyContent: "space-between" }}>
-        <View style={{ backgroundColor: R.color, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 }}>
+        <View className="flex-row items-center" style={{ backgroundColor: R.color, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6, gap: 6 }}>
+          <RunSign run={run} size={16} />
           <Text className="font-body font-extrabold" style={{ color: "#fff", fontSize: 15 }}>Up to the {R.name} run</Text>
         </View>
         <Text className="font-body font-bold" style={{ color: INK, fontSize: 13, backgroundColor: "rgba(255,255,255,0.7)", borderRadius: 999, paddingHorizontal: 10, paddingVertical: 6, overflow: "hidden" }}>
@@ -506,7 +526,8 @@ export function SkiSlopes() {
       {(phase === "ski" || phase === "next") && course && (
         <View>
           <View className="flex-row items-center justify-between" style={{ marginBottom: 8 }}>
-            <View style={{ backgroundColor: R.color, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 5 }}>
+            <View className="flex-row items-center" style={{ backgroundColor: R.color, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 5, gap: 6 }}>
+              <RunSign run={run} size={16} />
               <Text className="font-body font-extrabold" style={{ color: "#fff", fontSize: 15 }}>{R.name} run</Text>
             </View>
             <Text className="font-body font-bold" style={{ color: INK, fontSize: 16 }}>
@@ -590,7 +611,17 @@ export function SkiSlopes() {
           <BestRows rows={rows} unit={(n) => `${n}`} top="Top skier" />
           <View style={{ gap: 10 }}>
             {ORDER.map((r) => (
-              <Btn key={r} label={`${RUNS[r].name} run`} color={RUNS[r].color} onPress={() => void start(r)} />
+              <Pressable
+                key={r}
+                onPress={() => void start(r)}
+                accessibilityRole="button"
+                accessibilityLabel={`${RUNS[r].name} run`}
+                className="flex-row items-center justify-center rounded-2xl hover:opacity-90"
+                style={{ backgroundColor: RUNS[r].color, paddingVertical: 14, gap: 10 }}
+              >
+                <RunSign run={r} size={22} />
+                <Text className="font-body font-bold" style={{ color: "#fff", fontSize: 18 }}>{RUNS[r].name} run</Text>
+              </Pressable>
             ))}
             {!!err && <Text className="text-center font-body" style={{ color: "#B5443A" }}>{err}</Text>}
             {!pass && <PlayFee points={points} game="ski" />}
