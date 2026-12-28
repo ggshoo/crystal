@@ -599,9 +599,10 @@ function HoverWheel({
       const a0 = Math.min(f[0].a0, focusedMid.a0);
       const a1 = Math.max(f[f.length - 1].a1, focusedMid.a1);
       const pad = Math.min(6, (a1 - a0) * 0.05);
-      // Keep the core feeling visible so the user always has context and a
-      // clear route back to the whole wheel.
-      zoomed = frame(0, R3 + 1, a0 - pad, a1 + pad, 0.03);
+      // Zoom close on the outer ring so its words are big enough to read
+      // (2026-12-27). The edge of the core ring stays in view for context;
+      // "← back" and "See the whole wheel" lead out again.
+      zoomed = frame(R1 * 0.7, R3 + 1, a0 - pad, a1 + pad, 0.06);
     } else {
       const a0 = Math.min(P.a0, midFan[0].a0);
       const a1 = Math.max(P.a1, midFan[midFan.length - 1].a1);
@@ -611,8 +612,10 @@ function HoverWheel({
     // Always keep every core feeling in view (2026-12-19), so the mouse can
     // still reach and hover any of them: the zoom covers the whole inner ring
     // plus the chosen branch, never just the branch.
+    // That holds for the first zoom only: at the outer ring, reading the
+    // words matters more (2026-12-27).
     const core: Box = { x: -R1 * 1.04, y: -R1 * 1.04, w: R1 * 2.08 };
-    zoomed = union(zoomed, core);
+    if (!focusedMid) zoomed = union(zoomed, core);
     target = zoomOut || zoomed.w >= whole.w ? whole : zoomed;
   }
   useEffect(() => {
@@ -787,6 +790,21 @@ function HoverWheel({
       <View style={{ height: 32, justifyContent: "center" }}>
         {primary && (
           <View className="flex-row items-center" style={{ gap: 18 }}>
+            {secondary && (
+              <Pressable
+                onPress={() => {
+                  setHoverS(null);
+                  setHoverT(null);
+                  onChange({ primary });
+                }}
+                hitSlop={10}
+                accessibilityRole="button"
+              >
+                <Text className="font-body text-sm font-bold" style={{ color: currentScene().subInk }}>
+                  ← back
+                </Text>
+              </Pressable>
+            )}
             <Pressable onPress={() => setZoomOut((v) => !v)} hitSlop={10} accessibilityRole="button">
               <Text className="font-body text-sm font-bold" style={{ color: currentScene().subInk }}>
                 {zoomOut ? "🔍 Zoom in" : "🔍 See the whole wheel"}
