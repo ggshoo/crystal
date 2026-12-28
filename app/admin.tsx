@@ -1,4 +1,5 @@
 import { useRouter } from "expo-router";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from "react-native";
 
@@ -206,6 +207,18 @@ export default function AdminScreen() {
             </Pressable>
             <Pressable onPress={() => router.push("/party")} className="rounded-full px-4 py-2.5" style={{ backgroundColor: "#2B2A5E" }}>
               <Text className="font-body text-sm font-bold text-white">Walk into the party</Text>
+            </Pressable>
+            {/* Replay the snow day movie (2026-12-27): forget that this device saw it, then walk in. */}
+            <Pressable
+              onPress={() => {
+                void AsyncStorage.removeItem("crystal.party.snowDay")
+                  .catch(() => {})
+                  .then(() => router.push("/party"));
+              }}
+              className="rounded-full px-4 py-2.5"
+              style={{ backgroundColor: "#2F66B8" }}
+            >
+              <Text className="font-body text-sm font-bold text-white">Replay the snow day movie</Text>
             </Pressable>
             <Pressable
               onPress={() => {

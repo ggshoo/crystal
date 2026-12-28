@@ -12,7 +12,7 @@ import { AccessibilityInfo, Animated, Easing, Pressable, Text, View } from "reac
 
 import { ArtSticker } from "@/components/ArtSticker";
 import { Bubble, CREAM, GOLD, Host, INK, Kicker, PartyScreen, RED, SUB, Title } from "@/components/party/ui";
-import { BOOTH_NAME } from "@/lib/party";
+import { BOOTH_NAME, partyStickerId } from "@/lib/party";
 import { AWARD_NAME, bestLine, type Recap } from "@/lib/partyRecap";
 import { onSound, setQuiet, toggleSound } from "@/lib/partySound";
 
@@ -112,6 +112,42 @@ function scenesFor(r: Recap): Scene[] {
       ),
     });
   }
+  // Snow Day Slopes, the last day's surprise (2026-12-28, Gigi).
+  const skiChamp = t?.awards.ski;
+  const mySki = me.scores.ski;
+  const myBeer = me.stickers.includes(partyStickerId("ski-beer"));
+  if ((t?.ski_runs ?? 0) > 0 || mySki !== undefined)
+    out.push({
+      key: "ski",
+      host: "ski",
+      line: "Then a snowstorm brought a perfect ski day!",
+      body: () => (
+        <>
+          <Kicker center>{BOOTH_NAME.ski}</Kicker>
+          {(t?.ski_runs ?? 0) > 0 && (
+            <Text className="mt-2 text-center font-body" style={{ color: "#FFF7EC", fontSize: 18 }}>
+              {`${t!.ski_runs} run${t!.ski_runs === 1 ? "" : "s"} down the slopes${(t?.ski_finishes ?? 0) > 0 ? `, ${t!.ski_finishes} made it to the bottom` : ""}.`}
+            </Text>
+          )}
+          {skiChamp && (
+            <View className="items-center" style={{ marginTop: 10 }}>
+              <Text className="font-body text-xs font-bold uppercase" style={{ color: GOLD, letterSpacing: 1.5 }}>
+                {AWARD_NAME.ski}
+              </Text>
+              <Text className="font-display" style={{ color: "#FFF7EC", fontSize: 34 }}>
+                {skiChamp}
+              </Text>
+            </View>
+          )}
+          {myBeer && (
+            <View className="items-center" style={{ marginTop: 8 }}>
+              <ArtSticker id={partyStickerId("ski-beer")} size={80} />
+            </View>
+          )}
+          {mySki !== undefined && <Mine>{`Your best run: ${mySki} points`}</Mine>}
+        </>
+      ),
+    });
   if ((t && t.strips > 0) || me.strip)
     out.push({
       key: "strips",
