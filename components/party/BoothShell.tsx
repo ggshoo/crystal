@@ -378,7 +378,7 @@ function BoothLog({ booth }: { booth: Booth }) {
         <Body style={{ marginTop: 4, color: SUB }}>No one yet. Be the first!</Body>
       ) : (
         <View style={{ marginTop: 6, gap: 8 }}>
-          {shown.map((r, i) => (
+          {shown.map((row, i) => ({ ...row, what: row.mine ? row.what.replace(/\btheir\b/, "your") : row.what })).map((r, i) => (
             <View key={i} className="flex-row items-center" style={{ gap: 10, minHeight: 36 }}>
               <LogArt art={r.art} />
               <Text className="font-body" style={{ flex: 1, fontSize: 16, lineHeight: 22, color: INK }}>
