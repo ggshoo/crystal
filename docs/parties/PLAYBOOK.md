@@ -4,12 +4,12 @@ Dec 28, 2026 · @Gigi Hsu
 
 ## How to use this
 
-Start a new party about 6 weeks out. Write its BRD first (BRD template), starting with the vision, since the vision decides the theme, booths and rewards. Then fill in the template below and work down the roadmap. The Christmas 2026 BRD tab is a worked example. The Christmas Sticker Party 2026 ran Dec 26 to 28 with a finale on Dec 29, and every item here comes from something that went right or wrong during it.
+Start a new party about 6 weeks out. Write its BRD first (BRD template), starting with the vision, since the vision decides the theme, booths and rewards. Then fill in the template below and work down the roadmap. The Christmas 2026 BRD tab is a worked example. The Christmas Sticker Party 2026 ran Dec 26 to 28 with a finale on Dec 29, and every item here comes from something that came up while building or running it.
 
 The short version of what Christmas taught us:
 
 - Lock the games and the points math before invites go out. Most late fixes were points rules (caps, per-game limits, refills).
-- Plan surprises (a new booth each day, a snow day) from the start. They drove return visits.
+- Plan surprises (a new booth each day, a snow day) from the start, instead of adding them during the party.
 - Build the recap movie data as you build each booth. Every new booth needed a recap scene and a migration later.
 - Test on a phone browser, with banners showing, before every publish.
 
@@ -166,8 +166,8 @@ Work through these for every booth. A booth isn’t done until every box is tick
 | Points rules changed 5 times during the party (shared cap, per-game limits, refill, starting points 50 to 25, no limit on the last day) | Settle the points math in the plan phase and test it with fake players |
 | Belgian Frites and the first Slopes game were pulled as not fun | Play a rough version of each game a week out and cut what isn’t fun |
 | The Slopes booth vanished when Frites was removed | Keep each booth’s map, page and open-day wiring in one list, and check it after removing anything |
-| Surprise booths and the snow day drew people back each day | Plan one surprise for every party day |
-| “Who’s been here”, the activity board and the charity match made it feel like a crowd | Build these with the first booth, not mid-party |
+| The snow day and Slopes were added on day 2 for day 3 | Plan each day’s surprise before launch; use the post-mortem to judge whether surprises brought people back |
+| “Who’s been here”, the activity board and the charity match were added during the party | Build these with the first booth, not mid-party |
 | The Mayor’s banner covered the activity board on phones | Check every screen at phone width with banners showing |
 | Recap scenes and migrations were added late for new booths | Add a booth’s recap scene as part of building the booth |
 | Phone updates stopped when Expo build minutes ran out | Check the build minutes before launch, or use the GitHub action |
