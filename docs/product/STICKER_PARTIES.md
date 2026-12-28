@@ -219,3 +219,12 @@ Becky asked for less wording, no pills, bigger type and more of the screen used.
 - Collectors' Cabin shows "Who bought": each collector's item bought, newest first, in the color the buyer picked.
 - Secret Santa: the thank you can carry a note up to 140 characters. The giver sees "<name> said thank you!" and the note at the Secret Santa booth. A gift opened earlier and not yet thanked shows the note box too.
 - First names only, like the other boards.
+
+## Who's been here, every booth (2026-12-27, migration 062)
+- Every booth shows "Who's been here" at the bottom (BoothShell): first name, what they did, and when, newest first, any day, 8 shown with "Show all". It refreshes every 30 seconds. Art shows where it helps: the stickers given at Varick, the cabin item in its color, the ornament hung on the Gift Tree.
+- Each booth's rows: Gift Tree (hung an ornament, opened their gift), Secret Santa (opened a gift, said thank you; never who sent what), Varick (gave a sticker, two, or 50 points; made the soup bowl), Glühwein (became the apprentice, passed the master's test, clinked mugs), games (scored N points), Fondue (made a stick), Cabin (bought an item), Community Center (filled the card), Sticker Booth (took a photo strip), Sticker Craft (made a sticker).
+- Christmas Wish stays anonymous: it lists candles lit with no names.
+- Same naming rules as the activity board: guests with accounts only, and anyone who turned off party activity is left out (you always see yourself). The Glühwein board and the 061 lists follow these rules too.
+- The activity board (today, 5 rows, 2 per person) now includes all of the above.
+- The separate soup and cabin lists from 061 were folded into this.
+- Sticker Craft shows each base and extra's name under it.

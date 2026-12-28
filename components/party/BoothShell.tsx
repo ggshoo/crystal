@@ -12,6 +12,8 @@ import { friendGrapes, type Grape } from "@/lib/grape";
 import {
   BOOTH_NAME,
   type Booth,
+  boothLog,
+  type BoothLogRow,
   earn,
   guests,
   partyStickerId,
@@ -20,6 +22,9 @@ import {
 import { BoothLife } from "@/components/party/PlazaMap";
 import { PARTY_ICON, PARTY_STICKER } from "@/lib/partyArt";
 import { PARTY_ECONOMY } from "@/lib/partyEconomy";
+import { ArtSticker } from "@/components/ArtSticker";
+import { cabinSticker } from "@/lib/cabinArt";
+import { ornamentArt } from "@/lib/treeOrnaments";
 
 /** Crystal: the frame every booth shares (2026-12-16, redone 2026-12-21): the
  *  booth and its host on the night sky, then the sheet. The host's how-to and
@@ -157,6 +162,7 @@ export function BoothShell({
       }
     >
       {children}
+      {!playing && <BoothLog booth={booth} />}
     </SheetScreen>
   );
 }
@@ -343,4 +349,85 @@ export function FriendPicker({
       })}
     </View>
   );
+}
+
+/** Who's been here and what they did, newest first, any day (2026-12-27, migration 062). Christmas Wish shows no names. */
+function BoothLog({ booth }: { booth: Booth }) {
+  const [rows, setRows] = useState<BoothLogRow[] | null>(null);
+  const [all, setAll] = useState(false);
+  useEffect(() => {
+    let on = true;
+    const load = () => void boothLog(booth).then((r) => on && setRows(r));
+    load();
+    const t = setInterval(load, 30000);
+    return () => {
+      on = false;
+      clearInterval(t);
+    };
+  }, [booth]);
+  if (!rows) return null;
+  const shown = all ? rows : rows.slice(0, 8);
+  const wish = booth === "wish";
+  return (
+    <Card style={{ marginTop: 4 }}>
+      <Text className="font-display font-bold" style={{ fontSize: 21, color: INK }}>
+        {wish ? "Candles lit" : "Who's been here"}
+      </Text>
+      {rows.length === 0 ? (
+        <Body style={{ marginTop: 4, color: SUB }}>No one yet. Be the first!</Body>
+      ) : (
+        <View style={{ marginTop: 6, gap: 8 }}>
+          {shown.map((r, i) => (
+            <View key={i} className="flex-row items-center" style={{ gap: 10, minHeight: 36 }}>
+              <LogArt art={r.art} />
+              <Text className="font-body" style={{ flex: 1, fontSize: 16, lineHeight: 22, color: INK }}>
+                {r.first_name ? <Text style={{ fontWeight: "700" }}>{r.mine ? "You" : r.first_name} </Text> : wish ? "Someone " : null}
+                {r.what}
+              </Text>
+              <Text className="font-body" style={{ fontSize: 13, color: SUB }}>
+                {whenText(r.at)}
+              </Text>
+            </View>
+          ))}
+          {rows.length > 8 && (
+            <Pressable onPress={() => setAll((v) => !v)} hitSlop={8} accessibilityRole="button">
+              <Text className="font-body font-bold" style={{ fontSize: 15, color: RED }}>
+                {all ? "Show less" : `Show all ${rows.length}`}
+              </Text>
+            </Pressable>
+          )}
+        </View>
+      )}
+    </Card>
+  );
+}
+
+function LogArt({ art }: { art: BoothLogRow["art"] }) {
+  if (art?.stickers?.length) {
+    return (
+      <View className="flex-row" style={{ width: art.stickers.length > 1 ? 52 : 36 }}>
+        {art.stickers.slice(0, 2).map((id, j) => (
+          <View key={id} style={{ marginLeft: j ? -16 : 0 }}>
+            <ArtSticker id={id} size={36} />
+          </View>
+        ))}
+      </View>
+    );
+  }
+  if (art?.item) {
+    const a = cabinSticker(art.item, art.color ?? undefined);
+    if (a) return <SvgXml xml={a.svg} width={36} height={36} />;
+  }
+  if (art?.ornament) {
+    const o = ornamentArt(art.ornament);
+    if (o) return <SvgXml xml={o.svg} width={36} height={36} />;
+  }
+  return null;
+}
+
+/** "2:15 PM" today, "Dec 26" before. */
+function whenText(at: string): string {
+  const d = new Date(at);
+  const today = new Date().toDateString() === d.toDateString();
+  return today ? d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : d.toLocaleDateString([], { month: "short", day: "numeric" });
 }
