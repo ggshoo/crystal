@@ -47,25 +47,47 @@ const TREE_R = 11;
 const JACKETS = ["#D7263D", "#F2A541", "#5B9BD5", "#7BC47F", "#C3A8E8", "#F08AA0", "#45B5AA"];
 
 type Skier = { id: number; y: number; u0: number; amp: number; w: number; p: number; v: number; color: string };
-type Course = { A: number; k: number; ph: number; hw: number; trees: { x: number; y: number }[] };
+type Course = { A: number; k: number; ph: number; hw: number; trees: { x: number; y: number }[]; drinks: { x: number; y: number; got: boolean }[] };
 
 const rnd = (a: number, b: number) => a + Math.random() * (b - a);
 
-function makeCourse(W: number, H: number, run: Run, screen: number): Course {
+function makeCourse(W: number, H: number, run: Run, screen: number, drinks = 0): Course {
   const R = RUNS[run];
   const hw = (W * R.pathW) / 2 * (1 - screen * 0.06);
   const A = Math.min(W * 0.22, W / 2 - hw - 8);
   const k = rnd(0.8, 1.4) + screen * 0.2;
   const ph = rnd(0, Math.PI * 2);
-  const c: Course = { A, k, ph, hw, trees: [] };
+  const c: Course = { A, k, ph, hw, trees: [], drinks: [] };
   const n = R.trees + screen * 2;
   for (let i = 0; i < n; i++) {
     const y = rnd(90, H - 60);
     const side = Math.random() < 0.5 ? -1 : 1;
     c.trees.push({ x: cxAt(c, W, H, y) + side * rnd(0.15, 0.7) * hw, y });
   }
+  // Energy drinks (2026-12-27, Gigi): grab one to go faster for a little bit.
+  for (let i = 0; i < drinks; i++) {
+    const y = rnd(140, H - 90);
+    c.drinks.push({ x: cxAt(c, W, H, y) + rnd(-0.5, 0.5) * hw, y, got: false });
+  }
   return c;
 }
+
+/** How many energy drinks a run has: green 1, blue 1 to 2, black 1 to 3, spread over its screens. */
+function drinksPerScreen(run: Run): number[] {
+  const R = RUNS[run];
+  const total = run === "green" ? 1 : 1 + Math.floor(Math.random() * (run === "blue" ? 2 : 3));
+  const out = Array.from({ length: R.screens }, () => 0);
+  for (let i = 0; i < total; i++) out[Math.floor(Math.random() * R.screens)]++;
+  return out;
+}
+const BOOST_FRAMES = 90; // 3 seconds at 30 fps
+const BOOST = 2.1; // how much faster
+
+/** An energy drink can with a lightning bolt. */
+const DRINK = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-12 -16 24 32"><g stroke="#2A1E30" stroke-width="1.5" stroke-linejoin="round"><rect x="-8" y="-13" width="16" height="26" rx="4" fill="#35C6E8"/><rect x="-8" y="-13" width="16" height="5" rx="2" fill="#C9D3DD"/><path d="M1 -6 L-4 2 H0 L-2 9 L4 0 H0 Z" fill="#F7D038"/></g></svg>`;
+const Drink = memo(function Drink() {
+  return <SvgXml xml={DRINK} width={22} height={30} />;
+});
 function cxAt(c: Course, W: number, H: number, y: number) {
   return W / 2 + c.A * Math.sin((y / H) * Math.PI * 2 * c.k + c.ph);
 }
@@ -236,6 +258,9 @@ export function SkiSlopes() {
   const area = useRef<any>(null);
   const areaAt = useRef({ x: 0, y: 0 });
   const t = useRef(0);
+  const drinkPlan = useRef<number[]>([]);
+  const boost = useRef(0); // frames of speed left from an energy drink
+  const [zoom, setZoom] = useState(false);
 
   const rows = useBoard("ski", "", key);
   const user = useAuthStore((st) => st.user);
@@ -267,7 +292,7 @@ export function SkiSlopes() {
 
   const beginScreen = useCallback(
     (r: Run, s: number) => {
-      const c = makeCourse(W, H, r, s);
+      const c = makeCourse(W, H, r, s, drinkPlan.current[s] ?? 0);
       setCourse(c);
       me.current = { x: cxAt(c, W, H, 34), y: 34 };
       skiers.current = makeSkiers(r, s, H);
@@ -290,6 +315,8 @@ export function SkiSlopes() {
     }
     setPoints(paid);
     setRun(r);
+    drinkPlan.current = drinksPerScreen(r);
+    boost.current = 0;
     setOver(null);
     setPhase("lift");
   };
@@ -318,10 +345,11 @@ export function SkiSlopes() {
       }
       const len = Math.hypot(dx, dy);
       if (len > min) {
-        m.x += (dx / len) * MOVE;
-        m.y += (dy / len) * MOVE;
+        const sp = boost.current > 0 ? MOVE * BOOST : MOVE;
+        m.x += (dx / len) * sp;
+        m.y += (dy / len) * sp;
       } else {
-        m.y += GLIDE; // drift downhill
+        m.y += boost.current > 0 ? GLIDE * BOOST * 1.6 : GLIDE; // drift downhill
       }
       // Stay on the path.
       m.y = Math.max(16, Math.min(H - 8, m.y));
@@ -344,6 +372,18 @@ export function SkiSlopes() {
         if (t.current > 45 && Math.hypot(sx - m.x, s.y + 2 - m.y) < ME_R + SKIER_R - 2) hit = true;
       }
       for (const tr of course.trees) if (Math.hypot(tr.x - m.x, tr.y - m.y) < ME_R + TREE_R - 3) hit = true;
+      // Grab an energy drink: faster for 3 seconds.
+      for (const d of course.drinks) {
+        if (!d.got && Math.hypot(d.x - m.x, d.y - m.y) < ME_R + 10) {
+          d.got = true;
+          boost.current = BOOST_FRAMES;
+          setZoom(true);
+        }
+      }
+      if (boost.current > 0) {
+        boost.current--;
+        if (boost.current === 0) setZoom(false);
+      }
 
       setFrame({ x: m.x, y: m.y, skiers: shown });
       if (hit) {
@@ -416,6 +456,18 @@ export function SkiSlopes() {
             style={{ width: W, height: H, borderRadius: 22, overflow: "hidden", alignSelf: "center" }}
           >
             <Hill course={course} W={W} H={H} color={R.color} last={screen + 1 === R.screens} />
+            {course.drinks.map((d, i) =>
+              d.got ? null : (
+                <View key={`d${i}`} pointerEvents="none" style={{ position: "absolute", left: d.x - 11, top: d.y - 15 }}>
+                  <Drink />
+                </View>
+              )
+            )}
+            {zoom && (
+              <View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, top: 10, alignItems: "center" }}>
+                <Text className="font-display font-bold" style={{ fontSize: 22, color: "#fff", backgroundColor: "#2BA6C8", paddingHorizontal: 14, paddingVertical: 4, borderRadius: 14, overflow: "hidden" }}>Zoom! ⚡</Text>
+              </View>
+            )}
             {course.trees.map((tr, i) => (
               <View key={i} pointerEvents="none" style={{ position: "absolute", left: tr.x - 14, top: tr.y - 20 }}>
                 <Tree />
