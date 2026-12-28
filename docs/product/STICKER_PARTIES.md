@@ -266,3 +266,8 @@ Becky asked for less wording, no pills, bigger type and more of the screen used.
 ## Activity board: Slopes and yesterday (2026-12-28, migration 068)
 - Snow Day Slopes shows on the board as finished runs ("Ana skied down the black run at Snow Day Slopes"), never every points line. The same rows show in the Slopes booth's "Who's been here" list.
 - When nobody has done anything yet today, the board shows yesterday's latest 5 and its tab says "Yesterday" instead of hiding.
+
+## Snow Day Slopes made easier (2026-12-28, Gigi)
+- Other skiers move at the same speeds on every run and every screen (green's speeds: 0.5 to 1.5 × the steering speed).
+- Your grape skis a little faster on the longer runs: blue 1.15×, black 1.3× green (`pace` in `RUNS`).
+- Side to side, your grape turns 1.6× faster than it moves up and down (`TURN`), so dodging is easier.

@@ -31,11 +31,11 @@ type Run = "green" | "blue" | "black";
 const RUNS: Record<Run, {
   name: string; color: string; what: string;
   screens: number; skiers: number; trees: number; pathW: number;
-  speed: [number, number]; liftSec: number; snow: number; sky: [string, string]; finish: number;
+  speed: [number, number]; pace: number; liftSec: number; snow: number; sky: [string, string]; finish: number;
 }> = {
-  green: { name: "Green", color: "#3F8F55", what: "Easy: 1 screen, a few slow skiers.", screens: 1, skiers: 5, trees: 5, pathW: 0.6, speed: [0.5, 1.5], liftSec: 4, snow: 18, sky: ["#BFE0F5", "#EAF5FB"], finish: 40 },
-  blue: { name: "Blue", color: "#2F66B8", what: "Medium: 2 screens, more skiers, more snow.", screens: 2, skiers: 8, trees: 8, pathW: 0.5, speed: [0.6, 2.0], liftSec: 6, snow: 45, sky: ["#A9C4DB", "#DCE7F0"], finish: 70 },
-  black: { name: "Black", color: "#2A1E30", what: "Hard: 3 screens, fast skiers, a snowstorm.", screens: 3, skiers: 11, trees: 11, pathW: 0.42, speed: [0.7, 2.6], liftSec: 8, snow: 90, sky: ["#8C9DB0", "#C9D3DD"], finish: 100 },
+  green: { name: "Green", color: "#3F8F55", what: "Easy: 1 screen, a few slow skiers.", screens: 1, skiers: 5, trees: 5, pathW: 0.6, speed: [0.5, 1.5], pace: 1, liftSec: 4, snow: 18, sky: ["#BFE0F5", "#EAF5FB"], finish: 40 },
+  blue: { name: "Blue", color: "#2F66B8", what: "Medium: 2 screens, more skiers, more snow.", screens: 2, skiers: 8, trees: 8, pathW: 0.5, speed: [0.5, 1.5], pace: 1.15, liftSec: 6, snow: 45, sky: ["#A9C4DB", "#DCE7F0"], finish: 70 },
+  black: { name: "Black", color: "#2A1E30", what: "Hard: 3 screens, more skiers, a snowstorm.", screens: 3, skiers: 11, trees: 11, pathW: 0.42, speed: [0.5, 1.5], pace: 1.3, liftSec: 8, snow: 90, sky: ["#8C9DB0", "#C9D3DD"], finish: 100 },
 };
 const ORDER: Run[] = ["green", "blue", "black"];
 
@@ -55,6 +55,11 @@ function RunSign({ run, size = 20, stroke = "#fff", white = true }: { run: Run; 
 
 const MOVE = 1.7; // how fast you steer (px a frame at 30 fps): slow, like Dubloon Disaster
 const GLIDE = 0.45; // how fast you drift downhill with no steering
+// Easier runs (2026-12-28, Gigi): blue and black are longer, so your grape
+// skis a little faster there (RUNS.pace), and it turns side to side more
+// nimbly than it moves up and down. Other skiers move at the same speeds on
+// every run and every screen.
+const TURN = 1.6;
 const ME_R = 11;
 const SKIER_R = 10;
 const TREE_R = 11;
@@ -140,7 +145,7 @@ function makeSkiers(run: Run, screen: number, H: number): Skier[] {
     amp: rnd(0.1, 0.45),
     w: rnd(0.02, 0.06),
     p: rnd(0, Math.PI * 2),
-    v: rnd(lo, hi) * MOVE * (1 + screen * 0.12),
+    v: rnd(lo, hi) * MOVE,
     color: JACKETS[i % JACKETS.length],
   })).map((s) => (s.y > -10 && s.y < 110 ? { ...s, y: s.y + 160 } : s));
 }
@@ -428,11 +433,11 @@ export function SkiSlopes() {
       }
       const len = Math.hypot(dx, dy);
       if (len > min) {
-        const sp = boost.current > 0 ? MOVE * BOOST : MOVE;
-        m.x += (dx / len) * sp;
+        const sp = (boost.current > 0 ? MOVE * BOOST : MOVE) * R.pace;
+        m.x += (dx / len) * sp * TURN;
         m.y += (dy / len) * sp;
       } else {
-        m.y += boost.current > 0 ? GLIDE * BOOST * 1.6 : GLIDE; // drift downhill
+        m.y += (boost.current > 0 ? GLIDE * BOOST * 1.6 : GLIDE) * R.pace; // drift downhill
       }
       // Stay on the path.
       m.y = Math.max(16, Math.min(H - 8, m.y));
