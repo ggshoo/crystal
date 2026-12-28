@@ -35,7 +35,7 @@ import {
 } from "@/lib/party";
 import { PARTY_ICON } from "@/lib/partyArt";
 import { PARTY_ECONOMY } from "@/lib/partyEconomy";
-import { GLUHWEIN_COST, gluhweinPassed } from "@/lib/gluhwein";
+import { GLUH_LEVEL3_DAY, GLUHWEIN_COST, gluhweinPassed } from "@/lib/gluhwein";
 import { onSound, setQuiet, startPartySound, toggleSound } from "@/lib/partySound";
 import { shareInvite } from "@/lib/share";
 import { useAuthStore } from "@/store/useAuthStore";
@@ -123,7 +123,7 @@ export default function PartyHome() {
     setCheckedIn(entries.some((e) => new Date(e.occurred_at).toDateString() === t.toDateString()));
     setCard(c);
     setPoints(pts);
-    void loadTipFacts().then(setFacts);
+    void loadTipFacts(s?.day ?? 0).then(setFacts);
     void Promise.all([myGrape(user.id), getMarketLook(user.id)]).then(([grape, look]) => {
       setMe(grape ? { ...grape, marketOutfit: look?.outfit, marketExpressionPrimary: look?.expressionPrimary, marketPlutchikEmotion: look?.plutchikEmotion } : null);
     }).catch(() => {});
@@ -458,12 +458,13 @@ function mayorTips(st: PartyState, card: Set<string>, points: number, f: TipFact
   return tips;
 }
 
-async function loadTipFacts(): Promise<TipFacts> {
+async function loadTipFacts(day: number): Promise<TipFacts> {
   const [gifts, soup, gluh] = await Promise.all([myGifts().catch(() => []), soupState().catch(() => null), gluhweinPassed().catch(() => [])]);
   return {
     giftWaiting: gifts.some((g) => !g.opened_at),
     soup: soup ? { givenToday: soup.stickerDonatedToday, bowlToday: soup.craftedToday, givenAny: soup.donatedAny } : null,
-    gluhDone: gluh.length >= 2,
+    // Level 3 opens on day 3 (2026-12-27).
+    gluhDone: (gluh as string[]).includes("expert") || ((gluh as string[]).includes("advanced") && day < GLUH_LEVEL3_DAY),
   };
 }
 

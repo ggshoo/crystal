@@ -3,6 +3,7 @@ import { Animated, Easing, Platform, Pressable, Text, View } from "react-native"
 import { SvgXml } from "react-native-svg";
 
 import { PlayFee, usePoints } from "@/components/party/PlayFee";
+import { loadParty } from "@/lib/party";
 import { Body, Bubble, Btn, Card, Host, INK, RED, SUB } from "@/components/party/ui";
 import {
   type Fault,
@@ -16,6 +17,8 @@ import {
   type GluhBoard,
   gluhweinBoard,
   gluhweinPassed,
+  GLUH_LEVEL3_DAY,
+  GLUH_STEPS,
   managerLine,
   startGluhwein,
   tasteGluhwein,
@@ -50,6 +53,8 @@ type Phase = "idle" | "playing" | "tasting" | "said";
 const LEVELS: { id: GluhLevel; n: number; name: string; what: string; color: string; tint: string }[] = [
   { id: "easy", n: 1, name: "The apprentice test", what: `Put the right ingredients in the pot. Win ${GLUHWEIN_WIN} points and the job.`, color: RED, tint: "rgba(180,69,58,0.08)" },
   { id: "advanced", n: 2, name: "The master's test", what: `Pick the right amount of each ingredient. Win ${GLUHWEIN_WIN} more points.`, color: "#5B3F8C", tint: "rgba(91,63,140,0.09)" },
+  // Level 3 (2026-12-27, migration 064): opens on market day 3.
+  { id: "expert", n: 3, name: "The old maker's secret", what: `Heat it, steep it and serve it the old way. Win ${GLUHWEIN_WIN} more points.`, color: "#1F6E78", tint: "rgba(31,110,120,0.09)" },
 ];
 
 export function GluhweinGame({ onPlaying }: { onPlaying?: (v: boolean) => void }) {
@@ -81,8 +86,15 @@ export function GluhweinGame({ onPlaying }: { onPlaying?: (v: boolean) => void }
   useEffect(() => {
     onPlaying?.(phase === "playing" || phase === "tasting");
   }, [phase, onPlaying]);
-  const level: GluhLevel = passed?.includes("easy") ? "advanced" : "easy";
-  const done = !!passed?.includes("advanced");
+  const level: GluhLevel = !passed?.includes("easy") ? "easy" : !passed?.includes("advanced") ? "advanced" : "expert";
+  const done = !!passed?.includes("expert");
+  // Level 3 waits for market day 3 (2026-12-27).
+  const [day, setDay] = useState<number | null>(null);
+  useEffect(() => {
+    void loadParty().then((st) => setDay(st?.day ?? null));
+  }, []);
+  const level3Locked = level === "expert" && (day === null || day < GLUH_LEVEL3_DAY);
+  const [stepOrder, setStepOrder] = useState(() => GLUH_STEPS.map((x) => ({ ...x, choices: shuffle(x.choices) })));
   const lv = LEVELS.find((L) => L.id === level)!;
   // The level being played or just tasted.
   const [playing, setPlaying] = useState<GluhLevel>("easy");
@@ -119,6 +131,7 @@ export function GluhweinGame({ onPlaying }: { onPlaying?: (v: boolean) => void }
     picksRef.current = {};
     setPicks({});
     setChoiceOrder(shuffle(GLUH_AMOUNTS).map((a) => ({ id: a.id, choices: shuffle(a.choices) })));
+    setStepOrder(GLUH_STEPS.map((x) => ({ ...x, choices: shuffle(x.choices) })));
     setPlaying(level);
     setResult(null);
     setOrder(shuffle(GLUH_ITEMS.map((i) => i.id)));
@@ -136,7 +149,7 @@ export function GluhweinGame({ onPlaying }: { onPlaying?: (v: boolean) => void }
   };
 
   const toggle = (id: string) => {
-    if (phase !== "playing" || playing === "advanced") return;
+    if (phase !== "playing" || playing !== "easy") return;
     const next = potRef.current.includes(id) ? potRef.current.filter((x) => x !== id) : [...potRef.current, id];
     potRef.current = next;
     setPot(next);
@@ -156,7 +169,7 @@ export function GluhweinGame({ onPlaying }: { onPlaying?: (v: boolean) => void }
         Animated.timing(sip, { toValue: 0, duration: 400, useNativeDriver: true }),
       ]).start(() => done()),
     );
-    const sent = playing === "advanced" ? Object.entries(picksRef.current).map(([k, v]) => `${k}=${v}`) : potRef.current;
+    const sent = playing !== "easy" ? Object.entries(picksRef.current).map(([k, v]) => `${k}=${v}`) : potRef.current;
     const [r] = await Promise.all([tasteGluhwein(sent), drink]);
     busy.current = false;
     if (typeof r === "string") {
@@ -270,7 +283,7 @@ export function GluhweinGame({ onPlaying }: { onPlaying?: (v: boolean) => void }
           <View style={{ marginTop: 8, alignSelf: "stretch" }}>
             {/* A clear verdict first, so nobody wonders if they won (2026-12-26). */}
             <Text className="mb-2 text-center font-display font-bold" style={{ fontSize: 26, lineHeight: 31, color: result.ok ? "#3F6B4C" : RED }}>
-              {result.ok ? (result.level === "advanced" ? "You passed the master's test!" : "You're hired!") : "Not quite yet"}
+              {result.ok ? (result.level === "expert" ? "You know the old maker's secret!" : result.level === "advanced" ? "You passed the master's test!" : "You're hired!") : "Not quite yet"}
             </Text>
             <Bubble>{managerLine(result.ok, result.faults, result.level)}</Bubble>
             {!result.ok && (
@@ -326,6 +339,47 @@ export function GluhweinGame({ onPlaying }: { onPlaying?: (v: boolean) => void }
         </>
       )}
 
+      {/* Level 3: how to heat, steep and serve it (2026-12-27). */}
+      {phase === "playing" && playing === "expert" && (
+        <>
+          <View style={{ marginTop: 12, backgroundColor: "#A8764E", borderRadius: 16, borderWidth: 2.5, borderColor: INK, padding: 8, gap: 6 }}>
+            {stepOrder.map((st) => (
+              <View key={st.id} style={{ backgroundColor: "rgba(255,243,221,0.75)", borderRadius: 12, padding: 6, gap: 4 }}>
+                <Text className="font-body font-bold" style={{ color: INK, fontSize: 16 }}>
+                  {st.icon} {st.title}
+                </Text>
+                <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 4 }}>
+                  {st.choices.map((c) => {
+                    const on = picks[st.id] === c.id;
+                    return (
+                      <Pressable
+                        key={c.id}
+                        onPress={() => pickAmount(st.id, c.id)}
+                        accessibilityRole="button"
+                        accessibilityState={{ selected: on }}
+                        style={{ borderRadius: 999, paddingHorizontal: 12, paddingVertical: 9, backgroundColor: on ? LEVELS[2].color : "#fff", borderWidth: 1.5, borderColor: on ? LEVELS[2].color : "#E2D7C4" }}
+                      >
+                        <Text className="font-body text-[16px] font-bold" style={{ color: on ? "#fff" : INK }}>
+                          {c.label}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              </View>
+            ))}
+          </View>
+          <View style={{ marginTop: 12 }}>
+            <Btn
+              label={Object.keys(picks).length < GLUH_STEPS.length ? `Taste (${Object.keys(picks).length}/${GLUH_STEPS.length})` : "Taste"}
+              disabled={Object.keys(picks).length < GLUH_STEPS.length}
+              color={LEVELS[2].color}
+              onPress={() => void taste()}
+            />
+          </View>
+        </>
+      )}
+
       {/* The table. */}
       {phase === "playing" && playing === "easy" && (
         <>
@@ -367,9 +421,13 @@ export function GluhweinGame({ onPlaying }: { onPlaying?: (v: boolean) => void }
         <View style={{ marginTop: 12 }}>
           {done ? (
             <Text className="text-center font-display text-[23px] font-bold" style={{ color: INK }}>
-              You're a Glühwein master!
+              You know all of the old maker's secrets!
             </Text>
-          ) : passed === null ? null : (
+          ) : passed === null ? null : level3Locked ? (
+            <Text className="text-center font-body text-[17px] font-bold" style={{ color: LEVELS[2].color }}>
+              {day !== null && day < GLUH_LEVEL3_DAY ? "Level 3 opens tomorrow. Come back to learn the old maker's secret!" : " "}
+            </Text>
+          ) : (
             <>
               <Btn
                 label={phase === "said" && !result?.ok ? `Try Level ${lv.n} again for ${GLUHWEIN_COST} points` : `Play Level ${lv.n} for ${GLUHWEIN_COST} points`}
@@ -399,6 +457,7 @@ function PassedBoard({ board }: { board: GluhBoard }) {
   const lists: [(typeof LEVELS)[number], GluhBoard["apprentices"]][] = [
     [LEVELS[0], board.apprentices],
     [LEVELS[1], board.masters],
+    [LEVELS[2], board.secret ?? []],
   ];
   return (
     <View style={{ marginTop: 18, gap: 10 }}>
@@ -408,7 +467,7 @@ function PassedBoard({ board }: { board: GluhBoard }) {
       {lists.map(([L, rows]) => (
         <View key={L.id} style={{ borderRadius: 14, borderWidth: 2, borderColor: L.color, backgroundColor: L.tint, padding: 10 }}>
           <Text className="font-body font-bold" style={{ fontSize: 16, color: L.color }}>
-            Level {L.n}: {L.id === "easy" ? "Apprentices" : "Masters"} ({rows.length})
+            Level {L.n}: {L.id === "easy" ? "Apprentices" : L.id === "advanced" ? "Masters" : "Keepers of the secret"} ({rows.length})
           </Text>
           {rows.length === 0 ? (
             <Text className="mt-1 font-body" style={{ fontSize: 16, color: SUB }}>

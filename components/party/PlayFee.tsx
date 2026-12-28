@@ -78,7 +78,7 @@ export const POINTS_RULE: Partial<Record<Booth, { earn: string; more: string }>>
     more: "",
   },
   gluhwein: {
-    earn: "30 points for each level you pass: Easy, then Advanced",
+    earn: "30 points for each level you pass: Level 1, Level 2, then Level 3 on day 3",
     more: "",
   },
   soup: {

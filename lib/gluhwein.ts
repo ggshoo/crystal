@@ -10,8 +10,8 @@ export const GLUHWEIN_COST = 5;
 export const GLUHWEIN_WIN = 30;
 export const GLUHWEIN_SECONDS = 60;
 
-export type GluhLevel = "easy" | "advanced";
-export type Fault = "bitter" | "seeds" | "watery" | "odd" | "missing" | "weak" | "strong" | "notsweet" | "sweet" | "orange" | "spicy" | "flat";
+export type GluhLevel = "easy" | "advanced" | "expert";
+export type Fault = "bitter" | "seeds" | "watery" | "odd" | "missing" | "weak" | "strong" | "notsweet" | "sweet" | "orange" | "spicy" | "flat" | "cooked" | "boiled" | "bits" | "cold";
 
 /** Advanced (2026-12-20, migration 037): the 7 right ingredients, 3 amounts
  *  each. The first amount listed is the right one; the app shuffles them.
@@ -25,6 +25,16 @@ export const GLUH_AMOUNTS: { id: string; choices: { id: string; label: string }[
   { id: "cloves", choices: [{ id: "3-4", label: "3 to 4 cloves" }, { id: "1", label: "1 clove" }, { id: "20", label: "20 cloves" }] },
   { id: "star-anise", choices: [{ id: "1", label: "1 pod" }, { id: "5", label: "5 pods" }, { id: "12", label: "12 pods" }] },
 ];
+
+/** Level 3 (2026-12-27, migration 064): the old maker's secret, how to heat it.
+ *  The first choice listed is the right one; the app shuffles them. Keep in
+ *  step with the server's list in migration 064. Opens on market day 3. */
+export const GLUH_STEPS: { id: string; icon: string; title: string; choices: { id: string; label: string }[] }[] = [
+  { id: "heat", icon: "🔥", title: "How hot?", choices: [{ id: "warm", label: "Warm until it steams, never bubbling" }, { id: "simmer", label: "A gentle simmer" }, { id: "boil", label: "A rolling boil" }] },
+  { id: "steep", icon: "⏲", title: "How long to steep?", choices: [{ id: "20-min", label: "20 minutes" }, { id: "2-min", label: "2 minutes" }, { id: "3-hours", label: "3 hours" }] },
+  { id: "serve", icon: "🍷", title: "Before you serve it?", choices: [{ id: "strain", label: "Strain out the spices" }, { id: "leave", label: "Leave the spices in" }, { id: "ice", label: "Add ice" }] },
+];
+export const GLUH_LEVEL3_DAY = 3;
 
 const O = `stroke="#2A1E30" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"`;
 const svg = (body: string) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">${body}</svg>`;
@@ -129,6 +139,7 @@ export function managerLine(ok: boolean, all: Fault[], level: GluhLevel = "easy"
   // A wrong ingredient is what the manager tastes first; "missing" only
   // comes up when nothing wrong went in.
   const faults = all.length > 1 ? all.filter((f) => f !== "missing") : all;
+  if (ok && level === "expert") return "Ja! Warm, never boiling. Zat iz mein secret, and now it iz yours. Ze old taste will live on!";
   if (ok && level === "advanced") return "Perfekt! Every amount iz just right. You are a true Glühwein master!";
   if (ok) return "Wunderbar! Zat iz classic German Glühwein. You are mein apprentice!";
   if (faults.length === 1) {
@@ -145,6 +156,10 @@ export function managerLine(ok: boolean, all: Fault[], level: GluhLevel = "easy"
       orange: "Ooh, zere iz too much orange. Not quite.",
       spicy: "Ooh, zat iz too spicy! Not quite.",
       flat: "Hmm, it needs more spice. Not quite.",
+      cooked: "Hmm, it tastes cooked. Too hot! Not quite.",
+      boiled: "Oh nein, you boiled it! Ze wine iz all gone. Not quite.",
+      bits: "Ooh, I hev a clove in mein mouth. Not quite.",
+      cold: "Brr, zat iz cold! Glühwein means glowing wine. Not quite.",
     };
     return only[faults[0]];
   }
@@ -161,8 +176,12 @@ export function managerLine(ok: boolean, all: Fault[], level: GluhLevel = "easy"
     orange: "zere iz too much orange",
     spicy: "it iz too spicy",
     flat: "it needs more spice",
+    cooked: "it tastes cooked",
+    boiled: "you boiled it",
+    bits: "I hev a clove in mein mouth",
+    cold: "it iz cold",
   };
-  const order: Fault[] = ["seeds", "bitter", "weak", "strong", "watery", "notsweet", "sweet", "orange", "spicy", "flat", "odd", "missing"];
+  const order: Fault[] = ["boiled", "cooked", "seeds", "bitter", "weak", "strong", "watery", "notsweet", "sweet", "orange", "spicy", "flat", "bits", "cold", "odd", "missing"];
   const parts = order.filter((f) => faults.includes(f)).map((f) => part[f]);
   const said = parts.length > 1 ? `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}` : parts[0];
   return `Ooh, ${said}, not quite how I like it.`;
@@ -175,7 +194,7 @@ export async function gluhweinPassed(): Promise<GluhLevel[]> {
 
 /** Who passed each test, in the order they passed (060). */
 export type GluhPasser = { first_name: string; tries: number; mine: boolean };
-export type GluhBoard = { apprentices: GluhPasser[]; masters: GluhPasser[]; tried: number };
+export type GluhBoard = { apprentices: GluhPasser[]; masters: GluhPasser[]; secret?: GluhPasser[]; tried: number };
 export async function gluhweinBoard(): Promise<GluhBoard | null> {
   const { data, error } = await supabase.rpc("party_gluhwein_board", { p_party: PARTY_ID });
   return error || !data ? null : (data as GluhBoard);
