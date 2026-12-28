@@ -3032,11 +3032,38 @@ const ONE = IS_PHONE;
 /** Computer only (2026-12-15): a sticker's name in a small tag while the
  *  mouse is over it. */
 function HoverName({ name, children }: { name?: string; children: React.ReactNode }) {
+  // The name shows only while the pointer is on the sticker (2026-12-27).
+  // Leave events get lost when a sticker moves or another one is dragged, so
+  // names used to stay up on stickers nobody was pointing at. Now any pointer
+  // move outside the sticker, a press, or the window losing focus hides it.
   const [on, setOn] = useState(false);
+  const ref = useRef<any>(null);
+  useEffect(() => {
+    if (!on || Platform.OS !== "web") return;
+    const el = ref.current as unknown as HTMLElement | null;
+    const off = () => setOn(false);
+    const move = (e: PointerEvent) => {
+      if (!el || !(e.target instanceof Node) || !el.contains(e.target)) setOn(false);
+    };
+    document.addEventListener("pointermove", move, true);
+    document.addEventListener("pointerdown", off, true);
+    window.addEventListener("blur", off);
+    document.addEventListener("scroll", off, true);
+    return () => {
+      document.removeEventListener("pointermove", move, true);
+      document.removeEventListener("pointerdown", off, true);
+      window.removeEventListener("blur", off);
+      document.removeEventListener("scroll", off, true);
+    };
+  }, [on]);
+  useEffect(() => {
+    if (!name) setOn(false);
+  }, [name]);
   if (IS_PHONE || !name) return <>{children}</>;
   return (
     <View
-      {...({ onPointerEnter: () => setOn(true), onPointerLeave: () => setOn(false) } as object)}
+      ref={ref}
+      {...({ onPointerEnter: (e: { buttons?: number }) => !e.buttons && setOn(true), onPointerLeave: () => setOn(false) } as object)}
     >
       {children}
       {on && (
