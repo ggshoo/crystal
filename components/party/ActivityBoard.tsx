@@ -9,7 +9,9 @@ import { type Activity, activityToday } from "@/lib/party";
  * small pale tab). The first visit each day, the latest 5 float in on the
  * left (moved top left, bigger, 2026-12-26) and fade after 8 seconds. After that it's a tiny "Today" tab: tap it
  * to float them again. Something new pops in as one bubble for 5 seconds.
- * No scrolling back: only the latest 5, today only.
+ * No scrolling back: only the latest 5, today only. When nothing has happened
+ * yet today, the server sends yesterday's latest and the tab says "Yesterday"
+ * (2026-12-28, migration 068).
  */
 const SEEN_KEY = "crystal.party.activitySeenDay";
 const SHOW_MS = 8000;
@@ -73,20 +75,24 @@ export function ActivityBoard({ top }: { top: number }) {
   }, []);
 
   if (!items.length) return null;
+  const midnight = new Date();
+  midnight.setHours(0, 0, 0, 0);
+  const label = items.every((a) => new Date(a.at) < midnight) ? "Yesterday" : "Today";
+  const tabH = label === "Today" ? 64 : 88;
   return (
     // Top left, bigger and easier to read (2026-12-26, Gigi).
     <View pointerEvents="box-none" style={{ position: "absolute", left: 0, top, alignItems: "flex-start" }}>
       <Pressable
         onPress={() => float(items, SHOW_MS)}
         accessibilityRole="button"
-        accessibilityLabel="Today at the market"
+        accessibilityLabel={`${label} at the market`}
         hitSlop={10}
-        style={{ width: 24, height: 64, borderTopRightRadius: 10, borderBottomRightRadius: 10, backgroundColor: "rgba(20,18,50,0.6)", alignItems: "center", justifyContent: "center" }}
+        style={{ width: 24, height: tabH, borderTopRightRadius: 10, borderBottomRightRadius: 10, backgroundColor: "rgba(20,18,50,0.6)", alignItems: "center", justifyContent: "center" }}
       >
-        <Text style={{ color: "#fff", fontSize: 12, fontWeight: "700", transform: [{ rotate: "90deg" }], width: 56, textAlign: "center" }}>Today</Text>
+        <Text style={{ color: "#fff", fontSize: 12, fontWeight: "700", transform: [{ rotate: "90deg" }], width: tabH - 8, textAlign: "center" }}>{label}</Text>
       </Pressable>
       {shown.length > 0 && (
-        <Animated.View pointerEvents="none" style={{ opacity: fade, marginTop: -64, marginLeft: 32, width: 250, gap: 6 }}>
+        <Animated.View pointerEvents="none" style={{ opacity: fade, marginTop: -tabH, marginLeft: 32, width: 250, gap: 6 }}>
           {shown.map((a, i) => (
             <View key={`${a.at}-${i}`} style={{ backgroundColor: "rgba(20,18,50,0.78)", borderRadius: 14, paddingHorizontal: 12, paddingVertical: 8, opacity: shown.length > 1 ? [1, 1, 0.85, 0.7, 0.55][i] ?? 0.55 : 1 }}>
               <Text className="font-body" style={{ color: "#fff", fontSize: 15, lineHeight: 20 }}>

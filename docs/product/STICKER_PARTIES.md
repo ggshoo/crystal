@@ -262,3 +262,7 @@ Becky asked for less wording, no pills, bigger type and more of the screen used.
 - Recap movie (2026-12-28, migration 067): a Snow Day Slopes scene after the games: "Then a snowstorm brought a perfect ski day!", how many runs everyone skied and finished, the Top skier award, your beer sticker if you earned it, and your best run.
 - Admin page: "Replay the snow day movie" forgets that this device saw the movie and walks you into the market (it plays on the day the Slopes open, or with that pretend day).
 - Activity board (2026-12-28): it sits below any banner at the top of the market (the Mayor's matching-gift news, the day 2 Top 3 news), because on a phone those banners span the full width and covered it.
+
+## Activity board: Slopes and yesterday (2026-12-28, migration 068)
+- Snow Day Slopes shows on the board as finished runs ("Ana skied down the black run at Snow Day Slopes"), never every points line. The same rows show in the Slopes booth's "Who's been here" list.
+- When nobody has done anything yet today, the board shows yesterday's latest 5 and its tab says "Yesterday" instead of hiding.
