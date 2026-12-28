@@ -4,7 +4,7 @@ import { Pressable, Text, useWindowDimensions, View } from "react-native";
 import { SvgXml } from "react-native-svg";
 
 import { PartyFanfare } from "@/components/party/PartyFanfare";
-import { BOOTH_NAME, type Booth, countdownText, daysUntil, fmtShort, FRIENDS_NEEDED, getFlag, guests, loadParty, mySanta, type PartyState, setFlag } from "@/lib/party";
+import { BOOTH_NAME, type Booth, countdownText, onMap, daysUntil, fmtShort, FRIENDS_NEEDED, getFlag, guests, loadParty, mySanta, type PartyState, setFlag } from "@/lib/party";
 import { PARTY_ICON } from "@/lib/partyArt";
 
 /**
@@ -118,7 +118,7 @@ export function PartyHomeCard({ userId, checkedIn, isGuest }: { userId: string; 
       cta = "Invite friends";
       go = "/party/forward";
     } else {
-      const newToday = (Object.entries(p.booth_days ?? {}) as [Booth, number][]).filter(([, d]) => d === st.day).map(([b]) => BOOTH_NAME[b]);
+      const newToday = (Object.entries(p.booth_days ?? {}) as [Booth, number][]).filter(([b, d]) => d === st.day && onMap(b)).map(([b]) => BOOTH_NAME[b]);
       kicker = st.day === st.days ? "Last day of the party" : `Party day ${st.day} of ${st.days}`;
       title = newToday.length ? `${newToday.length} new booth${newToday.length === 1 ? "" : "s"} opened today!` : "The party is open";
       sub = newToday.length ? newToday.join(" and ") : checkedIn ? "Your friends are inside." : "Check in to walk in.";

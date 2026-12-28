@@ -173,6 +173,14 @@ export async function gluhweinPassed(): Promise<GluhLevel[]> {
   return error ? [] : ((data as GluhLevel[]) ?? []);
 }
 
+/** Who passed each test, in the order they passed (060). */
+export type GluhPasser = { first_name: string; tries: number; mine: boolean };
+export type GluhBoard = { apprentices: GluhPasser[]; masters: GluhPasser[]; tried: number };
+export async function gluhweinBoard(): Promise<GluhBoard | null> {
+  const { data, error } = await supabase.rpc("party_gluhwein_board", { p_party: PARTY_ID });
+  return error || !data ? null : (data as GluhBoard);
+}
+
 /** Pay 5 points for a try. Returns the new balance, or the server's error text. */
 export async function startGluhwein(level: GluhLevel): Promise<number | string> {
   const { data, error } = await supabase.rpc("party_start_gluhwein", { p_party: PARTY_ID, p_level: level });

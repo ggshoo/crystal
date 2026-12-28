@@ -61,6 +61,8 @@ The Mayor's answers are stored in Supabase for admins only, never in PostHog. Pa
 
 ## Market point economy (2026-12-17)
 
+Belgian Frites and Snow Day Slopes were taken off the market on 2026-12-26 (not fun). Their code stays, but `onMap` in `lib/party.ts` keeps them closed, off the home card's new booths line, and without a booth page.
+
 Points are a shared market currency. Each game costs 10 to play. Per game, per day in your time zone (migration 056, 2026-12-26): your first 3 plays pay full points, later plays pay half, and each game pays up to 100 points a day. Glühwein level points are separate. (Before 056: every game together paid at most 120 points in any 24 hours, and nothing on screen said so.)
 
 - Skating Pond: 1 point per 25 rink score, up to 60 points per run; the 300-point card threshold is still unchanged.
@@ -118,6 +120,7 @@ Points are a shared market currency. Each game costs 10 to play. Per game, per d
 
 ## Glühwein Station recipe game (2026-12-20, migration 035)
 - The manager wants an apprentice who can make classic German Glühwein (`components/party/Gluhwein.tsx`, `lib/gluhwein.ts`). Each try costs 5 points. You get 1 minute to tap ingredients into the pot (tap again to take one out), then the manager sips and answers. At 0 seconds the manager tastes whatever is in the pot.
+- Who passed (2026-12-27, migration 060): under the Play button, a board lists everyone who passed Level 1 (Apprentices) and Level 2 (Masters), in the order they passed, with how many tries it took, plus how many people have tried. First names only; guests without an account are left out.
 - The table, shuffled each try: dry red wine, sugar, water, orange peel and juice, cinnamon stick, cloves, star anise (the recipe), plus glue, Cabernet Sauvignon, grapefruit, red grapes, blackberries and cantaloupe. Hover (web) or press and hold (phone) shows the amount, like "1 tbsp sugar".
 - The server checks the recipe (`party_taste_gluhwein`). Right: +30 points, once per level, outside the 120-a-day game cap, and the level shows as passed. Wrong: the manager says why and the pot flashes red, then "Try again". Cabernet or grapefruit: too bitter. Blackberries: seeds. Cantaloupe: too watery. Glue or red grapes: "zat tastes very strange". Several at once are joined in one line. "Something iz missing" only shows when nothing wrong went in.
 - Two levels, no medium (Becky, 2026-12-20). Advanced (migration 037) opens after Easy is passed: the same 7 ingredients, each with 3 amounts to pick from (shuffled each try). The app sends `ingredient=amount` and the server checks it. Wrong amounts get their own lines: too weak or too strong (wine), not sweet enough or too sweet (sugar), too watery (water), too much orange, too spicy (cinnamon, cloves, star anise), needs more spice (1 clove). Advanced also pays 30 points once. After both, the booth shows "Glühwein master ✓".

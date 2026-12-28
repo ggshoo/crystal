@@ -159,8 +159,10 @@ export function phaseOf(p: Party, today: string): { phase: Phase; day: number; d
 }
 
 /** The day of the party a booth opens (1 unless it's a surprise booth). */
+/** True if the booth is on the market map now. Frites and the Slopes were taken off (2026-12-26). */
+export const onMap = (b: Booth) => PLAZAS.some((pl) => pl.center === b || pl.ring.includes(b));
 export const boothDay = (p: Party, b: Booth) => p.booth_days?.[b] ?? 1;
-export const boothOpen = (p: Party, b: Booth, day: number) => day >= boothDay(p, b);
+export const boothOpen = (p: Party, b: Booth, day: number) => onMap(b) && day >= boothDay(p, b);
 
 /** Whole days from today until the party starts (0 on the day). */
 export const daysUntil = (p: Party, today: string) => Math.max(0, Math.round((fromYmd(p.starts_on).getTime() - fromYmd(today).getTime()) / 86400000));

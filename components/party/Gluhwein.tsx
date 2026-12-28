@@ -13,6 +13,8 @@ import {
   GLUHWEIN_WIN,
   gluhItem,
   type GluhLevel,
+  type GluhBoard,
+  gluhweinBoard,
   gluhweinPassed,
   managerLine,
   startGluhwein,
@@ -71,6 +73,11 @@ export function GluhweinGame({ onPlaying }: { onPlaying?: (v: boolean) => void }
   useEffect(() => {
     void gluhweinPassed().then(setPassed);
   }, []);
+  // Who passed each test (2026-12-27). Fetched again after each pass.
+  const [board, setBoard] = useState<GluhBoard | null>(null);
+  useEffect(() => {
+    void gluhweinBoard().then(setBoard);
+  }, [passed]);
   useEffect(() => {
     onPlaying?.(phase === "playing" || phase === "tasting");
   }, [phase, onPlaying]);
@@ -376,11 +383,56 @@ export function GluhweinGame({ onPlaying }: { onPlaying?: (v: boolean) => void }
         </View>
       )}
 
+      {(phase === "idle" || phase === "said") && board && <PassedBoard board={board} />}
+
       {/* A wrong recipe flashes red. */}
       <Animated.View
         pointerEvents="none"
         style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0, backgroundColor: "#D8342A", opacity: flash.interpolate({ inputRange: [0, 1], outputRange: [0, 0.45] }) }}
       />
     </Card>
+  );
+}
+
+/** Who passed each test, oldest first (2026-12-27, Gigi). */
+function PassedBoard({ board }: { board: GluhBoard }) {
+  const lists: [(typeof LEVELS)[number], GluhBoard["apprentices"]][] = [
+    [LEVELS[0], board.apprentices],
+    [LEVELS[1], board.masters],
+  ];
+  return (
+    <View style={{ marginTop: 18, gap: 10 }}>
+      <Text className="text-center font-display font-bold" style={{ fontSize: 22, color: INK }}>
+        Who passed
+      </Text>
+      {lists.map(([L, rows]) => (
+        <View key={L.id} style={{ borderRadius: 14, borderWidth: 2, borderColor: L.color, backgroundColor: L.tint, padding: 10 }}>
+          <Text className="font-body font-bold" style={{ fontSize: 16, color: L.color }}>
+            Level {L.n}: {L.id === "easy" ? "Apprentices" : "Masters"} ({rows.length})
+          </Text>
+          {rows.length === 0 ? (
+            <Text className="mt-1 font-body" style={{ fontSize: 16, color: SUB }}>
+              No one yet. Be the first!
+            </Text>
+          ) : (
+            rows.map((r, i) => (
+              <View key={i} className="flex-row items-center justify-between" style={{ minHeight: 30, gap: 8 }}>
+                <Text className="font-body" numberOfLines={1} style={{ flex: 1, fontSize: 17, color: INK, fontWeight: r.mine ? "700" : "400" }}>
+                  {i + 1}. {r.mine ? `${r.first_name} (you)` : r.first_name}
+                </Text>
+                <Text className="font-body" style={{ fontSize: 15, color: SUB }}>
+                  {r.tries === 1 ? "first try" : `${r.tries} tries`}
+                </Text>
+              </View>
+            ))
+          )}
+        </View>
+      ))}
+      {board.tried > 0 && (
+        <Text className="text-center font-body" style={{ fontSize: 15, color: SUB }}>
+          {board.tried} {board.tried === 1 ? "person has" : "people have"} tried so far.
+        </Text>
+      )}
+    </View>
   );
 }
