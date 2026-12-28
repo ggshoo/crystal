@@ -18,7 +18,10 @@ export type RecapTotals = {
   strips: number;
   fondue: number;
   stickers: number;
-  awards: Partial<Record<"generous" | "cheese" | "rink" | "match" | "trivia", string>>;
+  /** Snow Day Slopes (067). Missing before 067 runs. */
+  ski_runs?: number;
+  ski_finishes?: number;
+  awards: Partial<Record<"generous" | "cheese" | "rink" | "match" | "trivia" | "ski", string>>;
 };
 
 export type RecapNote = { from: string; text: string; kind: "santa" | "note" | "gift" };
@@ -51,6 +54,7 @@ export const AWARD_NAME: Record<string, string> = {
   rink: "Skating star",
   match: "Toy Workshop whiz",
   trivia: "Trivia champ",
+  ski: "Top skier",
 };
 
 const GAME_LINE: Record<string, (n: number) => string> = {
@@ -58,6 +62,7 @@ const GAME_LINE: Record<string, (n: number) => string> = {
   rink: (n) => `Skating Pond: ${n} points`,
   match: () => "Toy Workshop: matched every pair",
   trivia: (n) => `Trivia Tent: ${n} right`,
+  ski: (n) => `Snow Day Slopes: ${n}`,
 };
 export const bestLine = (b: { game: string; best: number }) => (GAME_LINE[b.game] ?? ((n: number) => `${b.game}: ${n}`))(b.best);
 
