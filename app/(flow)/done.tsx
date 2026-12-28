@@ -1,6 +1,6 @@
 import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useRef, useState } from "react";
-import { ActivityIndicator, Pressable, ScrollView, Text, View } from "react-native";
+import { ActivityIndicator, Modal, Pressable, ScrollView, Text, View } from "react-native";
 import Animated, { Easing, FadeIn as FadeInView, ZoomIn } from "react-native-reanimated";
 
 import { ChunkyButton } from "@/components/ChunkyButton";
@@ -95,6 +95,8 @@ export default function Done() {
   const [picking, setPicking] = useState(false);
   const [kept, setKept] = useState<string | null>(null);
   const [rewardMode, setRewardMode] = useState<"automatic" | "choice" | "special">("automatic");
+  // Tap a choice to see it big before keeping it (2026-12-27, Gigi).
+  const [peek, setPeek] = useState<number | null>(null);
   const [choices, setChoices] = useState<{ pick: DailyPick; art: ReturnType<typeof dailyFor>; isDaysOwn: boolean; isDecor: boolean }[]>([]);
   useEffect(() => {
     if (!earned || !user) return;
@@ -455,9 +457,9 @@ export default function Done() {
                     return (
                       <Animated.View key={String(choice.pick)} entering={ZoomIn.delay(1100 + i * 180).duration(380).easing(Easing.out(Easing.cubic))}>
                         <Pressable
-                          onPress={() => keep(choice)}
+                          onPress={() => setPeek(i)}
                           accessibilityRole="button"
-                          accessibilityLabel={`Keep ${art.name}`}
+                          accessibilityLabel={`See ${art.name}`}
                           className="items-center rounded-3xl px-3 pb-3 pt-4 hover:scale-105"
                           style={{ width: 104, backgroundColor: "rgba(255,250,242,0.9)" }}
                         >
@@ -470,6 +472,18 @@ export default function Done() {
                     );
                   })}
                 </View>
+                <Text className="mt-3 font-body text-xs" style={{ color: scene.subInk }}>
+                  Tap a sticker to see it up close.
+                </Text>
+                <StickerPeek
+                  choices={choices}
+                  index={peek}
+                  setIndex={setPeek}
+                  onKeep={(c) => {
+                    setPeek(null);
+                    keep(c);
+                  }}
+                />
               </Animated.View>
             )}
 
@@ -578,5 +592,54 @@ export default function Done() {
         )}
       </ScrollView>
     </Scene>
+  );
+}
+
+type PeekChoice = { pick: DailyPick; art: ReturnType<typeof dailyFor>; isDaysOwn: boolean; isDecor: boolean };
+/** A big look at one choice, with Keep and arrows to the others (2026-12-27). */
+function StickerPeek({ choices, index, setIndex, onKeep }: { choices: PeekChoice[]; index: number | null; setIndex: (i: number | null) => void; onKeep: (c: PeekChoice) => void }) {
+  const c = index === null ? null : choices[index];
+  const n = choices.length;
+  return (
+    <Modal visible={!!c} transparent animationType="fade" onRequestClose={() => setIndex(null)}>
+      <Pressable onPress={() => setIndex(null)} style={{ flex: 1, backgroundColor: "rgba(30,22,14,0.55)", alignItems: "center", justifyContent: "center", padding: 20 }}>
+        {c && index !== null && (
+          <Pressable onPress={() => {}} style={{ width: "100%", maxWidth: 360, borderRadius: 28, backgroundColor: "#FFFAF2", padding: 20, alignItems: "center" }}>
+            <View className="flex-row items-center" style={{ gap: 6 }}>
+              <Pressable onPress={() => setIndex((index + n - 1) % n)} hitSlop={12} accessibilityRole="button" accessibilityLabel="Previous sticker" style={{ padding: 8, opacity: n > 1 ? 1 : 0 }} disabled={n < 2}>
+                <Text style={{ fontSize: 30, color: "#6B5B44" }}>‹</Text>
+              </Pressable>
+              <ArtSticker id={c.art.id} size={210} />
+              <Pressable onPress={() => setIndex((index + 1) % n)} hitSlop={12} accessibilityRole="button" accessibilityLabel="Next sticker" style={{ padding: 8, opacity: n > 1 ? 1 : 0 }} disabled={n < 2}>
+                <Text style={{ fontSize: 30, color: "#6B5B44" }}>›</Text>
+              </Pressable>
+            </View>
+            <Text className="mt-3 text-center font-display text-2xl font-medium" style={{ color: "#2E2416" }}>
+              {c.art.name}
+            </Text>
+            {!!c.art.how && (
+              <Text className="mt-1 text-center font-body text-sm" style={{ color: "#6B5B44" }}>
+                {c.art.how}
+              </Text>
+            )}
+            {n > 1 && (
+              <Text className="mt-1 font-body text-xs" style={{ color: "#8A7A63" }}>
+                {index + 1} of {n}
+              </Text>
+            )}
+            <View style={{ marginTop: 16, alignSelf: "stretch", gap: 10, alignItems: "center" }}>
+              <View style={{ alignSelf: "center" }}>
+                <ChunkyButton label="Keep this one" variant="primary" onPress={() => onKeep(c)} />
+              </View>
+              <Pressable onPress={() => setIndex(null)} hitSlop={8} accessibilityRole="button">
+                <Text className="font-body text-sm font-bold" style={{ color: "#6B5B44" }}>
+                  Back to all {n}
+                </Text>
+              </Pressable>
+            </View>
+          </Pressable>
+        )}
+      </Pressable>
+    </Modal>
   );
 }
