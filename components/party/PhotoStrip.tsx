@@ -1,3 +1,4 @@
+import { memo } from "react";
 import { Text, View } from "react-native";
 
 import { WearingGrape } from "@/components/WearingGrape";
@@ -21,7 +22,8 @@ function Portrait({ pose, size, signSide }: { pose: PhotoPose; size: number; sig
   );
 }
 
-export function PhotoStrip({ frames, back, width }: { frames: PhotoFrame[]; back: string; width: number }) {
+/** Memoized (2026-12-27): up to 12 grapes, so it should only redraw when its own strip changes. */
+export const PhotoStrip = memo(function PhotoStrip({ frames, back, width }: { frames: PhotoFrame[]; back: string; width: number }) {
   const edge = width * 0.045;
   // Who jumped in, written along the bottom like a photo booth stamp.
   const names = (frames[0]?.friends ?? []).map((f) => f.name?.trim()).filter(Boolean) as string[];
@@ -56,4 +58,4 @@ export function PhotoStrip({ frames, back, width }: { frames: PhotoFrame[]; back
       )}
     </View>
   );
-}
+});

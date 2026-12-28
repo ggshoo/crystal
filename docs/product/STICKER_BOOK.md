@@ -105,3 +105,4 @@ When someone wins a sticker we mail to them, the address form offers **Keep it**
 
 - Friend request note (2026-12-26, migration 059): tapping Add friend opens an optional note box, up to 8 words and 60 characters. The person asked sees it in quotes under the request.
 - Done screen (2026-12-27): on a pick day, tapping a choice opens it big first, with its name and date, arrows to the other choices, "Keep this one" and "Back to all 3". It used to keep the sticker on the first tap.
+- Photo strip stickers (2026-12-27): strips load once per session and are kept in memory, and the strip only redraws when it changes. Dragging other stickers used to make a placed strip flicker: each redraw could show the plain fallback and fetch the strip again.
