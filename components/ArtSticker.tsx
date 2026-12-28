@@ -1,5 +1,5 @@
 import { decorInfo, decorKind, decorSvg, isDecor } from "@/lib/decor";
-import { useEffect, useState } from "react";
+import { memo, useEffect, useState } from "react";
 import { View } from "react-native";
 import { SvgXml } from "react-native-svg";
 
@@ -26,19 +26,50 @@ export function artBox(id: string, size: number, wide = 1): { w: number; h: numb
   return { w: s, h: s };
 }
 
-function SnapshotSticker({ eventId, size, fallback }: { eventId: string; size: number; fallback: string }) {
-  const [loaded, setLoaded] = useState<{ id: string; strip: ReturnType<typeof readPhotoStrip> } | null>(null);
+// Photo strips load once and stay in memory (2026-12-27). Before, every
+// re-render of the sticker book (like dragging another sticker) could remount
+// the strip, show the plain fallback, and fetch it again, so it flickered.
+const STRIPS = new Map<string, ReturnType<typeof readPhotoStrip>>();
+const LOADING = new Map<string, Promise<ReturnType<typeof readPhotoStrip>>>();
+function loadStrip(eventId: string) {
+  let p = LOADING.get(eventId);
+  if (!p) {
+    p = getPhotoStripEvent(eventId)
+      .then((event) => {
+        const strip = event && readPhotoStrip(event.data);
+        STRIPS.set(eventId, strip);
+        return strip;
+      })
+      .catch(() => {
+        LOADING.delete(eventId);
+        return null;
+      });
+    LOADING.set(eventId, p);
+  }
+  return p;
+}
+
+const SnapshotSticker = memo(function SnapshotSticker({ eventId, size, fallback }: { eventId: string; size: number; fallback: string }) {
+  const [loaded, setLoaded] = useState<{ id: string; strip: ReturnType<typeof readPhotoStrip> } | null>(() =>
+    STRIPS.has(eventId) ? { id: eventId, strip: STRIPS.get(eventId)! } : null
+  );
   useEffect(() => {
+    if (STRIPS.has(eventId)) {
+      setLoaded((cur) => (cur?.id === eventId ? cur : { id: eventId, strip: STRIPS.get(eventId)! }));
+      return;
+    }
     let active = true;
-    void getPhotoStripEvent(eventId).then((event) => {
-      if (active) setLoaded({ id: eventId, strip: event && readPhotoStrip(event.data) });
-    }).catch(() => {});
-    return () => { active = false; };
+    void loadStrip(eventId).then((strip) => {
+      if (active) setLoaded({ id: eventId, strip });
+    });
+    return () => {
+      active = false;
+    };
   }, [eventId]);
 
   const strip = loaded?.id === eventId ? loaded.strip : null;
   return strip ? <PhotoStrip {...strip} width={size * 0.44} /> : <SvgXml xml={fallback} width={size} height={size} />;
-}
+});
 
 export function ArtSticker({
   id,
