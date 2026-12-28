@@ -438,7 +438,7 @@ export function SkiSlopes() {
               <Text className="font-body font-extrabold" style={{ color: "#fff", fontSize: 15 }}>{R.name} run</Text>
             </View>
             <Text className="font-body font-bold" style={{ color: INK, fontSize: 16 }}>
-              Screen {screen + 1} of {R.screens}
+              Slope {screen + 1} of {R.screens}
             </Text>
           </View>
           <View
@@ -487,7 +487,7 @@ export function SkiSlopes() {
             {phase === "next" && (
               <View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, top: H * 0.38, alignItems: "center" }}>
                 <Text className="font-display font-bold" style={{ fontSize: 28, color: "#fff", backgroundColor: R.color, paddingHorizontal: 18, paddingVertical: 8, borderRadius: 18, overflow: "hidden" }}>
-                  Nice! On to screen {screen + 2}
+                  Nice! On to slope {screen + 2}
                 </Text>
               </View>
             )}
