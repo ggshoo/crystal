@@ -266,3 +266,4 @@ Becky asked for less wording, no pills, bigger type and more of the screen used.
 - Snow Day Slopes on the map (2026-12-27): moved to the back right of the Village Green, under snowy mountains with a ski run and a chairlift that show once the Slopes open. The Sticker Booth is back in the front middle.
 - Slopes spot (2026-12-27): bigger and at the back right, above the Cathedral, under the mountains; the Toy Workshop shifted a little left, and the back right tree moved to the edge (the small one went) so nothing overlaps.
 - Slopes buttons (2026-12-27): just "Green run", "Blue run", "Black run"; no descriptions or lift pass lines. Arrow keys fixed: the dead zone meant for fingers was also swallowing key presses.
+- Energy drinks on the Slopes (2026-12-27): blue cans with a lightning bolt. Green has 1, blue 1 to 2, black 1 to 3, spread over the screens. Grab one and your grape goes about twice as fast for 3 seconds ("Zoom! ⚡").
