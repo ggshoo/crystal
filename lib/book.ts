@@ -17,6 +17,7 @@ import { PARTY_STICKER } from "@/lib/partyArt";
 import { type DecorKind, decorInfo, decorSvg, UNLOCKS, unlockName } from "@/lib/decor";
 import type { HistoryEntry } from "@/lib/history";
 import { BACKGROUND_ART, DAILY, MILESTONES, MOTIFS, PACK_STICKERS, SPARKLE } from "@/lib/stickerArt";
+import { SURVEY_STICKER } from "@/lib/survey";
 
 /** scale: drawn bigger (scenes, big items) or smaller (an acorn, a bee) than a plain sticker. */
 export type ArtSticker = { id: string; name: string; svg: string; how?: string; date?: Date; scale?: number };
@@ -436,6 +437,8 @@ export function stickerById(id: string): ArtSticker | null {
     if (!y || !m || !d) return null;
     return dailyFor(new Date(y, m - 1, d), pick != null ? Number(pick) : undefined);
   }
+  // The survey thank-you sticker (2026-12-28): "survey:<survey id>".
+  if (id.startsWith("survey:")) return { id, name: SURVEY_STICKER.name, svg: SURVEY_STICKER.svg, how: SURVEY_STICKER.how };
   // Sticker Party stickers (2026-12-16): "party:<party id>:<slug>".
   if (id.startsWith("party:")) {
     const slug = id.split(":")[2] ?? "";

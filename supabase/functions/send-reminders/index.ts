@@ -402,6 +402,36 @@ async function stickerWinNotices(now: Date) {
   return n;
 }
 
+/** The Crystal survey (2026-12-28, migration 069). From Dec 31, at the usual
+ *  hour, people who haven't answered get one phone notification and one email
+ *  (never twice, and never email for guests). It takes the place of that day's
+ *  reminder. Before 069 runs the tables are missing and this does nothing. */
+const SURVEY_ID = "dec-2026";
+const SURVEY_FROM = "2026-12-31";
+const SURVEY_TITLE = "Two minutes to help shape Crystal?";
+async function surveyNudge(p: { id: string; email: string | null; display_name: string | null }, phones: string[], today: string, unsub: string | null): Promise<{ push: boolean; email: boolean } | null> {
+  if (today < SURVEY_FROM) return null;
+  const { data: answered, error } = await SB.from("survey_responses").select("user_id").eq("survey_id", SURVEY_ID).eq("user_id", p.id).limit(1);
+  if (error || !answered || answered.length) return null;
+  const { data: done, error: e2 } = await SB.from("survey_nudges").select("channel").eq("survey_id", SURVEY_ID).eq("user_id", p.id);
+  if (e2) return null;
+  const had = new Set(((done ?? []) as { channel: string }[]).map((d) => d.channel));
+  const out = { push: false, email: false };
+  if (!had.has("push") && phones.length && await sendPush(phones, SURVEY_TITLE, "Five quick questions. You'll get a thank-you sticker.", "/", "survey")) {
+    await SB.from("survey_nudges").insert({ survey_id: SURVEY_ID, user_id: p.id, channel: "push" });
+    out.push = true;
+  }
+  if (!had.has("email") && p.email) {
+    const extra = "I'm Gigi, and I build Crystal. Five quick questions about what's working and what isn't. You'll get a thank-you sticker for answering.";
+    const r = await send(p.email, email(p.display_name, SURVEY_TITLE, extra, today, unsub, "Answer the survey", "survey"), unsub ?? undefined);
+    if (r.ok) {
+      await SB.from("survey_nudges").insert({ survey_id: SURVEY_ID, user_id: p.id, channel: "email" });
+      out.email = true;
+    }
+  }
+  return out.push || out.email ? out : null;
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type" } });
   const url = new URL(req.url);
@@ -487,6 +517,15 @@ Deno.serve(async (req) => {
     if (hourIn(now, tz) !== SEND_HOUR) continue;
     const today = dayIn(now, tz);
     if (p.reminder_sent_on === today) continue;
+
+    // The survey goes first on its days, in place of the reminder (2026-12-28).
+    const surveyed = await surveyNudge(p, await pushTokens(p.id), today, p.unsub_token ? `${Deno.env.get("SUPABASE_URL")}/functions/v1/send-reminders?unsub=${p.unsub_token}` : null);
+    if (surveyed) {
+      if (surveyed.push) pushed++;
+      if (surveyed.email) sent++;
+      await SB.from("profiles").update({ reminder_sent_on: today }).eq("id", p.id);
+      continue;
+    }
 
     const { data: rows } = await SB.from("daily_checkins").select("occurred_at").eq("user_id", p.id).gte("occurred_at", new Date(now.getTime() - 400 * 86_400_000).toISOString());
     const times = (rows ?? []).map((r: { occurred_at: string }) => new Date(r.occurred_at));

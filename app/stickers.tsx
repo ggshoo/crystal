@@ -1,4 +1,5 @@
 import { donatedStickerIds, myPartyStickers } from "@/lib/party";
+import { answeredSurvey, SURVEY_STICKER_ID } from "@/lib/survey";
 import { PHONE_LAYOUT } from "@/lib/phoneLayout";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
@@ -378,6 +379,12 @@ function StickerBook() {
     if (user && !user.is_anonymous) void myPartyStickers().then(setPartyIds).catch(() => {});
   }, [user]);
   const partyArts = useMemo(() => partyIds.filter((id) => !goneIds.has(id)).map((id) => stickerById(id)).filter((a): a is NonNullable<typeof a> => !!a), [partyIds, goneIds]);
+  // The survey thank-you sticker (2026-12-28), guests included.
+  const [surveyDone, setSurveyDone] = useState(false);
+  useEffect(() => {
+    if (user) void answeredSurvey().then((d) => setSurveyDone(!!d)).catch(() => {});
+  }, [user]);
+  const surveyArts = useMemo(() => (surveyDone && !goneIds.has(SURVEY_STICKER_ID) ? [stickerById(SURVEY_STICKER_ID)].filter((a): a is NonNullable<typeof a> => !!a) : []), [surveyDone, goneIds]);
   const curStreak = useMemo(() => computeStreak(entries ?? []), [entries]);
   // Decor, letters and numbers are earned through rare special reward choices.
   const ownedDecor = useMemo(() => new Set(earnedUnlocks(entries ?? [], settings?.picks).map((u) => u.kind)), [entries, settings?.picks]);
@@ -2244,6 +2251,9 @@ function StickerBook() {
           partyArts.filter((a) => !onPage.has(a.id)).map((a) => trayItem(a))
         )}
 
+      {show("daily") && surveyArts.some((a) => !onPage.has(a.id)) &&
+        row("💜 Thank you", null, surveyArts.filter((a) => !onPage.has(a.id)).map((a) => trayItem(a)))}
+
       {show("physical") && physical.length > 0 && row("Physical ★", null, physical.map(physicalItem))}
     </View>
   );
@@ -2299,6 +2309,7 @@ function StickerBook() {
   // Phones (2026-12-24, calmer pass): under the page, just the three newest
   // stickers you haven't placed yet, plus More for the whole collection.
   const trayIds = [
+    ...surveyArts.filter((a) => !onPage.has(a.id)),
     ...partyArts.filter((a) => !onPage.has(a.id)),
     ...giftArts.filter((a) => !onPage.has(a.id)),
     ...dailyTray,
