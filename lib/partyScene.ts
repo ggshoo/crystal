@@ -86,7 +86,7 @@ export const pathAt = (s: Scene, t: number) => {
 /** Each booth: x and top on a phone picture, and how wide it is. */
 const SPOTS: Partial<Record<Booth, [number, number, number]>>[] = [
   { santa: [195, 206, 132], cabin: [80, 298, 148], soup: [310, 298, 148], gifts: [195, 382, 174], cheese: [80, 498, 152], gluhwein: [310, 498, 152], fondue: [195, 614, 132] },
-  { match: [178, 206, 128], trivia: [76, 296, 146], wish: [314, 296, 146], rink: [195, 396, 180], craft: [80, 500, 146], center: [310, 490, 146], booth: [195, 606, 122], ski: [300, 148, 142] },
+  { match: [178, 206, 128], trivia: [76, 296, 146], wish: [314, 296, 146], rink: [195, 396, 180], craft: [80, 500, 146], center: [310, 490, 146], booth: [195, 606, 122], ski: [288, 148, 136] },
 ];
 export function spotFor(s: Scene, plaza: number, b: Booth): { x: number; y: number; size: number } {
   const [x, top, size] = SPOTS[plaza]?.[b] ?? [195, 400, 140];
@@ -212,7 +212,7 @@ ${at(FORT, cx - 195, y0 + 14)}
 <rect y="${G + 60}" width="${W}" height="${H - G - 60}" fill="#F5F8FB"/>
 <g fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${bits}</g>
 ${ellipse(s, 464, 124, 204, 'fill="none" stroke="#fff" stroke-width="36"')}${ellipse(s, 464, 124, 204, 'fill="none" stroke="#E2D4BD" stroke-width="28"')}
-${at(TREE, W - 28, G + 30, 0.95)}${at(TREE, W - 72, G + 48, 0.62)}
+${at(TREE, W - 20, G + 34, 0.9)}
 <path d="M0 ${f + 6}H${W}M0 ${f + 16}H${W}" stroke="#C9D5DF" stroke-width="4"/>${pickets}${garland}${ribbons}
 ${sides(s, f)}${at(TREE, 38, H - 54, 1.1)}${at(TREE, W - 38, H - 54, 1.1)}${at(HAND_SNOWMEN[0], W - 96, H - 54)}`;
 }
