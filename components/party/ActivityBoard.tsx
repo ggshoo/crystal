@@ -90,7 +90,7 @@ export function ActivityBoard({ top }: { top: number }) {
           {shown.map((a, i) => (
             <View key={`${a.at}-${i}`} style={{ backgroundColor: "rgba(20,18,50,0.78)", borderRadius: 14, paddingHorizontal: 12, paddingVertical: 8, opacity: shown.length > 1 ? [1, 1, 0.85, 0.7, 0.55][i] ?? 0.55 : 1 }}>
               <Text className="font-body" style={{ color: "#fff", fontSize: 15, lineHeight: 20 }}>
-                <Text style={{ fontWeight: "800" }}>{a.mine ? "You" : a.first_name}</Text> {a.what}
+                <Text style={{ fontWeight: "800" }}>{a.mine ? "You" : a.first_name}</Text> {a.mine ? a.what.replace(/\btheir\b/, "your") : a.what}
                 <Text style={{ color: "rgba(255,255,255,0.7)", fontSize: 13 }}>  {ago(a.at)}</Text>
               </Text>
             </View>
