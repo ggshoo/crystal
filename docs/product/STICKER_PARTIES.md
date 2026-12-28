@@ -229,3 +229,9 @@ Becky asked for less wording, no pills, bigger type and more of the screen used.
 - The separate soup and cabin lists from 061 were folded into this.
 - Sticker Craft shows each base and extra's name under it.
 - Varick's history shows what each gift raised (063): "gave a sticker $1 raised" (the amount in green), "gave 50 points $1 raised", and "gave 2 stickers for a refill" with no amount, since refills raise nothing. The activity board says "gave a sticker to Varick: $1 raised".
+
+## Varick matching goal (2026-12-27, Gigi)
+- Mayor Vienka announces that a generous donor will match the first $15 if the market raises $15 together. A yellow "Mayor Vienka says" banner shows at the top of the market once a day until the goal is reached (tap it to go to Varick, ✕ to close), then once more in green: "We did it!"
+- The Soup Kitchen shows the goal card: Mayor Vienka, a progress bar, "$7 of $15 raised together" and how much to go. At $15 it turns green and says Varick gets the total plus the $15 match.
+- It uses the same total as the Soup Kitchen (`party_community_donations`), so no migration. The goal and wording live in `components/party/MatchGoal.tsx` (`MATCH_GOAL_CENTS`).
+- The match itself is paid by Gigi outside the app.

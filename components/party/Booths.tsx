@@ -5,6 +5,7 @@ import Svg, { Path } from "react-native-svg";
 import { SvgXml } from "react-native-svg";
 
 import { ArtSticker } from "@/components/ArtSticker";
+import { MatchGoal } from "@/components/party/MatchGoal";
 import { CandleStand, PER_STAND, StandPager, standOf } from "@/components/party/CandleStand";
 import { BoothShell, EarnedSticker, FriendPicker, useEarn, useFriendsHere } from "@/components/party/BoothShell";
 import { PhotoStrip } from "@/components/party/PhotoStrip";
@@ -507,6 +508,7 @@ export function SoupKitchen() {
         </View>
       )}
       {donatedAny && !crafted && <Btn label={busy === "craft" ? "Making…" : "Make a soup bowl sticker"} color={stickerDonatedToday && !refillOpen ? RED : "#fff"} text={stickerDonatedToday && !refillOpen ? "#fff" : INK} onPress={() => void craft()} disabled={!!busy} />}
+      {points !== null && <MatchGoal cents={community} />}
       <View style={{ gap: 6 }}>
         <Body style={{ color: SUB }}>
           <Text accessibilityLiveRegion="polite" style={{ color: INK, fontWeight: "700" }}>{points === null ? "" : dollars(community)}</Text>
