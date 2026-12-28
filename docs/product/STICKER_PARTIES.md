@@ -239,3 +239,4 @@ Becky asked for less wording, no pills, bigger type and more of the screen used.
 - The activity board (today, 5 rows, 2 per person) now includes all of the above.
 - The separate soup and cabin lists from 061 were folded into this.
 - Sticker Craft shows each base and extra's name under it.
+- Varick's history shows what each gift raised (063): "gave a sticker $1 raised" (the amount in green), "gave 50 points $1 raised", and "gave 2 stickers for a refill" with no amount, since refills raise nothing. The activity board says "gave a sticker to Varick: $1 raised".

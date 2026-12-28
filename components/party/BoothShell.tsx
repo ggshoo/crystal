@@ -382,7 +382,15 @@ function BoothLog({ booth }: { booth: Booth }) {
               <LogArt art={r.art} />
               <Text className="font-body" style={{ flex: 1, fontSize: 16, lineHeight: 22, color: INK }}>
                 {r.first_name ? <Text style={{ fontWeight: "700" }}>{r.mine ? "You" : r.first_name} </Text> : wish ? "Someone " : null}
-                {r.what}
+                {r.what.includes(": $") ? (
+                  <>
+                    {r.what.split(": $")[0]}{" "}
+                    {/* Money raised for Varick in green (2026-12-27, Gigi). */}
+                    <Text style={{ color: "#3F6B4C", fontWeight: "700" }}>${r.what.split(": $")[1]}</Text>
+                  </>
+                ) : (
+                  r.what
+                )}
               </Text>
               <Text className="font-body" style={{ fontSize: 13, color: SUB }}>
                 {whenText(r.at)}
