@@ -24,6 +24,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { AppState, Platform, useColorScheme, View } from "react-native";
 import { TAB_ROUTES, TabBar } from "@/components/TabBar";
 import { FeedbackButton } from "@/components/FeedbackButton";
+import { SurveyPrompt } from "@/components/SurveyPrompt";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { identifyUser, initAnalytics, trackAccountLinked, trackOpenedFromReminder, trackScreen } from "@/lib/analytics";
@@ -230,6 +231,8 @@ export default function RootLayout() {
       {PHONE_LAYOUT && signedIn && TAB_ROUTES.includes(pathname) && <TabBar />}
       {/* Not on the party squares or in the booths: it sat on their buttons (2026-12-21). */}
       {signedIn && pathname !== "/party" && !pathname.startsWith("/party/b/") && <FeedbackButton aboveTabBar={PHONE_LAYOUT && TAB_ROUTES.includes(pathname)} />}
+      {/* The survey (2026-12-28): from Dec 31, on home, each open until answered. */}
+      {signedIn && <SurveyPrompt onHome={pathname === "/"} />}
       {/* Cover whatever screen mounted first while a signed-out visitor is
           being sent to /sign-in. The Stack must stay mounted for that. */}
       {!signedIn && !onAuthScreen && (

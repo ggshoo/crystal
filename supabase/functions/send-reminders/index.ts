@@ -336,6 +336,98 @@ const PARTY_SAMPLES: PartyMail[] = [
   { subject: "Last day of the party", extra: "Today is the last day. Your party card is 7 of 9. Fondue just opened, and points and the card close at midnight, your time.", button: "Back to the party", path: "/party", kind: "party_last" },
 ];
 
+// ─── Phone notifications (2026-12-21, migration 045) ────────────────────────
+// Anyone whose phone saved a push token gets the same nudge as a phone
+// notification instead of an email. Guests with a token get them too.
+// Optional secret: EXPO_ACCESS_TOKEN (only if "enhanced push security" is on in expo.dev).
+const plain = (t: string) =>
+  t.replace(/<br\s*\/?>/gi, " ").replace(/<[^>]+>/g, "")
+    .replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&")
+    .replace(/\s+/g, " ").trim();
+
+async function pushTokens(userId: string): Promise<string[]> {
+  const { data } = await SB.from("push_tokens").select("token").eq("user_id", userId);
+  return ((data ?? []) as { token: string }[]).map((r) => r.token);
+}
+
+/** Send one notification to each of a person's phones. True if any phone took it. */
+async function sendPush(tokens: string[], title: string, body: string | null, path: string, kind: string): Promise<boolean> {
+  const headers: Record<string, string> = { "Content-Type": "application/json", Accept: "application/json" };
+  const access = Deno.env.get("EXPO_ACCESS_TOKEN");
+  if (access) headers.Authorization = `Bearer ${access}`;
+  const messages = tokens.map((to) => ({ to, title: plain(title), body: body ? plain(body).slice(0, 178) : undefined, sound: "default", data: { path, kind } }));
+  try {
+    const r = await fetch("https://exp.host/--/api/v2/push/send", { method: "POST", headers, body: JSON.stringify(messages) });
+    if (!r.ok) return false;
+    const out = await r.json() as { data?: { status: string; details?: { error?: string } }[] };
+    let any = false;
+    for (const [i, t] of (out.data ?? []).entries()) {
+      if (t.status === "ok") any = true;
+      // The app was deleted or notifications turned off: forget that phone.
+      else if (t.details?.error === "DeviceNotRegistered") await SB.from("push_tokens").delete().eq("token", tokens[i]);
+    }
+    return any;
+  } catch {
+    return false;
+  }
+}
+
+/** Finished a physical sticker challenge and no address yet (2026-12-21, migration 046):
+ *  one phone notification, or an email if no phone is saved. Before 046 runs the
+ *  function isn't there and this does nothing. */
+async function stickerWinNotices(now: Date) {
+  const { data } = await SB.rpc("sticker_wins_to_notify");
+  let n = 0;
+  for (const w of (data ?? []) as { user_id: string; challenge_id: string; challenge_kind: string; goal: number; reward: string; email: string | null; display_name: string | null; tz: string }[]) {
+    const gift = w.reward === "shareable";
+    const what = w.challenge_kind === "streak" ? `${w.goal}-day streak` : `${w.goal} check-ins`;
+    // Party prize (migration 050): the top 3 scorers win a sticker of their choice.
+    const party = w.challenge_id.startsWith("party-");
+    const title = party ? "You're a top 3 scorer at the Christmas Market!" : gift ? "You earned a real sticker to share!" : "You earned a real sticker!";
+    const line = party
+      ? "You win a real sticker. Pick any sticker in your book and tell us where to mail it."
+      : `Physical Sticker Challenge complete: ${what}. ${gift ? "Tell us who to mail it to." : "Tell us where to mail it."}`;
+    const phones = await pushTokens(w.user_id);
+    let ok = phones.length > 0 && await sendPush(phones, title, line, `/mail?c=${w.challenge_id}`, "sticker_won");
+    if (!ok && w.email) ok = (await send(w.email, email(w.display_name, title, line, dayIn(now, w.tz), null, gift ? "Choose who gets it" : "Add my address", "sticker_won"))).ok;
+    if (ok) {
+      await SB.from("challenge_entries").update({ won_notified_at: now.toISOString() }).eq("user_id", w.user_id).eq("challenge_id", w.challenge_id);
+      n++;
+    }
+  }
+  return n;
+}
+
+/** The Crystal survey (2026-12-28, migration 069). From Dec 31, at the usual
+ *  hour, people who haven't answered get one phone notification and one email
+ *  (never twice, and never email for guests). It takes the place of that day's
+ *  reminder. Before 069 runs the tables are missing and this does nothing. */
+const SURVEY_ID = "dec-2026";
+const SURVEY_FROM = "2026-12-31";
+const SURVEY_TITLE = "Two minutes to help shape Crystal?";
+async function surveyNudge(p: { id: string; email: string | null; display_name: string | null }, phones: string[], today: string, unsub: string | null): Promise<{ push: boolean; email: boolean } | null> {
+  if (today < SURVEY_FROM) return null;
+  const { data: answered, error } = await SB.from("survey_responses").select("user_id").eq("survey_id", SURVEY_ID).eq("user_id", p.id).limit(1);
+  if (error || !answered || answered.length) return null;
+  const { data: done, error: e2 } = await SB.from("survey_nudges").select("channel").eq("survey_id", SURVEY_ID).eq("user_id", p.id);
+  if (e2) return null;
+  const had = new Set(((done ?? []) as { channel: string }[]).map((d) => d.channel));
+  const out = { push: false, email: false };
+  if (!had.has("push") && phones.length && await sendPush(phones, SURVEY_TITLE, "Five quick questions. You'll get a thank-you sticker.", "/", "survey")) {
+    await SB.from("survey_nudges").insert({ survey_id: SURVEY_ID, user_id: p.id, channel: "push" });
+    out.push = true;
+  }
+  if (!had.has("email") && p.email) {
+    const extra = "I'm Gigi, and I build Crystal. Five quick questions about what's working and what isn't. You'll get a thank-you sticker for answering.";
+    const r = await send(p.email, email(p.display_name, SURVEY_TITLE, extra, today, unsub, "Answer the survey", "survey"), unsub ?? undefined);
+    if (r.ok) {
+      await SB.from("survey_nudges").insert({ survey_id: SURVEY_ID, user_id: p.id, channel: "email" });
+      out.email = true;
+    }
+  }
+  return out.push || out.email ? out : null;
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type" } });
   const url = new URL(req.url);
@@ -416,6 +508,15 @@ Deno.serve(async (req) => {
     if (hourIn(now, tz) !== SEND_HOUR) continue;
     const today = dayIn(now, tz);
     if (p.reminder_sent_on === today) continue;
+
+    // The survey goes first on its days, in place of the reminder (2026-12-28).
+    const surveyed = await surveyNudge(p, await pushTokens(p.id), today, p.unsub_token ? `${Deno.env.get("SUPABASE_URL")}/functions/v1/send-reminders?unsub=${p.unsub_token}` : null);
+    if (surveyed) {
+      if (surveyed.push) pushed++;
+      if (surveyed.email) sent++;
+      await SB.from("profiles").update({ reminder_sent_on: today }).eq("id", p.id);
+      continue;
+    }
 
     const { data: rows } = await SB.from("daily_checkins").select("occurred_at").eq("user_id", p.id).gte("occurred_at", new Date(now.getTime() - 400 * 86_400_000).toISOString());
     const times = (rows ?? []).map((r: { occurred_at: string }) => new Date(r.occurred_at));

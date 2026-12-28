@@ -1,4 +1,5 @@
 import { donatedStickerIds, myPartyStickers } from "@/lib/party";
+import { answeredSurvey, SURVEY_STICKER_ID } from "@/lib/survey";
 import { PHONE_LAYOUT } from "@/lib/phoneLayout";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -365,6 +366,12 @@ function StickerBook() {
     if (user && !user.is_anonymous) void myPartyStickers().then(setPartyIds).catch(() => {});
   }, [user]);
   const partyArts = useMemo(() => partyIds.filter((id) => !goneIds.has(id)).map((id) => stickerById(id)).filter((a): a is NonNullable<typeof a> => !!a), [partyIds, goneIds]);
+  // The survey thank-you sticker (2026-12-28), guests included.
+  const [surveyDone, setSurveyDone] = useState(false);
+  useEffect(() => {
+    if (user) void answeredSurvey().then((d) => setSurveyDone(!!d)).catch(() => {});
+  }, [user]);
+  const surveyArts = useMemo(() => (surveyDone && !goneIds.has(SURVEY_STICKER_ID) ? [stickerById(SURVEY_STICKER_ID)].filter((a): a is NonNullable<typeof a> => !!a) : []), [surveyDone, goneIds]);
   const curStreak = useMemo(() => computeStreak(entries ?? []), [entries]);
   // Decor, letters and numbers are earned through rare special reward choices.
   const ownedDecor = useMemo(() => new Set(earnedUnlocks(entries ?? [], settings?.picks).map((u) => u.kind)), [entries, settings?.picks]);
@@ -2013,7 +2020,125 @@ function StickerBook() {
           partyArts.filter((a) => !onPage.has(a.id)).map((a) => trayItem(a))
         )}
 
+      {show("daily") && surveyArts.some((a) => !onPage.has(a.id)) &&
+        row("💜 Thank you", null, surveyArts.filter((a) => !onPage.has(a.id)).map((a) => trayItem(a)))}
+
       {show("physical") && physical.length > 0 && row("Physical ★", null, physical.map(physicalItem))}
+    </View>
+  );
+
+  // Sticker challenges: under the book on computers; in the ⋯ menu on phones (2026-12-24).
+  const challengesBlock = () => (
+    <>
+              {/* Physical ★ challenges */}
+              {physical.length > 0 && (
+                <View className="mt-5 rounded-3xl px-4 py-4" style={[glassSurface, { borderColor: "rgba(255,210,63,0.75)", borderWidth: 1.5 }]}>
+                  <Text className="mb-2 font-body text-xs font-bold uppercase tracking-widest" style={{ color: scene.ink }}>
+                    Physical sticker challenges ★
+                  </Text>
+                  {physical.map((c) => challengeRow(c))}
+                </View>
+              )}
+
+              {/* Every sticker pack's challenges in one list (2026-12-16).
+                  Unlocked packs fold to one line; tap a pack to open it. */}
+              <View className="mt-5 rounded-3xl px-4 py-4" style={glassSurface}>
+                <Text className="mb-2 font-body text-xs font-bold uppercase tracking-widest" style={{ color: scene.ink }}>
+                  Sticker pack challenges
+                </Text>
+                <Text className="mb-3 font-body text-xs font-semibold" style={{ color: scene.ink }}>
+                  Finish a pack's challenges to open it. Every 7 check-ins, pick one sticker from an open pack.
+                </Text>
+                {PACKS.map((pk) => {
+                  const open = unlocked(pk);
+                  return (
+                    <View key={pk.id} className="mb-2 rounded-2xl px-3 py-2" style={{ backgroundColor: "rgba(255,255,255,0.6)" }}>
+                      <Pressable
+                        onPress={() => (trackPackViewed({ pack: pk.id, unlocked: open, from: "challenge_list" }), setSheet({ type: "pack", id: pk.id }))}
+                        className="flex-row items-center justify-between py-1 hover:opacity-80"
+                      >
+                        <View className="flex-row items-center" style={{ gap: 8 }}>
+                          <View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: pk.color }} />
+                          <Text className="font-body text-sm font-bold" style={{ color: INK }}>
+                            {pk.name}
+                          </Text>
+                        </View>
+                        <Text className="font-body text-xs font-bold" style={{ color: open ? "#3E7D3A" : SUB }}>
+                          {open ? `${owned(pk.id).length} of ${packStickers(pk.id).length} stickers` : `${doneCount(pk)} of ${pk.challenges.length} →`}
+                        </Text>
+                      </Pressable>
+                      {!open && packChallengeList(pk, open)}
+                    </View>
+                  );
+                })}
+              </View>
+    </>
+  );
+
+  // Phones (2026-12-24, calmer pass): under the page, just the three newest
+  // stickers you haven't placed yet, plus More for the whole collection.
+  const trayIds = [
+    ...surveyArts.filter((a) => !onPage.has(a.id)),
+    ...partyArts.filter((a) => !onPage.has(a.id)),
+    ...giftArts.filter((a) => !onPage.has(a.id)),
+    ...dailyTray,
+    ...noteTray,
+    ...msTray,
+  ].slice(0, 3);
+  const phoneTray = () => (
+    <View
+      className="flex-row items-center justify-center"
+      style={{ position: "absolute", left: 0, right: 0, bottom: 14, gap: 12 }}
+      pointerEvents="box-none"
+    >
+      {trayIds.length > 0 ? (
+        <View
+          className="flex-row items-center rounded-full px-4"
+          style={{ height: 62, gap: 12, backgroundColor: "rgba(255,250,242,0.97)", shadowColor: "#3C1E3C", shadowOpacity: 0.15, shadowRadius: 10, shadowOffset: { width: 0, height: 3 } }}
+        >
+          {trayIds.map((a) => (
+            <Pressable
+              key={a.id}
+              onPress={() => {
+                haptic.tap();
+                tapToPlace(a.id);
+              }}
+              accessibilityRole="button"
+              accessibilityLabel={`Put ${a.name} on this page`}
+            >
+              <ArtSticker id={a.id} size={44} />
+            </Pressable>
+          ))}
+          <Pressable
+            onPress={() => {
+              haptic.tap();
+              setSheet({ type: "add" });
+            }}
+            accessibilityRole="button"
+            accessibilityLabel="All your stickers"
+            hitSlop={8}
+          >
+            <Text className="font-body text-sm font-bold" style={{ color: PURPLE }}>
+              More
+            </Text>
+          </Pressable>
+        </View>
+      ) : (
+        <Pressable
+          onPress={() => {
+            haptic.tap();
+            setSheet({ type: "add" });
+          }}
+          accessibilityRole="button"
+          className="flex-row items-center rounded-full px-5"
+          style={{ height: 46, gap: 6, borderWidth: 1.5, borderColor: "rgba(74,52,72,0.25)", backgroundColor: "rgba(255,250,242,0.97)" }}
+        >
+          <Text style={{ fontSize: 17, color: INK, fontWeight: "700" }}>＋</Text>
+          <Text className="font-body text-sm font-bold" style={{ color: INK }}>
+            Add stickers
+          </Text>
+        </Pressable>
+      )}
     </View>
   );
 
