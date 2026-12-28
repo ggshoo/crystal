@@ -2,13 +2,16 @@ import { useEffect, useMemo, useState } from "react";
 import { Pressable, Text, useWindowDimensions, View } from "react-native";
 import Svg, { Circle, Rect } from "react-native-svg";
 
+import { ArtSticker } from "@/components/ArtSticker";
 import { Btn, INK } from "@/components/party/ui";
+import { claimLiftPass, partyStickerId } from "@/lib/party";
 
 /**
  * Crystal — the snow day movie (2026-12-27, Gigi). The day Snow Day Slopes
  * opens, walking into the market starts a snowstorm over the square, then the
  * news, one line at a time: a snowstorm has arrived... that means... a
- * perfect SKI DAY! Let's hit the slopes! Then the surprise booth is open.
+ * perfect SKI DAY! Let's hit the slopes! Then the surprise booth is open,
+ * and everyone gets a Ski Lift Pass sticker: free rides all day (065).
  */
 const LINES = ["A snowstorm has arrived…", "That means…", "A perfect SKI DAY!", "Let's hit the slopes!"];
 const LINE_MS = 1700;
@@ -27,6 +30,9 @@ export function SnowDayIntro({ onGo, onClose }: { onGo: () => void; onClose: () 
   }, []);
   const at = Math.floor((t * 1000) / LINE_MS);
   const done = at >= LINES.length;
+  useEffect(() => {
+    if (done) void claimLiftPass();
+  }, [done]);
   // The storm builds: the white haze thickens over the first two seconds.
   const haze = Math.min(0.55, t * 0.28);
   return (
@@ -52,7 +58,7 @@ export function SnowDayIntro({ onGo, onClose }: { onGo: () => void; onClose: () 
           </Text>
         ) : (
           <View style={{ width: "100%", maxWidth: 380, backgroundColor: "#FFFDF6", borderRadius: 24, borderWidth: 2, borderColor: INK, padding: 20, alignItems: "center", gap: 10 }}>
-            <Text style={{ fontSize: 46 }}>⛷️</Text>
+            <ArtSticker id={partyStickerId("lift-pass")} size={110} />
             <Text className="text-center font-body font-bold" style={{ color: "#B5443A", fontSize: 14, letterSpacing: 1 }}>
               SURPRISE!
             </Text>
@@ -60,7 +66,7 @@ export function SnowDayIntro({ onGo, onClose }: { onGo: () => void; onClose: () 
               Snow Day Slopes is open
             </Text>
             <Text className="text-center font-body" style={{ color: "#6B5B4E", fontSize: 16, lineHeight: 22 }}>
-              Ride the lift, pick a green, blue or black run, and ski down without a crash. Finish a run for an après-ski beer sticker.
+              Here's your Ski Lift Pass: free rides all day! It's in your sticker book. Pick a green, blue or black run and ski down without a crash. Finish a run for an après-ski beer sticker.
             </Text>
             <View style={{ alignSelf: "stretch", marginTop: 4 }}>
               <Btn label="Hit the slopes" color="#2F66B8" onPress={onGo} />

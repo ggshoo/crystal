@@ -700,6 +700,18 @@ export async function skiedDown(): Promise<boolean> {
   return !!data?.length;
 }
 
+/** The Ski Lift Pass (2026-12-27, migration 065): free rides at Snow Day Slopes. */
+export async function hasLiftPass(): Promise<boolean> {
+  const me = (await supabase.auth.getUser()).data.user?.id;
+  if (!me) return false;
+  const { data } = await supabase.from("party_events").select("id").eq("party_id", PARTY_ID).eq("user_id", me).eq("kind", "lift_pass").limit(1);
+  return !!data?.length;
+}
+export async function claimLiftPass(): Promise<boolean> {
+  const { error } = await supabase.rpc("party_claim_lift_pass", { p_party: PARTY_ID });
+  return !error;
+}
+
 /** Every party sticker I've earned: card slots, the prize and Collectors' Cabin trades. */
 export async function myPartyStickers(): Promise<string[]> {
   const [card, trades, sticks, colors] = await Promise.all([myCard(), myTrades(), myFondueIds(), myCabinColors()]);
@@ -712,6 +724,7 @@ export async function myPartyStickers(): Promise<string[]> {
   for (const t of trades) ids.push(partyStickerId(`cabin-${t}`) + (colors[t] ? `:${colors[t]}` : ""));
   // Finished a run at Snow Day Slopes: the après-ski beer (2026-12-27).
   if (await skiedDown()) ids.push(partyStickerId("ski-beer"));
+  if (await hasLiftPass()) ids.push(partyStickerId("lift-pass"));
   return ids;
 }
 
