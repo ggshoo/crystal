@@ -17,7 +17,7 @@ import { earnedDaily, earnedMilestones, mergePackPicks, ownedPackStickers, PACKS
 import { loadSettings } from "@/lib/stickerBook";
 import { fetchBook, giftsFromMe } from "@/lib/social";
 import { fetchAllEntries } from "@/lib/history";
-import { addEvent, donatePoints, donateSticker, donatedStickerIds, donationError, myPartyStickers, refillPoints, events, fondueToday, getMarketLook, hangOnTree, hasCustomStickerToday, loadParty, makeCustomSticker, makeFondue, makeSoupSticker, myCard, myGifts, myPoints, mySanta, myCabinColors, myTrades, openGift, setMarketLook, soupState, soupDonors, type SoupDonor, cabinBuyers, type CabinBuyer, myThanks, type MyThanks, treeHangs, type TreeHang, type PartyEvent, type SantaGift, thankSanta, trade } from "@/lib/party";
+import { addEvent, donatePoints, donateSticker, donatedStickerIds, donationError, myPartyStickers, refillPoints, events, fondueToday, getMarketLook, hangOnTree, hasCustomStickerToday, loadParty, makeCustomSticker, makeFondue, makeSoupSticker, myCard, myGifts, myPoints, mySanta, myCabinColors, myTrades, openGift, setMarketLook, soupState, myThanks, type MyThanks, treeHangs, type TreeHang, type PartyEvent, type SantaGift, thankSanta, trade } from "@/lib/party";
 import { CRAFT_ACCESSORIES, CRAFT_BASES } from "@/lib/craftBases";
 import { FONDUE_DIPS, FONDUE_ITEMS, FONDUE_MAX, type FondueDip, type FondueItem, fondueSvg } from "@/lib/fondue";
 import { BOOTH_EXPRESSIONS, BOOTH_PROPS, expressionIntensity, packPhotoStrip, PHOTO_EXPRESSIONS, PHOTO_PROPS, type PhotoExpressionId, type PhotoFrame, type PhotoPropId } from "@/lib/photoStrip";
@@ -515,7 +515,6 @@ export function SoupKitchen() {
         {canGivePoints && <Btn label={busy === "points" ? "Giving…" : "Give 50 points for $1 more"} color="#fff" text={INK} onPress={() => void givePoints()} disabled={!!busy || loadError} />}
         {!pointsDonated && points !== null && points < 50 && <Body center style={{ color: SUB }}>You can also give 50 points for $1 more, once. You have {points}.</Body>}
       </View>
-      <SoupDonors refresh={msg?.text ?? null} />
     </BoothShell>
   );
 }
@@ -1230,15 +1229,18 @@ export function StickerCraft() {
           </View>
           <Text className="mt-1 text-center font-body text-[17px]" style={{ color: SUB }}>{CRAFT_TABS.find((t) => t.k === tab)?.hint}</Text>
           {tab === "base" && <View className="mt-2 flex-row flex-wrap justify-center" style={{ gap: 8 }}>
-            {CRAFT_BASES.map((item) => <Pressable key={item.id} accessibilityLabel={item.label} onPress={() => { if (item.id !== selectedBase) { remember(); setSelectedBase(item.id); } }} className="items-center justify-center" style={{ width: 78, height: 78, borderRadius: 20, borderWidth: 4, borderColor: selectedBase === item.id ? GOLD : "transparent" }}>
-              <SvgXml xml={item.svg} width={62} height={62} />
+            {CRAFT_BASES.map((item) => <Pressable key={item.id} accessibilityLabel={item.label} onPress={() => { if (item.id !== selectedBase) { remember(); setSelectedBase(item.id); } }} className="items-center justify-center" style={{ width: 84, paddingVertical: 4, borderRadius: 20, borderWidth: 4, borderColor: selectedBase === item.id ? GOLD : "transparent" }}>
+              <SvgXml xml={item.svg} width={58} height={58} />
+              {/* Names under each piece (2026-12-27, Gigi). */}
+              <Text numberOfLines={2} className="text-center font-body" style={{ fontSize: 12, lineHeight: 15, color: INK, marginTop: 2 }}>{item.label}</Text>
             </Pressable>)}
           </View>}
           {tab === "addons" && <View className="mt-2 flex-row flex-wrap justify-center" style={{ gap: 6 }}>
             {CRAFT_ACCESSORIES.map((a) => {
               const on = stamp === a.id;
-              return <Pressable key={a.id} accessibilityLabel={a.label} onPress={() => { setStamp(a.id); setTool("stamp"); }} className="items-center justify-center" style={{ width: 62, height: 62, borderRadius: 18, borderWidth: 4, borderColor: on ? GOLD : "transparent" }}>
-                <SvgXml xml={a.svg} width={46} height={46} />
+              return <Pressable key={a.id} accessibilityLabel={a.label} onPress={() => { setStamp(a.id); setTool("stamp"); }} className="items-center justify-center" style={{ width: 72, paddingVertical: 4, borderRadius: 18, borderWidth: 4, borderColor: on ? GOLD : "transparent" }}>
+                <SvgXml xml={a.svg} width={44} height={44} />
+                <Text numberOfLines={2} className="text-center font-body" style={{ fontSize: 12, lineHeight: 15, color: INK, marginTop: 2 }}>{a.label}</Text>
               </Pressable>;
             })}
           </View>}
@@ -1359,7 +1361,6 @@ export function CollectorsCabin() {
           );
         })}
       </View>
-      <CabinBuyers refresh={pts} />
     </BoothShell>
   );
 }
@@ -1397,88 +1398,6 @@ export function CommunityCenter() {
         <LinkBtn label="Go to the Soup Kitchen ›" onPress={() => router.replace("/party/b/soup")} />
       </View>
     </BoothShell>
-  );
-}
-
-// ─── Who gave and who bought (2026-12-27, migration 061) ────────────────────
-function GaveList({ title, empty, children, count }: { title: string; empty: string; count: number; children: React.ReactNode }) {
-  return (
-    <Card style={{ marginTop: 4 }}>
-      <Text className="font-display font-bold" style={{ fontSize: 21, color: INK }}>
-        {title}
-      </Text>
-      {count === 0 ? <Body style={{ marginTop: 4, color: SUB }}>{empty}</Body> : <View style={{ marginTop: 6, gap: 8 }}>{children}</View>}
-    </Card>
-  );
-}
-
-function GaveRow({ name, mine, what, art }: { name: string; mine: boolean; what: string; art?: React.ReactNode }) {
-  return (
-    <View className="flex-row items-center" style={{ gap: 10, minHeight: 40 }}>
-      {art}
-      <Text className="font-body" style={{ flex: 1, fontSize: 17, lineHeight: 23, color: INK }}>
-        <Text style={{ fontWeight: "700" }}>{mine ? "You" : name}</Text> {what}
-      </Text>
-    </View>
-  );
-}
-
-/** Varick Soup Kitchen: who donated and what, newest first. */
-function SoupDonors({ refresh }: { refresh: string | null }) {
-  const [rows, setRows] = useState<SoupDonor[] | null>(null);
-  useEffect(() => {
-    void soupDonors().then(setRows);
-  }, [refresh]);
-  if (!rows) return null;
-  return (
-    <GaveList title="Who gave" empty="No one has given yet. Be the first!" count={rows.length}>
-      {rows.map((r, i) => (
-        <GaveRow
-          key={i}
-          name={r.first_name}
-          mine={r.mine}
-          what={r.method === "points" ? "gave 50 points ($1)" : r.stickers.length > 1 ? `gave ${r.stickers.length} stickers` : "gave a sticker"}
-          art={
-            r.method === "points" ? (
-              <Text style={{ width: 40, textAlign: "center", fontSize: 26 }}>🪙</Text>
-            ) : (
-              <View className="flex-row" style={{ width: r.stickers.length > 1 ? 64 : 40 }}>
-                {r.stickers.slice(0, 2).map((id, j) => (
-                  <View key={id} style={{ marginLeft: j ? -16 : 0 }}>
-                    <ArtSticker id={id} size={40} />
-                  </View>
-                ))}
-              </View>
-            )
-          }
-        />
-      ))}
-    </GaveList>
-  );
-}
-
-/** Collectors' Cabin: who bought which item, newest first. */
-function CabinBuyers({ refresh }: { refresh: number | null }) {
-  const [rows, setRows] = useState<CabinBuyer[] | null>(null);
-  useEffect(() => {
-    void cabinBuyers().then(setRows);
-  }, [refresh]);
-  if (!rows) return null;
-  return (
-    <GaveList title="Who bought" empty="No one has bought a collector's item yet." count={rows.length}>
-      {rows.map((r, i) => {
-        const a = cabinSticker(r.item, r.color ?? undefined);
-        return (
-          <GaveRow
-            key={i}
-            name={r.first_name}
-            mine={r.mine}
-            what={`bought ${a?.name ?? "a collector's item"}`}
-            art={a ? <SvgXml xml={a.svg} width={40} height={40} /> : undefined}
-          />
-        );
-      })}
-    </GaveList>
   );
 }
 

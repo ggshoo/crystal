@@ -321,6 +321,13 @@ export async function myThanks(): Promise<MyThanks | null> {
   return error || !data ? null : (data as MyThanks);
 }
 
+// ─── Who's been here, every booth (2026-12-27, migration 062) ────────────────
+export type BoothLogRow = { first_name: string | null; what: string; at: string; mine: boolean; art: { stickers?: string[]; item?: string; color?: string | null; ornament?: string } | null };
+export async function boothLog(booth: Booth): Promise<BoothLogRow[] | null> {
+  const { data, error } = await supabase.rpc("party_booth_log", { p_party: PARTY_ID, p_booth: booth });
+  return error || !data ? null : (data as BoothLogRow[]);
+}
+
 // ─── Who gave and who bought (2026-12-27, migration 061) ────────────────────
 export type SoupDonor = { first_name: string; method: "sticker" | "points"; refill: boolean; stickers: string[]; cents: number; at: string; mine: boolean };
 export async function soupDonors(): Promise<SoupDonor[] | null> {
