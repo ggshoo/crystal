@@ -252,3 +252,11 @@ Becky asked for less wording, no pills, bigger type and more of the screen used.
 - Three choices, shuffled: how hot (warm until it steams, never bubbling), how long to steep (20 minutes) and what to do before serving (strain out the spices). Wrong picks: a simmer tastes cooked, a boil burns off the wine, 2 minutes is flat, 3 hours is bitter, spices left in put a clove in the mug, ice makes it cold.
 - 5 points a try, +30 points once, like the other levels. Level 3 is `expert` in the database.
 - The Who passed board adds "Level 3: Keepers of the secret", and the booth history says "learned the old maker's secret".
+
+## Snow Day Slopes, the new game (2026-12-27, Gigi's design)
+- Back on the Village Green (next to the Sticker Booth), opening market day 3 (`booth_days.ski`). No big mountain picture.
+- Pick a run: Green (easy, 1 screen), Blue (medium, 2 screens) or Black (hard, 3 screens). Each costs the usual 10 points.
+- A ski-lift movie rides you up: green 4 seconds with light snow, blue 6 seconds and snowier, black 8 seconds in a snowstorm. Tap to skip.
+- Then ski down a winding path, one screen at a time. Your grape moves slowly wherever you steer (arrow keys, or hold a finger or the mouse where you want to go) and drifts downhill on its own. It can't leave the path. Other skiers come down at different speeds and weave; trees stand on the path. Hitting a skier or a tree ends the run. Finish a screen and the next one comes, until the bottom of the slope. Each new screen is narrower with more, faster skiers. The first second and a half of each screen is safe (your grape blinks).
+- Score: 40 / 70 / 100 for finishing green / blue / black; a crash scores part of that by how far you got. Points are half the score, under the usual daily rule (migration 058).
+- Finish any run and you get the Après-Ski Beer sticker (`party:<id>:ski-beer`, earned by a `ski_finish` party event).
