@@ -235,3 +235,9 @@ Becky asked for less wording, no pills, bigger type and more of the screen used.
 - The Soup Kitchen shows the goal card: Mayor Vienka, a progress bar, "$7 of $15 raised together" and how much to go. At $15 it turns green and says Varick gets the total plus the $15 match.
 - It uses the same total as the Soup Kitchen (`party_community_donations`), so no migration. The goal and wording live in `components/party/MatchGoal.tsx` (`MATCH_GOAL_CENTS`).
 - The match itself is paid by Gigi outside the app.
+
+## Glühwein Level 3, the old maker's secret (2026-12-27, migration 064)
+- Opens on market day 3 for anyone who passed Level 2 (the server checks the day in the player's time zone). Before then the station says "Level 3 opens tomorrow."
+- Three choices, shuffled: how hot (warm until it steams, never bubbling), how long to steep (20 minutes) and what to do before serving (strain out the spices). Wrong picks: a simmer tastes cooked, a boil burns off the wine, 2 minutes is flat, 3 hours is bitter, spices left in put a clove in the mug, ice makes it cold.
+- 5 points a try, +30 points once, like the other levels. Level 3 is `expert` in the database.
+- The Who passed board adds "Level 3: Keepers of the secret", and the booth history says "learned the old maker's secret".
