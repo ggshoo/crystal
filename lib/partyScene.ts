@@ -86,7 +86,7 @@ export const pathAt = (s: Scene, t: number) => {
 /** Each booth: x and top on a phone picture, and how wide it is. */
 const SPOTS: Partial<Record<Booth, [number, number, number]>>[] = [
   { santa: [195, 206, 132], cabin: [80, 298, 148], soup: [310, 298, 148], gifts: [195, 382, 174], cheese: [80, 498, 152], gluhwein: [310, 498, 152], fondue: [195, 614, 132] },
-  { match: [195, 206, 128], trivia: [76, 296, 146], wish: [314, 296, 146], rink: [195, 396, 180], craft: [80, 500, 146], center: [310, 490, 146], booth: [128, 606, 118], ski: [262, 606, 118] },
+  { match: [195, 206, 128], trivia: [76, 296, 146], wish: [314, 296, 146], rink: [195, 396, 180], craft: [80, 500, 146], center: [310, 490, 146], booth: [195, 606, 122], ski: [322, 194, 108] },
 ];
 export function spotFor(s: Scene, plaza: number, b: Booth): { x: number; y: number; size: number } {
   const [x, top, size] = SPOTS[plaza]?.[b] ?? [195, 400, 140];
@@ -169,10 +169,20 @@ ${more}${at(VRIJTHOF, cx - 195, G - 236)}<path d="M0 ${G}H${W}" stroke="#2A1E30"
 ${at(LAMP, W - 24, G + 80)}${at(PARASOL.replaceAll("COLOR", "#B5443A"), 40, H - 36, k)}${at(PARASOL.replaceAll("COLOR", "#4E7E5C"), W - 40, H - 36, k)}${marketSides(s)}`;
 }
 
-/** The snowy mountain that rises behind the Village Green once the slopes
- *  open after the big storm (2026-12-26, Gigi). Drawn on the phone's 390 grid. */
+/** The snowy mountains at the back right of the Village Green once the
+ *  slopes open (2026-12-26; moved back right 2026-12-27, Gigi). */
 const MOUNTAIN = (s: Scene, y0: number, wide: number) =>
-  `<g transform="translate(0 ${y0 + 46}) scale(${wide} 0.8)" stroke="#2A1E30" stroke-width="1.6" stroke-linejoin="round"><path d="M-10 172L70 70L112 112L170 38L238 120L290 82L400 172Z" fill="#DDE7F0"/><path d="M170 38L150 64L162 70L172 58L184 72L196 66Z" fill="#fff"/><path d="M70 70L58 86L68 90L76 82L86 88Z" fill="#fff"/><path d="M290 82L278 98L290 100L300 94Z" fill="#fff"/><path d="M170 40q-26 56 -10 128M190 70q30 40 14 100" fill="none" stroke="#B8CCDD" stroke-width="1.4" stroke-dasharray="4 4"/><path d="M236 96L120 150" fill="none" stroke="#5A4A44" stroke-width="1.2"/><g fill="#C8372F" stroke-width="1"><rect x="198" y="106" width="6" height="5"/><rect x="164" y="122" width="6" height="5"/><rect x="132" y="137" width="6" height="5"/></g></g>`;
+  // Back right of the Village Green (2026-12-27, Gigi): snowy peaks with a ski run and a lift.
+  `<g transform="translate(${s.W - 390 * Math.min(wide, 1.25)} ${y0 + 20}) scale(${Math.min(wide, 1.25)} 1)" stroke="#2A1E30" stroke-width="1.6" stroke-linejoin="round">`
+  + `<path d="M150 172L215 92L245 120L300 30L350 96L372 78L420 172Z" fill="#C9D6E3"/>`
+  + `<path d="M300 30L284 56L296 62L304 52L314 64L326 58Z" fill="#fff"/><path d="M215 92L204 108L214 112L222 104L231 110Z" fill="#fff"/><path d="M372 78L364 92L374 94L382 88Z" fill="#fff"/>`
+  + `<path d="M298 40C276 70 318 92 292 120C276 140 304 152 290 168" fill="none" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round"/>`
+  + `<path d="M298 40C276 70 318 92 292 120C276 140 304 152 290 168" fill="none" stroke="#9FB9C9" stroke-width="1.2" stroke-dasharray="3 4"/>`
+  + `<path d="M232 166L322 56" fill="none" stroke="#5A4A44" stroke-width="1.2"/>`
+  + `<g fill="#5E5A66" stroke-width="1"><rect x="254" y="132" width="3" height="16"/><rect x="284" y="96" width="3" height="16"/></g>`
+  + `<g fill="#C8372F" stroke-width="1"><rect x="244" y="150" width="8" height="5" rx="1"/><rect x="270" y="118" width="8" height="5" rx="1"/><rect x="298" y="84" width="8" height="5" rx="1"/></g>`
+  + `<g fill="#2F5A44" stroke-width="1"><path d="M190 172l7 -16l7 16z"/><path d="M204 172l6 -13l6 13z"/><path d="M340 172l7 -15l7 15z"/><path d="M356 172l6 -12l6 12z"/></g>`
+  + `</g>`;
 
 function villageGreen(s: Scene, snow = false): string {
   const { W, H, G, cx } = s;

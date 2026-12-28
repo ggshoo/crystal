@@ -67,8 +67,8 @@ export function PlazaMap({
   // wide screens draw a little smaller and get more square on the sides.
   const k = Math.min(width / 390, height / 700);
   const s = useMemo(() => sceneFor(width / k, height / k, still ? 104 : top / k + 143), [width, height, k, still, top]);
-  // The snowy mountain went with Snow Day Slopes, taken out 2026-12-26.
-  const snow = false;
+  // Mountains at the back right once Snow Day Slopes opens (2026-12-27, Gigi).
+  const snow = !!party && boothOpen(party.party, "ski", party.day);
   const bg = useMemo(() => sceneSvg(s, plaza, snow), [s, plaza, snow]);
   const U = 390 * k;
   const lane = (t: number) => {
