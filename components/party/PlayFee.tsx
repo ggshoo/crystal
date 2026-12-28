@@ -60,7 +60,7 @@ export const playLabel = (again = false, cost: number = PARTY_ECONOMY.gameEntry)
 const E = PARTY_ECONOMY;
 export const POINTS_RULE: Partial<Record<Booth, { earn: string; more: string }>> = {
   fries: { earn: "2 points for every good cone, up to 30 a shift", more: "" },
-  ski: { earn: "1 point for every 2 you score, up to 50 a run", more: "" },
+  ski: { earn: "Finish green, blue or black for 20, 35 or 50 points, every run, no daily limit", more: "" },
   rink: {
     earn: `1 point for every 25 you score, up to ${E.rinkRunCap} a run`,
     more: "",

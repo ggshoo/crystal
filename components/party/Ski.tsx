@@ -47,29 +47,52 @@ const TREE_R = 11;
 const JACKETS = ["#D7263D", "#F2A541", "#5B9BD5", "#7BC47F", "#C3A8E8", "#F08AA0", "#45B5AA"];
 
 type Skier = { id: number; y: number; u0: number; amp: number; w: number; p: number; v: number; color: string };
-type Course = { A: number; k: number; ph: number; hw: number; trees: { x: number; y: number }[]; drinks: { x: number; y: number; got: boolean }[] };
+type Fork = { y0: number; y1: number; D: number; hw2: number };
+type Course = { A: number; k: number; ph: number; hw: number; fork?: Fork; trees: { x: number; y: number }[]; drinks: { x: number; y: number; got: boolean }[] };
 
 const rnd = (a: number, b: number) => a + Math.random() * (b - a);
 
-function makeCourse(W: number, H: number, run: Run, screen: number, drinks = 0): Course {
+function makeCourse(W: number, H: number, run: Run, screen: number, drinks = 0, fork = false): Course {
   const R = RUNS[run];
   const hw = (W * R.pathW) / 2 * (1 - screen * 0.06);
-  const A = Math.min(W * 0.22, W / 2 - hw - 8);
+  // A fork needs room for two paths side by side, so the slope winds less.
+  const A = fork ? Math.min(W * 0.08, W / 2 - hw - 8) : Math.min(W * 0.22, W / 2 - hw - 8);
   const k = rnd(0.8, 1.4) + screen * 0.2;
   const ph = rnd(0, Math.PI * 2);
   const c: Course = { A, k, ph, hw, trees: [], drinks: [] };
+  if (fork) {
+    // Two paths (2026-12-27, Gigi): the slope splits around a patch of trees, then joins again.
+    const hw2 = hw * 0.52;
+    const D = Math.min(hw * 1.3, W / 2 - c.A - hw2 - 6);
+    c.fork = { y0: H * 0.26, y1: H * 0.8, D, hw2 };
+  }
   const n = R.trees + screen * 2;
   for (let i = 0; i < n; i++) {
     const y = rnd(90, H - 60);
+    const segs = pieces(c, W, H, y);
+    const sg = segs[Math.floor(Math.random() * segs.length)];
     const side = Math.random() < 0.5 ? -1 : 1;
-    c.trees.push({ x: cxAt(c, W, H, y) + side * rnd(0.15, 0.7) * hw, y });
+    c.trees.push({ x: sg.c + side * rnd(0.15, 0.7) * sg.hw, y });
   }
   // Energy drinks (2026-12-27, Gigi): grab one to go faster for a little bit.
   for (let i = 0; i < drinks; i++) {
     const y = rnd(140, H - 90);
-    c.drinks.push({ x: cxAt(c, W, H, y) + rnd(-0.5, 0.5) * hw, y, got: false });
+    const segs = pieces(c, W, H, y);
+    const sg = segs[Math.floor(Math.random() * segs.length)];
+    c.drinks.push({ x: sg.c + rnd(-0.5, 0.5) * sg.hw, y, got: false });
   }
   return c;
+}
+
+/** The path at height y: one piece, or two inside a fork. Each piece is a center and a half width. */
+function pieces(c: Course, W: number, H: number, y: number): { c: number; hw: number }[] {
+  const cx = cxAt(c, W, H, y);
+  const f = c.fork;
+  if (!f || y <= f.y0 || y >= f.y1) return [{ c: cx, hw: c.hw }];
+  const q = Math.sin((Math.PI * (y - f.y0)) / (f.y1 - f.y0));
+  const d = f.D * q;
+  const hw = f.hw2 + (c.hw - f.hw2) * (1 - q);
+  return [{ c: cx - d, hw }, { c: cx + d, hw }];
 }
 
 /** How many energy drinks a run has: green 1, blue 1 to 2, black 1 to 3, spread over its screens. */
@@ -132,22 +155,47 @@ const Tree = memo(function Tree() {
 
 /** The snowy hill with the path, drawn once a screen. */
 const Hill = memo(function Hill({ course, W, H, color, last }: { course: Course; W: number; H: number; color: string; last: boolean }) {
-  const d = useMemo(() => {
-    const L: string[] = [];
-    const R: string[] = [];
-    for (let y = -10; y <= H + 10; y += 8) {
-      const cx = cxAt(course, W, H, y);
-      L.push(`${(cx - course.hw).toFixed(1)} ${y}`);
-      R.push(`${(cx + course.hw).toFixed(1)} ${y}`);
+  // The path as polygons: one for a plain slope; above, two branches and below for a fork.
+  const shapes = useMemo(() => {
+    const poly = (from: number, to: number, pick: (y: number) => { c: number; hw: number }) => {
+      const L: string[] = [];
+      const R: string[] = [];
+      for (let y = from; y <= to; y += 6) {
+        const p = pick(y);
+        L.push(`${(p.c - p.hw).toFixed(1)} ${y.toFixed(1)}`);
+        R.push(`${(p.c + p.hw).toFixed(1)} ${y.toFixed(1)}`);
+      }
+      return `M${L.join(" L")} L${R.reverse().join(" L")} Z`;
+    };
+    const f = course.fork;
+    const main = (y: number) => ({ c: cxAt(course, W, H, y), hw: course.hw });
+    if (!f) return [poly(-10, H + 10, main)];
+    return [
+      poly(-10, f.y0 + 12, main),
+      poly(f.y0, f.y1, (y) => pieces(course, W, H, y)[0] ?? main(y)),
+      poly(f.y0, f.y1, (y) => pieces(course, W, H, y)[1] ?? main(y)),
+      poly(f.y1 - 12, H + 10, main),
+    ];
+  }, [course, W, H]);
+  // Trees on the island between the two branches.
+  const island = useMemo(() => {
+    const f = course.fork;
+    if (!f) return [];
+    const out: { x: number; y: number }[] = [];
+    for (let y = f.y0 + (f.y1 - f.y0) * 0.18; y < f.y1 - (f.y1 - f.y0) * 0.15; y += 26) {
+      const [a, b] = pieces(course, W, H, y);
+      if (a && b && b.c - b.hw - (a.c + a.hw) > 22) out.push({ x: (a.c + a.hw + b.c - b.hw) / 2, y });
     }
-    return `M${L.join(" L")} L${R.reverse().join(" L")} Z`;
+    return out;
   }, [course, W, H]);
   const edgeTrees = useMemo(() => {
     const out: { x: number; y: number }[] = [];
     for (let y = 20; y < H; y += 46) {
-      const cx = cxAt(course, W, H, y);
-      if (cx - course.hw > 26) out.push({ x: rnd(10, cx - course.hw - 14), y });
-      if (cx + course.hw < W - 26) out.push({ x: rnd(cx + course.hw + 14, W - 10), y: y + 20 });
+      const ps = pieces(course, W, H, y);
+      const left = ps[0].c - ps[0].hw;
+      const right = ps[ps.length - 1].c + ps[ps.length - 1].hw;
+      if (left > 26) out.push({ x: rnd(10, left - 14), y });
+      if (right < W - 26) out.push({ x: rnd(right + 14, W - 10), y: y + 20 });
     }
     return out;
   }, [course, W, H]);
@@ -156,8 +204,19 @@ const Hill = memo(function Hill({ course, W, H, color, last }: { course: Course;
   return (
     <Svg width={W} height={H} style={{ position: "absolute", left: 0, top: 0 }}>
       <Rect x={0} y={0} width={W} height={H} fill="#DCE8EF" />
-      <Path d={d} fill="#FFFFFF" stroke="#9FB9C9" strokeWidth={2} />
-      <Path d={d} fill="none" stroke={color} strokeWidth={4} strokeOpacity={0.35} strokeDasharray="10 8" />
+      {/* Outlines first, then the white fill over them, so the joins of a fork don't show. */}
+      {shapes.map((d, i) => (
+        <Path key={`o${i}`} d={d} fill="none" stroke="#9FB9C9" strokeWidth={4} />
+      ))}
+      {shapes.map((d, i) => (
+        <Path key={`f${i}`} d={d} fill="#FFFFFF" />
+      ))}
+      {island.map((t, i) => (
+        <G key={`i${i}`} transform={`translate(${t.x} ${t.y})`}>
+          <Rect x={-2} y={6} width={4} height={5} fill="#6B4E3A" />
+          <Polygon points="0,-14 9,7 -9,7" fill="#3F7A55" stroke="#2A1E30" strokeWidth={1.2} />
+        </G>
+      ))}
       {edgeTrees.map((t, i) => (
         <G key={i} transform={`translate(${t.x} ${t.y})`}>
           <Rect x={-2} y={6} width={4} height={5} fill="#6B4E3A" />
@@ -248,7 +307,7 @@ export function SkiSlopes() {
   const [screen, setScreen] = useState(0);
   const [course, setCourse] = useState<Course | null>(null);
   const [frame, setFrame] = useState<{ x: number; y: number; skiers: { x: number; y: number; color: string; id: number }[] } | null>(null);
-  const [over, setOver] = useState<{ score: number; pts: number | null; won: boolean } | null>(null);
+  const [over, setOver] = useState<{ score: number; pts: number | null; won: boolean; why?: "skier" | "tree" | null } | null>(null);
   const [key, setKey] = useState(0);
   const [err, setErr] = useState<string | null>(null);
   const me = useRef({ x: W / 2, y: 40 });
@@ -259,6 +318,8 @@ export function SkiSlopes() {
   const areaAt = useRef({ x: 0, y: 0 });
   const t = useRef(0);
   const drinkPlan = useRef<number[]>([]);
+  const forkAt = useRef(-1);
+  const branch = useRef(0); // which path of a fork you're on
   const boost = useRef(0); // frames of speed left from an energy drink
   const [zoom, setZoom] = useState(false);
 
@@ -276,14 +337,14 @@ export function SkiSlopes() {
   }, [user]);
 
   const finish = useCallback(
-    async (won: boolean, screensDone: number, progress: number) => {
+    async (won: boolean, screensDone: number, progress: number, why: "skier" | "tree" | null = null) => {
       const R = RUNS[run];
       const score = won ? R.finish : Math.max(1, Math.round(R.finish * ((screensDone + progress) / R.screens) * 0.6));
       setPhase("over");
       // Finish any run: the après-ski beer sticker (2026-12-27, Gigi).
       if (won && user) await addEvent(user.id, "ski_finish", "ski", null, { run });
       const r = await submitScore("ski", "", score);
-      setOver({ score, pts: r?.points_earned ?? null, won });
+      setOver({ score, pts: r?.points_earned ?? null, won, why });
       if (r) setPoints(r.points_total);
       setKey((k) => k + 1);
     },
@@ -292,7 +353,7 @@ export function SkiSlopes() {
 
   const beginScreen = useCallback(
     (r: Run, s: number) => {
-      const c = makeCourse(W, H, r, s, drinkPlan.current[s] ?? 0);
+      const c = makeCourse(W, H, r, s, drinkPlan.current[s] ?? 0, forkAt.current === s);
       setCourse(c);
       me.current = { x: cxAt(c, W, H, 34), y: 34 };
       skiers.current = makeSkiers(r, s, H);
@@ -316,6 +377,8 @@ export function SkiSlopes() {
     setPoints(paid);
     setRun(r);
     drinkPlan.current = drinksPerScreen(r);
+    // The black run splits into two paths on slope 1 or 2 (2026-12-27, Gigi).
+    forkAt.current = r === "black" ? Math.floor(Math.random() * 2) : -1;
     boost.current = 0;
     setOver(null);
     setPhase("lift");
@@ -353,12 +416,19 @@ export function SkiSlopes() {
       }
       // Stay on the path.
       m.y = Math.max(16, Math.min(H - 8, m.y));
-      const cx = cxAt(course, W, H, m.y);
-      m.x = Math.max(cx - course.hw + ME_R, Math.min(cx + course.hw - ME_R, m.x));
+      // On a fork, you stay on the branch you picked once the two paths part.
+      const ps = pieces(course, W, H, m.y);
+      let pc = ps[0];
+      if (ps.length === 2) {
+        const joined = ps[1].c - ps[1].hw <= ps[0].c + ps[0].hw - ME_R;
+        if (joined) branch.current = m.x < cxAt(course, W, H, m.y) ? 0 : 1;
+        pc = ps[branch.current];
+      }
+      m.x = Math.max(pc.c - pc.hw + ME_R, Math.min(pc.c + pc.hw - ME_R, m.x));
 
       // The other skiers come down at their own speed and weave a little.
       const shown: { x: number; y: number; color: string; id: number }[] = [];
-      let hit = false;
+      let hit: "skier" | "tree" | null = null;
       for (const s of skiers.current) {
         s.y += s.v;
         if (s.y > H + 30) {
@@ -366,12 +436,14 @@ export function SkiSlopes() {
           s.u0 = rnd(-0.7, 0.7);
         }
         const u = Math.max(-0.85, Math.min(0.85, s.u0 + Math.sin(t.current * s.w + s.p) * s.amp));
-        const sx = cxAt(course, W, H, s.y) + u * course.hw;
+        const sp2 = pieces(course, W, H, s.y);
+        const sg = sp2[sp2.length === 2 ? (s.id % 2) : 0];
+        const sx = sg.c + u * sg.hw;
         shown.push({ x: sx, y: s.y, color: s.color, id: s.id });
         // A second and a half to get going at the top of each screen.
-        if (t.current > 45 && Math.hypot(sx - m.x, s.y + 2 - m.y) < ME_R + SKIER_R - 2) hit = true;
+        if (t.current > 45 && Math.hypot(sx - m.x, s.y + 2 - m.y) < ME_R + SKIER_R - 2) hit = "skier";
       }
-      for (const tr of course.trees) if (Math.hypot(tr.x - m.x, tr.y - m.y) < ME_R + TREE_R - 3) hit = true;
+      for (const tr of course.trees) if (Math.hypot(tr.x - m.x, tr.y - m.y) < ME_R + TREE_R - 3) hit = hit ?? "tree";
       // Grab an energy drink: faster for 3 seconds.
       for (const d of course.drinks) {
         if (!d.got && Math.hypot(d.x - m.x, d.y - m.y) < ME_R + 10) {
@@ -388,7 +460,7 @@ export function SkiSlopes() {
       setFrame({ x: m.x, y: m.y, skiers: shown });
       if (hit) {
         clearInterval(id);
-        void finish(false, screen, Math.max(0, (m.y - 34) / (H - 56)));
+        void finish(false, screen, Math.max(0, (m.y - 34) / (H - 56)), hit);
         return;
       }
       // Reached the line at the bottom: the next screen, or the end of the slope.
@@ -510,10 +582,9 @@ export function SkiSlopes() {
           )}
           {over && (
             <ResultCard
-              title={over.won ? `You made it down the ${R.name} run!` : "Crash! Run over."}
+              title={over.won ? `You made it down the ${R.name} run!` : over.why === "tree" ? "Crash! You hit a tree." : "Crash! You ran into a skier."}
               sub={`Score: ${over.score}`}
               pointsEarned={over.pts}
-              expected={Math.floor(Math.min(over.score, 100) / 2)}
             />
           )}
           <BestRows rows={rows} unit={(n) => `${n}`} top="Top skier" />
