@@ -4,12 +4,13 @@ import { useEffect, useState } from "react";
 import { ChristmasWish, CollectorsCabin, CommunityCenter, Fondue, GiftTree, Gluhwein, SecretSanta, SoupKitchen, StickerBooth, StickerCraft } from "@/components/party/Booths";
 import { OrnamentMatch, RinkRun, TriviaTent } from "@/components/party/Games";
 import { Raclette } from "@/components/party/Raclette";
+import { SkiSlopes } from "@/components/party/Ski";
 import { Body, Btn, Card, Loading, PartyScreen } from "@/components/party/ui";
 import { fetchAllEntries } from "@/lib/history";
 import { type Booth, boothDay, boothOpen, loadParty, type PartyState } from "@/lib/party";
 import { useAuthStore } from "@/store/useAuthStore";
 
-// Frites and the Slopes are off the market (2026-12-26), so they have no page.
+// Frites is off the market (2026-12-26), so it has no page. The Slopes came back (2026-12-27).
 const SCREENS: Partial<Record<Booth, () => React.ReactElement | null>> = {
   gifts: GiftTree,
   santa: SecretSanta,
@@ -25,6 +26,7 @@ const SCREENS: Partial<Record<Booth, () => React.ReactElement | null>> = {
   craft: StickerCraft,
   trivia: TriviaTent,
   rink: RinkRun,
+  ski: SkiSlopes,
 };
 
 /** Crystal — one party booth (2026-12-16). Checks the booth is open today, and
