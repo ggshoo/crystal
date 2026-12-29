@@ -271,3 +271,9 @@ Becky asked for less wording, no pills, bigger type and more of the screen used.
 - Other skiers move at the same speeds on every run and every screen (green's speeds: 0.5 to 1.5 × the steering speed).
 - Your grape skis a little faster on the longer runs: blue 1.15×, black 1.3× green (`pace` in `RUNS`).
 - Side to side, your grape turns 1.6× faster than it moves up and down (`TURN`), so dodging is easier.
+
+## Closing time and held finale (2026-12-28, Gigi, migration 071)
+- `parties.closes_at`: when set, the doors close at that moment, on the server (`party_open_now`) and in the app (`phaseOf`), instead of the night after `ends_on`. Christmas 2026 closes Tue Dec 29, 2 PM Pacific (22:00 UTC). On Dec 29 the app still calls it day 3 of 3.
+- `parties.finale_held`: while true, the after-party says "The party's over. Thank you for coming! The finale is coming soon.", the home card hides, and `/party/finale` shows "Coming soon". Admins can still watch it. To show the finale: `update parties set finale_held = false where id = 'christmas-2026';`
+- The top 3 awards (hourly job) wait for `closes_at` too.
+- An admin's pretend day ignores `closes_at`, so any day can still be tested.

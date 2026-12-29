@@ -31,6 +31,10 @@ export type Party = {
   ends_on: string;
   booth_days: Record<string, number>;
   launched_at: string | null;
+  /** When set, the doors close at this moment instead of the night after ends_on (071). */
+  closes_at?: string | null;
+  /** While true, the after-party shows "coming soon" and no finale movie (071). */
+  finale_held?: boolean | null;
 };
 
 /** Every place at the party. `day` comes from the party row (surprise booths). */
@@ -146,13 +150,16 @@ export type Phase = "hidden" | "before" | "invite" | "open" | "after" | "over";
  * - open: the party days (day 1..n)
  * - after: the week after (finale, the Mayor's questions)
  */
-export function phaseOf(p: Party, today: string): { phase: Phase; day: number; days: number } {
+export function phaseOf(p: Party, today: string, now: Date | null = null): { phase: Phase; day: number; days: number } {
   const days = Math.round((fromYmd(p.ends_on).getTime() - fromYmd(p.starts_on).getTime()) / 86400000) + 1;
   if (today < p.invite_on) return { phase: "before", day: 0, days };
   if (today < p.starts_on) return { phase: "invite", day: 0, days };
-  if (today <= p.ends_on) {
+  // A set closing time wins over the date (071): Christmas stayed open until Dec 29, 2 PM Pacific.
+  const closes = now && p.closes_at ? new Date(p.closes_at) : null;
+  const open = closes ? now!.getTime() < closes.getTime() : today <= p.ends_on;
+  if (open) {
     const day = Math.round((fromYmd(today).getTime() - fromYmd(p.starts_on).getTime()) / 86400000) + 1;
-    return { phase: "open", day, days };
+    return { phase: "open", day: Math.min(day, days), days };
   }
   if (today <= addDays(p.ends_on, 8)) return { phase: "after", day: days + 1, days };
   return { phase: "over", day: days + 1, days };
@@ -196,7 +203,8 @@ export async function loadParty(): Promise<PartyState | null> {
   const admin = !!adminRes.data;
   const real = ymd(new Date());
   const today = admin && pretend ? pretend : real;
-  const ph = phaseOf(party, today);
+  // An admin's pretend day ignores the closing time, so any day can be tested.
+  const ph = phaseOf(party, today, admin && pretend ? null : new Date());
   return { party, admin, today, pretend: admin ? pretend : null, ...ph };
 }
 
