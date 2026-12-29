@@ -43,7 +43,7 @@ The Mayor's answers are stored in Supabase for admins only, never in PostHog. Pa
 ## Map and grapes (2026-12-16)
 - Each plaza is a round market square, a little uneven, with string lights and lamps on the ring. Market Square has the Gift Tree in the middle. Village Green has the Skating Pond in the middle; the Community Center (a white New England town hall) sits on the ring and the Toy Workshop is a red barn.
 - Four party grapes stroll the ring in Christmas clothes (Santa hat, scarf, antlers). Two wear skates and glide; one carries a gift.
-- A worn sticker now sits on the lower middle of the grape, below the face. Grapes saved at the old cheek spot move there, and the "Your grape" editor won't place a sticker over the eyes, cheeks or mouth.
+- A worn sticker now sits on the lower middle of the grape, below the face. (2026-12-28, Gigi) It's drawn at 45% of the grape's width, up from 30%, so it's easy to see; the "Your grape" preview shows the same size. Grapes saved at the old cheek spot move there, and the "Your grape" editor won't place a sticker over the eyes, cheeks or mouth.
 - No check-in today, no market. The market door and every booth page (even opened by a direct link) send people to check in first. Admins skip this for testing.
 - Market sound (`lib/partySound.ts`): the crowd and kids loop the whole time. Each hour by the phone's clock, the Christmas song (gr0za) plays :00 to :29, nothing but the crowd :30 to :44, and Jingle Bells :45 to :59. A song starts from the top when its slot begins. In the St. Christmas Cathedral the music drops to very faint (0.05) and the crowd and kids go silent.
 - Phones (2026-12-19): the music plays even with the iPhone ring switch on silent, and mixes with other audio. The 🔊 button turns it off.

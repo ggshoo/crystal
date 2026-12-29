@@ -45,7 +45,8 @@ export function WearingGrape({
   plutchikEmotion?: string;
 }) {
   const h = size * 1.3;
-  const s = Math.round(size * 0.3 * stickerScale);
+  // The worn sticker is 45% of the grape's width (was 30% until 2026-12-28, Gigi: easier to see).
+  const s = Math.round(size * 0.45 * stickerScale);
   const has = (o: Outfit) => !!outfit?.includes(o);
   return (
     <View style={{ width: size, height: h }} pointerEvents="none">
