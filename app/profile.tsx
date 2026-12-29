@@ -82,7 +82,8 @@ export default function ProfileScreen() {
   // Keep stickers off the face: anywhere on the body except the eyes, cheeks and mouth.
   const place = (lx: number, ly: number) => {
     let x = Math.min(0.9, Math.max(0.1, lx / SIZE));
-    let y = Math.min(0.93, Math.max(0.3, ly / H));
+    // Up to the very top of the grape, like a hat (2026-12-28, Gigi; was 30% down).
+    let y = Math.min(0.93, Math.max(0.06, ly / H));
     if (y > 0.58 && y < 0.82 && x > 0.18 && x < 0.82) y = y < 0.7 ? 0.56 : 0.84;
     setSpot({ x, y });
   };
