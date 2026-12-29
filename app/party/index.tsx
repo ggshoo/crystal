@@ -171,6 +171,8 @@ export default function PartyHome() {
     );
   }
   if (st.phase !== "open") {
+    // The finale movie waits until Gigi turns it on (071); admins can still watch it.
+    if (st.phase === "after" && st.party.finale_held && !admin) return <Closed text="The party's over. Thank you for coming! The finale is coming soon." />;
     if (st.phase === "after") return <Closed text="The party's over. Walk down memory lane, then see who won!" action={() => router.replace("/party/finale")} actionLabel="Relive the party" />;
     return <Closed text={st.phase === "invite" ? "The doors aren't open yet. See you Saturday, Dec 26!" : "This party has ended."} />;
   }

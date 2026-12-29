@@ -54,6 +54,18 @@ export default function FinaleScreen() {
   useEffect(() => {
     if (user) void loadRecap(user.id).then(setRecap).catch(() => setStep((s) => (s === "recap" ? "movie" : s)));
   }, [user]);
+  // Finale held (071): only admins can watch it for now.
+  if (st && st.party.finale_held && !st.admin) {
+    return (
+      <PartyScreen backLabel="← Home" back={() => router.replace("/")}>
+        <View className="items-center" style={{ marginTop: 30 }}>
+          <Host booth="mayor" size={170} />
+          <Title center>Coming soon</Title>
+          <Body center>The finale isn't out yet. Thank you for coming to the party!</Body>
+        </View>
+      </PartyScreen>
+    );
+  }
   if (!user || st === undefined || rows === null || (step === "recap" && !recap)) return <Loading />;
   if (step === "recap" && recap) return <RecapMovie recap={recap} onDone={() => setStep("movie")} />;
   if (step === "movie") return <Movie rows={rows} awards={recap?.totals?.awards ?? {}} onDone={() => setStep("ask")} />;

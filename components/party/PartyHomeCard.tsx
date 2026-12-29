@@ -128,7 +128,8 @@ export function PartyHomeCard({ userId, checkedIn, isGuest }: { userId: string; 
       icon = newToday.length ? "fondue" : "cabin";
     }
   } else if (st.phase === "after") {
-    if (!going) return null;
+    // Finale held (071): no card until the movie is ready.
+    if (!going || st.party.finale_held) return null;
     kicker = "The party's over";
     title = "Relive the Christmas Sticker Party";
     sub = "Walk down memory lane, then see who won.";
