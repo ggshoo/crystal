@@ -277,3 +277,4 @@ Becky asked for less wording, no pills, bigger type and more of the screen used.
 - `parties.finale_held`: while true, the after-party says "The party's over. Thank you for coming! The finale is coming soon.", the home card hides, and `/party/finale` shows "Coming soon". Admins can still watch it. To show the finale: `update parties set finale_held = false where id = 'christmas-2026';`
 - The top 3 awards (hourly job) wait for `closes_at` too.
 - An admin's pretend day ignores `closes_at`, so any day can still be tested.
+- Fairer trees (2026-12-28, Gigi): trees sit near the edges of the run (55 to 85% of the way out), at least 70 px apart, and none near the start. A crash counts only the trunk and lower branches (radius 15 around a point just below the tree's middle), so brushing a treetop is fine.

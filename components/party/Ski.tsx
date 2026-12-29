@@ -85,13 +85,18 @@ function makeCourse(W: number, H: number, run: Run, screen: number, drinks = 0, 
     const D = Math.min(hw * 1.3, W / 2 - c.A - hw2 - 6);
     c.fork = { y0: H * 0.26, y1: H * 0.8, D, hw2 };
   }
+  // Trees (fairer 2026-12-28, Gigi): near the edges of the run, never in the
+  // middle, never in a clump, and clear of the start, so there's always a way through.
   const n = R.trees + screen * 2;
-  for (let i = 0; i < n; i++) {
-    const y = rnd(90, H - 60);
+  for (let i = 0, tries = 0; i < n && tries < n * 30; tries++) {
+    const y = rnd(110, H - 60);
     const segs = pieces(c, W, H, y);
     const sg = segs[Math.floor(Math.random() * segs.length)];
     const side = Math.random() < 0.5 ? -1 : 1;
-    c.trees.push({ x: sg.c + side * rnd(0.15, 0.7) * sg.hw, y });
+    const x = sg.c + side * rnd(0.55, 0.85) * sg.hw;
+    if (c.trees.some((t) => Math.hypot(t.x - x, t.y - y) < 70)) continue;
+    c.trees.push({ x, y });
+    i++;
   }
   // Energy drinks (2026-12-27, Gigi): grab one to go faster for a little bit.
   for (let i = 0; i < drinks; i++) {
@@ -468,7 +473,8 @@ export function SkiSlopes() {
         // A second and a half to get going at the top of each screen.
         if (t.current > 45 && Math.hypot(sx - m.x, s.y + 2 - m.y) < ME_R + SKIER_R - 2) hit = "skier";
       }
-      for (const tr of course.trees) if (Math.hypot(tr.x - m.x, tr.y - m.y) < ME_R + TREE_R - 3) hit = hit ?? "tree";
+      // Only the trunk and lower branches count, so brushing the tip of a tree is fine.
+      for (const tr of course.trees) if (Math.hypot(tr.x - m.x, tr.y + 4 - m.y) < ME_R + TREE_R - 7) hit = hit ?? "tree";
       // Grab an energy drink: faster for 3 seconds.
       for (const d of course.drinks) {
         if (!d.got && Math.hypot(d.x - m.x, d.y - m.y) < ME_R + 10) {
