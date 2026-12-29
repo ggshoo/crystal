@@ -130,7 +130,7 @@ export default function ProfileScreen() {
                 onResponderMove={(e) => place(e.nativeEvent.locationX, e.nativeEvent.locationY)}
                 accessibilityLabel="Your grape. Drag to move your sticker."
               >
-                <WearingGrape color={color} sticker={sticker} x={spot.x} y={spot.y} size={SIZE} stickerScale={2} still />
+                <WearingGrape color={color} sticker={sticker} x={spot.x} y={spot.y} size={SIZE} still />
               </View>
               {!!sticker && (
                 <Text className="mt-1 font-body text-xs font-semibold" style={{ color: scene.subInk }}>
