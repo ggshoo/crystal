@@ -101,6 +101,8 @@ export default function PartyHome() {
   const [points, setPoints] = useState(0);
   const [facts, setFacts] = useState<TipFacts | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+  // Height of whichever banner is at the top, so the activity board sits just under it (2026-12-29).
+  const [bannerH, setBannerH] = useState(0);
   // Walking between the squares, and your own grape for the walk.
   const [walking, setWalking] = useState<{ to: number; dir: 1 | -1 } | null>(null);
   const [myLook, setMe] = useState<(Grape & { marketOutfit?: string[]; marketExpressionPrimary?: string; marketPlutchikEmotion?: string }) | null>(null);
@@ -252,6 +254,12 @@ export default function PartyHome() {
   // The picture fills the screen down to the bar with the two squares' names.
   const barH = 46 + Math.max(insets.bottom, 8);
 
+  const bannerUp =
+    !toast &&
+    ((st.phase === "open" && raised !== null && !newcomer && !matchSeen) ||
+      (st.phase === "open" && st.day === 2 && !newcomer && matchSeen && !top3Seen) ||
+      newcomer);
+
   const openBooth = (b: Booth) => {
     if (!boothOpen(st.party, b, st.day)) {
       setToast(`This booth is a surprise. It opens ${dayName(boothDay(st.party, b))}.`);
@@ -322,14 +330,14 @@ export default function PartyHome() {
       </View>
 
       {/* Today at the market (2026-12-26, migration 053). */}
-      {/* Below any banner at the top, so a banner never hides it on a phone (2026-12-28). */}
+      {/* Just under the banner at the top, measured, so a banner never hides it on a phone (2026-12-29: a fixed gap was too small on narrow screens). */}
       {st.phase === "open" && (
         <ActivityBoard
-          top={insets.top + (newcomer ? 140 : 60) + ((raised !== null && !matchSeen) || (st.day === 2 && !top3Seen) ? 112 : 0)}
+          top={insets.top + (bannerUp ? 54 + bannerH + 10 : 60)}
         />
       )}
       {st.phase === "open" && raised !== null && !newcomer && !matchSeen && !toast && (
-        <View pointerEvents="box-none" style={{ position: "absolute", left: 14, right: 14, top: insets.top + 54, alignItems: "center" }}>
+        <View onLayout={(e) => setBannerH(e.nativeEvent.layout.height)} pointerEvents="box-none" style={{ position: "absolute", left: 14, right: 14, top: insets.top + 54, alignItems: "center" }}>
           <Pressable
             onPress={() => {
               closeMatch();
@@ -358,7 +366,7 @@ export default function PartyHome() {
         </View>
       )}
       {st.phase === "open" && st.day === 2 && !newcomer && matchSeen && !top3Seen && !toast && (
-        <View pointerEvents="box-none" style={{ position: "absolute", left: 14, right: 14, top: insets.top + 54, alignItems: "center" }}>
+        <View onLayout={(e) => setBannerH(e.nativeEvent.layout.height)} pointerEvents="box-none" style={{ position: "absolute", left: 14, right: 14, top: insets.top + 54, alignItems: "center" }}>
           <Pressable
             onPress={() => {
               closeTop3();
@@ -384,7 +392,7 @@ export default function PartyHome() {
         </View>
       )}
       {newcomer && !toast && (
-        <View pointerEvents="box-none" style={{ position: "absolute", left: 14, right: 14, top: insets.top + 54, alignItems: "center" }}>
+        <View onLayout={(e) => setBannerH(e.nativeEvent.layout.height)} pointerEvents="box-none" style={{ position: "absolute", left: 14, right: 14, top: insets.top + 54, alignItems: "center" }}>
           <Pressable
             onPress={() => {
               void startPartySound();
