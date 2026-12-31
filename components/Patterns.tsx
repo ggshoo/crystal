@@ -26,7 +26,7 @@ const FIRST_ROWS = 5;
 
 export type Bar = { label: string; value: number; max: number; text: string; color: string; faint?: boolean };
 type Row = { entry: HistoryEntry; detail?: string; quote?: Quote };
-type Evidence = { how: string; bars?: Bar[]; groups: { title: string; rows: Row[] }[] };
+export type Evidence = { how: string; bars?: Bar[]; groups: { title: string; rows: Row[] }[] };
 /** `text` marks its key words with *stars*, shown in bold. */
 export type Fact = { id: string; dot: string; text: string; evidence: Evidence };
 type Word = { id: string; label: string; n: number; evidence: Evidence };
@@ -96,7 +96,7 @@ export function repeatedWords(entries: HistoryEntry[], pick: Pick) {
 export const DAY = ["Sundays", "Mondays", "Tuesdays", "Wednesdays", "Thursdays", "Fridays", "Saturdays"];
 const MBH = (e: HistoryEntry) => `Mind ${e.mind_score} · Body ${e.body_score} · Heart ${e.heart_score}`;
 
-function findPatterns(entries: HistoryEntry[]) {
+export function findPatterns(entries: HistoryEntry[]) {
   const since = Date.now() - WINDOW_DAYS * 86_400_000;
   const recent = entries.filter((e) => new Date(e.occurred_at).getTime() >= since);
   const facts: Fact[] = [];
@@ -355,7 +355,7 @@ export function Patterns({ entries, scene }: { entries: HistoryEntry[]; scene: S
       <Pressable
         accessibilityRole="button"
         aria-expanded={!hidden}
-        accessibilityLabel={hidden ? "Show patterns" : "Hide patterns"}
+        accessibilityLabel={hidden ? "Show what I notice" : "Hide what I notice"}
         onPress={() => {
           hiddenNow = !hidden;
           setHidden(!hidden);
@@ -364,7 +364,7 @@ export function Patterns({ entries, scene }: { entries: HistoryEntry[]; scene: S
         className="flex-row items-center justify-between hover:opacity-70"
       >
         <Text className="font-body text-[10.5px] font-bold uppercase" style={{ color: scene.subInk, letterSpacing: 1 }}>
-          Patterns
+          What I notice
         </Text>
         <Chevron open={!hidden} color={scene.subInk} />
       </Pressable>
@@ -425,7 +425,7 @@ export function Chevron({ open, color }: { open: boolean; color: string }) {
 }
 
 /** How a pattern was worked out, then the check-ins it came from. */
-function EvidencePanel({ evidence }: { evidence: Evidence }) {
+export function EvidencePanel({ evidence }: { evidence: Evidence }) {
   return (
     <View className="mb-2 mt-1 rounded-2xl px-3.5 py-3" style={{ backgroundColor: "rgba(255,253,246,0.88)" }}>
       <Text className="font-body text-xs leading-relaxed" style={{ color: SUB }}>

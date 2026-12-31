@@ -247,6 +247,13 @@ export const trackLeaderboardTab = (tab: string) => send("leaderboard_tab", { ta
 /** How many pattern lines showed on History (never what they say). */
 export const trackPatternsShown = (count: number) => send("patterns_shown", { count });
 
+/** What helps you (2026-12-31): a strategy opened. A personal one never says which word it came from. */
+export const trackStrategyOpened = (props: { kind: "personal" } | { kind: "general"; id: string }) => send("strategy_opened", props);
+/** The 988 line on Patterns was tapped. */
+export const trackHelpLineTapped = () => send("help_line_tapped");
+/** The light offer on the done screen after a hard check-in. */
+export const trackHelpsOffer = (action: "shown" | "open" | "dismiss") => send("helps_offer", { action });
+
 /** Reminder switches: email (Sign in screen) and phone notifications. */
 export const trackReminderToggle = (props: { channel: "email" | "push"; on: boolean }) => send("reminder_toggle", props);
 

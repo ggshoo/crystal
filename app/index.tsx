@@ -442,7 +442,7 @@ function Home() {
           {isReturning && !onPhone && (
             <FadeIn delay={600} duration={500}>
               <CornerButton
-                label="View history"
+                label="See your patterns"
                 glyph={<WineGlassIcon />}
                 onPress={() => router.push("/history")}
               />

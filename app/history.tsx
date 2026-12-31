@@ -17,6 +17,7 @@ import { FadeIn } from "@/components/FadeIn";
 import { DayLines, SeasonGrid, summaryLine, wordOf } from "@/components/Analytics";
 import { Feelings } from "@/components/Feelings";
 import { Patterns } from "@/components/Patterns";
+import { WhatHelps } from "@/components/WhatHelps";
 import { WeekByWeek } from "@/components/WeekByWeek";
 import { glassSurface } from "@/components/Glass";
 import { Scene } from "@/components/Scene";
@@ -183,7 +184,7 @@ function HistoryScreen() {
               className="font-display text-4xl font-medium tracking-tight"
               style={{ color: scene.ink }}
             >
-              History
+              Patterns
             </Text>
             <ViewToggle
               view={view}
@@ -204,6 +205,8 @@ function HistoryScreen() {
         {entries !== null && entries.length > 0 && !pickedDay && (
           <FadeIn delay={120}>
             <Patterns entries={entries} scene={scene} />
+            {/* What helps you (2026-12-31): things to try, from your own words first. */}
+            <WhatHelps entries={entries} scene={scene} />
           </FadeIn>
         )}
 

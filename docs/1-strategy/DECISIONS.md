@@ -161,6 +161,10 @@ Stored in `daily_checkins.plutchik_emotion` (text, nullable). New screen `app/(f
 
 The Christmas wish cathedral uses a server-owned candle record and two narrow Supabase RPCs. The database retains `user_id` for rate limiting and account deletion, but the client never receives it; public reads return only the candle message and display metadata. This keeps the cathedral anonymous without allowing unlimited submissions or direct table scraping.
 
+### 2026-12-31 — History becomes Patterns, with What helps you
+
+The History tab is now called Patterns, since helping people learn about themselves is its job and patterns use is one of Crystal's measures (see PRODUCT_BRIEF). The section that was called Patterns inside it is now "What I notice". The address stays `/history`, so old links and analytics stay the same. A new "What helps you" section suggests small things to try: first from the words people wrote about what gave them life, then four general ones, then a line to 988. After a hard check-in (Heart or Body 4 or lower), the done screen makes one skippable offer to see them. Analytics records only that a strategy was opened, never which word it came from.
+
 ## Template for future entries
 
 ```

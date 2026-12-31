@@ -24,7 +24,7 @@ Five folders, from the big picture down to the details. Each doc should link up 
 
 ## 3. Features
 
-- [`STICKER_BOOK.md`](3-features/STICKER_BOOK.md), [`STREAKS.md`](3-features/STREAKS.md), [`HISTORY.md`](3-features/HISTORY.md), [`EMAILS.md`](3-features/EMAILS.md), [`NOTIFICATIONS.md`](3-features/NOTIFICATIONS.md), [`SURVEY.md`](3-features/SURVEY.md), [`STICKER_PARTIES.md`](3-features/STICKER_PARTIES.md), [`ACCOUNT_DELETION.md`](3-features/ACCOUNT_DELETION.md)
+- [`STICKER_BOOK.md`](3-features/STICKER_BOOK.md), [`STREAKS.md`](3-features/STREAKS.md), [`PATTERNS.md`](3-features/PATTERNS.md), [`EMAILS.md`](3-features/EMAILS.md), [`NOTIFICATIONS.md`](3-features/NOTIFICATIONS.md), [`SURVEY.md`](3-features/SURVEY.md), [`STICKER_PARTIES.md`](3-features/STICKER_PARTIES.md), [`ACCOUNT_DELETION.md`](3-features/ACCOUNT_DELETION.md)
 - [`parties/`](3-features/parties/): the playbook, BRD and post-mortem templates, and a folder per party (`christmas-2026/`, `lunar-new-year-2027/`).
 - [`design/`](3-features/design/): grape and emotion art references.
 

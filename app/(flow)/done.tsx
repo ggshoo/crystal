@@ -9,6 +9,8 @@ import { GrapeCompanion } from "@/components/GrapeCompanion";
 import { SaveAccountCard } from "@/components/SaveAccountCard";
 import { Scene } from "@/components/Scene";
 import { currentScene } from "@/lib/scene";
+import { trackHelpsOffer } from "@/lib/analytics";
+import { HARD_SCORE } from "@/lib/strategies";
 import { trackCelebrationSeen, trackCheckinSaved, trackPushEnabled, trackCheckinStep, trackStickerPicked, trackStickerPickShown } from "@/lib/analytics";
 import {
   findPrimary,
@@ -93,6 +95,12 @@ export default function Done() {
   // Most days award today's sticker automatically. A stable 5%/5% roll opens
   // either the ordinary picker or the rarer decor/missed-day picker.
   const [picking, setPicking] = useState(false);
+  // After a hard check-in (Heart or Body 4 or lower), one light offer to see
+  // what helps (2026-12-31). Read once, before the draft is cleared.
+  const hard = useRef(
+    (draft.heart_score != null && draft.heart_score <= HARD_SCORE) || (draft.body_score != null && draft.body_score <= HARD_SCORE)
+  ).current;
+  const [helpsClosed, setHelpsClosed] = useState(false);
   const [kept, setKept] = useState<string | null>(null);
   const [rewardMode, setRewardMode] = useState<"automatic" | "choice" | "special">("automatic");
   // Tap a choice to see it big before keeping it (2026-12-27, Gigi).
@@ -441,6 +449,25 @@ export default function Done() {
               </FadeIn>
             )}
 
+            {/* What helps you: one light offer after a hard check-in (2026-12-31) */}
+            {hard && !helpsClosed && !picking && (
+              <FadeIn delay={500} duration={500}>
+                <HelpsOffer
+                  ink={scene.ink}
+                  subInk={scene.subInk}
+                  onOpen={() => {
+                    trackHelpsOffer("open");
+                    if (router.canDismiss()) router.dismissTo("/history");
+                    else router.replace("/history");
+                  }}
+                  onClose={() => {
+                    trackHelpsOffer("dismiss");
+                    setHelpsClosed(true);
+                  }}
+                />
+              </FadeIn>
+            )}
+
             {/* A rare choice reward */}
             {earned && picking && (
               <Animated.View entering={FadeInView.delay(900).duration(400)} className="mb-8 items-center">
@@ -641,5 +668,37 @@ function StickerPeek({ choices, index, setIndex, onKeep }: { choices: PeekChoice
         )}
       </Pressable>
     </Modal>
+  );
+}
+
+/** One small, skippable offer after a hard check-in. */
+function HelpsOffer({ ink, subInk, onOpen, onClose }: { ink: string; subInk: string; onOpen: () => void; onClose: () => void }) {
+  useEffect(() => trackHelpsOffer("shown"), []);
+  return (
+    <View className="mb-6 w-full max-w-sm rounded-3xl px-5 py-4" style={{ backgroundColor: "rgba(255,253,246,0.85)" }}>
+      <Text className="font-body text-base font-bold" style={{ color: ink }}>
+        Want one small thing before you go?
+      </Text>
+      <Text className="mt-1 font-body text-sm leading-snug" style={{ color: subInk }}>
+        Patterns has a few ideas, some from what you've written.
+      </Text>
+      <View className="mt-3 flex-row items-center" style={{ gap: 12 }}>
+        <Pressable
+          accessibilityRole="button"
+          onPress={onOpen}
+          className="flex-1 items-center justify-center rounded-2xl hover:opacity-90"
+          style={{ minHeight: 44, backgroundColor: "#5C8C48" }}
+        >
+          <Text className="font-body text-sm font-bold" style={{ color: "#FFFDF6" }}>
+            See what helps you
+          </Text>
+        </Pressable>
+        <Pressable accessibilityRole="button" onPress={onClose} className="justify-center px-2 hover:opacity-70" style={{ minHeight: 44 }}>
+          <Text className="font-body text-sm font-semibold" style={{ color: subInk }}>
+            Not now
+          </Text>
+        </Pressable>
+      </View>
+    </View>
   );
 }

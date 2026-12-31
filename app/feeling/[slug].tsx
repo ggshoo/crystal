@@ -69,7 +69,7 @@ export default function FeelingPage() {
       <ScrollView contentContainerStyle={{ paddingHorizontal: 24, paddingTop: 24, paddingBottom: 56, width: "100%", maxWidth: 640, alignSelf: "center" }}>
         <Pressable onPress={() => (router.canGoBack() ? router.back() : router.push("/history"))} className="mb-4 self-start px-2 py-2 hover:opacity-70">
           <Text className="font-body text-sm font-bold" style={{ color: scene.subInk }}>
-            ← History
+            ← Patterns
           </Text>
         </Pressable>
 
