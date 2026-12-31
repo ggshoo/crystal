@@ -15,13 +15,13 @@ This session completed the Christmas Market implementation pass. The working tre
 
 - `README.md` — current product surface, setup, stack, commands, repository map, deployment caveats, and working agreement.
 - `docs/README.md` — documentation index.
-- `docs/ARCHITECTURE.md` — current runtime boundaries, route map, reflection flow, state ownership, rewards/social/analytics boundaries, and non-goals.
-- `docs/DEVELOPMENT.md` — local setup, Supabase setup, checks, debugging patterns, and feature workflow.
-- `docs/DATA_MODEL.md` — migration order, tables, sensitive fields, RPC boundaries, and RLS expectations.
-- `docs/SECURITY.md` — threat model, contributor rules, release checks, and incident response.
-- `docs/RELEASE_CHECKLIST.md` — web, TestFlight, App Store, backend, privacy, and release-record checklist.
-- `docs/ROADMAP.md` — current shipped-vs-planned roadmap and launch priorities.
-- `docs/PRD.md` — added a scope note so historical product vision is not confused with current implementation.
+- `docs/4-engineering/ARCHITECTURE.md` — current runtime boundaries, route map, reflection flow, state ownership, rewards/social/analytics boundaries, and non-goals.
+- `docs/4-engineering/DEVELOPMENT.md` — local setup, Supabase setup, checks, debugging patterns, and feature workflow.
+- `docs/4-engineering/DATA_MODEL.md` — migration order, tables, sensitive fields, RPC boundaries, and RLS expectations.
+- `docs/4-engineering/SECURITY.md` — threat model, contributor rules, release checks, and incident response.
+- `docs/4-engineering/RELEASE_CHECKLIST.md` — web, TestFlight, App Store, backend, privacy, and release-record checklist.
+- `docs/2-roadmap/ROADMAP.md` — current shipped-vs-planned roadmap and launch priorities.
+- `docs/1-strategy/PRD.md` — added a scope note so historical product vision is not confused with current implementation.
 - `supabase/migrations/README.md` — current migration caveats, historical numbering, reset warning, and verification SQL.
 - `components/FeedbackButton.tsx`, `lib/feedback.ts` — persistent corner form and client invocation.
 - `supabase/migrations/019_feedback_submissions.sql` — insert-only feedback table and rate-limit index.

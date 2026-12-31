@@ -186,4 +186,4 @@ Before changing dependencies, use the Expo-compatible versions in `package.json`
 
 ## 12. Architectural non-goals
 
-There is no GraphQL layer, custom API server, microservice fleet, real-time collaboration channel, ML inference service, or service-role key in the client. Introduce one only when a concrete requirement cannot be solved within Expo, Supabase RPC/RLS, or the existing domain modules, and record the decision in `docs/DECISIONS.md`.
+There is no GraphQL layer, custom API server, microservice fleet, real-time collaboration channel, ML inference service, or service-role key in the client. Introduce one only when a concrete requirement cannot be solved within Expo, Supabase RPC/RLS, or the existing domain modules, and record the decision in `docs/1-strategy/DECISIONS.md`.

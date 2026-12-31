@@ -19,7 +19,7 @@ import { trackGuestNudge } from "@/lib/analytics";
  *   - "done": right after a check-in saves. No close button.
  *   - "home": top of home. Closing it hides it for 3 days on this device.
  *
- * Shown only to guests (no email on the account). See docs/product/RETENTION.md.
+ * Shown only to guests (no email on the account). See docs/5-learning/RETENTION.md.
  */
 const CLOSED_KEY = "crystal.saveAccount.closedAt";
 const HIDE_MS = 3 * 24 * 60 * 60 * 1000;

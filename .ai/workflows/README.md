@@ -6,9 +6,9 @@ Multi-step procedures that combine skills, file edits, and human handoffs. Workf
 
 | Workflow | When to use |
 |---|---|
-| [`new-feature.md`](./new-feature.md) | Adding a new user-facing feature |
-| [`add-reward-item.md`](./add-reward-item.md) | Adding a new backpack item (hat, scarf, glasses, etc.) |
-| [`emergency-rollback.md`](./emergency-rollback.md) | Production site is broken, need to get back to a known-good state |
+| [`new-feature.md`](new-feature.md) | Adding a new user-facing feature |
+| [`add-reward-item.md`](add-reward-item.md) | Adding a new backpack item (hat, scarf, glasses, etc.) |
+| [`emergency-rollback.md`](emergency-rollback.md) | Production site is broken, need to get back to a known-good state |
 
 ## How to use a workflow
 

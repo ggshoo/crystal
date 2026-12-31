@@ -23,7 +23,7 @@ Before writing code, write a paragraph at the top of `ai_context/active_tasks.md
 - Files likely to change.
 - Any open decisions blocking it.
 
-If the feature has product / UX significance, also add a section to `docs/PRD.md`.
+If the feature has product / UX significance, also add a section to `docs/1-strategy/PRD.md`.
 
 ### 2. Decide on data model changes
 
@@ -69,4 +69,4 @@ If something breaks in production:
 
 - Use the `emergency-rollback` workflow.
 - Then debug locally, fix, push again.
-- Update `docs/known_issues.md` with what went wrong, so the next agent doesn't repeat it.
+- Update `docs/4-engineering/known_issues.md` with what went wrong, so the next agent doesn't repeat it.

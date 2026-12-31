@@ -98,4 +98,4 @@ Aim for 8–10 responses to end up with 5 completed interviews. Attrition is nor
 
 ## After the recruit
 
-Once your 5 are scheduled, open `docs/pm_portfolio/user_interviews.md` and follow the session structure. The synthesis writeup at the end becomes your first PM case study.
+Once your 5 are scheduled, open `docs/5-learning/pm_portfolio/user_interviews.md` and follow the session structure. The synthesis writeup at the end becomes your first PM case study.

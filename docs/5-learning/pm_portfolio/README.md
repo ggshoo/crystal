@@ -41,9 +41,9 @@ These feed the north star. Track all four on the dashboard.
 
 | File | What it's for |
 |---|---|
-| [`user_interviews.md`](./user_interviews.md) | Playbook + interview log + synthesis notes |
-| [`ab_testing.md`](./ab_testing.md) | Beginner's guide + experiment design + results |
-| [`skills.md`](./skills.md) | Skills claims tracker — what you can credibly say in interviews, with evidence |
+| [`user_interviews.md`](user_interviews.md) | Playbook + interview log + synthesis notes |
+| [`ab_testing.md`](ab_testing.md) | Beginner's guide + experiment design + results |
+| [`skills.md`](skills.md) | Skills claims tracker — what you can credibly say in interviews, with evidence |
 | `case_studies/` | Individual portfolio write-ups (created as the work is done) |
 
 ## Status

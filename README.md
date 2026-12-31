@@ -10,16 +10,16 @@ Start with the document that matches the job:
 
 | Need                                      | Document                                                         |
 | ----------------------------------------- | ---------------------------------------------------------------- |
-| Understand the product and current scope  | [`docs/PRD.md`](docs/PRD.md)                                     |
-| Understand the code and request/data flow | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)                   |
-| Set up a local development environment    | [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md)                     |
-| Understand tables, migrations, and RLS    | [`docs/DATA_MODEL.md`](docs/DATA_MODEL.md)                       |
-| Review privacy and security boundaries    | [`docs/SECURITY.md`](docs/SECURITY.md)                           |
-| Prepare a web or App Store release        | [`docs/RELEASE_CHECKLIST.md`](docs/RELEASE_CHECKLIST.md)         |
+| Understand the product and current scope  | [`docs/1-strategy/PRD.md`](docs/1-strategy/PRD.md)                                     |
+| Understand the code and request/data flow | [`docs/4-engineering/ARCHITECTURE.md`](docs/4-engineering/ARCHITECTURE.md)                   |
+| Set up a local development environment    | [`docs/4-engineering/DEVELOPMENT.md`](docs/4-engineering/DEVELOPMENT.md)                     |
+| Understand tables, migrations, and RLS    | [`docs/4-engineering/DATA_MODEL.md`](docs/4-engineering/DATA_MODEL.md)                       |
+| Review privacy and security boundaries    | [`docs/4-engineering/SECURITY.md`](docs/4-engineering/SECURITY.md)                           |
+| Prepare a web or App Store release        | [`docs/4-engineering/RELEASE_CHECKLIST.md`](docs/4-engineering/RELEASE_CHECKLIST.md)         |
 | Apply Supabase SQL safely                 | [`supabase/migrations/README.md`](supabase/migrations/README.md) |
-| See known bugs and technical debt         | [`docs/known_issues.md`](docs/known_issues.md)                   |
-| See product and engineering priorities    | [`docs/ROADMAP.md`](docs/ROADMAP.md)                             |
-| Review non-obvious technical decisions    | [`docs/DECISIONS.md`](docs/DECISIONS.md)                         |
+| See known bugs and technical debt         | [`docs/4-engineering/known_issues.md`](docs/4-engineering/known_issues.md)                   |
+| See product and engineering priorities    | [`docs/2-roadmap/ROADMAP.md`](docs/2-roadmap/ROADMAP.md)                             |
+| Review non-obvious technical decisions    | [`docs/1-strategy/DECISIONS.md`](docs/1-strategy/DECISIONS.md)                         |
 | Onboard an AI coding agent                | [`ai_context/START_HERE.md`](ai_context/START_HERE.md)           |
 
 ## Current product surface
@@ -89,7 +89,7 @@ npm run lint              # Expo ESLint configuration
 npx expo export           # Production web export
 ```
 
-If the app opens but server-backed features are empty, check the environment variables and whether the migrations have been applied. See [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md) for the full setup and troubleshooting path.
+If the app opens but server-backed features are empty, check the environment variables and whether the migrations have been applied. See [`docs/4-engineering/DEVELOPMENT.md`](docs/4-engineering/DEVELOPMENT.md) for the full setup and troubleshooting path.
 
 ## Repository layout
 
@@ -119,7 +119,7 @@ git status --short
 
 Database migrations are not deployed by a web build. Apply them in Supabase first, in order, and record the migration in the release notes. Do not commit `.env`, service-role keys, PostHog personal API keys, Supabase Vault secrets, or user data.
 
-See [`docs/RELEASE_CHECKLIST.md`](docs/RELEASE_CHECKLIST.md) before a public or App Store release.
+See [`docs/4-engineering/RELEASE_CHECKLIST.md`](docs/4-engineering/RELEASE_CHECKLIST.md) before a public or App Store release.
 
 ## Working agreement
 

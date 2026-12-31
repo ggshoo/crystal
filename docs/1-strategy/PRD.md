@@ -1,6 +1,6 @@
 # Crystal — Product Requirements Document
 
-> **Scope note (2026-12-16):** This document contains the product vision and historical direction, not a complete inventory of shipped code. The current app also includes friends, sticker books, challenges, mail, reminders, and earned-sticker rules. For the implementation truth, use [`ARCHITECTURE.md`](ARCHITECTURE.md), [`DATA_MODEL.md`](DATA_MODEL.md), and the current route map.
+> **Scope note (2026-12-16):** This document contains the product vision and historical direction, not a complete inventory of shipped code. The current app also includes friends, sticker books, challenges, mail, reminders, and earned-sticker rules. For the implementation truth, use [`ARCHITECTURE.md`](../4-engineering/ARCHITECTURE.md), [`DATA_MODEL.md`](../4-engineering/DATA_MODEL.md), and the current route map.
 
 **Status:** Living doc · v2.0 · 2026-07-05
 **Owner:** Gigi Hsu
@@ -178,7 +178,7 @@ The home-page "N days in a row" number is a separate, more lenient count (any ch
 4. **Hat unlock rate.** % of users who reach a 5-day journal streak.
 5. **Quick Capture vs. Deep Reflection split.** % of check-ins that use each mode. The healthy state is *Quick Capture dominant* (that's the ICP win); Deep Reflection should be the sometimes mode.
 
-Full definition + PostHog wiring in `docs/pm_portfolio/README.md`.
+Full definition + PostHog wiring in `docs/5-learning/pm_portfolio/README.md`.
 
 ## 10. What's shipped (v0.3, live now)
 
@@ -229,7 +229,7 @@ Tracked as `D-NNN` open decisions in `ai_context/current_state.md`. Currently:
 - **D-005 (new for v2.0):** Should therapy-export be a first-class feature or a nice-to-have? First-class strengthens the ICP fit; nice-to-have keeps scope tight.
 - **D-006 (new for v2.0):** Should the SMS check-in charge us per message (Twilio) or be free-tier limited to N per day? Affects sustainability.
 
-Answers land in `docs/DECISIONS.md` as ADRs when made.
+Answers land in `docs/1-strategy/DECISIONS.md` as ADRs when made.
 
 ## 14. Portfolio angle
 
@@ -240,4 +240,4 @@ Crystal is Gigi's headline PM portfolio piece. Every product decision documented
 - **The multi-surface roadmap.** Sequencing PWA → SMS → Widget → Watch is a resource-constrained prioritization exercise. Recruiters love this.
 - **The therapy-adjacent positioning.** A defensible target-user story that's *not* the wellness-app cliché.
 
-Full skills mapping in `docs/pm_portfolio/skills.md`.
+Full skills mapping in `docs/5-learning/pm_portfolio/skills.md`.

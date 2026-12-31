@@ -67,7 +67,7 @@ The web target is the fastest way to inspect route logic and desktop hover behav
 
 ## 4. Supabase setup
 
-Apply migrations in numeric order using the instructions in [`../supabase/migrations/README.md`](../supabase/migrations/README.md). The social, reward, reminder, account-deletion, and email features depend on later migrations. A UI can look healthy while a missing migration silently returns an empty result because several helpers fail soft.
+Apply migrations in numeric order using the instructions in [`../supabase/migrations/README.md`](../../supabase/migrations/README.md). The social, reward, reminder, account-deletion, and email features depend on later migrations. A UI can look healthy while a missing migration silently returns an empty result because several helpers fail soft.
 
 After applying SQL, verify:
 

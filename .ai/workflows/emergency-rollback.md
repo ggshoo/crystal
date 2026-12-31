@@ -70,7 +70,7 @@ Once you understand the issue:
 
 ### 6. Log it
 
-Add the regression + fix to `docs/known_issues.md` so the next agent learns from it. Append a session_log entry describing what broke and what fixed it.
+Add the regression + fix to `docs/4-engineering/known_issues.md` so the next agent learns from it. Append a session_log entry describing what broke and what fixed it.
 
 ## Verification
 

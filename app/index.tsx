@@ -331,7 +331,7 @@ function Home() {
 
   // Fire an analytics snapshot every time entries load. Both streak flavors
   // included so the PostHog dashboard can compute either cohort. See
-  // docs/pm_portfolio/README.md for how the north star is derived from this.
+  // docs/5-learning/pm_portfolio/README.md for how the north star is derived from this.
   useEffect(() => {
     if (entries) {
       trackStreakSnapshot({

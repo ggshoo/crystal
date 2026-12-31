@@ -32,7 +32,7 @@ Step 3 — Identify the next logical step from active_tasks.md (P0 first).
 If nothing in P0 is unblocked, move to P1.
 
 Step 4 — Execute that step. Ask me before making any decision that
-contradicts an existing entry in docs/DECISIONS.md or that requires
+contradicts an existing entry in docs/1-strategy/DECISIONS.md or that requires
 my input (open D-NNN decisions in current_state.md).
 
 Step 5 — Before ending the session, update these four files:
@@ -169,14 +169,14 @@ Your output is a written report.
 
 Step 1 — Read context:
   1. ai_context/current_state.md
-  2. docs/ARCHITECTURE.md
-  3. docs/DECISIONS.md
-  4. docs/known_issues.md
+  2. docs/4-engineering/ARCHITECTURE.md
+  3. docs/1-strategy/DECISIONS.md
+  4. docs/4-engineering/known_issues.md
 
 Step 2 — Audit dimensions:
 
   Architecture
-    - Does the code organization match docs/ARCHITECTURE.md?
+    - Does the code organization match docs/4-engineering/ARCHITECTURE.md?
     - Are there cross-layer dependencies that shouldn't exist?
     - Are abstractions earning their complexity?
 
@@ -202,7 +202,7 @@ Step 2 — Audit dimensions:
       verification path documented somewhere usable?
 
   Tech debt
-    - Is docs/known_issues.md complete? What's missing?
+    - Is docs/4-engineering/known_issues.md complete? What's missing?
     - Any "TODO" / "FIXME" / "HACK" comments in the code that aren't
       tracked?
 
@@ -212,9 +212,9 @@ Step 3 — Produce a report:
   2. Top 5 improvement opportunities (with effort estimates)
   3. Anything missing from current_state.md
   4. Suggested updates to active_tasks.md
-  5. Suggested new ADRs for docs/DECISIONS.md
+  5. Suggested new ADRs for docs/1-strategy/DECISIONS.md
 
-Step 4 — Update docs/known_issues.md with any newly-discovered issues.
+Step 4 — Update docs/4-engineering/known_issues.md with any newly-discovered issues.
 Use the existing ID prefix conventions (B-NNN, TS-NNN, D-NNN, I-NNN).
 
 Do NOT begin remediation. The human reviews the report and prioritizes.
@@ -243,8 +243,8 @@ Step 1 — Inspect the actual repository.
 Step 2 — Read the existing docs (for comparison, not as truth):
   - ai_context/current_state.md
   - ai_context/handoff.md
-  - docs/ARCHITECTURE.md
-  - docs/DECISIONS.md
+  - docs/4-engineering/ARCHITECTURE.md
+  - docs/1-strategy/DECISIONS.md
 
 Step 3 — Identify discrepancies. For each:
   - Files in code that aren't in docs (missing documentation)

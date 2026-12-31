@@ -1,6 +1,6 @@
 # Technical Decisions
 
-> **The canonical decision log is `docs/DECISIONS.md`.** This file exists only because the AI collaboration framework spec asks for a `technical_decisions.md`. The actual ADRs live in `DECISIONS.md` — go read that.
+> **The canonical decision log is `docs/1-strategy/DECISIONS.md`.** This file exists only because the AI collaboration framework spec asks for a `technical_decisions.md`. The actual ADRs live in `DECISIONS.md` — go read that.
 
 If you find yourself updating this file, **stop**. Update `DECISIONS.md` instead, then come back here and make sure this pointer is still accurate.
 
@@ -8,7 +8,7 @@ If you find yourself updating this file, **stop**. Update `DECISIONS.md` instead
 
 ## How to add a new Architecture Decision Record
 
-1. Open `docs/DECISIONS.md`.
+1. Open `docs/1-strategy/DECISIONS.md`.
 2. Append a new ADR following the existing format:
 
 ```markdown

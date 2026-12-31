@@ -1,6 +1,6 @@
 # Crystal — Migration to Lovable
 
-> **ARCHIVAL — historical reference only.** This file documented a one-time exploration of migrating Crystal to the Lovable platform. The project stayed in Expo. The Supabase data model + emotion taxonomy described here are still accurate and useful as reference. The Lovable-specific instructions are obsolete. Live project state is in [`ai_context/current_state.md`](./ai_context/current_state.md).
+> **ARCHIVAL — historical reference only.** This file documented a one-time exploration of migrating Crystal to the Lovable platform. The project stayed in Expo. The Supabase data model + emotion taxonomy described here are still accurate and useful as reference. The Lovable-specific instructions are obsolete. Live project state is in [`ai_context/current_state.md`](ai_context/current_state.md).
 
 **Purpose of this doc:** everything you need to rebuild Crystal in Lovable. Self-contained — you should never need to open another file in this repo to use it. Paste the relevant sections into Lovable as prompts.
 
@@ -631,7 +631,7 @@ If Supabase queries fail with RLS errors:
 
 If Lovable doesn't work out and you want to come back to the Expo/React Native version: everything's still here. The code in `app/`, `lib/`, `store/` is the v0.1 work. Open Cowork, share this folder, paste:
 
-> "Working on Crystal. Folder is `~/code/krystal`. Read docs/PRD.md, docs/ARCHITECTURE.md, docs/ROADMAP.md, docs/DECISIONS.md and the current state of `app/`. We were in the middle of Phase 5.3 (the Done screen + anonymous auth). Pick up there."
+> "Working on Crystal. Folder is `~/code/krystal`. Read docs/1-strategy/PRD.md, docs/4-engineering/ARCHITECTURE.md, docs/2-roadmap/ROADMAP.md, docs/1-strategy/DECISIONS.md and the current state of `app/`. We were in the middle of Phase 5.3 (the Done screen + anonymous auth). Pick up there."
 
 The Supabase project, the schema, the seed — all of it works for either stack.
 

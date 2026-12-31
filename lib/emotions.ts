@@ -10,7 +10,7 @@
  * VISUAL SOURCE OF TRUTH: the 76 tertiary ("end") emotions and their grape
  * illustrations are canonicalized in the reference chart
  * `Gemini_Generated_Image_8i59q8i59q8i59q8.png` (repo root) — "76 Emotions:
- * The Grape Edition". See `docs/emotion-grape-reference.md` for the full
+ * The Grape Edition". See `docs/3-features/design/emotion-grape-reference.md` for the full
  * emotion→grape mapping. When editing this taxonomy, keep it in sync with that
  * chart and doc.
  *
