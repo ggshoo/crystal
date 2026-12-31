@@ -1,10 +1,19 @@
-# History
+# Patterns (the tab once called History)
 
-Screen: `app/history.tsx`. Cards: `components/Analytics.tsx` and `components/Patterns.tsx`.
+Screen: `app/history.tsx` (the address stays `/history`). Tab label, title and back links say Patterns since 2026-12-31. Cards: `components/Analytics.tsx`, `components/Patterns.tsx` and `components/WhatHelps.tsx`.
 
-## Patterns (updated 2026-12-21)
+## What helps you (2026-12-31)
+`components/WhatHelps.tsx`, under What I notice. General strategies and the hard-score line are in `lib/strategies.ts`.
+
+- Up to 2 suggestions from the words in "what gave you life" answers (the same words as "Gave you life" below): "**Walk** gave you life on 4 days. Want to make room for that today?" Tap to see the check-ins behind it.
+- Then 4 small things anyone can try (Breathe for a minute, Move your body, Name 3 good things, Reach out). Tap to see 3 short steps. Called "Small things to try" when there are no personal ones yet.
+- Last, a line to real help: "A hard stretch? Talk to someone now: call or text 988." Tapping it opens the phone's dialer.
+- After a hard check-in (Heart or Body 4 or lower), the done screen offers "Want one small thing before you go?" with "See what helps you" (goes to Patterns) and "Not now". Hidden while picking a sticker.
+- Voice: an invitation, never an order. Analytics: only that an item was opened (see ANALYTICS).
+
+## What I notice (renamed from Patterns 2026-12-31; updated 2026-12-21)
 - Looks at the last 60 days, so it stays the same when you switch between Week and Month.
-- Tap the "Patterns" heading to hide the section, and again to show it. It stays hidden until the app is closed or the page is reloaded.
+- Tap the "What I notice" heading to hide the section, and again to show it. It stays hidden until the app is closed or the page is reloaded.
 - Tap a line or a word to see where it came from: how it was worked out, the numbers, and the check-ins behind it. Journal words show the sentence they came from. One opens at a time.
 - Keep words few. No "tap to see" line; the arrow on each row says it (2026-12-21).
 - Voice: the way a licensed clinical social worker would say it to a client. Warm, plain, noticing, never a verdict. No scores in the lines; numbers go in the evidence. Key words are bold.

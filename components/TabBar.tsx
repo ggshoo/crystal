@@ -16,7 +16,7 @@ export const TAB_ROUTES = ["/", "/history", "/stickers", "/friends"];
 
 const TABS = [
   { path: "/", label: "Home", icon: <HomeIcon /> },
-  { path: "/history", label: "History", icon: <WineGlassIcon /> },
+  { path: "/history", label: "Patterns", icon: <WineGlassIcon /> },
   { path: "/stickers", label: "Stickers", icon: <StickerBookIcon size={27} /> },
   { path: "/friends", label: "Friends", icon: <FriendsIcon /> },
 ] as const;

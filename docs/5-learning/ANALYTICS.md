@@ -40,6 +40,9 @@ Added 2026-12-16:
 - `home_slot_seen` / `home_slot_tapped` {kind: rr_day, keep_streak, mail_goal, gift, sticker_gift, daily_sticker, saver_earned, sticker_won, getting_started}
 - `leaderboard_tab` {tab}
 - `patterns_shown` {count}: how many pattern lines showed, never what they say
+- `strategy_opened` {kind: personal | general, id for general only}: a What helps you item opened; a personal one never says which word
+- `help_line_tapped`: the 988 line on Patterns was tapped
+- `helps_offer` {action: shown | open | dismiss}: the offer on the done screen after a hard check-in
 - `reminder_toggle` {channel: email / push, on}
 - `account_linked`: a guest signed up
 - `guest_nudge` {where: home / done, action: shown / tapped / closed}: the "Save your check-ins" card guests see
