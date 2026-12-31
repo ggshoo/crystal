@@ -1,6 +1,6 @@
 # Where I am with crystal
 
-> **ARCHIVAL — frozen 2026-06-12.** This file is superseded by [`ai_context/current_state.md`](./ai_context/current_state.md). The new file is the source of truth. Do not update this file. Read it only for historical context.
+> **ARCHIVAL — frozen 2026-06-12.** This file is superseded by [`ai_context/current_state.md`](ai_context/current_state.md). The new file is the source of truth. Do not update this file. Read it only for historical context.
 
 A living snapshot so any future session can pick up. Update this as things change.
 
@@ -78,10 +78,10 @@ If everything looks right, pick the next direction below.
 ## Key reference docs
 
 - `LOVABLE.md` — pivot playbook (if you ever want to switch to Lovable)
-- `docs/PRD.md` — full product spec
-- `docs/ARCHITECTURE.md` — folder structure, data flow, schema
-- `docs/ROADMAP.md` — v0.1 / v0.2 / v0.3 phased plan
-- `docs/DECISIONS.md` — every product + technical decision and why
+- `docs/1-strategy/PRD.md` — full product spec
+- `docs/4-engineering/ARCHITECTURE.md` — folder structure, data flow, schema
+- `docs/2-roadmap/ROADMAP.md` — v0.1 / v0.2 / v0.3 phased plan
+- `docs/1-strategy/DECISIONS.md` — every product + technical decision and why
 
 ## Opener for next Cowork session
 

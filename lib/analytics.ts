@@ -20,7 +20,7 @@ export { routePattern };
  * If you're wiring in a new event: add a named function here first, then call
  * it from the screen. Never call PostHog directly outside this file.
  *
- * Metrics dashboard reference (docs/pm_portfolio/README.md):
+ * Metrics dashboard reference (docs/5-learning/pm_portfolio/README.md):
  *   - North star: % of WAU hitting 5-day journal streak
  *   - Inputs: day-1 retention, day-2 retention, journal completion rate,
  *             hat unlock rate

@@ -35,11 +35,11 @@ The previous agent's conversation is gone. Yours will be gone too. The only pers
 
 ### 5. Leave the project in a better state than you found it.
 
-If you noticed something broken, document it (`docs/known_issues.md`). If you fixed something undocumented, document the fix. If you discovered a useful pattern, capture it in the right doc. Small contributions to project memory compound.
+If you noticed something broken, document it (`docs/4-engineering/known_issues.md`). If you fixed something undocumented, document the fix. If you discovered a useful pattern, capture it in the right doc. Small contributions to project memory compound.
 
 ### 6. Document decisions, not just code changes.
 
-A line of code shows *what* changed. A decision record shows *why*. Future agents will need the why. When you make a non-obvious choice — a tradeoff, a library pick, a refactor direction — write it in `docs/DECISIONS.md` as a new ADR. When you defer a decision, write it in `ai_context/current_state.md → Open Decisions` so the next agent doesn't quietly make it for you.
+A line of code shows *what* changed. A decision record shows *why*. Future agents will need the why. When you make a non-obvious choice — a tradeoff, a library pick, a refactor direction — write it in `docs/1-strategy/DECISIONS.md` as a new ADR. When you defer a decision, write it in `ai_context/current_state.md → Open Decisions` so the next agent doesn't quietly make it for you.
 
 ### 7. Assume future AI agents know nothing about prior conversations.
 
@@ -63,7 +63,7 @@ Full project summary in `ai_context/current_state.md → Project Summary`.
 | 2 | `ai_context/current_state.md` | 3 min | Source of truth |
 | 3 | `ai_context/handoff.md` | 1 min | Previous AI's notes |
 | 4 | `ai_context/active_tasks.md` | 1 min | Prioritized backlog |
-| On demand | `docs/ARCHITECTURE.md`, `docs/DECISIONS.md`, `ai_context/glossary.md`, `docs/known_issues.md` | varies | When you need them |
+| On demand | `docs/4-engineering/ARCHITECTURE.md`, `docs/1-strategy/DECISIONS.md`, `ai_context/glossary.md`, `docs/4-engineering/known_issues.md` | varies | When you need them |
 
 Steps 1–3 are mandatory. Step 4 is mandatory if you intend to do work.
 
@@ -84,7 +84,7 @@ Steps 1–3 are mandatory. Step 4 is mandatory if you intend to do work.
 
 ## Testing expectations
 
-- No automated test suite (acknowledged tech debt — `D-001` in `docs/known_issues.md`).
+- No automated test suite (acknowledged tech debt — `D-001` in `docs/4-engineering/known_issues.md`).
 - Verification path: `npx tsc --noEmit` → visual smoke test in browser or Expo Go → push → Vercel auto-deploys → human verifies on live site.
 - For visual changes, render inline in chat using `show_widget` (if available) before pushing.
 - For SVG changes, double-check Y-axis math: Y increases downward, smile = control Y *larger* than endpoint Y. (We've shipped a frown thinking it was a smile. Don't be that agent.)
@@ -147,7 +147,7 @@ You should recognize these patterns even when the human paraphrases. If the huma
 - Don't push code, run trades, or change Supabase RLS on the human's behalf without explicit per-session permission. Provide the commands; she runs them.
 - Don't edit `LOVABLE.md` or `STATUS.md` — those are marked archival.
 - Don't create a second source-of-truth file (`status.md`, `progress.md`, `notes.md` — all forbidden). If `current_state.md` is missing a section you need, add it there.
-- Don't silently fix things you noticed but weren't asked about. Log them in `docs/known_issues.md` and surface to the human.
+- Don't silently fix things you noticed but weren't asked about. Log them in `docs/4-engineering/known_issues.md` and surface to the human.
 - Don't generate unsolicited large refactors. Incremental, reversible changes.
 - Don't quote prior conversations in your handoff. Conversations are gone. Write to the file.
 

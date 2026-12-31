@@ -26,7 +26,7 @@ If two files contradict, `current_state.md` is correct by definition. Note the d
 | 2 | `ai_context/current_state.md` | Authoritative state |
 | 3 | `ai_context/handoff.md` | What the previous AI was doing |
 | 4 | `ai_context/active_tasks.md` | Prioritized backlog |
-| 5 (on demand) | `docs/ARCHITECTURE.md`, `docs/DECISIONS.md` | When you need to touch unfamiliar code |
+| 5 (on demand) | `docs/4-engineering/ARCHITECTURE.md`, `docs/1-strategy/DECISIONS.md` | When you need to touch unfamiliar code |
 | 6 (on demand) | `ai_context/glossary.md` | When you see a term you don't recognize |
 | 7 (on demand) | `ai_context/session_log.md` | When you need history beyond the last session |
 
@@ -61,11 +61,11 @@ If you don't have time to do all four, at minimum do `current_state.md` + `hando
 | `ai_context/communication_protocol.md` | This file | First session only | Rarely | When protocol itself changes |
 | `ai_context/ai_prompts.md` | Prompt library for the human | First session only | When you add a new prompt template | Stable; copy-paste ready |
 | `ai_context/glossary.md` | Vocabulary | On demand | When you introduce new terms | Append-only |
-| `docs/ARCHITECTURE.md` | System reference | When touching unfamiliar code | When architecture changes | Authoritative for system shape |
-| `docs/PRD.md` | Product reqs | When scope questions arise | When product changes | Authoritative for product |
-| `docs/DECISIONS.md` | ADR log | On demand | When making major decision | Append-only ADRs |
-| `docs/known_issues.md` | Bug + debt list | On demand | When you find or fix issues | Edit in place |
-| `docs/ROADMAP.md` | Phased plan | Rarely | Rarely | Lightly stale, lower priority |
+| `docs/4-engineering/ARCHITECTURE.md` | System reference | When touching unfamiliar code | When architecture changes | Authoritative for system shape |
+| `docs/1-strategy/PRD.md` | Product reqs | When scope questions arise | When product changes | Authoritative for product |
+| `docs/1-strategy/DECISIONS.md` | ADR log | On demand | When making major decision | Append-only ADRs |
+| `docs/4-engineering/known_issues.md` | Bug + debt list | On demand | When you find or fix issues | Edit in place |
+| `docs/2-roadmap/ROADMAP.md` | Phased plan | Rarely | Rarely | Lightly stale, lower priority |
 | `README.md` | Public-facing overview | Optional | When setup/stack changes | Keep concise |
 | `LOVABLE.md` | Historical | Never | Never | Archival; do not update |
 | `STATUS.md` | Historical | Never | Never | Replaced by `current_state.md` |
@@ -80,7 +80,7 @@ If you don't have time to do all four, at minimum do `current_state.md` + `hando
 - Architecture overview (1 small code block)
 - Features complete (bulleted, factual)
 - Features in progress (with owner)
-- Known issues (top 5 only — link to `docs/known_issues.md` for full list)
+- Known issues (top 5 only — link to `docs/4-engineering/known_issues.md` for full list)
 - Current priorities (numbered list)
 - Open decisions (numbered D-NNN with trade-offs)
 - Next recommended tasks (for the next AI)

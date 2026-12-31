@@ -41,7 +41,7 @@ Prioritized backlog. This file should describe work that is actually pending in 
 | ------ | -------------------------------------------------------------------------------- | ------------- | ----- | ----------------------------------- |
 | PM-001 | Create/configure the PostHog project and production key                          | `todo`        | Gigi  | PostHog account                     |
 | PM-002 | Build the north-star dashboard and verify event properties with real test events | `todo`        | Gigi  | PM-001                              |
-| PM-003 | Recruit and conduct five user interviews; synthesize findings                    | `in-progress` | Gigi  | `docs/pm_portfolio/recruit_copy.md` |
+| PM-003 | Recruit and conduct five user interviews; synthesize findings                    | `in-progress` | Gigi  | `docs/5-learning/pm_portfolio/recruit_copy.md` |
 | PM-004 | Run the day-2 grape experiment after analytics is verified                       | `blocked`     | Gigi  | PM-002                              |
 
 ## P3 — future ideas

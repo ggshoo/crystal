@@ -298,7 +298,7 @@ Added a soft entrance and a small outward hover lift with a stationary hit area 
 ### Completed
 
 - **User-facing rename Crystal → crystal.** Touched: `app.json` (expo.name), `app/index.tsx` (wordmark + grape's day-2 message). Internal identifiers (folder, slug, bundle IDs, git remote, Supabase project) unchanged — full internal rename deferred to when Gigi registers a proper domain.
-- **PRD v2.0 shipped.** `docs/PRD.md` fully rewritten:
+- **PRD v2.0 shipped.** `docs/1-strategy/PRD.md` fully rewritten:
   - Sharpened target user from "anyone" to specific ICP (§2).
   - Added core problem framing (distraction, cognitive load, perfectionism about self-care) (§3).
   - Added dual-mode capture: Quick Capture (30s default) + Deep Reflection (5min opt-in) (§4).
@@ -354,9 +354,9 @@ Added a soft entrance and a small outward hover lift with a stationary hit area 
   - `trackItemToggled` fires when equipping/unequipping the hat.
   - Env vars documented in `.env.example`.
 
-- **Interview recruit copy drafted** (PM-003 unblocked): `docs/pm_portfolio/recruit_copy.md` with LinkedIn, Reddit, X, Discord variants + the follow-up DM template + a recruit tracking table.
+- **Interview recruit copy drafted** (PM-003 unblocked): `docs/5-learning/pm_portfolio/recruit_copy.md` with LinkedIn, Reddit, X, Discord variants + the follow-up DM template + a recruit tracking table.
 
-- **Grape generation checklist drafted** (PM-010 unblocked): `docs/pm_portfolio/grape_generation_checklist.md` with a 20-minute run-of-show for Nano Banana. Includes fallback tactics for character-drift issues.
+- **Grape generation checklist drafted** (PM-010 unblocked): `docs/5-learning/pm_portfolio/grape_generation_checklist.md` with a 20-minute run-of-show for Nano Banana. Includes fallback tactics for character-drift issues.
 
 ### Decisions made
 
@@ -448,7 +448,7 @@ Added a soft entrance and a small outward hover lift with a stationary hit area 
 
 ### Completed
 
-- Set up `ai_context/`, `.ai/`, and `docs/known_issues.md` for multi-AI collaboration
+- Set up `ai_context/`, `.ai/`, and `docs/4-engineering/known_issues.md` for multi-AI collaboration
 - Built backpack + inventory system end-to-end (migration + store + screen + grape SVG hat + home wiring)
 - Added day-2 grape unlock + day-1 "welcome" message + day-5 hat foreshadow
 - Switched home streak to journal-content basis (`computeJournalStreak`)
@@ -485,7 +485,7 @@ Added a soft entrance and a small outward hover lift with a stationary hit area 
 
 ## Pre-2026-06-12 · Foundation (summarized from `STATUS.md` and `DECISIONS.md`)
 
-This log entry consolidates ~6 months of pre-framework work that was previously tracked in `STATUS.md` (now archival) and `docs/DECISIONS.md` (still authoritative for the historical record).
+This log entry consolidates ~6 months of pre-framework work that was previously tracked in `STATUS.md` (now archival) and `docs/1-strategy/DECISIONS.md` (still authoritative for the historical record).
 
 ### Built
 

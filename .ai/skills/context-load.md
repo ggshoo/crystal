@@ -36,11 +36,11 @@ Stop after step 3 for small tasks. Continue to step 4+ for bigger work.
 
 If the user asks a specific question (e.g. "how does auth work?"), jump straight to the relevant doc:
 
-- Architecture questions → `docs/ARCHITECTURE.md`
-- Product / scope questions → `docs/PRD.md`
-- "Why did we…" questions → `docs/DECISIONS.md`
+- Architecture questions → `docs/4-engineering/ARCHITECTURE.md`
+- Product / scope questions → `docs/1-strategy/PRD.md`
+- "Why did we…" questions → `docs/1-strategy/DECISIONS.md`
 - Vocabulary → `ai_context/glossary.md`
-- Bugs / debt → `docs/known_issues.md`
+- Bugs / debt → `docs/4-engineering/known_issues.md`
 
 ## Example usage
 

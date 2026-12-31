@@ -2,7 +2,7 @@
 
 Step-by-step for producing the AI grape assets in Google AI Studio. Time budget: **20–30 minutes** once you sit down.
 
-The master prompts are in `docs/grape_image_prompts.md`. This file is the run-of-show.
+The master prompts are in `docs/3-features/design/grape_image_prompts.md`. This file is the run-of-show.
 
 ---
 
@@ -10,7 +10,7 @@ The master prompts are in `docs/grape_image_prompts.md`. This file is the run-of
 
 - [ ] Sign in to https://aistudio.google.com with your Google account.
 - [ ] Confirm the model dropdown shows **Gemini 2.5 Flash Image** (the "Nano Banana" nickname). If not, pick it.
-- [ ] Have `docs/grape_image_prompts.md` open in a second tab for copy-paste.
+- [ ] Have `docs/3-features/design/grape_image_prompts.md` open in a second tab for copy-paste.
 - [ ] Create the assets folder if you haven't: `mkdir -p ~/code/krystal/assets/grape`
 
 ---
@@ -18,7 +18,7 @@ The master prompts are in `docs/grape_image_prompts.md`. This file is the run-of
 ## Step 1 — Generate the default grape (5 min)
 
 - [ ] Start a new chat in AI Studio.
-- [ ] Paste the **master prompt** from `docs/grape_image_prompts.md` verbatim.
+- [ ] Paste the **master prompt** from `docs/3-features/design/grape_image_prompts.md` verbatim.
 - [ ] Look at the output.
   - If it feels 80% right: keep it. Save as `default.png`.
   - If it's off (wrong color, wrong stem, wrong eye vibe): reply "regenerate, but keep the same style. Make the eyes bigger and rounder" (or whatever specific tweak). Iterate up to 3 times max.

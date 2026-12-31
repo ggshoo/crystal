@@ -12,7 +12,7 @@ import { supabase } from "@/lib/supabase";
  *
  * The phone gets an Expo push token and saves it with `save_push_token`. The
  * hourly send-reminders job then sends streak nudges, friend notes and party
- * news as phone notifications instead of emails. See docs/product/NOTIFICATIONS.md.
+ * news as phone notifications instead of emails. See docs/3-features/NOTIFICATIONS.md.
  *
  * Needs the EAS project id (written to app.json by `eas init`). Without it,
  * or on the web or a simulator, this quietly does nothing.

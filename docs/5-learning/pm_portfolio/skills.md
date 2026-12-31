@@ -20,16 +20,16 @@
 
 | Skill | Claim | Evidence | Status |
 |---|---|---|---|
-| **Product strategy** | "Defined a north star metric (% WAU at 5-day journal streak) and tied input metrics to it." | `docs/pm_portfolio/README.md` | 🟡 (pending PostHog instrumentation) |
+| **Product strategy** | "Defined a north star metric (% WAU at 5-day journal streak) and tied input metrics to it." | `docs/5-learning/pm_portfolio/README.md` | 🟡 (pending PostHog instrumentation) |
 | **User research** | "Conducted 5 user interviews on emotional self-reflection habits, synthesized themes into product decisions." | `case_studies/5_interviews.md` (not yet created) | 🔴 |
-| **Roadmapping** | "Maintain a public product roadmap with prioritized backlog and dependency tracking." | `docs/ROADMAP.md`, `ai_context/active_tasks.md`, planned `/roadmap` page | 🟡 |
-| **Prioritization** | "Use a decision-record system (ADRs + open-decision queue) to make and document tradeoffs." | `docs/DECISIONS.md`, `ai_context/current_state.md → Open Decisions` | 🟢 |
-| **Experimentation** | "Designed and ran an A/B test on the day-2 grape unlock; paired quant signal with qualitative interview data." | `docs/pm_portfolio/ab_testing.md`, planned `case_studies/day2_grape.md` | 🟡 |
+| **Roadmapping** | "Maintain a public product roadmap with prioritized backlog and dependency tracking." | `docs/2-roadmap/ROADMAP.md`, `ai_context/active_tasks.md`, planned `/roadmap` page | 🟡 |
+| **Prioritization** | "Use a decision-record system (ADRs + open-decision queue) to make and document tradeoffs." | `docs/1-strategy/DECISIONS.md`, `ai_context/current_state.md → Open Decisions` | 🟢 |
+| **Experimentation** | "Designed and ran an A/B test on the day-2 grape unlock; paired quant signal with qualitative interview data." | `docs/5-learning/pm_portfolio/ab_testing.md`, planned `case_studies/day2_grape.md` | 🟡 |
 | **Data analysis** | "Defined product metrics, instrumented with PostHog, built dashboards for north star + input metrics." | PostHog dashboards (not yet built) | 🔴 |
-| **Behavior change / growth design** | "Designed a streak system + reward unlock cadence (grape at day 2, hat at day 5) based on habit-formation theory." | `lib/inventory.ts`, `docs/DECISIONS.md`, planned case study | 🟡 |
+| **Behavior change / growth design** | "Designed a streak system + reward unlock cadence (grape at day 2, hat at day 5) based on habit-formation theory." | `lib/inventory.ts`, `docs/1-strategy/DECISIONS.md`, planned case study | 🟡 |
 | **Technical depth** | "Shipped a React Native + Supabase web app solo. Wrote all the code, deployed via GitHub Actions to Vercel." | This entire repo, live at crystal.gigihsu.com | 🟢 |
-| **AI fluency / AI-augmented PM** | "Built a multi-AI collaboration framework with persistent project memory, prompt library, and inter-agent handoff protocol." | `ai_context/`, `.ai/`, `docs/grape_image_prompts.md` | 🟢 |
-| **Communication / writing** | "Wrote PRD, architecture doc, decision records, and case studies for the project." | `docs/PRD.md`, `docs/ARCHITECTURE.md`, `docs/DECISIONS.md`, planned case studies | 🟡 |
+| **AI fluency / AI-augmented PM** | "Built a multi-AI collaboration framework with persistent project memory, prompt library, and inter-agent handoff protocol." | `ai_context/`, `.ai/`, `docs/3-features/design/grape_image_prompts.md` | 🟢 |
+| **Communication / writing** | "Wrote PRD, architecture doc, decision records, and case studies for the project." | `docs/1-strategy/PRD.md`, `docs/4-engineering/ARCHITECTURE.md`, `docs/1-strategy/DECISIONS.md`, planned case studies | 🟡 |
 
 ## Stretch skills (claim only if asked)
 

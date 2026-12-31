@@ -6,7 +6,7 @@
  * `eas update` stops reaching the iPhone build people already have.
  *
  * The "android" profile in eas.json sets CRYSTAL_ANDROID for builds. For an
- * Android update, put it in front of the command (docs/product/ANDROID.md).
+ * Android update, put it in front of the command (docs/4-engineering/ANDROID.md).
  */
 module.exports = ({ config }) => {
   if (process.env.CRYSTAL_ANDROID !== "1") return config;

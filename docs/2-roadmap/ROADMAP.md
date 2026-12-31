@@ -49,7 +49,7 @@ Goal: Crystal: Stick With Yourself, version 1.0.0, live on the App Store.
 | Done | Apple Developer account (#10), Expo settings (#11), screenshots (#12) | Gigi | Done Dec 20 |
 
 ## 3. Understand retention (January)
-Goal: know why people stop using Crystal and where they find value, then fix the biggest reason. Full plan: [docs/product/RETENTION.md](product/RETENTION.md).
+Goal: know why people stop using Crystal and where they find value, then fix the biggest reason. Full plan: [docs/5-learning/RETENTION.md](../5-learning/RETENTION.md).
 
 | # | What | State |
 |---|---|---|

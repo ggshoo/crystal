@@ -93,7 +93,7 @@ Every user-owned table must have RLS enabled. The usual baseline is `auth.uid() 
 
 ## Applying and verifying migrations
 
-See [`../supabase/migrations/README.md`](../supabase/migrations/README.md). After applying a migration:
+See [`../supabase/migrations/README.md`](../../supabase/migrations/README.md). After applying a migration:
 
 1. Check that the expected table/function/column exists.
 2. Check policies and grants where the migration changes access.

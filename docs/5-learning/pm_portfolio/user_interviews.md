@@ -96,7 +96,7 @@ Fill in as you go. Don't share full names publicly.
 
 ## After all 5 are done
 
-Create `case_studies/5_interviews.md` with the writeup. Update `docs/pm_portfolio/skills.md` to mark "user research" as evidence-backed. Update `ai_context/current_state.md → Features In Progress` to reflect the insights.
+Create `case_studies/5_interviews.md` with the writeup. Update `docs/5-learning/pm_portfolio/skills.md` to mark "user research" as evidence-backed. Update `ai_context/current_state.md → Features In Progress` to reflect the insights.
 
 ## Resources (read 30 min each, that's enough)
 

@@ -1,7 +1,7 @@
 -- Crystal retention queries
 -- Read-only. Run one block at a time in the Supabase SQL Editor (project "krystal").
 -- Every result is a count or a percent. No feelings, scores, journal text or names.
--- How to read the answers: docs/product/RETENTION.md
+-- How to read the answers: docs/5-learning/RETENTION.md
 
 -- Shared idea used below: a "day" is the check-in's date in the person's own
 -- time zone (profiles.tz), or New York time if we don't know it.

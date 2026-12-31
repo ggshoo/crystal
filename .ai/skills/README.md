@@ -6,9 +6,9 @@ Reusable AI procedures specific to this project. Each skill is a focused, named 
 
 | Skill | When to use |
 |---|---|
-| [`context-load`](./context-load.md) | First turn of every session — rebuild project context efficiently |
-| [`session-end`](./session-end.md) | Before logging off any session that touched code |
-| [`ship`](./ship.md) | When the user wants to push to production |
+| [`context-load`](context-load.md) | First turn of every session — rebuild project context efficiently |
+| [`session-end`](session-end.md) | Before logging off any session that touched code |
+| [`ship`](ship.md) | When the user wants to push to production |
 
 ## How to use a skill
 

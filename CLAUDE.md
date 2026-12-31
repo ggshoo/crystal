@@ -5,8 +5,8 @@ Crystal is Gigi's daily emotional check-in app: Mind/Body/Heart, a feelings whee
 Last updated 2026-12-20. Keep this file current when the way we work changes.
 
 ## Read first
-- `docs/product/` holds the current product docs: STICKER_BOOK, STREAKS, EMAILS, NOTIFICATIONS, ANALYTICS, RETENTION, ACCOUNT_DELETION, APP_STORE, STICKER_PARTIES, ANDROID, HISTORY, SURVEY. Party BRDs, roadmaps and post-mortems are in `docs/parties/`. `docs/ROADMAP.md` says what comes next and links each item to a GitHub issue; update it when you finish one. When you change a feature, update its doc in the same commit.
-- `ai_context/` is the older agent guide. `current_state.md` there was last fully updated Nov 30, so use it for background and trust the code and `docs/product/` when they disagree.
+- Docs are in five folders under `docs/` (index: `docs/README.md`). `1-strategy/`: PRODUCT_BRIEF (vision, north star, inputs, guardrails), PRD, DECISIONS. `2-roadmap/ROADMAP.md`: what comes next, each item linked to a GitHub issue; update it when you finish one. `3-features/`: one doc per feature (STICKER_BOOK, STREAKS, HISTORY, EMAILS, NOTIFICATIONS, SURVEY, STICKER_PARTIES, ACCOUNT_DELETION), party BRDs, roadmaps and post-mortems in `3-features/parties/`, art references in `3-features/design/`. `4-engineering/`: architecture, data model, security, APP_STORE, ANDROID, release. `5-learning/`: ANALYTICS, RETENTION, research. When you change a feature, update its doc in the same commit. Git is the home for these docs; edit them here.
+- `ai_context/` is the older agent guide. `current_state.md` there was last fully updated Nov 30, so use it for background and trust the code and `docs/` when they disagree.
 
 ## How Gigi works (follow these)
 - **Ideas are not tasks.** "Maybe", "what if", "help me think about" means discuss or mock up, never build or push. Build only when she says to. If unsure, ask in one line.
@@ -19,7 +19,7 @@ Last updated 2026-12-20. Keep this file current when the way we work changes.
 - **`sdk58`**: Expo SDK 58, the phone version she tests in Expo Go. Do all work here first. Pushing to `sdk58` is fine without asking.
 - **`main`**: SDK 54, the website. Vercel deploys every push to `main` to crystal.gigihsu.com in about 2 minutes.
 - The two branches have different `package.json` / `node_modules`. After switching branches, run `npm ci`.
-- **Android settings go in `app.config.js`, not `app.json`.** A change to `app.json` stops updates from reaching the iPhone build. See `docs/product/ANDROID.md`.
+- **Android settings go in `app.config.js`, not `app.json`.** A change to `app.json` stops updates from reaching the iPhone build. See `docs/4-engineering/ANDROID.md`.
 - **To publish** (only after she says yes): `git fetch origin`, make a branch from `origin/main`, cherry-pick the new commits from `sdk58`, `npm ci`, run the checks below, then push it to `main`. Other Claude sessions also push to both branches, so always fetch first and never force-push.
 
 ## Checks before you say it's done
@@ -35,7 +35,7 @@ Last updated 2026-12-20. Keep this file current when the way we work changes.
 - Ask before any change that deletes or rewrites data. For analytics, read-only aggregate queries only.
 - Edge Function `send-reminders` (emails; last deployed 2026-12-28 from the dashboard Code tab, adding the Dec 31 survey nudge): deploy with `supabase functions deploy send-reminders --no-verify-jwt --project-ref mtnallsztrulbrmbvbpf`. Keep `--no-verify-jwt`; the unsubscribe link needs it.
 - Edge Function `send-feedback` emails Gigi when someone uses the feedback button (needs the `feedback_submissions` table from 038).
-- Read-only retention queries: `supabase/analytics/retention.sql` (see `docs/product/RETENTION.md`).
+- Read-only retention queries: `supabase/analytics/retention.sql` (see `docs/5-learning/RETENTION.md`).
 - Hourly jobs (pg_cron): `crystal-reminders` (emails) and `crystal-posthog-deletions`.
 
 ## Privacy rules
