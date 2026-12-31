@@ -38,4 +38,5 @@ Five folders, from the big picture down to the details. Each doc should link up 
 
 - [`ANALYTICS.md`](5-learning/ANALYTICS.md): what PostHog records (actions, never feelings).
 - [`RETENTION.md`](5-learning/RETENTION.md): read-only retention queries in `supabase/analytics/retention.sql`.
+- [`research/CHECKIN_APP_RULES.md`](5-learning/research/CHECKIN_APP_RULES.md): 12 rules from the top check-in apps (Finch, Daylio, How We Feel, Apple State of Mind) and how Crystal compares.
 - [`pm_portfolio/`](5-learning/pm_portfolio/): north star wiring, interview playbook, A/B testing, recruiting copy.
