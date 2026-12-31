@@ -545,6 +545,12 @@ function HoverWheel({
   // "See the whole wheel" (2026-12-19): zoom all the way out, keeping the choice.
   const [zoomOut, setZoomOut] = useState(false);
   useEffect(() => setZoomOut(false), [primary, secondary]);
+  // Zoom by hand on a computer (2026-12-31, Gigi: the outer words were too
+  // small). The + and − buttons, a trackpad pinch or the scroll wheel zoom the
+  // view up to 4 times closer; scrolling zooms toward the mouse. Any new
+  // choice goes back to the automatic view.
+  const [userBox, setUserBox] = useState<Box | null>(null);
+  useEffect(() => setUserBox(null), [primary, secondary, zoomOut]);
 
   const shownPSlug = primary ?? hoverP;
   const P = LAYOUT.find((l) => l.p.slug === shownPSlug);
@@ -618,10 +624,45 @@ function HoverWheel({
     if (!focusedMid) zoomed = union(zoomed, core);
     target = zoomOut || zoomed.w >= whole.w ? whole : zoomed;
   }
+  const shown = userBox ?? target;
   useEffect(() => {
     lastViewChange.current = Date.now();
-  }, [target.x, target.y, target.w]);
-  const box = useAnimatedBox(target);
+  }, [shown.x, shown.y, shown.w]);
+  const box = useAnimatedBox(shown, userBox ? 220 : 650);
+  const boxRef = useRef(box);
+  boxRef.current = box;
+
+  /** Zoom by `factor` (< 1 is closer), keeping the point at (fx, fy) of the view still. */
+  const zoomBy = (factor: number, fx = 0.5, fy = 0.5) => {
+    const now = boxRef.current;
+    const base = userBox ?? target;
+    const w = Math.min(whole.w, Math.max(target.w / 4, base.w * factor));
+    if (w >= target.w * 0.999) {
+      setUserBox(null);
+      return;
+    }
+    const wx = now.x + fx * now.w;
+    const wy = now.y + fy * now.w;
+    const clamp = (v: number) => Math.min(whole.x + whole.w - w, Math.max(whole.x, v));
+    setUserBox({ x: clamp(wx - fx * w), y: clamp(wy - fy * w), w });
+  };
+  const zoomRef = useRef(zoomBy);
+  zoomRef.current = zoomBy;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const wheelArea = useRef<any>(null);
+  useEffect(() => {
+    if (Platform.OS !== "web") return;
+    const el = wheelArea.current as unknown as HTMLElement | null;
+    if (!el?.addEventListener) return;
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      const r = el.getBoundingClientRect();
+      const step = Math.max(-0.5, Math.min(0.5, e.deltaY * (e.ctrlKey ? 0.01 : 0.002)));
+      zoomRef.current(Math.exp(step), (e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height);
+    };
+    el.addEventListener("wheel", onWheel, { passive: false });
+    return () => el.removeEventListener("wheel", onWheel);
+  }, []);
 
   const hover = (fn: () => void) => ({
     onPointerEnter: (event: PointerEvent<SVGGElement>) => {
@@ -636,7 +677,10 @@ function HoverWheel({
 
   return (
     <View style={{ width: size, alignItems: "center" }}>
-      <View style={{ width: size, height: size, overflow: "hidden", borderRadius: primary ? 32 : size / 2 }}>
+      <View
+        ref={wheelArea}
+        style={{ width: size, height: size, overflow: "hidden", borderRadius: primary || userBox ? 32 : size / 2 }}
+      >
       <Svg
         width={size}
         height={size}
@@ -787,6 +831,34 @@ function HoverWheel({
       </Svg>
       </View>
 
+      {/* Zoom buttons, top right, outside the wheel's circle */}
+      <View style={{ position: "absolute", top: 0, right: 0, gap: 8 }}>
+        {[
+          { label: "+", name: "Zoom in", factor: 1 / 1.5 },
+          { label: "−", name: "Zoom out", factor: 1.5 },
+        ].map((b) => (
+          <Pressable
+            key={b.name}
+            onPress={() => zoomBy(b.factor)}
+            accessibilityRole="button"
+            accessibilityLabel={b.name}
+            style={{
+              width: 40,
+              height: 40,
+              borderRadius: 20,
+              alignItems: "center",
+              justifyContent: "center",
+              backgroundColor: "rgba(255,255,255,0.75)",
+              borderWidth: 1,
+              borderColor: "rgba(46,36,22,0.12)",
+            }}
+          >
+            <Text className="font-body text-xl font-bold" style={{ color: INK, lineHeight: 24 }}>
+              {b.label}
+            </Text>
+          </Pressable>
+        ))}
+      </View>
       <View style={{ height: 32, justifyContent: "center" }}>
         {primary && (
           <View className="flex-row items-center" style={{ gap: 18 }}>
