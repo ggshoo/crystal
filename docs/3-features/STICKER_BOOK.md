@@ -38,6 +38,7 @@ Decided with Gigi on 2026-12-07, updated 2026-12-18. Live at crystal.gigihsu.com
 ## Daily sticker
 - One sticker for every day you check in, never tied to which feeling you pick. A second check-in the same day doesn't earn another.
 - Most check-ins award the day's own sticker automatically. The choice prompt is intentionally rare and is stable for the person and calendar day: 5% of days offer three daily-sticker choices, and a separate 5% offer a decor piece or a daily sticker from a missed day. A choice can be made only once for that day's first check-in; a second check-in does not create another sticker.
+- Home shows today's sticker before check-in on only about 1 day in 5 (2027-01-01), picked per person per day (`previewDay` in `app/index.tsx`), so it stays a surprise.
 - All stickers shows today's sticker and tomorrow's, and the month grid marks Today and Tomorrow, as a reason to come back.
 - Each month has 31 drawings, seasonal. December 15 to 31 follows Advent and Christmas on the Episcopal calendar: Advent III wreath, rose candle, the O Antiphons, Advent IV wreath, St. Thomas, Christmas Eve, the Nativity, St. Stephen, St. John, Holy Innocents, a shepherds' lamb, a Gloria angel and a watch-night lantern.
 

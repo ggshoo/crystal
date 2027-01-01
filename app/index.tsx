@@ -360,6 +360,9 @@ function Home() {
   // without giving it away before the check-in is completed.
   const dailyPreview = dailyFor(new Date());
   const dailyMode = dailyRewardMode(new Date(), user?.id);
+  // Show today's sticker on home only on about 1 day in 5 (2027-01-01, Gigi),
+  // so it stays a small surprise. The same days for a person all day long.
+  const showDailyPreview = previewDay(user?.id, new Date());
 
   // Home CTA (decided 2026-11-28): one check-in, the full journey with the
   // feelings wheel. The old one-screen "quick check-in" is gone; a quick
@@ -779,7 +782,7 @@ function Home() {
                 ) : (
                   <View className="mt-6 items-center">
                     <GlassButton label={resume ? resumeLabel : primaryLabel} onPress={resume ? pickUp : primaryOnPress} />
-                    {!hasCheckinToday && (
+                    {!hasCheckinToday && showDailyPreview && (
                       <HomeSlot
                         kind="daily_sticker"
                         icon={
@@ -1040,3 +1043,14 @@ function lastCheckInLabel(d: Date): string {
 }
 
 export default withPullRefresh(Home);
+
+/** True on about 20% of days, picked by a hash of the person and the date, so it doesn't flip during the day. */
+function previewDay(userId: string | undefined, d: Date): boolean {
+  const key = `${userId ?? "guest"}:${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+  let h = 2166136261;
+  for (let i = 0; i < key.length; i++) {
+    h ^= key.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return (h >>> 0) % 5 === 0;
+}
